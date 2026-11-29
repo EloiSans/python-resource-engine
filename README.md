@@ -8,6 +8,22 @@ documentation and AI-agent context generated from the same definitions.
 > Permissions: system roles in code, ABAC policies managed from front ends, with
 > operation, row and field rules (see [docs/permissions.md](docs/permissions.md)).
 
+## Three tiers
+
+Not every part is equally important, or equally mature. Work goes to the
+first tier first.
+
+| Tier | What | Packages |
+|---|---|---|
+| **Core**: must be rock solid | `Resource`, CRUD and actions, the [lifecycle](docs/lifecycle.md) and transactions, state machines, [permissions](docs/permissions.md) and tenancy, domain events and the outbox, the SQLAlchemy and FastAPI adapters | `resource-engine`, `resource-engine-sqlalchemy`, `resource-engine-fastapi` |
+| **Differentiation**: what sets it apart | functional documentation, AsyncAPI, MCP, the AI skill and the architecture checks, audit and observability | `resource-engine-devtools`, `resource-engine-mcp`, `resource-engine-opentelemetry` |
+| **Integrations**: useful, built on the first two | cloud providers, external policy engines, GraphQL, SAP, the other messaging, storage, identity and email adapters | everything else |
+
+The core is what the [conformance](docs/permissions.md#conformance) and
+[contract](docs/adapters.md#contract-tests) suites check hardest. An integration
+being in the repository doesn't make it as proven as the core: the
+[adapter catalogue](docs/adapters.md) says what each was tested against.
+
 ## Packages
 
 This repository is a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/).

@@ -73,6 +73,7 @@ carries your own `code`.
 | RE-C006 | `check` | A hook or action records a domain event the resource does not declare in `events`; it is still published, but missing from the docs and the AsyncAPI document. |
 | RE-C007 | `check` | A hook or action requests an email (`EmailRequested(template=...)`) whose subject or body template the renderer (`[tool.resource-engine] templates`) lacks. See [email](email.md#checks). |
 | RE-C008 | `check` | A resource declaration holds behaviour (a method other than `build_entity`, `apply_update` or `to_read`, or a lambda) or is longer than 80 lines, docstring aside. Move code to hooks marked with `@hook`, actions or plain functions, and long values to modules next to it. See [resources](resources.md#keep-declarations-short). |
+| RE-C009 | `check` | A hook or an action writes another resource's records through `ctx.repository("x")` (`add`, `update`, `delete`), skipping that resource's permissions, hooks and audit. Go through the manager: a process or consumer reacting to an event, or application code in `manager.transaction()`. See [resources](resources.md#where-logic-belongs). |
 | RE-D001…D009 | `docs validate` | Documentation coverage rules (resource, CRUD ops, state machine, states, transitions, actions, postconditions, hooks, document slots). |
 | RE-D010 | `docs validate` | A description is still a `TODO` placeholder (left by `scaffold`); warning, fails with `--strict`. |
 | RE-D011 | `docs validate` | A declared domain event (`Resource.events`) has no docstring; warning. |

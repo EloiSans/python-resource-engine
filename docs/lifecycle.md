@@ -115,6 +115,7 @@ Hooks are for lifecycle concerns: checks before saving, stamping fields,
 recording events and emails. A business operation is an `Action`, work across
 resources a [process](processes.md) or a consumer, and rules about one entity
 a domain method the hook calls ([resources](resources.md#where-logic-belongs)).
+`check` reports hooks and actions that write other resources' records (RE-C009).
 
 ## Staged effects
 

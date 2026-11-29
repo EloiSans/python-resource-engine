@@ -432,6 +432,19 @@
   any query, the Trino and Athena literal encoders, and a real attack against
   Trino. Fixed: `NaN` and infinities are refused (they would have reached
   Trino and Athena as bare words), and a refused list runs no `COUNT(*)`.
+- Three tiers (README#three-tiers, docs/architecture.md): core,
+  differentiation and integrations, with work and the strictest tests going
+  to the core.
+- Where logic belongs: `check` RE-C009 reports hooks and actions that write
+  another resource's records through `ctx.repository(...)`, skipping its
+  permissions, hooks and audit; cross-resource writes go through the manager
+  (a process, a consumer, or `manager.transaction()`). The skill's
+  anti-pattern now shows a process instead of an action doing the same.
+- Authorization conformance, finished: the core's answers over SQLite equal
+  the in-memory ones and an external policy engine's equal the built-in
+  policies', for every call; background exports run as the requester and are
+  refused if the permission was withdrawn before they run; the worker's
+  processes and timed transitions keep each organization's records apart.
 
 ## Next
 
@@ -449,29 +462,8 @@ integration until phase 4, and nothing already built is removed.
 
 #### Phase 1: validate the core
 
-- Three tiers, said plainly in the README and the docs, with work going to
-  the first one first:
-  - core: `Resource`, CRUD and actions, the lifecycle and transactions, state
-    machines, permissions, the SQLAlchemy and FastAPI adapters, domain events
-    and the outbox;
-  - differentiation: functional documentation, AsyncAPI, MCP, the AI skill and
-    the architecture checks, audit and observability;
-  - integrations: cloud providers, external policy engines, GraphQL, SAP, and
-    the other messaging and storage adapters.
-- Where logic belongs, written down in `docs/lifecycle.md` and the skill:
-  - a resource exposes a business capability and its operations;
-  - CRUD covers the standard operations;
-  - an action is one business operation;
-  - a state machine says which transitions are valid;
-  - a process coordinates several resources;
-  - a domain service is plain Python that actions call.
-
-  Hooks are for lifecycle concerns, not a second way to write application
-  services. Consider a `check` rule for hooks that write other resources.
-- Authorization conformance, what is left: tenancy for consumers, processes
-  and jobs (they run as system principals scoped to a tenant), permission
-  changes during long operations (exports, background jobs), and running the
-  suite against SQL and an external policy engine as well as in memory.
+Done: the tiers, where logic belongs and the authorization conformance
+leftovers (see Done above). Phase 2 is next.
 
 #### Phase 2: prove production readiness
 

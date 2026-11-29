@@ -77,4 +77,5 @@ Your own business errors subclass `resource_engine.domain.DomainError`, set a
 | RE-C006 | `check` | Add the recorded event class to the resource's `events` |
 | RE-C007 | `check` | Add the missing email template (subject, text or HTML) |
 | RE-C008 | `check` | Move code out of the declaration (a `@hook` function, an `Action`, plain code) and long values to modules next to it |
+| RE-C009 | `check` | Write the other resource through the manager: a process or consumer reacting to an event, or application code in `manager.transaction()` |
 | RE-D001…D011 | `docs validate` | Add the missing docstring or section ([docstrings.md](docstrings.md)) |

@@ -1,5 +1,14 @@
 # Architecture
 
+## Tiers
+
+The packages come in three tiers: the **core** (`resource-engine`,
+`resource-engine-sqlalchemy`, `resource-engine-fastapi`), what sets the project
+apart (**differentiation**: devtools, MCP, observability) and **integrations**
+(everything else). The core is held to the strictest guarantees: the lifecycle
+contract, the authorization conformance suite and the adapter contracts. See
+the [README](../README.md#three-tiers).
+
 ## Layers
 
 | Layer | Where | May import |

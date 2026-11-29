@@ -651,6 +651,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     from resource_engine_devtools.declarations_check import check_declarations
     from resource_engine_devtools.events_check import check_events
     from resource_engine_devtools.hooks_check import check_hooks
+    from resource_engine_devtools.logic_check import check_logic
 
     try:
         registry = _optional_registry(args)
@@ -661,6 +662,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         violations += check_hooks(registry)
         violations += check_events(registry)
         violations += check_declarations(registry)
+        violations += check_logic(registry)
         config = find_config(Path.cwd())
         if config.get("templates"):
             from resource_engine_devtools.loader import load_object

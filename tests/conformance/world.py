@@ -208,8 +208,9 @@ SECRET_BUDGETS = (4321, 98765, 555)
 class World:
     registry: ResourceRegistry
     manager: ResourceManager
-    store: InMemoryStore
+    store: Any
     ids: dict[str, int]
+    close: Any = None  # awaitable cleanup (SQL engines)
 
 
 def build_registry() -> ResourceRegistry:
@@ -217,6 +218,7 @@ def build_registry() -> ResourceRegistry:
     registry.register(ProjectResource)
     registry.register(TaskResource)
     registry.register_authz()
+    registry.register_documents()  # background exports keep their files as documents
     return registry
 
 
@@ -228,14 +230,61 @@ def config() -> AuthzConfig:
     )
 
 
-async def fresh(*, authorizer: Any = None) -> World:
-    """The same world every time: three projects in two organizations, tasks."""
+def _sql_mapping(registry: ResourceRegistry) -> list[Any]:
+    """Map the world's entities (once per process; the engine's own entities
+    may already be mapped by another test module) and return their tables."""
+    from resource_engine_sqlalchemy import engine_tables, map_engine
+    from sqlalchemy import Column, Integer, MetaData, String, Table
+    from sqlalchemy import inspect as sa_inspect
+    from sqlalchemy.orm import registry as orm_registry
+
+    metadata = MetaData()
+    mapper = orm_registry(metadata=metadata)
+    if sa_inspect(Project, raiseerr=False) is None:
+        mapper.map_imperatively(Project, Table(
+            "conformance_projects", metadata,
+            Column("id", Integer, primary_key=True, autoincrement=True),
+            Column("name", String(80), nullable=False), Column("budget", Integer),
+            Column("status", String(20)), Column("org", String(20)), Column("version", Integer),
+        ))  # fmt: skip
+        mapper.map_imperatively(Task, Table(
+            "conformance_tasks", metadata,
+            Column("id", Integer, primary_key=True, autoincrement=True),
+            Column("title", String(80), nullable=False), Column("project_id", Integer),
+            Column("org", String(20)),
+        ))  # fmt: skip
+    map_engine(mapper, engine_tables(metadata, authz=True, documents=True))  # idempotent
+    return [sa_inspect(d.model).local_table for d in registry]
+
+
+async def sql_store(registry: ResourceRegistry, path: str) -> tuple[Any, Any]:
+    """A SQLite database with the world's tables: (unit-of-work factory, close)."""
+    from resource_engine_sqlalchemy import unit_of_work_factory
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+    tables = _sql_mapping(registry)
+    engine = create_async_engine(f"sqlite+aiosqlite:///{path}")
+    async with engine.begin() as conn:
+        for table in tables:
+            await conn.run_sync(table.create)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    return unit_of_work_factory(sessions, registry), engine.dispose
+
+
+async def fresh(*, authorizer: Any = None, sql: str | None = None) -> World:
+    """The same world every time: three projects in two organizations, tasks.
+    ``sql``: a SQLite file to keep it in (through the SQLAlchemy adapter)
+    instead of memory. ``authorizer``: another authorizer for the same data."""
     registry = build_registry()
-    store = InMemoryStore.from_registry(registry)
-    policy = PolicyAuthorizer(config(), store.unit_of_work)
-    manager = ResourceManager(
-        registry, store.unit_of_work, authorizer=policy, cache=InMemoryCache()
-    )
+    close = None
+    if sql is None:
+        store: Any = InMemoryStore.from_registry(registry)
+        uow = store.unit_of_work
+    else:
+        uow, close = await sql_store(registry, sql)
+        store = uow
+    policy = PolicyAuthorizer(config(), uow)
+    manager = ResourceManager(registry, uow, authorizer=policy, cache=InMemoryCache())
     for role in ("manager", "member"):
         await manager.create("authz_roles", {"name": role}, actor=ADMIN)
     for rule in POLICIES:
@@ -257,7 +306,28 @@ async def fresh(*, authorizer: Any = None) -> World:
         )
         ids[f"{key}_task"] = task.id
     if authorizer is not None:  # same data, another authorizer
-        manager = ResourceManager(
-            registry, store.unit_of_work, authorizer=authorizer, cache=InMemoryCache()
-        )
-    return World(registry, manager, store, ids)
+        manager = ResourceManager(registry, uow, authorizer=authorizer, cache=InMemoryCache())
+    return World(registry, manager, store, ids, close)
+
+
+def engine_rules() -> dict[str, Any]:
+    """``POLICIES`` written for an external policy engine (``ConditionEngine``,
+    the in-memory stand-in for OPA or Cedar): rules by action, conditions on
+    the subject's roles and the record. The deny policy becomes a condition on
+    the one rule that allows closing."""
+    manager = {"contains": [{"attr": "subject.roles"}, "manager"]}
+    member = {"contains": [{"attr": "subject.roles"}, "member"]}
+    active = {"eq": [{"attr": "resource.status"}, "active"]}
+    small = {"le": [{"attr": "resource.budget"}, 1000]}
+    rules: dict[str, Any] = {
+        "projects:list": {"or": [manager, {"and": [member, active]}]},
+        "projects:get": {"or": [manager, {"and": [member, active]}]},
+        "projects:transition:close": {"and": [manager, small]},
+        "tasks:*": manager,
+    }
+    for action in ("create", "update", "delete", "transition:activate", "action:*",
+                   "read:budget", "write:budget"):  # fmt: skip
+        rules[f"projects:{action}"] = manager
+    for action in ("list", "get", "create", "update"):
+        rules[f"tasks:{action}"] = {"or": [manager, member]}
+    return rules

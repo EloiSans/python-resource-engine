@@ -271,7 +271,12 @@ The suite also pins what the answers must be:
 | Changes apply at once | A disabled policy stops granting on the next call, through every interface. |
 | Caches don't widen access | A record cached for one caller is still filtered for the next one. |
 | Engine endpoints are gated | The explorer's jobs, outbox and dead-letter endpoints need their engine action, and nobody signed in gets 401. |
+| Storage doesn't change decisions | The core's answers over SQLite, through the SQLAlchemy adapter (row filters and field rules compiled to SQL), equal the in-memory ones for every call. |
+| Authorizers agree | The same rules in an external policy engine (`EngineAuthorizer` over `ConditionEngine`, as OPA or Cedar would hold them) give the built-in policies' answers for every call. |
+| Long operations check again | A background export runs as its requester (their rows, hidden fields empty) and is refused when the worker runs it if the permission was withdrawn after the request. Other instances hear of policy changes through `PolicyChanged`, or within their policy cache's `ttl`. |
+| The worker keeps tenants apart | In the invoices example, the payment process and the timed rejections act as system principals across organizations, and each record stays in its own. A system create without a tenant fails (RE-E708). |
 
-The suite runs with the rest of the tests. Its domain is in
+The suite runs with the rest of the tests (the worker's tenancy in
+`examples/invoices/tests/test_invoices_tenancy_sql.py`). Its domain is in
 `tests/conformance/world.py`, and adding an interface means adding a client in
 `interfaces.py` that answers a `Call` with an `Answer`.

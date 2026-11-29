@@ -120,7 +120,12 @@ that hold them. See [declaring hooks](lifecycle.md#declaring-hooks).
 
 Hooks are for lifecycle concerns. They aren't a second way to write
 application services: if a hook writes other resources or holds the steps of a
-business process, it's an action or a process.
+business process, it's a process or a consumer. `check` reports hooks and
+actions that write another resource's records through `ctx.repository(...)`
+(RE-C009): such writes skip that resource's permissions, hooks and audit.
+Cross-resource writes go through the manager: a process (`step.manager`), a
+consumer (`MessageProcessor(manager=...)`) or application code inside
+`manager.transaction()`.
 
 ## Keep declarations short
 

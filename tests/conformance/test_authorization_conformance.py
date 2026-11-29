@@ -283,3 +283,90 @@ async def test_explorer_endpoints_need_their_engine_action(caller, status):
         run = await api.post("/_explorer/jobs/nightly/run", headers=headers)
         # admins may run jobs: this one is unknown (404); the others may not ask
         assert run.status_code == (404 if caller == "admin" else status), run.text
+
+
+# ----------------------------------------------- other stores and authorizers
+
+
+@pytest.mark.parametrize("caller", list(CALLERS))
+async def test_sql_storage_decides_like_memory(caller, tmp_path):
+    """Row filters and field rules compiled to SQL answer what the in-memory
+    store answers, for every call. The interfaces don't depend on the store,
+    so this carries the agreement above over to SQL."""
+    actor = CALLERS[caller]
+    for n, call in enumerate(CALLS):
+        expected = await _answer(Core, call, actor)
+        w = await fresh(sql=str(tmp_path / f"{n}.db"))
+        try:
+            got = await Core(w).run(call, actor)
+        finally:
+            await w.close()
+        assert got == expected, f"sql as {caller}: {call}"
+
+
+@pytest.mark.parametrize("caller", list(CALLERS))
+async def test_a_policy_engine_decides_like_the_policies(caller):
+    """The same rules in an external policy engine (``EngineAuthorizer`` over
+    ``ConditionEngine``, as OPA or Cedar would hold them) give the same answers
+    as the built-in policies, for every call."""
+    from resource_engine.testing.engine import ConditionEngine
+
+    actor = CALLERS[caller]
+    for call in CALLS:
+        expected = await _answer(Core, call, actor)
+        engine = EngineAuthorizer(ConditionEngine(world.engine_rules()), world.config())
+        got = await Core(await fresh(authorizer=engine)).run(call, actor)
+        assert got == expected, f"policy engine as {caller}: {call}"
+
+
+# ------------------------------------------------------ long operations
+
+
+async def _api_and_worker():
+    """Two instances on the same data, each with its own authorizer (and its
+    own policy cache): the API takes the request, the worker runs it later."""
+    from resource_engine import ResourceManager
+    from resource_engine.authz import PolicyAuthorizer
+    from resource_engine.testing import InMemoryBlobStore
+
+    w = await fresh()
+    blobs = InMemoryBlobStore()
+    authorizers = [PolicyAuthorizer(world.config(), w.store.unit_of_work) for _ in range(2)]
+    api, worker = (
+        ResourceManager(w.registry, w.store.unit_of_work, authorizer=a, blob_store=blobs)
+        for a in authorizers
+    )
+    return w, api, worker, authorizers[1]
+
+
+async def test_a_background_export_runs_as_its_requester():
+    from resource_engine import ListQuery
+
+    _, api, worker, _ = await _api_and_worker()
+    job = await api.exports.request("projects", ListQuery(), format="csv", actor=world.MEMBER)
+    await worker.exports.run_once()
+    meta, stream = await api.exports.open(job.id, actor=world.MEMBER)
+    text = b"".join([chunk async for chunk in stream]).decode("utf-8-sig")
+    header, *rows = text.strip().splitlines()
+    assert len(rows) == 1 and rows[0].startswith(f"{ACTIVE},")  # the member's rows only
+    assert all(str(b) not in text for b in SECRET_BUDGETS)  # hidden fields are empty cells
+
+
+async def test_a_permission_withdrawn_before_the_export_runs_is_honoured():
+    """The export is checked again when the worker runs it: a policy disabled
+    after the request, once the worker hears of it (``PolicyChanged``, or its
+    cache's ttl), refuses it and no file is written."""
+    from resource_engine import ListQuery
+
+    _, api, worker, worker_policies = await _api_and_worker()
+    await worker.list("projects", actor=world.MEMBER)  # the worker's cache is warm
+    job = await api.exports.request("projects", ListQuery(), format="csv", actor=world.MEMBER)
+    page = await api.list("authz_policies", actor=ADMIN)
+    [policy] = [p for p in page.items if p.name == "Members read active projects"]
+    await api.update("authz_policies", policy.id, {"enabled": False}, actor=ADMIN)
+    worker_policies.invalidate()  # what its PolicyChanged consumer does
+    await worker.exports.run_once()
+    finished = await api.exports.get(job.id, actor=world.MEMBER)
+    assert finished.status == "failed" and finished.error["code"] == "RE-E702"
+    with pytest.raises(Exception):  # noqa: B017 - not available: nothing was written
+        await api.exports.open(job.id, actor=world.MEMBER)

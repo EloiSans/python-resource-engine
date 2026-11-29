@@ -406,7 +406,8 @@ TOOLS = [
         "resource-engine check: domain imports (RE-C001), effects inside the transaction "
         "(RE-C002), after_commit misuse (RE-C003), operations only admin can perform "
         "(RE-C004), declarations the engine refuses (RE-C005), undeclared events (RE-C006), "
-        "missing email templates (RE-C007), behaviour or bulk in a declaration (RE-C008). "
+        "missing email templates (RE-C007), behaviour or bulk in a declaration (RE-C008), "
+        "hooks writing other resources (RE-C009). "
         "Run it after every change; output.passed tells whether it is clean.",
         _schema({"paths": {**_STRINGS, "description": "Directories to lint (default: .)"}}),
         _check,

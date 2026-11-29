@@ -101,17 +101,29 @@ def create_payment(ctx):
 ```
 
 ```python
-# Right: an action (or a consumer of TransitionExecuted) that the caller runs
-class SchedulePayment(Action):
-    """Programa el pagament d'una factura aprovada.
+# Right: a process reacting to the approval; its writes go through the manager
+async def start_payment(step: ProcessStep) -> None:
+    """Quan s'aprova una factura, comença a esperar-ne el cobrament."""
+    invoice = await step.manager.get("invoices", step.key, actor=step.actor)
+    await step.start({"amount": invoice.amount})
 
-    Postconditions:
-        Hi ha un pagament pendent per a la factura.
-    """
 
-    async def execute(self, ctx):
-        await ctx.repository("payments").add(Payment(invoice_id=ctx.entity.id))
+class InvoicePaymentProcess(Process):
+    reacts = [
+        On(
+            "TransitionExecuted",
+            start_payment,
+            resource="invoices",
+            transition="approve",
+            start=True,
+        ),
+    ]
 ```
+
+A write through `ctx.repository("payments")`, from a hook or an action, skips
+the payments' permissions, validation, hooks and audit (`check` RE-C009). Go
+through the manager instead: a process or a consumer of the event, or
+application code calling the manager inside `manager.transaction()`.
 
 ## 6. Framework imports in the domain
 
