@@ -47,6 +47,10 @@ Adapters depend on the core, never the other way round.
 
 ## Quick look
 
+New here? The [quickstart](docs/quickstart.md) runs one resource over HTTP in
+five minutes, from a single file, with nothing else to install. This is what a
+fuller declaration looks like:
+
 ```python
 class InvoiceResource(Resource):
     """Gestió de factures de l'organització."""
@@ -152,10 +156,11 @@ uv run uvicorn invoices.app:app --app-dir examples --reload   # then open /docs 
 
 - [Proposal (v3)](docs/proposal-v3.md) — goals and design principles (Catalan).
 - [Architecture](docs/architecture.md) — layers, packages and repository strategy.
+- [Quickstart](docs/quickstart.md) — one file, in memory, no Docker: a resource with CRUD, filters and a workflow over HTTP.
 - [Declaring a resource](docs/resources.md) — operations, schemas, grouped settings, `@hook` hooks, and where each kind of logic belongs.
 - [Lifecycle contract](docs/lifecycle.md) — exact order of hooks, validation and commit.
 - [Error catalogue](docs/errors.md) — stable `RE-*` codes.
-- [Messaging](docs/messaging.md) — envelopes, outbox, relay, consumers with exactly-once effects, metrics and retention.
+- [Messaging](docs/messaging.md) — what happens once and what at least once, envelopes, outbox, relay, consumers, metrics and retention.
 - [Adapter catalogue](docs/adapters.md) — cloud adapters, contract tests, emulators.
 - [Documents](docs/documents.md) — slots, uploads, processing, clean-up.
 - [Identity](docs/identity.md) — bearer tokens, providers, `Principal`.

@@ -409,6 +409,12 @@
   engine endpoints are pinned. It found two inconsistencies, now fixed:
   nobody signed in now gets RE-E701 everywhere (it was RE-E708 or RE-E702),
   and GraphQL reports unexpected errors as RE-E000 like REST and MCP.
+- A five-minute quickstart (`docs/quickstart.md`): one file, in memory, no
+  Docker, installed from GitHub until the first release; a test runs the
+  page's code and replays its `curl` calls against the answers it shows.
+- "How many times things happen" at the top of `docs/messaging.md`: once,
+  effectively once, at least once, at most once and "as many times as the
+  code runs", per kind of effect, and what "exactly once" means here.
 
 ## Next
 
@@ -454,15 +460,6 @@ integration until phase 4, and nothing already built is removed.
   query engines), and capabilities an adapter lacks are skipped by name, not
   silently. Add the cases still missing among paging, concurrent updates and
   rollback.
-- A five-minute quickstart: install the core and the FastAPI adapter, an
-  entity, its resource, the in-memory store, run, one request. No Docker,
-  database, Keycloak or emulators. The invoices example stays the full
-  reference.
-- Delivery guarantees at the top of `docs/messaging.md`, as a table:
-  - database changes in the same unit of work happen effectively once;
-  - outbox publishing is at least once;
-  - external calls, emails and payments may repeat unless they are
-    idempotent themselves.
 
 #### Phase 2: prove production readiness
 

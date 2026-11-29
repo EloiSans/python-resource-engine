@@ -1,5 +1,24 @@
 # Messaging
 
+## How many times things happen
+
+Brokers deliver at least once. What the engine adds is that changes to your
+own data happen once, even when a message comes twice. Anything outside the
+database can still happen again, unless it is idempotent itself.
+
+| What | How many times | Why |
+|---|---|---|
+| Changes to the database in one operation or `manager.transaction()` (records, their audit entries, outbox events, inbox marks) | **Once**: all of it commits or none of it does | One unit of work ([lifecycle](lifecycle.md)). |
+| A consumer's writes through the manager (`MessageProcessor(manager=...)`) | **Effectively once**: a redelivered message is a `DUPLICATE` | The handler's writes and the inbox mark commit together ([exactly-once effects](#exactly-once-effects)). |
+| Publishing an event with the outbox (`OutboxDelivery`) | **At least once**: never lost, sometimes twice | The relay publishes, then marks; a crash between the two publishes again. |
+| Publishing an event directly (`AfterCommitDelivery`, the default) | **At most once**: lost if the process dies after the commit | Published after the commit, with no record of it. |
+| Emails (`EmailRequested`, sent by the worker) | **At least once** | The provider may get it again after a crash. The `Message-ID` stays the same. See [email](email.md#sending-it). |
+| Calls to other systems (HTTP, payments, webhooks) from a consumer or an `after_commit` hook | **As many times as the code runs**: retries and redeliveries repeat them | The engine can't undo or deduplicate them. Send an idempotency key, or put them behind the outbox and a consumer that checks first. |
+| A client retrying a write with an `Idempotency-Key` | **Once**: the retry gets the stored result | The key and the result are saved in the operation's transaction ([idempotency](idempotency.md)). Side calls made by hooks are not replayed. |
+
+"Exactly once" in these docs always means the first two rows: your own
+data, changed through the manager. It never covers effects on other systems.
+
 ## Envelope
 
 Events recorded with `ctx.record_event` are serialised by `EventSerializer` into

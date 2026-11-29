@@ -44,7 +44,7 @@ async def request_approval_email(ctx: OperationContext) -> None:
 - **When:** in any hook inside the transaction (`after_transition:approve`,
   `after_create`...) or in an action. Not in `after_commit`: by then the
   outbox is closed. An `after_commit` hook can call `Mailer.send` directly,
-  but it then has no retries or exactly-once guarantee.
+  but then there's no retry and no record that it was sent.
 - **Fields:** `template`, `to`, `context`, `locale`, `cc`, `bcc`,
   `reply_to`, `documents` ([attachments](#attachments)), and optionally
   `resource` / `entity_id` (the ordering key and traceability).
