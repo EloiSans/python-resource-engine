@@ -132,7 +132,8 @@ async def test_scaffold(tmp_path):
             part = await client.call_tool(tool, {**base, **extra})
             assert not part.is_error, (tool, part.structured_content)
         resource = (tmp_path / "devshop/orders/application/resource.py").read_text()
-        assert "hooks.check_total" in resource and '"receipt",' in resource
+        hooks = (tmp_path / "devshop/orders/application/hooks.py").read_text()
+        assert '@hook.before("create")\ndef check_total' in hooks and '"receipt",' in resource
         assert "events = [OrderPlaced]" in resource and '"customer_id": Reference(' in resource
         assert "Clerk reads orders" in (tmp_path / "devshop/orders/authz.py").read_text()
 

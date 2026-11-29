@@ -20,8 +20,8 @@ class InvoiceRead(BaseModel):
 
 
 class InvoiceResource(Resource):
-    version_field = "version"
-    # require_version = True   # refuse writes that do not send a version (428)
+    concurrency = Versioned("version")
+    # concurrency = Versioned("version", required=True)  # refuse writes without one (428)
 ```
 
 The field must be in the read schema and not in the create schema. It can't be
@@ -61,7 +61,7 @@ same time, one of them wins. The other fails with RE-E105 and its transaction
 rolls back.
 
 What a missing version can't catch is a change the client never saw: a form
-opened an hour ago and saved without `If-Match`. Use `require_version = True`
+opened an hour ago and saved without `If-Match`. Use `Versioned(..., required=True)`
 to refuse those writes with **428** (RE-E106).
 
 ## Adapters

@@ -600,7 +600,7 @@ class _Builder:
             )
         )
 
-        if self.manager.has_history and d.resource_cls.audit:
+        if self.manager.has_history and d.audited:
             from resource_engine.audit.history import StateChange
 
             schema = _Schema()

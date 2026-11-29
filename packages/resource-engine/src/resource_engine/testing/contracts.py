@@ -21,6 +21,7 @@ from typing import Any
 import pytest
 
 from resource_engine.application.query import ListQuery
+from resource_engine.application.settings import Access, Versioned
 from resource_engine.messaging.envelope import EventEnvelope
 from resource_engine.ports.messaging import SupportsInbox, SupportsOutbox
 
@@ -493,7 +494,7 @@ CONTRACT_VERSIONED = "contract_versioned"
 
 @dataclass
 class ContractVersioned:
-    """Entity of ``VersionContract``: a resource with ``version_field = "version"``."""
+    """Entity of ``VersionContract``: a resource with ``concurrency = Versioned("version")``."""
 
     name: str
     version: int = 1
@@ -520,7 +521,7 @@ def contract_registry() -> Any:
         name = CONTRACT_VERSIONED
         model = ContractVersioned
         schemas = {"create": _In}
-        version_field = "version"
+        concurrency = Versioned("version")
 
     registry = ResourceRegistry()
     registry.register(ItemResource)
@@ -654,7 +655,7 @@ class AuthorizerContract:
             model = ContractDoc
             schemas = {"create": DocIn, "update": DocPatch, "read": DocOut}
             operations = ["list", "get", "create", "update"]
-            restricted_fields = ["secret"]
+            access = Access(restricted_fields=["secret"])
 
         registry = ResourceRegistry()
         registry.register(ContractDocResource)

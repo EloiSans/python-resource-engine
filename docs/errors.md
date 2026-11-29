@@ -12,7 +12,7 @@ and in English.
 | <a id="re-e002"></a>RE-E002 | `ResourceNotRegistered` | 404 | The resource name is not in the registry. |
 | <a id="re-e003"></a>RE-E003 | `OperationNotEnabled` | 405 | The CRUD operation is not listed in `operations`. |
 | <a id="re-e004"></a>RE-E004 | `StateFieldExposed` | 500 | The state field appears in a create/update schema. Use transitions. |
-| <a id="re-e005"></a>RE-E005 | `VersioningNotSupported` | 500 | A resource with `version_field` uses a repository without `supports_versions` (REST, SOAP). See [concurrency](concurrency.md). |
+| <a id="re-e005"></a>RE-E005 | `VersioningNotSupported` | 500 | A versioned resource (`concurrency = Versioned(...)`) uses a repository without `supports_versions` (REST, SOAP). See [concurrency](concurrency.md). |
 | <a id="re-e007"></a>RE-E007 | `TransactionDoomed` | 500 | An operation failed inside `manager.transaction()`; it can only roll back. `details` has the original `code` and `message`. See [lifecycle](lifecycle.md#grouping-operations). |
 | <a id="re-e008"></a>RE-E008 | `IdempotencyNotSupported` | 500 | An idempotency key was sent but the unit of work has no idempotency store (`idempotency_table=`). See [idempotency](idempotency.md). |
 | <a id="re-e009"></a>RE-E009 | `HistoryNotAvailable` | 500 | `history` was called for a resource without a state machine or with `audit = False`, or the manager has no audit trail stored as a resource (`audit=True`). See [audit](audit.md#history). |
@@ -24,7 +24,7 @@ and in English.
 | <a id="re-e103"></a>RE-E103 | `InvalidQuery`, `QueryNotSupported` | 400 | Filter/order field not allowed, or paging out of bounds. `QueryNotSupported`: the resource allows it but its store can't run it (no index, offset too deep); `details` lists what was refused and what the store supports ([capabilities](nosql.md#capabilities)). |
 | <a id="re-e104"></a>RE-E104 | `ExternalEffectInTransaction` | 500 | An `@external_effect` hook is registered before `after_commit`. |
 | <a id="re-e105"></a>RE-E105 | `VersionConflict` | 409 | The record changed since the client read it; `details.expected` and `details.current`. Reload and retry. |
-| <a id="re-e106"></a>RE-E106 | `VersionRequired` | 428 | The resource has `require_version`; send `If-Match` (or `expected_version=`). |
+| <a id="re-e106"></a>RE-E106 | `VersionRequired` | 428 | The resource has `Versioned(..., required=True)`; send `If-Match` (or `expected_version=`). |
 | <a id="re-e107"></a>RE-E107 | `IdempotencyKeyReused` | 422 | The caller already used the idempotency key for a different request; `details.first` names it. Use a new key per request. |
 | <a id="re-e108"></a>RE-E108 | `ReferenceNotFound` | 422 | A reference field points to a record that does not exist or that the caller may not read; `details` has `field`, `resource`, `id` ([relationships](relationships.md#integrity)). |
 | <a id="re-e109"></a>RE-E109 | `ReferenceInUse` | 409 | The record is still referenced (`on_delete="restrict"`); `details` names the referencing `resource` and `field`. Change or delete those records first. |
@@ -72,6 +72,7 @@ carries your own `code`.
 | RE-C005 | `check` | The registry could not be loaded because the engine refused a declaration (for example RE-E004); reported at the line of your code. |
 | RE-C006 | `check` | A hook or action records a domain event the resource does not declare in `events`; it is still published, but missing from the docs and the AsyncAPI document. |
 | RE-C007 | `check` | A hook or action requests an email (`EmailRequested(template=...)`) whose subject or body template the renderer (`[tool.resource-engine] templates`) lacks. See [email](email.md#checks). |
+| RE-C008 | `check` | A resource declaration holds behaviour (a method other than `build_entity`, `apply_update` or `to_read`, or a lambda) or is longer than 80 lines, docstring aside. Move code to hooks marked with `@hook`, actions or plain functions, and long values to modules next to it. See [resources](resources.md#keep-declarations-short). |
 | RE-D001…D009 | `docs validate` | Documentation coverage rules (resource, CRUD ops, state machine, states, transitions, actions, postconditions, hooks, document slots). |
 | RE-D010 | `docs validate` | A description is still a `TODO` placeholder (left by `scaffold`); warning, fails with `--strict`. |
 | RE-D011 | `docs validate` | A declared domain event (`Resource.events`) has no docstring; warning. |

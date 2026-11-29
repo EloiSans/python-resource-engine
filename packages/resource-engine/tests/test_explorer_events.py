@@ -11,7 +11,7 @@ from decimal import Decimal
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Resource, ResourceManager, ResourceRegistry
+from resource_engine import Access, Resource, ResourceManager, ResourceRegistry
 from resource_engine.application.relations import dump_read
 from resource_engine.authz import (
     AuthzConfig,
@@ -73,8 +73,7 @@ class BillResource(Resource):
     model = Bill
     schemas = {"create": BillIn, "read": BillOut, "update": BillPatch}
     operations = ["list", "get", "create", "update", "delete"]
-    tenant_field = "org"
-    restricted_fields = ["secret"]
+    access = Access(tenant_field="org", restricted_fields=["secret"])
     events = [BillPaid]
 
 

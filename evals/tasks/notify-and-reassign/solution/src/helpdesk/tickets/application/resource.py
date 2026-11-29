@@ -5,7 +5,7 @@ from helpdesk.tickets.application.actions import Reassign
 from helpdesk.tickets.application.schemas import TicketCreate, TicketRead, TicketUpdate
 from helpdesk.tickets.domain.entities import Ticket
 from helpdesk.tickets.domain.state_machine import TicketStateMachine
-from resource_engine import Resource
+from resource_engine import Listing, Resource
 
 
 class TicketResource(Resource):
@@ -31,6 +31,5 @@ class TicketResource(Resource):
         "after_update": [hooks.validate],
         "after_commit": [hooks.email_customer],
     }
-    filterable = ["status", "customer_id"]
-    sortable = ["id"]
+    listing = Listing(filterable=["status", "customer_id"], sortable=["id"])
     state_machine = TicketStateMachine

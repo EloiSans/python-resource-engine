@@ -2,22 +2,26 @@ from __future__ import annotations
 
 import logging
 
-from resource_engine import OperationContext, external_effect
+from resource_engine import OperationContext, external_effect, hook
 from resource_engine.email import EmailRequested
 
 logger = logging.getLogger(__name__)
 
 
+@hook.before("create")
+@hook.after("update")
 def validate_amount(ctx: OperationContext) -> None:
     """Rebutja factures amb import negatiu."""
     ctx.entity.ensure_valid_amount()
 
 
+@hook.before("update", "delete")
 def ensure_editable(ctx: OperationContext) -> None:
     """Només es poden modificar o eliminar factures en esborrany."""
     ctx.entity.ensure_editable()
 
 
+@hook.after("transition:approve")
 async def request_approval_email(ctx: OperationContext) -> None:
     """Demana el correu d'aprovació per al client registrat, si té adreça.
 
@@ -42,6 +46,7 @@ async def request_approval_email(ctx: OperationContext) -> None:
     )
 
 
+@hook.after_commit
 @external_effect
 async def notify_approval(ctx: OperationContext) -> None:
     """Notifica el client que la factura ha estat aprovada.

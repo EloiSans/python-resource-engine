@@ -6,7 +6,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Resource, ResourceManager, ResourceRegistry
+from resource_engine import Resource, ResourceManager, ResourceRegistry, Versioned
 from resource_engine.testing import InMemoryStore
 from resource_engine_fastapi import mount_resources
 from statemachine import State, StateMachine
@@ -47,12 +47,12 @@ class TaskResource(Resource):
     schemas = {"create": TaskIn, "update": TaskPatch, "read": TaskOut}
     operations = ["list", "get", "create", "update", "delete"]
     state_machine = TaskMachine
-    version_field = "version"
+    concurrency = Versioned("version")
 
 
 class StrictResource(TaskResource):
     name = "strict_tasks"
-    require_version = True
+    concurrency = Versioned(required=True)
 
 
 @pytest.fixture

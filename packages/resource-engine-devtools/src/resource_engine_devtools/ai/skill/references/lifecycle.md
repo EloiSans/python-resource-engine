@@ -27,17 +27,22 @@ tests.
 ## Hooks
 
 ```python
-from resource_engine import OperationContext
+from resource_engine import OperationContext, hook
 
 
+@hook.before("update", "delete")
 def ensure_editable(ctx: OperationContext) -> None:
     """Només es poden modificar o eliminar factures en esborrany."""
     ctx.entity.ensure_editable()  # the rule lives in the domain
 ```
 
-`fn(ctx)` or `async def fn(ctx)`. Registered on the resource:
-`hooks = {"before_update": [ensure_editable], "after_transition:approve": stamp}`.
-Unknown points or qualifiers fail at registration (RE-E001).
+`fn(ctx)` or `async def fn(ctx)`, marked with where it runs
+(`@hook.before(...)`, `@hook.after(...)`, `@hook.after_commit`; stack them for
+several points). The resource lists the marked functions, or their module:
+`hooks = [hooks]` or `hooks = [hooks.ensure_editable, stamp]`. The mapping
+`hooks = {"before_update": [ensure_editable]}` works too. Unknown points or
+qualifiers fail at once (RE-E001), and an unmarked function listed in `hooks`
+at registration.
 
 Choosing the point:
 

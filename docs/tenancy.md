@@ -11,7 +11,7 @@ the policies say.
 class TicketResource(Resource):
     model = Ticket
     schemas = {"create": TicketIn, "update": TicketPatch, "read": TicketOut}
-    tenant_field = "tenant_id"
+    access = Access(tenant_field="tenant_id")
 ```
 
 - The field must be part of the read schema and cannot be the id field.
@@ -57,5 +57,5 @@ Over HTTP, routes of tenant-scoped resources accept `?tenant=`.
 ## Tenancy, policies and audit
 
 Tenancy is applied first. Policies then decide within the tenant, and can still
-use `subject.tenant` and `resource.<tenant_field>`. Audit entries carry the
+use `subject.tenant` and `resource.<tenant field>`. Audit entries carry the
 `tenant`, and `audit_log` can be filtered by it.

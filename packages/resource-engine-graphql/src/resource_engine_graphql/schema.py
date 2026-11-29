@@ -493,7 +493,7 @@ class SchemaBuilder:
                     resolve=self._allowed(d),
                     description="Transitions the caller may run on the record now",
                 )
-                if self.manager.has_history and d.resource_cls.audit:
+                if self.manager.has_history and d.audited:
                     out[self._field_name(out, "history", d)] = GraphQLField(
                         GraphQLList(GraphQLNonNull(self.history_type())),
                         args=(

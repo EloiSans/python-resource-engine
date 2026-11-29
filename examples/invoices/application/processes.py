@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from resource_engine import OperationContext, Reference, Timer
+from resource_engine import Listing, OperationContext, Reference, Timer, hook
 from resource_engine.processes import On, Process, ProcessStep
 
 from invoices.application.schemas import PaymentRead, PaymentReceived, PaymentStart
@@ -25,6 +25,7 @@ async def record_payment(step: ProcessStep) -> None:
     await step.manager.transition("invoices", step.key, "pay", actor=step.actor)
 
 
+@hook.after("transition:expire")
 def announce_overdue(ctx: OperationContext) -> None:
     """Emet ``PaymentOverdue`` perquè altres serveis (recordatoris) en tinguin notícia."""
     ctx.record_event(PaymentOverdue(invoice_id=ctx.entity.invoice_id))
@@ -63,7 +64,7 @@ class InvoicePaymentProcess(Process):
             description="Sense cobrament en 15 dies, el cobrament queda endarrerit.",
         )
     ]
-    hooks = {"after_transition:expire": [announce_overdue]}
+    hooks = [announce_overdue]
     events = [PaymentOverdue]
     references = {"invoice_id": Reference("invoices", related_name="payments")}
     correlation = "invoice_id"
@@ -77,5 +78,4 @@ class InvoicePaymentProcess(Process):
         ),
         On("PaymentReceived", record_payment, key="invoice_id", payload=PaymentReceived),
     ]
-    filterable = ["status", "invoice_id"]
-    sortable = ["id"]
+    listing = Listing(filterable=["status", "invoice_id"], sortable=["id"])

@@ -5,7 +5,15 @@ from decimal import Decimal
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import DocumentSlot, ListQuery, Resource, ResourceManager, ResourceRegistry
+from resource_engine import (
+    Access,
+    DocumentSlot,
+    Listing,
+    ListQuery,
+    Resource,
+    ResourceManager,
+    ResourceRegistry,
+)
 from resource_engine.authz import (
     UNKNOWN,
     AuthzConfig,
@@ -124,8 +132,7 @@ class InvoiceResource(Resource):
     schemas = {"create": InvoiceIn, "update": InvoiceIn, "read": InvoiceOut}
     operations = ["list", "get", "create", "update", "delete"]
     state_machine = InvoiceMachine
-    filterable = ["tenant"]
-    sortable = ["id", "amount"]
+    listing = Listing(filterable=["tenant"], sortable=["id", "amount"])
     documents = [DocumentSlot("pdf", content_types=["application/pdf"])]
 
 
@@ -428,9 +435,8 @@ class EmployeeResource(Resource):
     model = Employee
     schemas = {"create": EmployeeIn, "update": EmployeePatch, "read": EmployeeOut}
     operations = ["list", "get", "create", "update"]
-    filterable = ["team", "salary"]
-    sortable = ["id", "salary"]
-    restricted_fields = ["salary"]
+    listing = Listing(filterable=["team", "salary"], sortable=["id", "salary"])
+    access = Access(restricted_fields=["salary"])
 
 
 HR = principal("helen", "hr")
@@ -592,7 +598,7 @@ async def test_granting_fields_needs_holding_them(fields_env):
 def test_restricted_fields_must_exist():
     class Broken(EmployeeResource):
         name = "broken"
-        restricted_fields = ["wage"]
+        access = Access(restricted_fields=["wage"])
 
     with pytest.raises(ConfigurationError):
         Broken.definition()

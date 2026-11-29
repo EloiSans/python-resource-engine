@@ -17,6 +17,7 @@ from resource_engine import (
     ResourceManager,
     ResourceRegistry,
     Sum,
+    Versioned,
 )
 from resource_engine.application.relations import expansions
 from resource_engine.errors import ConfigurationError, OperationNotEnabled
@@ -145,7 +146,7 @@ def _view(**attrs):
     ("attrs", "message"),
     [
         ({"operations": ["list", "delete"]}, "only lists and reads; remove delete"),
-        ({"version_field": "lines"}, "remove a version field"),
+        ({"concurrency": Versioned("lines")}, "remove a version field"),
         ({"view": Aggregate("lines", group_by=["order"], values={"lines": Count()})}, "differ"),
         ({"id_field": "qty"}, "must be one of group_by"),
         (

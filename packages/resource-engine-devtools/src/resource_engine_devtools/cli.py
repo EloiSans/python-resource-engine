@@ -103,9 +103,9 @@ def _describe(registry: ResourceRegistry, name: str | None) -> list[dict[str, An
                 "version_field": d.version_field,
                 "require_version": d.require_version,
                 "audit": {
-                    "enabled": getattr(d.resource_cls, "audit", True),
-                    "reads": getattr(d.resource_cls, "audit_reads", False),
-                    "exclude": list(getattr(d.resource_cls, "audit_exclude", ())),
+                    "enabled": d.audited,
+                    "reads": d.audit_reads,
+                    "exclude": list(d.audit_exclude),
                 },
                 "documents": [
                     {
@@ -648,6 +648,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     from resource_engine.errors import ResourceEngineError
 
     from resource_engine_devtools import gates_check
+    from resource_engine_devtools.declarations_check import check_declarations
     from resource_engine_devtools.events_check import check_events
     from resource_engine_devtools.hooks_check import check_hooks
 
@@ -659,6 +660,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     if registry is not None:
         violations += check_hooks(registry)
         violations += check_events(registry)
+        violations += check_declarations(registry)
         config = find_config(Path.cwd())
         if config.get("templates"):
             from resource_engine_devtools.loader import load_object

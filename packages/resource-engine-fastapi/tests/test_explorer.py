@@ -14,7 +14,7 @@ import pytest
 import uvicorn
 from fastapi import FastAPI, Header
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Resource, ResourceManager, ResourceRegistry
+from resource_engine import Access, Resource, ResourceManager, ResourceRegistry
 from resource_engine.authz import (
     AuthzConfig,
     IdpRoleSource,
@@ -52,7 +52,7 @@ class NoteResource(Resource):
     model = Note
     schemas = {"create": NoteIn, "read": NoteOut}
     operations = ["list", "get", "create"]
-    restricted_fields = ["secret"]
+    access = Access(restricted_fields=["secret"])
 
 
 PEOPLE = {

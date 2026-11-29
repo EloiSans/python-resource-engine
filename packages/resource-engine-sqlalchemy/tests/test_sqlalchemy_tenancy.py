@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import ListQuery, Resource, ResourceManager, ResourceRegistry
+from resource_engine import Access, Listing, ListQuery, Resource, ResourceManager, ResourceRegistry
 from resource_engine.authz import system_principal
 from resource_engine.errors import EntityNotFound
 from resource_engine.ports.identity import Principal
@@ -37,8 +37,8 @@ class LeadResource(Resource):
     model = Lead
     schemas = {"create": LeadIn, "read": LeadOut}
     operations = ["list", "get", "create"]
-    sortable = ["id"]
-    tenant_field = "org"
+    listing = Listing(sortable=["id"])
+    access = Access(tenant_field="org")
 
 
 metadata = MetaData()

@@ -4,7 +4,14 @@ from dataclasses import dataclass
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Action, ListQuery, Resource, ResourceManager, ResourceRegistry
+from resource_engine import (
+    Action,
+    ListQuery,
+    Resource,
+    ResourceManager,
+    ResourceRegistry,
+    Versioned,
+)
 from resource_engine.errors import (
     ConfigurationError,
     VersionConflict,
@@ -65,7 +72,7 @@ class DocResource(Resource):
     operations = ["list", "get", "create", "update", "delete"]
     state_machine = DocMachine
     actions = [Rename]
-    version_field = "version"
+    concurrency = Versioned("version")
 
 
 def build(cls=DocResource, *, audit=False):
@@ -139,7 +146,7 @@ async def test_interleaved_units_of_work_conflict_on_commit():
 async def test_required_versions():
     class Strict(DocResource):
         name = "strict"
-        require_version = True
+        concurrency = Versioned(required=True)
 
     manager, _ = build(Strict)
     doc = await manager.create("strict", {"title": "a"})
@@ -202,12 +209,26 @@ def test_definition_rules():
 
         schemas = {"create": In, "update": DocPatch, "read": DocOut}
 
-    class StrictWithout(Resource):
+    class NotGrouped(Resource):
         model = Doc
         schemas = {"create": DocIn, "read": DocOut}
         operations = ["get"]
-        require_version = True
+        concurrency = "version"  # type: ignore[assignment]
 
-    for cls in (NotRead, InCreate, StrictWithout):
+    for cls in (NotRead, InCreate, NotGrouped):
         with pytest.raises(ConfigurationError):
             cls.definition()
+
+
+def test_flat_settings_point_to_their_group():
+    class Flat(Resource):
+        model = Doc
+        schemas = {"create": DocIn, "read": DocOut}
+        operations = ["get"]
+        version_field = "version"
+        require_version = True
+
+    with pytest.raises(ConfigurationError) as refused:
+        Flat.definition()
+    assert "version_field, require_version" in str(refused.value)
+    assert 'Versioned("...", required=True)' in refused.value.hint

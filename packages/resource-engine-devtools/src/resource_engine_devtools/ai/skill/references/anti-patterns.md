@@ -10,15 +10,14 @@ transaction down. `check` reports it (RE-C002).
 
 ```python
 # Wrong
+@hook.after("create")
 def notify(ctx):
     httpx.post("https://crm.example/invoices", json={"id": ctx.entity.id})
-
-
-hooks = {"after_create": [notify]}
 ```
 
 ```python
 # Right: after commit, marked
+@hook.after_commit
 @external_effect
 async def notify(ctx):
     """Avisa el CRM d'una factura nova.
@@ -27,9 +26,6 @@ async def notify(ctx):
         Crida l'API del CRM.
     """
     await ctx.services["crm"].invoice_created(ctx.entity_id)
-
-
-hooks = {"after_commit": [notify]}
 
 
 # Right, with guaranteed delivery: an event handled by a consumer
@@ -99,11 +95,9 @@ Raise a `DomainError` subclass (HTTP 422 with your code), not `ValueError`.
 
 ```python
 # Wrong: approving creates a payment from inside a hook
+@hook.after("transition:approve")
 def create_payment(ctx):
     ctx.repository("payments").add(Payment(invoice_id=ctx.entity.id))
-
-
-hooks = {"after_transition:approve": [create_payment]}
 ```
 
 ```python
@@ -151,12 +145,10 @@ def stamp(ctx):
 
 ```python
 # Right: before commit
+@hook.after("transition:send")
 def stamp(ctx):
     ctx.entity.sent_at = datetime.now(UTC)
     ctx.record_event(InvoiceSent(invoice_id=ctx.entity.id))
-
-
-hooks = {"after_transition:send": [stamp]}
 ```
 
 `check` reports it (RE-C003).
@@ -189,7 +181,7 @@ query = ListQuery(filters={"org": user.tenant})
 ```python
 # Right: declare it once; the engine confines every operation
 class LeadResource(Resource):
-    tenant_field = "org"
+    access = Access(tenant_field="org")
 ```
 
 ## 10. Undocumented elements

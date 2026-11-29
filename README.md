@@ -53,13 +53,13 @@ class InvoiceResource(Resource):
 
     model = Invoice  # plain domain class
     schemas = {"create": InvoiceCreate, "update": InvoiceUpdate, "read": InvoiceRead}
-    operations = ["list", "get", "create", "update", "delete"]
+    operations = CRUD
     state_machine = InvoiceStateMachine  # python-statemachine
     transition_schemas = {"reject": RejectInvoice}
     actions = [RecalculateTotals]
-    hooks = {"before_update": [ensure_editable], "after_commit": [notify_approval]}
+    hooks = [hooks]  # functions marked @hook.before("update"), @hook.after_commit...
     references = {"customer_id": Reference("customers", name="customer_record")}
-    filterable = ["status", "customer_id"]
+    listing = Listing(filterable=["status", "customer_id"])
 
 
 registry = ResourceRegistry()
@@ -152,6 +152,7 @@ uv run uvicorn invoices.app:app --app-dir examples --reload   # then open /docs 
 
 - [Proposal (v3)](docs/proposal-v3.md) — goals and design principles (Catalan).
 - [Architecture](docs/architecture.md) — layers, packages and repository strategy.
+- [Declaring a resource](docs/resources.md) — operations, schemas, grouped settings, `@hook` hooks, and where each kind of logic belongs.
 - [Lifecycle contract](docs/lifecycle.md) — exact order of hooks, validation and commit.
 - [Error catalogue](docs/errors.md) — stable `RE-*` codes.
 - [Messaging](docs/messaging.md) — envelopes, outbox, relay, consumers with exactly-once effects, metrics and retention.

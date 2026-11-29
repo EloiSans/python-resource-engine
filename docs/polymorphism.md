@@ -15,8 +15,8 @@ class RequestResource(Resource):
     operations = ["list", "get"]  # a base only lists and reads
     discriminator = "type"  # each record's subtype
     state_machine = RequestFlow  # shared: runs on every kind
-    version_field = "version"  # shared too: ids, tenancy, versions
-    hooks = {"before_create": [check_title]}
+    concurrency = Versioned("version")  # shared too: ids, tenancy, versions
+    hooks = [check_title]  # marked @hook.before("create")
 
 
 class VacationResource(Resource):
@@ -59,7 +59,7 @@ class VacationResource(Resource):
   read field: subclass the base's read schema.
 - Ids, the discriminator, the state fields and the version field are the
   engine's: they can't be in its create or update schemas.
-- `tenant_field`, `version_field` and `require_version` come from the base.
+- The tenant field (`Access(tenant_field=)`) and versioning (`concurrency`) come from the base.
   Only one level of subtypes is supported.
 
 ## Permissions

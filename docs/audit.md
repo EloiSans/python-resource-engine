@@ -8,7 +8,7 @@ writes one entry per operation:
   change rolls back, so does its entry;
 - **refused attempts** (RE-E702, RE-E706, RE-E707, and records hidden with a 404),
   written on their own, because the operation's transaction rolls back;
-- **reads** (`get`, `list`) only for resources with `audit_reads = True`.
+- **reads** (`get`, `list`) only for resources with `audit = Audited(reads=True)`.
 
 ## Setup
 
@@ -50,14 +50,13 @@ the state field.
 ## Sensitive values
 
 Restricted fields ([permissions](permissions.md#fields)) and fields listed in
-`audit_exclude` are recorded as changed, without values:
+`Audited(exclude=...)` are recorded as changed, without values:
 
 ```python
 class EmployeeResource(Resource):
-    restricted_fields = ["salary"]
-    audit_exclude = ["iban"]
-    audit_reads = True  # also log get / list
-    # audit = False      # leave this resource out
+    access = Access(restricted_fields=["salary"])
+    audit = Audited(exclude=["iban"], reads=True)  # reads: also log get / list
+    # audit = False  # leave this resource out
 ```
 
 ## Reading the trail
@@ -109,8 +108,8 @@ Refused attempts and other changes stay in `audit_log` only.
 - The manager needs an audit trail stored as a resource: `RepositoryAuditSink`
   (`audit=True`), alone or inside a `CompositeAuditSink`. Otherwise `history`
   raises RE-E009, and the HTTP route is not generated.
-- Transitions whose state field is masked (`restricted_fields`,
-  `audit_exclude`) appear without `from_state` and `to_state`.
+- Transitions whose state field is masked (restricted or
+  excluded) appear without `from_state` and `to_state`.
 - Up to 1000 entries per record are read.
 - `AuditJanitor` retention removes old entries, and their changes leave the
   history with them.

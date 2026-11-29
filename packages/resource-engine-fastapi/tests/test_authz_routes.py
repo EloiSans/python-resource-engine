@@ -6,7 +6,7 @@ import httpx
 import pytest
 from fastapi import Request
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Resource, ResourceManager, ResourceRegistry
+from resource_engine import Access, Resource, ResourceManager, ResourceRegistry
 from resource_engine.authz import AuthzConfig, IdpRoleSource, PolicyAuthorizer, SystemRole
 from resource_engine.errors import AuthenticationFailed
 from resource_engine.ports.identity import Principal
@@ -58,7 +58,7 @@ class ProfileResource(Resource):
     model = Profile
     schemas = {"create": ProfileIn, "read": ProfileOut}
     operations = ["list", "get", "create"]
-    restricted_fields = ["phone"]
+    access = Access(restricted_fields=["phone"])
 
 
 USERS = {

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Action, Resource, ResourceRegistry
+from resource_engine import Access, Action, Resource, ResourceRegistry
 from resource_engine.authz import AuthzConfig, Policy, SystemRole
 from resource_engine_devtools.cli import main
 from resource_engine_devtools.gates_check import check_gates, load_policies
@@ -88,7 +88,7 @@ def test_policy_objects_and_system_roles_count():
 def test_sensitive_resources_need_explicit_names():
     class SecretResource(TicketResource):
         name = "secrets"
-        authz_wildcards = False
+        access = Access(wildcards=False)
 
     broad = [{"name": "All", "effect": "allow", "actions": ["*:*", "*:action:*"]}]
     assert "secrets:create" in ungated(broad, cls=SecretResource)

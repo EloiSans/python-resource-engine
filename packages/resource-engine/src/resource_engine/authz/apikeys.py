@@ -30,6 +30,7 @@ from statemachine import State, StateMachine
 
 from resource_engine.application.context import OperationContext
 from resource_engine.application.resource import Resource
+from resource_engine.application.settings import Access, Listing
 from resource_engine.errors import AuthenticationFailed, ConfigurationError, InvalidPolicy
 from resource_engine.ports.identity import Principal
 
@@ -189,9 +190,11 @@ class ApiKeyResource(Resource):
         "update": "Renames a key or changes its expiry.",
     }
     state_machine = ApiKeyStates
-    filterable = ["status", "tenant", "created_by"]
-    sortable = ["name", "created_at", "last_used_at", "expires_at"]
-    authz_wildcards = False
+    listing = Listing(
+        filterable=["status", "tenant", "created_by"],
+        sortable=["name", "created_at", "last_used_at", "expires_at"],
+    )
+    access = Access(wildcards=False)
     hooks = {"before_create": [_check_new_key]}
 
     @classmethod

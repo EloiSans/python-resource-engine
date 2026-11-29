@@ -8,7 +8,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict
-from resource_engine import ListQuery, Resource, ResourceManager, ResourceRegistry
+from resource_engine import Listing, ListQuery, Resource, ResourceManager, ResourceRegistry
 from resource_engine.errors import RemoteCallFailed
 from resource_engine.testing import InMemoryStore
 from resource_engine.testing.contracts import CONTRACT_RESOURCE, ContractItem, RepositoryContract
@@ -45,8 +45,7 @@ class ItemResource(Resource):
     model = ContractItem
     schemas = {"create": ItemIn, "update": ItemPatch, "read": ItemOut}
     operations = ["list", "get", "create", "update", "delete"]
-    filterable = ["group"]
-    sortable = ["name", "rank"]
+    listing = Listing(filterable=["group"], sortable=["name", "rank"])
 
 
 def make_registry() -> ResourceRegistry:

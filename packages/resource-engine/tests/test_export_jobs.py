@@ -13,8 +13,10 @@ import pytest
 from openpyxl import load_workbook
 from pydantic import BaseModel, ConfigDict
 from resource_engine import (
+    Access,
     Action,
     DocumentSlot,
+    Listing,
     ListQuery,
     OperationContext,
     Resource,
@@ -105,9 +107,8 @@ class BillResource(Resource):
     model = Bill
     schemas = {"create": BillIn, "read": BillOut}
     operations = ["list", "get", "create"]
-    filterable = ["customer"]
-    sortable = ["id", "amount"]
-    restricted_fields = ["secret"]
+    listing = Listing(filterable=["customer"], sortable=["id", "amount"])
+    access = Access(restricted_fields=["secret"])
     actions = [Print]
     documents = [DocumentSlot("printed", upload="api")]
     printouts = {"bill": Printout(formats=("html", "txt"), context=bill_context)}

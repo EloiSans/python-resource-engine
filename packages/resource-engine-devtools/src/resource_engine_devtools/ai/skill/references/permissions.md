@@ -60,7 +60,7 @@ saved (RE-E703).
 Fields are open by default. Mark sensitive ones on the resource:
 
 ```python
-restricted_fields = ["notes"]  # needs invoices:read:notes / invoices:write:notes
+access = Access(restricted_fields=["notes"])  # needs invoices:read:notes / :write:notes
 ```
 
 Hidden fields are omitted from responses. Writing one fails with RE-E706,
@@ -69,7 +69,7 @@ filtering or sorting by one with RE-E707.
 ## Tenants
 
 ```python
-tenant_field = "org"  # entity attribute holding the tenant
+access = Access(tenant_field="org")  # entity attribute holding the tenant
 ```
 
 Every operation is confined to `Principal.tenant` before any policy is

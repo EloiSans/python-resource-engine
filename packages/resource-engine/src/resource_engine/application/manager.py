@@ -560,7 +560,7 @@ class ResourceManager:
     # -------------------------------------------------------------------- audit
 
     def _audited(self, ctx: OperationContext) -> bool:
-        return self.audit is not None and getattr(ctx.resource.resource_cls, "audit", True)
+        return self.audit is not None and ctx.resource.audited
 
     async def _actor_roles(self, actor: Any) -> list[str]:
         from resource_engine.authz.evaluator import SystemPrincipal
@@ -686,7 +686,7 @@ class ResourceManager:
         )
 
     async def _audit_read(self, ctx: OperationContext, details: dict[str, Any]) -> None:
-        if getattr(ctx.resource.resource_cls, "audit_reads", False):
+        if ctx.resource.audit_reads:
             await self._audit_alone(ctx, details=details)
 
     async def _field_rules(self, ctx: OperationContext, mode: str) -> Any:

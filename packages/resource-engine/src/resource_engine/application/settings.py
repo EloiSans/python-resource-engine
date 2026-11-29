@@ -1,0 +1,113 @@
+"""Grouped settings of a ``Resource``: one value per concern instead of a flat
+list of class attributes.
+
+```python
+class InvoiceResource(Resource):
+    listing = Listing(filterable=["status"], sortable=["id", "amount"])
+    access = Access(tenant_field="org_id", restricted_fields=["notes"])
+    concurrency = Versioned("version")
+    caching = Cached(ttl=30)
+    audit = Audited(reads=True)
+```
+
+Each group is optional; leaving it out keeps the defaults.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Listing:
+    """How ``list`` may be filtered, sorted and paged.
+
+    Attributes:
+        filterable: Fields accepted as filters (``?status=draft``).
+        sortable: Fields accepted in ``sort`` (``-amount``).
+        max_page_size: Upper bound for a page.
+    """
+
+    filterable: Sequence[str] = ()
+    sortable: Sequence[str] = ()
+    max_page_size: int = 100
+
+
+@dataclass(frozen=True)
+class Access:
+    """Who may see what, beyond the policies (see docs/permissions.md).
+
+    Attributes:
+        tenant_field: Entity attribute holding the tenant: every operation is
+            confined to the caller's tenant (docs/tenancy.md).
+        restricted_fields: Fields read or written only with an explicit grant
+            (``<resource>:read:<field>`` / ``<resource>:write:<field>``).
+        wildcards: ``False`` for sensitive resources: wildcard grants
+            (``*:list``) don't match their actions, only explicit ones.
+    """
+
+    tenant_field: str | None = None
+    restricted_fields: Sequence[str] = ()
+    wildcards: bool = True
+
+
+@dataclass(frozen=True)
+class Versioned:
+    """Optimistic concurrency (docs/concurrency.md): writes check the version
+    the client saw and bump it.
+
+    Attributes:
+        field: Integer attribute holding the version.
+        required: Refuse writes that send no version (RE-E106).
+    """
+
+    field: str = "version"
+    required: bool = False
+
+
+@dataclass(frozen=True)
+class Cached:
+    """Caching of records and answers (docs/caching.md).
+
+    Attributes:
+        ttl: Seconds the manager's cache keeps records read by id; ``None``
+            doesn't cache them.
+        control: ``Cache-Control`` of the HTTP ``GET`` answers; the default
+            lets clients store answers but revalidate them.
+    """
+
+    ttl: float | None = None
+    control: str | None = None
+
+
+@dataclass(frozen=True)
+class Audited:
+    """What the audit trail records beyond writes (docs/audit.md).
+    ``audit = False`` leaves the resource out of it.
+
+    Attributes:
+        reads: Also audit ``get`` and ``list``.
+        exclude: Fields recorded as changed without their values (restricted
+            fields always are).
+    """
+
+    reads: bool = False
+    exclude: Sequence[str] = ()
+
+
+#: Flat settings that moved into a group, with where they went.
+MOVED = {
+    "filterable": "listing = Listing(filterable=[...])",
+    "sortable": "listing = Listing(sortable=[...])",
+    "max_page_size": "listing = Listing(max_page_size=...)",
+    "tenant_field": 'access = Access(tenant_field="...")',
+    "restricted_fields": "access = Access(restricted_fields=[...])",
+    "authz_wildcards": "access = Access(wildcards=False)",
+    "version_field": 'concurrency = Versioned("...")',
+    "require_version": 'concurrency = Versioned("...", required=True)',
+    "cache_ttl": "caching = Cached(ttl=...)",
+    "cache_control": 'caching = Cached(control="...")',
+    "audit_reads": "audit = Audited(reads=True)",
+    "audit_exclude": "audit = Audited(exclude=[...])",
+}

@@ -8,7 +8,16 @@ from decimal import Decimal
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import ListQuery, Reference, Resource, ResourceManager, ResourceRegistry
+from resource_engine import (
+    Access,
+    Listing,
+    ListQuery,
+    Reference,
+    Resource,
+    ResourceManager,
+    ResourceRegistry,
+    Versioned,
+)
 from resource_engine.authz import PolicyAuthorizer
 from resource_engine.errors import (
     ConfigurationError,
@@ -98,9 +107,8 @@ class RequestResource(Resource):
     operations = ["list", "get"]
     discriminator = "type"
     state_machine = RequestFlow
-    version_field = "version"
-    filterable = ["status"]
-    sortable = ["id"]
+    concurrency = Versioned("version")
+    listing = Listing(filterable=["status"], sortable=["id"])
     hooks = {"before_create": [shared], "before_transition": [shared]}
 
 
@@ -125,7 +133,7 @@ class ExpenseResource(Resource):
     model = Expense
     schemas = {"create": ExpenseIn, "read": ExpenseRead}
     operations = ["list", "get", "create", "delete"]
-    restricted_fields = ["iban"]
+    access = Access(restricted_fields=["iban"])
 
 
 @dataclass
@@ -280,7 +288,7 @@ def _subtype(**attrs):
             r"lacks the base's fields \['status'\]",
         ),
         ({"state_machine": RequestFlow}, "belong to its base"),
-        ({"version_field": "other"}, "differs from the base's"),
+        ({"concurrency": Versioned("other")}, "differs from the base's"),
         ({"extends": CommentResource}, "has no discriminator"),
         (
             {"schemas": {"create": TypedIn, "read": VacationRead}},

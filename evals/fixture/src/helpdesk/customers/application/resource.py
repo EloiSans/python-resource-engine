@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from resource_engine import Resource
+from resource_engine import Listing, Resource
 
 from helpdesk.customers.application import hooks
 from helpdesk.customers.application.schemas import CustomerCreate, CustomerRead, CustomerUpdate
@@ -26,4 +26,4 @@ class CustomerResource(Resource):
         "delete": "Removes a customer.",
     }
     hooks = {"before_create": [hooks.validate], "after_update": [hooks.validate]}
-    sortable = ["id"]
+    listing = Listing(sortable=["id"])

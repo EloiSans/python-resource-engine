@@ -140,7 +140,7 @@ class Catalog:
 
     @staticmethod
     def _actions(d: ResourceDefinition) -> Iterable[ActionInfo]:
-        wild = getattr(d.resource_cls, "authz_wildcards", True)
+        wild = d.authz_wildcards
         for op in d.operations:
             schema = d.schemas.get(op) if op in ("create", "update") else None
             yield ActionInfo(

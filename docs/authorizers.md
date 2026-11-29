@@ -36,7 +36,7 @@ resources belong to `PolicyAuthorizer`. `GET /authz/catalog`, `/authz/me` and
 - **Lifecycle:** step 2 asks without the record, and step 5b asks again with it.
   Records the caller may not see are a 404. `list` is filtered in the repository,
   in SQL with SQLAlchemy.
-- **Fields** restricted in code (`restricted_fields`) are asked as
+- **Fields** restricted in code (`Access(restricted_fields=)`) are asked as
   `<resource>:read:<field>` and `<resource>:write:<field>`. Hidden fields are
   omitted, and writes are rejected with RE-E706. Other fields are open: the
   engine is not asked about them.

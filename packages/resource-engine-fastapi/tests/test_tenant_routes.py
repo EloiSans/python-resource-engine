@@ -6,7 +6,7 @@ import httpx
 import pytest
 from fastapi import FastAPI, Request
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Resource, ResourceManager, ResourceRegistry
+from resource_engine import Access, Resource, ResourceManager, ResourceRegistry
 from resource_engine.authz import AuthzConfig, IdpRoleSource, PolicyAuthorizer
 from resource_engine.ports.identity import Principal
 from resource_engine.testing import InMemoryStore
@@ -34,7 +34,7 @@ class TicketResource(Resource):
     model = Ticket
     schemas = {"create": TicketIn, "read": TicketOut}
     operations = ["list", "get", "create"]
-    tenant_field = "tenant"
+    access = Access(tenant_field="tenant")
 
 
 USERS = {

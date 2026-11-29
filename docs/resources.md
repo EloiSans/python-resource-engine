@@ -1,0 +1,128 @@
+# Declaring a resource
+
+A `Resource` subclass says what a business capability is: its entity, its
+schemas, the operations it offers, its states and the settings that apply to
+it. It holds no logic. Behaviour lives in plain Python that the declaration
+lists: hooks, actions, processes and domain methods. The engine validates the
+declaration when it is registered (`ResourceRegistry.register`). A wrong
+declaration fails at start-up with an `RE-E0xx` code and a hint, not on the
+first request.
+
+```python
+from resource_engine import CRUD, Access, Listing, Reference, Resource, Versioned
+
+from billing.application import hooks
+from billing.application.actions import RecalculateTotals
+from billing.application.documents import INVOICE_SLOTS  # a list of DocumentSlot
+from billing.application.schemas import InvoiceCreate, InvoiceRead, InvoiceUpdate
+from billing.domain.entities import Invoice
+from billing.domain.state_machine import InvoiceStateMachine
+
+
+class InvoiceResource(Resource):
+    """Gestió de factures de l'organització."""
+
+    model = Invoice
+    schemas = {"create": InvoiceCreate, "update": InvoiceUpdate, "read": InvoiceRead}
+    operations = CRUD
+    state_machine = InvoiceStateMachine
+    actions = [RecalculateTotals]
+    hooks = [hooks]
+    documents = INVOICE_SLOTS
+    references = {"customer_id": Reference("customers")}
+    listing = Listing(filterable=["status", "customer_id"], sortable=["id", "amount"])
+    access = Access(restricted_fields=["notes"])
+    concurrency = Versioned("version")
+```
+
+## Declaring a resource
+
+- `model` is a plain domain class (a dataclass or any class), never an ORM
+  model. Persistence maps it separately (imperative mapping in SQLAlchemy).
+- `name` defaults to the pluralised class name without `Resource`
+  (`InvoiceResource` → `invoices`). It is used in URLs, permissions and the
+  registry.
+- The class docstring is the resource's functional description, read by the
+  generated documentation.
+
+## Operations
+
+`operations` lists the CRUD operations it offers, any of `list`, `get`,
+`create`, `update` and `delete`. `CRUD` means all five. Anything else a
+user can do is a state transition (`state_machine` or `machines`) or an
+`Action`. Unknown names are refused. `internal_operations` keeps some of them
+for code only (the manager, processes, jobs), away from HTTP, GraphQL and MCP.
+
+## Schemas
+
+`schemas` maps each role to a Pydantic model: `create`, `update` and `read`.
+Each enabled operation needs its schemas (`create` needs `create` and `read`).
+They are the public contract, so the entity itself is never exposed. The
+engine sets the state, version and tenant fields, so they can't be in the
+`create` or `update` schemas.
+
+## Settings
+
+Settings that belong together come as one value. Leave a group out to keep
+its defaults.
+
+| Attribute | Value | What it does |
+|---|---|---|
+| `listing` | `Listing(filterable=, sortable=, max_page_size=100)` | Fields `list` may filter and sort by, and the largest page ([front-end guide](frontend.md)). |
+| `access` | `Access(tenant_field=, restricted_fields=, wildcards=True)` | Confines every operation to the caller's tenant ([tenancy](tenancy.md)); fields that need an explicit grant; `wildcards=False` keeps wildcard grants away from a sensitive resource ([permissions](permissions.md)). |
+| `concurrency` | `Versioned("version", required=False)` | Optimistic concurrency: writes check the version the client saw ([concurrency](concurrency.md)). |
+| `caching` | `Cached(ttl=, control=)` | Records the manager's cache keeps, and the `Cache-Control` of `GET` answers ([caching](caching.md)). |
+| `audit` | `True`, `False` or `Audited(reads=, exclude=)` | Whether the resource is in the audit trail, whether reads are too, and fields recorded without values ([audit](audit.md)). |
+
+The flat attributes these replace (`filterable`, `tenant_field`,
+`version_field`, `cache_ttl`, `audit_reads` and the rest) are refused at
+registration with the grouped form to use instead.
+
+Other parts keep their own attributes, because each is a list of things
+rather than a switch: `machines`, `timers`, `actions`, `events`,
+`references`, `documents`, `printouts`, `translatable` and `api_versions`.
+Each has its own page.
+
+## Hooks
+
+`hooks` lists functions marked with where they run (`@hook.before("create")`,
+`@hook.after("transition:approve")`, `@hook.after_commit`), or the modules
+that hold them. See [declaring hooks](lifecycle.md#declaring-hooks).
+
+## Where logic belongs
+
+| Kind of logic | Where it goes |
+|---|---|
+| What the business capability is, and what it offers | The `Resource` declaration |
+| Standard reads and writes | CRUD `operations`, with their schemas |
+| Which state changes are valid, and when | A state machine (`state_machine` or `machines`) with guards; timed ones in `timers` |
+| One business operation that isn't CRUD or a transition | An `Action` with `execute` |
+| A rule about one entity (an invariant, a computed value) | A method on the domain class, called from a hook or an action |
+| Checks and stamps around a write; recording events and emails | Hooks marked with `@hook` |
+| Work that spans resources or waits for events | A [process](processes.md), or a consumer of the events |
+| Logic that fits no single entity (pricing, tax rules) | A plain domain service (a module or a class) that actions and hooks call |
+| Calls to other systems | After the commit: an `after_commit` hook marked `@external_effect`, or a consumer |
+
+Hooks are for lifecycle concerns. They aren't a second way to write
+application services: if a hook writes other resources or holds the steps of a
+business process, it's an action or a process.
+
+## Keep declarations short
+
+The declaration should spare boilerplate, not become a language of its own.
+
+- Keep code out of the class. `check` reports methods other than the mapping
+  overrides (`build_entity`, `apply_update`, `to_read`) and lambdas in a
+  declaration (RE-C008).
+- Keep it readable at a glance. `check` also reports declarations longer than
+  80 lines, docstring aside (RE-C008). Move long values, such as document slots,
+  timers, printouts or operation docs, to modules next to the resource, and
+  refer to them:
+
+  ```python
+  # application/documents.py
+  INVOICE_SLOTS = [DocumentSlot("signed_pdf", content_types=["application/pdf"]), ...]
+  ```
+
+- Prefer one group to several flat settings, and the defaults to repeating
+  them.

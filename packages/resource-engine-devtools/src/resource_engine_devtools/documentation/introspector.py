@@ -291,9 +291,9 @@ def _resource_doc(d: ResourceDefinition) -> ResourceDoc:
         tenant_field=d.tenant_field,
         version_field=d.version_field,
         require_version=d.require_version,
-        audit=getattr(d.resource_cls, "audit", True),
-        audit_reads=getattr(d.resource_cls, "audit_reads", False),
-        audit_exclude=list(getattr(d.resource_cls, "audit_exclude", ())),
+        audit=d.audited,
+        audit_reads=d.audit_reads,
+        audit_exclude=list(d.audit_exclude),
         events=[_event_doc(e) for e in d.events],
         references=[_reference_doc(r) for r in d.references.values()],
         correlation=getattr(d.resource_cls, "correlation", None)

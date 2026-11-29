@@ -15,6 +15,7 @@ from typing import Any
 
 from resource_engine.application.context import OperationContext
 from resource_engine.application.resource import Resource
+from resource_engine.application.settings import Access, Listing
 from resource_engine.authz.conditions import validate
 from resource_engine.authz.model import (
     AssignmentCreate,
@@ -160,9 +161,10 @@ class PolicyResource(Resource):
         "update": "Changes an access policy.",
         "delete": "Deletes an access policy.",
     }
-    filterable = ["effect", "enabled", "name"]
-    sortable = ["name", "created_at", "updated_at"]
-    authz_wildcards = False
+    listing = Listing(
+        filterable=["effect", "enabled", "name"], sortable=["name", "created_at", "updated_at"]
+    )
+    access = Access(wildcards=False)
     hooks = {
         "before_create": [stamp_created, validate_policy],
         "before_update": [stamp_updated],
@@ -214,8 +216,8 @@ class RoleResource(Resource):
         "update": "Changes a custom role's description.",
         "delete": "Deletes a custom role.",
     }
-    sortable = ["name"]
-    authz_wildcards = False
+    listing = Listing(sortable=["name"])
+    access = Access(wildcards=False)
     hooks = {"before_create": [validate_role]}
 
 
@@ -270,8 +272,8 @@ class RoleAssignmentResource(Resource):
         "create": "Gives a role to a principal or a group.",
         "delete": "Removes a role assignment.",
     }
-    filterable = ["role", "principal", "group"]
-    authz_wildcards = False
+    listing = Listing(filterable=["role", "principal", "group"])
+    access = Access(wildcards=False)
     hooks = {
         "before_create": [validate_assignment],
         "after_create": [record_change],

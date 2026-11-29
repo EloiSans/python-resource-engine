@@ -4,7 +4,7 @@ from helpdesk.tickets.application import hooks
 from helpdesk.tickets.application.schemas import TicketCreate, TicketRead, TicketUpdate
 from helpdesk.tickets.domain.entities import Ticket
 from helpdesk.tickets.domain.state_machine import TicketStateMachine
-from resource_engine import Resource
+from resource_engine import Listing, Resource
 
 
 class TicketResource(Resource):
@@ -25,6 +25,5 @@ class TicketResource(Resource):
         "update": "Changes the subject or the description.",
     }
     hooks = {"before_create": [hooks.validate], "after_update": [hooks.validate]}
-    filterable = ["status", "customer_id"]
-    sortable = ["id"]
+    listing = Listing(filterable=["status", "customer_id"], sortable=["id"])
     state_machine = TicketStateMachine

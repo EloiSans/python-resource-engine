@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Resource, ResourceManager, ResourceRegistry
+from resource_engine import Access, Resource, ResourceManager, ResourceRegistry
 from resource_engine.authz import AuthzConfig, EngineAuthorizer, IdpRoleSource, SystemRole
 from resource_engine.errors import ConditionNotSupported, FieldNotWritable, PermissionDenied
 from resource_engine.ports.identity import Principal
@@ -56,7 +56,7 @@ class BillResource(Resource):
     model = Bill
     schemas = {"create": BillIn, "update": BillPatch, "read": BillOut}
     operations = ["list", "get", "create", "update"]
-    restricted_fields = ["note"]
+    access = Access(restricted_fields=["note"])
 
 
 ADA = Principal(subject="ada", issuer="idp", roles=frozenset({"clerks"}))

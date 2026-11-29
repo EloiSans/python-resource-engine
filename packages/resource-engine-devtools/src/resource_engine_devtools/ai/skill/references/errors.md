@@ -9,7 +9,7 @@ and a `doc` link. Read the hint first.
 |---|---|---|
 | RE-E001 | `ConfigurationError` | A resource, action, hook or option is declared wrongly; the message names it |
 | RE-E004 | `StateFieldExposed` | Remove the state field from the `create` / `update` schema; change it with transitions |
-| RE-E005 | `VersioningNotSupported` | `version_field` on a repository without compare-and-set (REST, SOAP): drop it |
+| RE-E005 | `VersioningNotSupported` | `concurrency = Versioned(...)` on a repository without compare-and-set (REST, SOAP): drop it |
 | RE-E008 | `IdempotencyNotSupported` | Pass `idempotency_table=` to the unit of work factory (`engine_tables(metadata, idempotency=True)`) |
 | RE-E009 | `HistoryNotAvailable` | `history` needs a state machine, `audit` on the resource and `audit=True` (a `RepositoryAuditSink`) on the manager |
 | RE-E010 | `TemplateNotFound` | No template for that name, locale or fallback |
@@ -26,9 +26,9 @@ and a `doc` link. Read the hint first.
 | RE-E007 | `TransactionDoomed` | 500 | An operation failed inside `manager.transaction()` |
 | RE-E101 | `ValidationFailed` | 422 | Input does not match the schema (`details`: Pydantic errors) |
 | RE-E102 | `EntityNotFound` | 404 | No record with that id (or not visible) |
-| RE-E103 | `InvalidQuery`, `QueryNotSupported` | 400 | Filter or order field not in `filterable` / `sortable`; `QueryNotSupported`: the store has no index for it (NoSQL capability flags) |
+| RE-E103 | `InvalidQuery`, `QueryNotSupported` | 400 | Filter or order field not in `Listing(filterable=)` / `sortable`; `QueryNotSupported`: the store has no index for it (NoSQL capability flags) |
 | RE-E105 | `VersionConflict` | 409 | Stale version: reload and retry |
-| RE-E106 | `VersionRequired` | 428 | `require_version`: send `If-Match` / `expected_version` |
+| RE-E106 | `VersionRequired` | 428 | `Versioned(required=True)`: send `If-Match` / `expected_version` |
 | RE-E107 | `IdempotencyKeyReused` | 422 | The idempotency key was used for a different request |
 | RE-E108 | `ReferenceNotFound` | 422 | A reference points to a missing or unreadable record: use an existing id |
 | RE-E109 | `ReferenceInUse` | 409 | Other records still reference it: change or delete them first |
@@ -75,4 +75,6 @@ Your own business errors subclass `resource_engine.domain.DomainError`, set a
 | RE-C004 | `check` | Grant the operation: a seed policy, a system role, or remove the operation |
 | RE-C005 | `check` | The engine refused a declaration: read the `RE-E` code and hint in the message |
 | RE-C006 | `check` | Add the recorded event class to the resource's `events` |
+| RE-C007 | `check` | Add the missing email template (subject, text or HTML) |
+| RE-C008 | `check` | Move code out of the declaration (a `@hook` function, an `Action`, plain code) and long values to modules next to it |
 | RE-D001…D011 | `docs validate` | Add the missing docstring or section ([docstrings.md](docstrings.md)) |

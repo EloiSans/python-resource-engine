@@ -2,7 +2,17 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from resource_engine import DocumentSlot, Machine, Reference, Resource, Timer
+from resource_engine import (
+    CRUD,
+    Access,
+    DocumentSlot,
+    Listing,
+    Machine,
+    Reference,
+    Resource,
+    Timer,
+    Versioned,
+)
 from resource_engine.generation import Printout
 
 from invoices.application import hooks
@@ -30,7 +40,7 @@ class InvoiceResource(Resource):
 
     model = Invoice
     schemas = {"create": InvoiceCreate, "update": InvoiceUpdate, "read": InvoiceRead}
-    operations = ["list", "get", "create", "update", "delete"]
+    operations = CRUD
     operation_docs = {
         "list": "Llista les factures, filtrables per estat i client.",
         "get": "Consulta una factura.",
@@ -82,14 +92,8 @@ class InvoiceResource(Resource):
             description="Resum generat per l'acció render_summary.",
         ),
     ]
-    hooks = {
-        "before_create": [hooks.validate_amount],
-        "before_update": [hooks.ensure_editable],
-        "after_update": [hooks.validate_amount],
-        "before_delete": [hooks.ensure_editable],
-        "after_transition:approve": [hooks.request_approval_email],
-        "after_commit": [hooks.notify_approval],
-    }
+    # every function marked with @hook in hooks.py, where it says it runs
+    hooks = [hooks]
     # the registered customer; deleting a customer with invoices is refused (409)
     references = {
         "customer_id": Reference(
@@ -98,9 +102,11 @@ class InvoiceResource(Resource):
             description="Client registrat al qual s'emet la factura.",
         )
     }
-    filterable = ["status", "delivery_status", "customer", "customer_id"]
-    sortable = ["id", "amount", "issue_date"]
+    listing = Listing(
+        filterable=["status", "delivery_status", "customer", "customer_id"],
+        sortable=["id", "amount", "issue_date"],
+    )
     # internal notes: only roles granted invoices:read:notes / invoices:write:notes
-    restricted_fields = ["notes"]
+    access = Access(restricted_fields=["notes"])
     # optimistic concurrency: ETag / If-Match, stale writes are refused (409)
-    version_field = "version"
+    concurrency = Versioned("version")

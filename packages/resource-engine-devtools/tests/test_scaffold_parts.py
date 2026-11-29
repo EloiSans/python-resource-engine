@@ -87,7 +87,7 @@ def test_every_part_is_declared_and_the_module_stays_clean(project, capsys):
     assert definition.document_slots["delivery_note"].required_for == ("ship",)
     assert set(definition.references) == {"customer"}
     assert set(definition.actions) == {"recalculate"}
-    hooks = resource.hooks
+    hooks = {str(key): fns for key, fns in definition.hooks.items()}
     assert [h.__name__ for h in hooks["before_create"]] == ["validate", "check_total"]
     assert [h.__name__ for h in hooks["after_update"]] == ["validate", "keep_notes"]
     assert [h.__name__ for h in hooks["before_transition:place"]] == ["check_total"]
@@ -178,20 +178,27 @@ def test_dry_run_changes_nothing(project, capsys):
     assert not (project / "scafparts/orders/domain/events.py").exists()
 
 
+def test_hooks_given_as_a_mapping_grow_per_point():
+    source = (
+        "class OrderResource(Resource):\n"
+        '    hooks = {"before_update": [hooks.ensure_editable]}  # by point\n'
+    )
+    edited = edit.add_to_dict_list(source, "OrderResource", "hooks", "before_update", "hooks.x")
+    edited = edit.add_to_dict_list(edited, "OrderResource", "hooks", "after_create", "hooks.y")
+    assert '"before_update": [hooks.ensure_editable, hooks.x]' in edited
+    assert '"after_create": [hooks.y]' in edited and "# by point" in edited
+
+
 def test_edits_keep_a_hand_written_resource_intact(tmp_path):
     """The reference module's resource: comments and layout survive."""
     source = (REPO / "examples/invoices/application/resource.py").read_text()
-    edited = edit.add_to_dict_list(source, "InvoiceResource", "hooks", "before_update", "hooks.x")
-    edited = edit.add_to_dict_list(edited, "InvoiceResource", "hooks", "after_create", "hooks.y")
     edited = edit.add_to_dict(
-        edited, "InvoiceResource", "references", "tag_id", 'Reference("tags")'
+        source, "InvoiceResource", "references", "tag_id", 'Reference("tags")'
     )
     edited = edit.append_to_list(edited, "InvoiceResource", "actions", "Archive")
     edited = edit.append_to_list(edited, "InvoiceResource", "documents", 'DocumentSlot("scan")')
     edited = edit.add_import(edited, "invoices.application.actions", "Archive")
     assert edited.count("#") == source.count("#")  # every comment kept
-    assert '"before_update": [hooks.ensure_editable, hooks.x]' in edited
-    assert '"after_create": [hooks.y]' in edited
     assert (
         "actions = [\n        RecalculateTotals,\n        RenderSummary,\n        Archive,\n    ]"
         in edited

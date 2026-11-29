@@ -3,7 +3,7 @@ when the engine commits a change to them. See docs/caching.md.
 
 ```python
 class CustomerResource(Resource):
-    cache_ttl = 300                      # seconds; opt-in per resource
+    caching = Cached(ttl=300)            # seconds; opt-in per resource
 
 manager = ResourceManager(..., cache=InMemoryCache())   # or RedisCache(redis, secret=...)
 ```

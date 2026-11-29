@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from resource_engine import Resource
+from resource_engine import CRUD, Cached, Listing, Resource
 
 from invoices.application.schemas import CustomerCreate, CustomerRead, CustomerUpdate
 from invoices.domain.entities import Customer
@@ -22,7 +22,7 @@ class CustomerResource(Resource):
 
     model = Customer
     schemas = {"create": CustomerCreate, "update": CustomerUpdate, "read": CustomerRead}
-    operations = ["list", "get", "create", "update", "delete"]
+    operations = CRUD
     operation_docs = {
         "list": "Llista els clients, filtrables per país i nom.",
         "get": "Consulta un client.",
@@ -31,6 +31,5 @@ class CustomerResource(Resource):
         "delete": "Elimina un client que no té factures.",
     }
     # read often, changed rarely: kept in the manager's cache for 5 minutes
-    cache_ttl = 300
-    filterable = ["country", "name", "tax_id"]
-    sortable = ["id", "name"]
+    caching = Cached(ttl=300)
+    listing = Listing(filterable=["country", "name", "tax_id"], sortable=["id", "name"])

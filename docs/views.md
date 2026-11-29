@@ -35,7 +35,7 @@ class CustomerBalanceResource(Resource):
         },
     )
     references = {"customer_id": Reference("customers", name="customer", related_name="balance")}
-    sortable = ["total", "outstanding"]
+    listing = Listing(sortable=["total", "outstanding"])
 ```
 
 - **Values:** `Count()`, `Sum(field)` (0 when nothing matches), and `Min`,

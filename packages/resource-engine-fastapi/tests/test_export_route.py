@@ -9,7 +9,7 @@ import httpx
 from fastapi import FastAPI
 from openpyxl import load_workbook
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Resource, ResourceManager, ResourceRegistry
+from resource_engine import Listing, Resource, ResourceManager, ResourceRegistry
 from resource_engine.generation import DocumentGenerator, Printout
 from resource_engine.templates import StringTemplates
 from resource_engine.testing import InMemoryBlobStore, InMemoryStore
@@ -37,8 +37,7 @@ class ItemResource(Resource):
     model = Item
     schemas = {"create": ItemIn, "read": ItemOut}
     operations = ["list", "get", "create"]
-    filterable = ["name"]
-    sortable = ["id", "qty"]
+    listing = Listing(filterable=["name"], sortable=["id", "qty"])
 
 
 async def client() -> httpx.AsyncClient:

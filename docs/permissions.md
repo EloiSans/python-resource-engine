@@ -51,7 +51,7 @@ Every operation has a stable name, listed by `resource-engine inspect`:
 | Fields | `invoices:read:<field>`, `invoices:write:<field>` (see [Fields](#fields)) |
 
 Patterns: `*` matches one segment and a trailing `*` the rest (`invoices:*`,
-`*:list`, `*:download:*`). Resources with `authz_wildcards = False` (the `authz_*`
+`*:list`, `*:download:*`). Resources with `access = Access(wildcards=False)` (the `authz_*`
 resources, raw `documents`, anything you mark as sensitive) are only matched by
 explicit names, or by system roles with `include_sensitive` (`admin`).
 
@@ -146,7 +146,7 @@ create/update schemas a `write` action (the id field has none):
 Fields are **open** by default: whoever can see the record sees the field, and
 whoever may update it may change the field. A field becomes **restricted** when:
 
-- the code says so: `restricted_fields = ["notes"]` on the resource; or
+- the code says so: `access = Access(restricted_fields=["notes"])` on the resource; or
 - an allow policy names it explicitly (`invoices:read:notes`,
   `invoices:*:notes`). Patterns like `invoices:*` or `invoices:read:*` do not
   restrict anything.

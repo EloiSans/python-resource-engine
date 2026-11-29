@@ -14,18 +14,20 @@ from resource_engine.application.events import (
     ResourceUpdated,
     TransitionExecuted,
 )
-from resource_engine.application.hooks import HookPoint, external_effect
+from resource_engine.application.hooks import HookPoint, external_effect, hook
 from resource_engine.application.idempotency import IdempotencyJanitor
 from resource_engine.application.manager import ResourceManager
 from resource_engine.application.query import ListQuery, Page
 from resource_engine.application.registry import ResourceRegistry
 from resource_engine.application.relations import Reference
 from resource_engine.application.resource import (
+    CRUD,
     CRUD_OPERATIONS,
     ActionDefinition,
     Resource,
     ResourceDefinition,
 )
+from resource_engine.application.settings import Access, Audited, Cached, Listing, Versioned
 from resource_engine.application.slots import DocumentSlot
 from resource_engine.application.state_machines import Machine, describe_machine
 from resource_engine.application.timers import Timer, TimerJob
@@ -42,16 +44,21 @@ __all__ = [
     "Max",
     "Min",
     "Sum",
+    "CRUD",
     "CRUD_OPERATIONS",
+    "Access",
     "Action",
     "ActionDefinition",
     "ActionExecuted",
+    "Audited",
+    "Cached",
     "DocumentSlot",
     "DomainError",
     "DomainEvent",
     "HookPoint",
     "IdempotencyJanitor",
     "ListQuery",
+    "Listing",
     "Machine",
     "OperationContext",
     "Page",
@@ -68,6 +75,8 @@ __all__ = [
     "Timer",
     "TimerJob",
     "TransitionExecuted",
+    "Versioned",
     "describe_machine",
     "external_effect",
+    "hook",
 ]

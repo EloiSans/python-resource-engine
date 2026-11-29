@@ -65,6 +65,57 @@ Hooks are `fn(ctx: OperationContext) -> None` or `async def`. Generic hooks run
 first, then qualified ones (`before_transition:approve`). Unknown points or
 qualifiers are rejected at registration (RE-E001).
 
+## Declaring hooks
+
+Say where a hook runs next to its code, and list it on the resource:
+
+```python
+# application/hooks.py
+from resource_engine import OperationContext, external_effect, hook
+
+
+@hook.before("create")
+@hook.after("update")
+def validate_amount(ctx: OperationContext) -> None:
+    """Rebutja factures amb import negatiu."""
+    ctx.entity.ensure_valid_amount()
+
+
+@hook.before("update", "delete")
+def ensure_editable(ctx: OperationContext) -> None:
+    ctx.entity.ensure_editable()
+
+
+@hook.after_commit
+@external_effect
+async def notify_approval(ctx: OperationContext) -> None: ...
+```
+
+```python
+# application/resource.py
+class InvoiceResource(Resource):
+    hooks = [hooks]  # every function marked with @hook in hooks.py
+    # or one by one: hooks = [hooks.validate_amount, hooks.ensure_editable]
+```
+
+- Targets are the hook points without `before_` / `after_`, with the usual
+  qualifier: `"validate"`, `"create"`, `"update"`, `"delete"`,
+  `"transition"`, `"transition:approve"`, `"action:recalculate"`,
+  `"attach:signed_pdf"`, `"detach"`. Stack decorators for several points.
+- The decorators only mark the function; it stays a plain function you can
+  call in tests. Nothing registers itself on import, so the resource always
+  shows where its hooks come from and there are no import cycles.
+- A module in `hooks` brings the marked functions defined in it, in
+  definition order (functions imported into it are left out). A function
+  listed without a mark is refused at registration.
+- The mapping `hooks = {"before_create": [fn], "after_transition:approve": fn}`
+  still works, for hooks shared by several resources or wired in one place.
+
+Hooks are for lifecycle concerns: checks before saving, stamping fields,
+recording events and emails. A business operation is an `Action`, work across
+resources a [process](processes.md) or a consumer, and rules about one entity
+a domain method the hook calls ([resources](resources.md#where-logic-belongs)).
+
 ## Staged effects
 
 Some writes outside the database are safe *before* commit because nothing refers

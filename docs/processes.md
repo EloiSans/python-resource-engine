@@ -47,7 +47,7 @@ class InvoicePaymentProcess(Process):
     state_machine = PaymentFlow  # awaiting → settled, awaiting → overdue → settled
     state_since_field = "status_changed_at"
     timers = [Timer("expire", after=timedelta(days=15))]
-    hooks = {"after_transition:expire": [announce_overdue]}
+    hooks = [announce_overdue]  # marked @hook.after("transition:expire")
     references = {"invoice_id": Reference("invoices", related_name="payments")}
     correlation = "invoice_id"
     reacts = [
@@ -75,7 +75,7 @@ The full example is `examples/invoices/application/processes.py`.
 | `expose_transitions` | `False` by default: the process moves itself; its transitions have no routes |
 
 The usual resource attributes apply: `state_machine`, `timers`, `hooks`,
-`events`, `references`, `tenant_field`, `filterable`, permissions.
+`events`, `references`, `access`, `listing`, permissions.
 
 `On(event, handler, ...)`:
 

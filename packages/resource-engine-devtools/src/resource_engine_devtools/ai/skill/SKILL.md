@@ -43,7 +43,9 @@ prints a compact catalogue; the installed copy is `project.md` next to this file
 
    Then follow the printed next steps and replace every `TODO` docstring
    (`docs validate` reports them as RE-D010).
-4. **Add behaviour in the right place.**
+4. **Add behaviour in the right place.** The resource class only declares
+   what the resource is; code goes in plain functions and classes it lists
+   (`check` RE-C008 reports methods, lambdas and declarations over 80 lines).
    - A field-level rule or invariant → a domain method, called from a hook.
    - A process with states → a state machine with transitions
      ([references/state-machines.md](references/state-machines.md)).

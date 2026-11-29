@@ -8,7 +8,14 @@ from dataclasses import dataclass
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import ListQuery, Resource, ResourceManager, ResourceRegistry
+from resource_engine import (
+    Listing,
+    ListQuery,
+    Resource,
+    ResourceManager,
+    ResourceRegistry,
+    Versioned,
+)
 from resource_engine.authz.conditions import matches
 from resource_engine.capabilities import capabilities, capability_problems
 from resource_engine.errors import QueryNotSupported
@@ -41,9 +48,8 @@ class PartnerResource(Resource):
     model = Partner
     schemas = {"create": PartnerIn, "read": PartnerOut}
     operations = ["list", "create"]
-    filterable = ["name", "city"]
-    sortable = ["name", "city"]
-    version_field = "version"
+    listing = Listing(filterable=["name", "city"], sortable=["name", "city"])
+    concurrency = Versioned("version")
 
 
 def build():

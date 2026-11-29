@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Resource, ResourceManager, ResourceRegistry
+from resource_engine import Resource, ResourceManager, ResourceRegistry, Versioned
 from resource_engine.errors import VersionConflict
 from resource_engine_sqlalchemy import unit_of_work_factory
 from sqlalchemy import Column, Integer, MetaData, String, Table
@@ -39,7 +39,7 @@ class CardResource(Resource):
     model = Card
     schemas = {"create": CardIn, "update": CardPatch, "read": CardOut}
     operations = ["get", "create", "update", "delete"]
-    version_field = "version"
+    concurrency = Versioned("version")
 
 
 metadata = MetaData()

@@ -4,8 +4,15 @@ A `Resource` subclass is a declaration: class attributes only, validated when
 registered (`ResourceRegistry.register`). Errors at registration are
 `RE-E0xx` with a hint.
 
+Keep it short: it says what the resource is. Behaviour lives in plain code
+it lists: hooks marked with `@hook` (in `application/hooks.py`), `Action`
+classes, processes, domain methods. Related settings come grouped
+(`listing`, `access`, `concurrency`, `caching`, `audit`). `check` reports
+methods or lambdas in a declaration, and declarations over 80 lines
+(RE-C008): move long values (slots, timers) to modules next to it.
+
 ```python
-from resource_engine import Resource
+from resource_engine import CRUD, Listing, Resource
 
 from billing.application import hooks
 from billing.application.actions import RecalculateTotals
@@ -23,15 +30,35 @@ class InvoiceResource(Resource):
 
     model = Invoice                      # plain domain class, not an ORM model
     schemas = {"create": InvoiceCreate, "update": InvoiceUpdate, "read": InvoiceRead}
-    operations = ["list", "get", "create", "update", "delete"]
+    operations = CRUD                    # every CRUD operation, or a subset
     operation_docs = {"list": "Llista les factures.", "get": "Consulta una factura.", ...}
     state_machine = InvoiceStateMachine  # optional
     transition_schemas = {"reject": RejectInvoice}
     actions = [RecalculateTotals]
-    hooks = {"before_update": [hooks.ensure_editable], "after_commit": [hooks.notify]}
-    filterable = ["status", "customer"]
-    sortable = ["id", "amount"]
+    hooks = [hooks]                      # the functions marked with @hook in hooks.py
+    listing = Listing(filterable=["status", "customer"], sortable=["id", "amount"])
 ```
+
+```python
+# billing/application/hooks.py: where each hook runs is said next to its code
+from resource_engine import OperationContext, external_effect, hook
+
+
+@hook.before("update", "delete")
+def ensure_editable(ctx: OperationContext) -> None:
+    """Només es poden modificar factures en esborrany."""
+    ctx.entity.ensure_editable()
+
+
+@hook.after_commit
+@external_effect
+async def notify(ctx: OperationContext) -> None: ...
+```
+
+`hooks` takes marked functions or the modules holding them (only functions
+defined in that module are collected). Targets are the hook points without
+`before_`/`after_`: `"create"`, `"transition:approve"`, `"action:recalculate"`,
+`"attach:signed_pdf"`. The mapping `{"before_update": [fn]}` still works.
 
 ## Attributes
 
@@ -41,27 +68,23 @@ class InvoiceResource(Resource):
 | `model` | required | Domain entity class |
 | `id_field`, `id_type` | `"id"`, `int` | Identifier attribute and type |
 | `schemas` | `{}` | Pydantic models: `create`, `update`, `read` |
-| `operations` | `()` | Enabled CRUD subset of `list get create update delete` |
+| `operations` | `()` | Enabled CRUD subset of `list get create update delete`; `CRUD` for all |
 | `operation_docs` | `{}` | One sentence per enabled CRUD operation (`docs validate` needs it) |
-| `hooks` | `{}` | `{"<point>[:<qualifier>]": fn or [fn, ...]}`; see [lifecycle.md](lifecycle.md) |
+| `hooks` | `()` | Functions marked `@hook.before/after(...)` / `@hook.after_commit`, or their modules; or `{"<point>[:<qualifier>]": [fn]}`; see [lifecycle.md](lifecycle.md) |
 | `state_machine`, `state_field` | `None`, `"status"` | See [state-machines.md](state-machines.md) |
-| `cache_ttl` | `None` | Seconds the manager's record cache keeps records read by id (`ResourceManager(cache=)`); writes forget them |
-| `cache_control` | `None` | `Cache-Control` of GET answers (default `private, no-cache`; ETag and 304 always) |
+| `caching` | `Cached()` | `Cached(ttl=, control=)`: seconds the manager's record cache keeps records read by id (`ResourceManager(cache=)`, writes forget them); `Cache-Control` of GET answers (default `private, no-cache`; ETag and 304 always) |
 | `view` | `None` | A read-only resource computed by a query: `Aggregate("invoices", group_by=[...], values={...})` or `True` (custom; docs/views.md) |
 | `discriminator` | `None` | On a base resource with subtypes: the field naming each record's kind (docs/polymorphism.md) |
 | `extends`, `identity` | `None` | On a subtype: the base resource class and its discriminator value |
 | `machines` | `{}` | Several named machines: `{"delivery": Machine(Cls, field="delivery_status")}` |
 | `transition_schemas` | `{}` | Input schema per transition event |
 | `actions` | `()` | `Action` subclasses |
-| `filterable`, `sortable` | `()` | Fields accepted by `list` filters and `order_by` |
-| `max_page_size` | `100` | Upper bound for `list` |
+| `listing` | `Listing()` | `Listing(filterable=, sortable=, max_page_size=100)`: fields accepted by `list` filters and `order_by`, and the page bound |
 | `documents` | `()` | `DocumentSlot(...)` declarations |
-| `restricted_fields` | `()` | Need an explicit `<resource>:read|write:<field>` grant |
-| `tenant_field` | `None` | Confine every operation to the caller's tenant |
-| `version_field`, `require_version` | `None`, `False` | Optimistic concurrency (ETag / If-Match, RE-E105) |
-| `authz_wildcards` | `True` | `False` for sensitive resources: wildcard grants don't reach them |
+| `access` | `Access()` | `Access(tenant_field=, restricted_fields=, wildcards=True)`: confine every operation to the caller's tenant; fields that need an explicit `<resource>:read|write:<field>` grant; `wildcards=False` for sensitive resources |
+| `concurrency` | `None` | `Versioned("version", required=False)`: optimistic concurrency (ETag / If-Match, RE-E105) |
 | `expose_transitions` | `True` | `False` keeps transitions internal (no HTTP routes) |
-| `audit`, `audit_reads`, `audit_exclude` | `True`, `False`, `()` | Audit trail options |
+| `audit` | `True` | `False` leaves it out of the audit trail; `Audited(reads=True, exclude=[...])` |
 
 ## Schemas
 
@@ -271,7 +294,7 @@ registry)` after mapping the sources; nothing to migrate.
 
 ## Caching
 
-Don't hand-roll caches in hooks or repositories: set `cache_ttl` on resources
+Don't hand-roll caches in hooks or repositories: set `caching = Cached(ttl=...)` on resources
 read far more than written and pass `cache=InMemoryCache()` (one instance) or
 `RedisCache(redis, secret=...)` to the manager. Permissions still run per
 caller on cached records. HTTP ETag/304 is automatic. See docs/caching.md.

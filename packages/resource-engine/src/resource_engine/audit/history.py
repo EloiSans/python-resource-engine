@@ -69,7 +69,7 @@ def require_history_resource(manager: Any, definition: Any) -> str:
             "RepositoryAuditSink) to the ResourceManager.",
             doc="docs/audit.md#history",
         )
-    if not definition.resource_cls.audit:
+    if not definition.audited:
         raise HistoryNotAvailable(
             f"{definition.name} is left out of the audit trail (audit = False)",
             doc="docs/audit.md#history",

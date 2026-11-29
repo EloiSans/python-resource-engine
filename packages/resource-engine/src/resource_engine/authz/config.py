@@ -22,7 +22,7 @@ class SystemRole:
         grants: Action patterns (``*``, ``*:list``, ``invoices:*``...).
         description: Shown to administrators.
         include_sensitive: Wildcards also match resources with
-            ``authz_wildcards = False`` (only for full administrators).
+            ``Access(wildcards=False)`` (only for full administrators).
         cross_tenant: Holders act across tenants on tenant-scoped resources.
     """
 

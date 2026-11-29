@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from resource_engine import ResourceRegistry
 from resource_engine.authz import AuthzConfig, IdpRoleSource, SystemRole
 from resource_engine.explorer import register_explorer
@@ -28,7 +30,7 @@ def build_registry(*, tenant_scoped: bool = False) -> ResourceRegistry:
     """The module's resources and the engine's (documents, permissions, audit).
 
     With ``tenant_scoped`` every module resource is confined to the caller's
-    organization (``tenant_field = "organization"``, from the Keycloak token):
+    organization (``Access(tenant_field="organization")``, from the Keycloak token):
     the application (``invoices.app``) runs that way. Without it the same
     resources ignore tenants, which keeps engine tests short.
     """
@@ -53,7 +55,7 @@ def _tenant_scoped(resource: type) -> type:
             "__doc__": resource.__doc__,
             "__module__": resource.__module__,
             "name": resource.definition().name,
-            "tenant_field": TENANT_FIELD,
+            "access": replace(resource.access, tenant_field=TENANT_FIELD),
         },
     )
 

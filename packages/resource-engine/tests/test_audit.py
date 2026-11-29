@@ -5,7 +5,15 @@ from decimal import Decimal
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import DocumentSlot, ListQuery, Resource, ResourceManager, ResourceRegistry
+from resource_engine import (
+    Access,
+    Audited,
+    DocumentSlot,
+    ListQuery,
+    Resource,
+    ResourceManager,
+    ResourceRegistry,
+)
 from resource_engine.audit import CompositeAuditSink, LoggingAuditSink, RepositoryAuditSink
 from resource_engine.authz import AuthzConfig, IdpRoleSource, PolicyAuthorizer, system_principal
 from resource_engine.errors import ConfigurationError, FieldNotWritable, PermissionDenied
@@ -55,8 +63,8 @@ class BillResource(Resource):
     schemas = {"create": BillIn, "update": BillPatch, "read": BillOut}
     operations = ["list", "get", "create", "update", "delete"]
     state_machine = BillMachine
-    restricted_fields = ["notes"]
-    audit_exclude = ["iban"]
+    access = Access(restricted_fields=["notes"])
+    audit = Audited(exclude=["iban"])
     documents = [DocumentSlot("pdf")]
 
 
@@ -84,8 +92,7 @@ class TagResource(Resource):
 
 class SecretResource(TagResource):
     name = "secrets"
-    audit = True
-    audit_reads = True
+    audit = Audited(reads=True)
 
 
 ADMIN = Principal(subject="root", issuer="idp", roles=frozenset({"admins"}))

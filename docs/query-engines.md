@@ -17,9 +17,8 @@ class DailySalesResource(Resource):
     model = DailySale
     schemas = {"read": DailySaleRead}
     operations = ["list", "get"]
-    filterable = ["region"]
-    sortable = ["day", "amount"]
-    tenant_field = "org"
+    listing = Listing(filterable=["region"], sortable=["day", "amount"])
+    access = Access(tenant_field="org")
 
 
 store = QueryEngineStore(
@@ -41,7 +40,7 @@ manager = ResourceManager(registry, store.unit_of_work)
 - **Read-only.** Writes raise RE-E003. Declare `operations = ["list", "get"]`.
 - **Cost:** each engine takes a limit, and a query over it fails with
   RE-E501 instead of running up the bill. Results can also be cached with
-  `cache_ttl` and the `Cache` port ([caching](caching.md)).
+  `Cached(ttl=)` and the `Cache` port ([caching](caching.md)).
 - **With SQL resources:** an application whose other resources live in
   PostgreSQL combines both stores with a composite unit of work
   ([composite](composite.md)).

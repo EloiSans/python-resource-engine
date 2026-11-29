@@ -40,8 +40,7 @@ def action_of(ctx: OperationContext) -> str:
 
 
 def masked_fields(ctx: OperationContext) -> frozenset[str]:
-    cls = ctx.resource.resource_cls
-    return frozenset(ctx.resource.restricted_fields) | frozenset(getattr(cls, "audit_exclude", ()))
+    return frozenset(ctx.resource.restricted_fields) | frozenset(ctx.resource.audit_exclude)
 
 
 def _plain(data: Any) -> dict[str, Any]:

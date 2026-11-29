@@ -26,6 +26,14 @@ from resource_engine.application.relations import (
     normalize_link,
     normalize_references,
 )
+from resource_engine.application.settings import (
+    MOVED,
+    Access,
+    Audited,
+    Cached,
+    Listing,
+    Versioned,
+)
 from resource_engine.application.slots import DocumentSlot
 from resource_engine.application.state_machines import Machine, MachineRunner
 from resource_engine.application.timers import Timer, TimerDefinition, normalize_timers
@@ -37,6 +45,8 @@ if TYPE_CHECKING:
     from resource_engine.application.context import OperationContext
 
 CRUD_OPERATIONS = ("list", "get", "create", "update", "delete")
+#: Every CRUD operation: ``operations = CRUD``.
+CRUD = CRUD_OPERATIONS
 
 # Schemas each CRUD operation needs.
 _REQUIRED_SCHEMAS = {
@@ -68,9 +78,12 @@ class Resource:
         id_field / id_type: Identifier attribute of the entity and its type.
         schemas: Pydantic schemas per role: ``create``, ``update``, ``read``.
         operations: Enabled CRUD operations, a subset of
-            ``list, get, create, update, delete``.
+            ``list, get, create, update, delete`` (``CRUD`` for all of them).
         operation_docs: Functional description of each CRUD operation.
-        hooks: ``{"before_create": [fn, ...], "after_transition:approve": fn}``.
+        hooks: Functions marked with ``@hook.before(...)`` / ``@hook.after(...)``
+            / ``@hook.after_commit``, or the modules holding them:
+            ``hooks = [hooks]``. The mapping
+            ``{"before_create": [fn, ...], "after_transition:approve": fn}`` works too.
         state_machine: A ``python-statemachine`` class, or ``None``.
         state_field: Entity attribute that stores the state (default ``status``).
         machines: Several state machines, by name, each a ``Machine`` with its
@@ -78,25 +91,15 @@ class Resource:
             ``state_machine``; transition names are unique across them.
         transition_schemas: Optional input schema per transition event.
         actions: ``Action`` subclasses exposed by this resource.
-        filterable / sortable: Fields accepted by ``list`` filters and ordering.
-        max_page_size: Upper bound for ``list`` page size.
+        listing: ``Listing(filterable=, sortable=, max_page_size=)``.
         documents: ``DocumentSlot`` declarations (files attached to entities).
-        authz_wildcards: ``False`` for sensitive resources: wildcard grants
-            (``*:list``) do not match their actions, only explicit ones.
         expose_transitions: Publish transitions through entry adapters (HTTP).
             ``False`` keeps them internal to the engine and its handlers.
-        restricted_fields: Fields that need an explicit grant to be read or
-            written (``<resource>:read:<field>`` / ``<resource>:write:<field>``)
-            when an authorizer is configured.
-        tenant_field: Entity attribute holding the tenant. Every operation is then
-            confined to the caller's tenant (see docs/tenancy.md).
-        version_field: Integer attribute for optimistic concurrency: writes check
-            the version the client saw and bump it (see docs/concurrency.md).
-        require_version: Refuse writes that do not send a version (RE-E106).
-        audit: ``False`` leaves the resource out of the audit trail.
-        audit_reads: Also audit ``get`` and ``list``.
-        audit_exclude: Fields recorded as changed without their values (restricted
-            fields always are).
+        access: ``Access(tenant_field=, restricted_fields=, wildcards=)``: tenancy,
+            fields that need an explicit grant, and whether wildcard grants match.
+        concurrency: ``Versioned(field, required=)`` for optimistic concurrency.
+        audit: ``False`` leaves the resource out of the audit trail;
+            ``Audited(reads=, exclude=)`` also audits reads or hides values.
         events: Domain events (``DomainEvent`` dataclasses) that the resource's
             actions and hooks record with ``ctx.record_event``. The engine's own
             events (created, updated, transitions...) are implicit. Listed in the
@@ -129,12 +132,8 @@ class Resource:
             machines and CRUD hooks.
         identity: The subtype's value in the discriminator field (default: its
             name).
-        cache_ttl: Seconds the manager's cache (``ResourceManager(cache=)``)
-            keeps records read by id; writes through the manager forget them
-            (see docs/caching.md). ``None``: not cached.
-        cache_control: ``Cache-Control`` of the HTTP ``GET`` answers
-            (``"private, max-age=30"``); the default lets clients store
-            answers but revalidate them (ETag, 304).
+        caching: ``Cached(ttl=, control=)``: records kept by the manager's cache,
+            and the ``Cache-Control`` of HTTP ``GET`` answers.
         view: A read-only resource computed by a query: an ``Aggregate`` over
             another resource (computed by every storage adapter), or ``True``
             for a custom view the storage adapter defines (see docs/views.md).
@@ -147,25 +146,18 @@ class Resource:
     schemas: ClassVar[Mapping[str, type[BaseModel]]] = {}
     operations: ClassVar[Sequence[str]] = ()
     operation_docs: ClassVar[Mapping[str, str]] = {}
-    hooks: ClassVar[Mapping[str | HookPoint, Hook | Sequence[Hook]]] = {}
+    hooks: ClassVar[Mapping[str | HookPoint, Hook | Sequence[Hook]] | Sequence[Any]] = ()
     state_machine: ClassVar[type[StateMachine] | None] = None
     machines: ClassVar[Mapping[str, Machine]] = {}
     state_field: ClassVar[str] = "status"
     transition_schemas: ClassVar[Mapping[str, type[BaseModel]]] = {}
     actions: ClassVar[Sequence[type[Action]]] = ()
-    filterable: ClassVar[Sequence[str]] = ()
-    sortable: ClassVar[Sequence[str]] = ()
-    max_page_size: ClassVar[int] = 100
+    listing: ClassVar[Listing] = Listing()
     documents: ClassVar[Sequence[DocumentSlot]] = ()
     expose_transitions: ClassVar[bool] = True
-    authz_wildcards: ClassVar[bool] = True
-    restricted_fields: ClassVar[Sequence[str]] = ()
-    tenant_field: ClassVar[str | None] = None
-    version_field: ClassVar[str | None] = None
-    require_version: ClassVar[bool] = False
-    audit: ClassVar[bool] = True
-    audit_reads: ClassVar[bool] = False
-    audit_exclude: ClassVar[Sequence[str]] = ()
+    access: ClassVar[Access] = Access()
+    concurrency: ClassVar[Versioned | None] = None
+    audit: ClassVar[bool | Audited] = True
     events: ClassVar[Sequence[type[DomainEvent]]] = ()
     references: ClassVar[Mapping[str, Reference]] = {}
     link: ClassVar[Sequence[str] | None] = None
@@ -177,8 +169,7 @@ class Resource:
     extends: ClassVar[type[Resource] | None] = None
     identity: ClassVar[str | None] = None
     view: ClassVar[Any] = None
-    cache_ttl: ClassVar[float | None] = None
-    cache_control: ClassVar[str | None] = None
+    caching: ClassVar[Cached] = Cached()
     #: Fields holding one text per language (``{locale: text}``), read and
     #: written in the request's language (``resource_engine.translatable``).
     translatable: ClassVar[Sequence[str]] = ()
@@ -213,7 +204,8 @@ class Resource:
     @classmethod
     def apply_update(cls, entity: Any, data: BaseModel, ctx: OperationContext) -> None:
         """Apply validated ``update`` input to an entity (only fields actually sent)."""
-        protected = {cls.id_field, cls.version_field, *cls.definition().state_fields}
+        definition = cls.definition()
+        protected = {cls.id_field, definition.version_field, *definition.state_fields}
         values = data.model_dump(exclude_unset=True)
         if cls.translatable:
             from resource_engine.translatable import merge, write_locale
@@ -312,6 +304,12 @@ class ResourceDefinition:
     view: Any = None
     cache_ttl: float | None = None
     cache_control: str | None = None
+    #: Wildcard grants (``*:list``) match this resource's actions.
+    authz_wildcards: bool = True
+    #: The resource is in the audit trail; ``audit_reads`` also records reads.
+    audited: bool = True
+    audit_reads: bool = False
+    audit_exclude: tuple[str, ...] = ()
     #: The base resource's definition, on a subtype.
     parent: ResourceDefinition | None = field(default=None, repr=False, compare=False)
 
@@ -356,6 +354,7 @@ class ResourceDefinition:
                 doc="docs/resources.md#declaring-a-resource",
             )
         name = resource_cls.name or _default_name(resource_cls.__name__)
+        listing, access, versioned, caching, audit = _settings(owner, resource_cls)
         parent = _parent(owner, resource_cls, model)
 
         operations = tuple(resource_cls.operations)
@@ -465,7 +464,7 @@ class ResourceDefinition:
 
         read_fields = schemas["read"].model_fields if "read" in schemas else {}
         for attr in ("filterable", "sortable"):
-            for fld in getattr(resource_cls, attr):
+            for fld in getattr(listing, attr):
                 if read_fields and fld not in read_fields:
                     raise ConfigurationError(
                         f"{owner}: {attr} field {fld!r} is not part of the read schema"
@@ -475,7 +474,7 @@ class ResourceDefinition:
         for role in ("create", "update"):
             if role in schemas:
                 known_fields |= set(schemas[role].model_fields)
-        tenant_field = _inherited(owner, "tenant_field", resource_cls, parent)
+        tenant_field = _inherited(owner, "tenant_field", access.tenant_field, parent)
         if tenant_field is not None:
             if tenant_field == resource_cls.id_field:
                 raise ConfigurationError(f"{owner}: the id field cannot be the tenant field")
@@ -490,7 +489,9 @@ class ResourceDefinition:
                     hint="Records never move between tenants.",
                     doc="docs/tenancy.md",
                 )
-        version_field = _inherited(owner, "version_field", resource_cls, parent)
+        version_field = _inherited(
+            owner, "version_field", versioned.field if versioned else None, parent
+        )
         if version_field is not None:
             reserved = {
                 resource_cls.id_field: "id",
@@ -514,14 +515,12 @@ class ResourceDefinition:
                     hint="New records start at version 1.",
                     doc="docs/concurrency.md",
                 )
-        elif resource_cls.require_version and parent is None:
-            raise ConfigurationError(f"{owner}: require_version needs a version_field")
-        for fld in resource_cls.audit_exclude:
+        for fld in audit.exclude if audit else ():
             if fld not in known_fields:
                 raise ConfigurationError(
-                    f"{owner}: audit_exclude field {fld!r} is not part of the read or write schemas"
+                    f"{owner}: audit exclude field {fld!r} is not part of the read or write schemas"
                 )
-        for fld in resource_cls.restricted_fields:
+        for fld in access.restricted_fields:
             if fld == resource_cls.id_field:
                 raise ConfigurationError(f"{owner}: the id field cannot be restricted")
             if fld not in known_fields:
@@ -570,7 +569,9 @@ class ResourceDefinition:
         description = resource_cls.__doc__ and inspect.cleandoc(resource_cls.__doc__)
         discriminator = _check_family(owner, resource_cls, parent, schemas, operations)
         if resource_cls.view is not None:
-            _check_view_resource(owner, resource_cls, operations, runners, actions, slots)
+            _check_view_resource(
+                owner, resource_cls, operations, runners, actions, slots, version_field
+            )
             check_view(
                 owner,
                 set(read_fields),
@@ -594,19 +595,19 @@ class ResourceDefinition:
             transition_schemas=transition_schemas,
             actions=actions,
             filterable=tuple(
-                dict.fromkeys(
-                    [*resource_cls.filterable, *([discriminator] if discriminator else [])]
-                )
+                dict.fromkeys([*listing.filterable, *([discriminator] if discriminator else [])])
             ),
-            sortable=tuple(resource_cls.sortable),
-            max_page_size=resource_cls.max_page_size,
+            sortable=tuple(listing.sortable),
+            max_page_size=listing.max_page_size,
             description=description or None,
             document_slots=slots,
             expose_transitions=resource_cls.expose_transitions,
-            restricted_fields=tuple(resource_cls.restricted_fields),
+            restricted_fields=tuple(access.restricted_fields),
             tenant_field=tenant_field,
             version_field=version_field,
-            require_version=parent.require_version if parent else resource_cls.require_version,
+            require_version=(
+                parent.require_version if parent else bool(versioned and versioned.required)
+            ),
             events=events,
             references=references,
             link=normalize_link(owner, resource_cls.link, resource_cls.link_names, references),
@@ -621,9 +622,53 @@ class ResourceDefinition:
             identity=(resource_cls.identity or name) if parent else None,
             parent=parent,
             view=resource_cls.view,
-            cache_ttl=_cache_ttl(owner, resource_cls.cache_ttl),
-            cache_control=resource_cls.cache_control,
+            cache_ttl=_cache_ttl(owner, caching.ttl),
+            cache_control=caching.control,
+            authz_wildcards=access.wildcards,
+            audited=audit is not None,
+            audit_reads=bool(audit and audit.reads),
+            audit_exclude=tuple(audit.exclude) if audit else (),
         )
+
+
+def _settings(
+    owner: str, resource_cls: type[Resource]
+) -> tuple[Listing, Access, Versioned | None, Cached, Audited | None]:
+    """The grouped settings, checked; ``None`` audit: left out of the trail."""
+    moved = [attr for attr in MOVED if hasattr(resource_cls, attr)]
+    if moved:
+        raise ConfigurationError(
+            f"{owner} sets {', '.join(moved)}, which moved into grouped settings",
+            hint="Use " + "; ".join(MOVED[attr] for attr in moved) + ".",
+            doc="docs/resources.md#settings",
+        )
+    groups: tuple[tuple[str, Any, type | tuple[type, ...]], ...] = (
+        ("listing", resource_cls.listing, Listing),
+        ("access", resource_cls.access, Access),
+        ("concurrency", resource_cls.concurrency, (Versioned, type(None))),
+        ("caching", resource_cls.caching, Cached),
+        ("audit", resource_cls.audit, (bool, Audited)),
+    )
+    for attr, value, expected in groups:
+        if not isinstance(value, expected):
+            names = expected if isinstance(expected, tuple) else (expected,)
+            raise ConfigurationError(
+                f"{owner}: {attr} must be "
+                + " or ".join("None" if t is type(None) else t.__name__ for t in names)
+                + f", not {value!r}",
+                doc="docs/resources.md#settings",
+            )
+    if resource_cls.listing.max_page_size < 1:
+        raise ConfigurationError(f"{owner}: max_page_size must be at least 1")
+    audit = resource_cls.audit
+    audited = Audited() if audit is True else (audit or None)
+    return (
+        resource_cls.listing,
+        resource_cls.access,
+        resource_cls.concurrency,
+        resource_cls.caching,
+        audited,
+    )
 
 
 def _machines(
@@ -752,11 +797,8 @@ def _parent(owner: str, resource_cls: type[Resource], model: Any) -> ResourceDef
     return parent
 
 
-def _inherited(
-    owner: str, attr: str, resource_cls: type[Resource], parent: ResourceDefinition | None
-) -> Any:
+def _inherited(owner: str, attr: str, own: Any, parent: ResourceDefinition | None) -> Any:
     """Tenancy and versioning are the base's: a subtype may repeat them, not change them."""
-    own = getattr(resource_cls, attr)
     if parent is None:
         return own
     theirs = getattr(parent, attr)
@@ -852,6 +894,7 @@ def _check_view_resource(
     runners: Mapping[str, Any],
     actions: Mapping[str, Any],
     slots: Mapping[str, Any],
+    version_field: str | None,
 ) -> None:
     """Views only list and read."""
     problems = [op for op in operations if op not in ("list", "get")]
@@ -859,7 +902,7 @@ def _check_view_resource(
         ("state machines", runners),
         ("actions", actions),
         ("document slots", slots),
-        ("a version field", resource_cls.version_field),
+        ("a version field", version_field),
         ("subtypes or a base", resource_cls.discriminator or resource_cls.extends),
         ("a link", resource_cls.link),
     ):
@@ -874,5 +917,5 @@ def _check_view_resource(
 
 def _cache_ttl(owner: str, ttl: float | None) -> float | None:
     if ttl is not None and not ttl > 0:
-        raise ConfigurationError(f"{owner}: cache_ttl must be positive seconds or None")
+        raise ConfigurationError(f"{owner}: Cached(ttl=) must be positive seconds or None")
     return ttl

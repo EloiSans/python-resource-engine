@@ -4,7 +4,15 @@ from dataclasses import dataclass
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import DocumentSlot, ListQuery, Resource, ResourceManager, ResourceRegistry
+from resource_engine import (
+    Access,
+    DocumentSlot,
+    Listing,
+    ListQuery,
+    Resource,
+    ResourceManager,
+    ResourceRegistry,
+)
 from resource_engine.authz import AuthzConfig, IdpRoleSource, PolicyAuthorizer, system_principal
 from resource_engine.errors import (
     ConfigurationError,
@@ -41,8 +49,8 @@ class OrderResource(Resource):
     model = Order
     schemas = {"create": OrderIn, "update": OrderPatch, "read": OrderOut}
     operations = ["list", "get", "create", "update", "delete"]
-    filterable = ["item", "tenant_id"]
-    tenant_field = "tenant_id"
+    listing = Listing(filterable=["item", "tenant_id"])
+    access = Access(tenant_field="tenant_id")
     documents = [DocumentSlot("receipt")]
 
 

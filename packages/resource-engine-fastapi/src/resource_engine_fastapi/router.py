@@ -627,7 +627,7 @@ def build_resource_router(
             response_model=list[str],
             summary="Transitions allowed from the current state",
         )
-        if manager.has_history and definition.resource_cls.audit:
+        if manager.has_history and definition.audited:
             from resource_engine.audit.history import StateChange
 
             several = len(definition.machines) > 1

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import ListQuery, Resource, ResourceManager, ResourceRegistry
+from resource_engine import Listing, ListQuery, Resource, ResourceManager, ResourceRegistry
 from resource_engine.authz import AuthzConfig, IdpRoleSource, PolicyAuthorizer, SystemRole
 from resource_engine.errors import EntityNotFound
 from resource_engine.ports.identity import Principal
@@ -39,7 +39,7 @@ class ProjectResource(Resource):
     model = Project
     schemas = {"create": ProjectIn, "read": ProjectOut}
     operations = ["list", "get", "create"]
-    sortable = ["id"]
+    listing = Listing(sortable=["id"])
 
 
 metadata = MetaData()

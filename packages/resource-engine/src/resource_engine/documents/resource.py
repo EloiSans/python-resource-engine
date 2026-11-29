@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from resource_engine.application.resource import Resource
+from resource_engine.application.settings import Access, Listing
 from resource_engine.documents.machine import DocumentStateMachine
 from resource_engine.documents.model import Document, DocumentRead
 
@@ -28,6 +29,9 @@ class DocumentResource(Resource):
     }
     state_machine = DocumentStateMachine
     expose_transitions = False
-    authz_wildcards = False  # raw document queries: use the owner's routes instead
-    filterable = ["owner_resource", "owner_id", "slot", "status"]
-    sortable = ["created_at", "filename", "size"]
+    # raw document queries: use the owner's routes instead
+    access = Access(wildcards=False)
+    listing = Listing(
+        filterable=["owner_resource", "owner_id", "slot", "status"],
+        sortable=["created_at", "filename", "size"],
+    )

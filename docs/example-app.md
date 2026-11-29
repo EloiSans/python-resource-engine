@@ -92,7 +92,7 @@ realm doesn't exist yet.
 ## Tenancy in the example
 
 `invoices.bootstrap.build_registry(tenant_scoped=True)` registers the module's
-resources with `tenant_field = "organization"`, and the app serves that
+resources with `Access(tenant_field="organization")`, and the app serves that
 registry (`tenant_registry`):
 
 - **Listing:** each user lists only their organization's records. Another

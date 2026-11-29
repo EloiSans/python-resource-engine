@@ -9,3 +9,6 @@ build/
 *.db
 site/
 .emulators/
+
+# Local notes, not committed
+reviews/

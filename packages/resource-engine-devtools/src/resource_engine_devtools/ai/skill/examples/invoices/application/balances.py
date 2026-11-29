@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from resource_engine import Aggregate, Count, Max, Reference, Resource, Sum
+from resource_engine import Aggregate, Count, Listing, Max, Reference, Resource, Sum
 
 from invoices.application.schemas import CustomerBalanceRead
 from invoices.domain.entities import CustomerBalance
@@ -46,5 +46,6 @@ class CustomerBalanceResource(Resource):
             "customers", name="customer", related_name="balance", description="El client."
         )
     }
-    filterable = ["customer_id"]
-    sortable = ["total", "outstanding", "paid", "last_issue_date"]
+    listing = Listing(
+        filterable=["customer_id"], sortable=["total", "outstanding", "paid", "last_issue_date"]
+    )

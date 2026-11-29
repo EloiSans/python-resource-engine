@@ -7,7 +7,14 @@ from decimal import Decimal
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import ListQuery, Resource, ResourceManager, ResourceRegistry
+from resource_engine import (
+    Listing,
+    ListQuery,
+    Resource,
+    ResourceManager,
+    ResourceRegistry,
+    Versioned,
+)
 from resource_engine.errors import EntityNotFound, VersionConflict
 from resource_engine_sqlalchemy import extension_table, map_family, unit_of_work_factory
 from sqlalchemy import Column, Integer, MetaData, Numeric, String, Table, text
@@ -80,8 +87,8 @@ class RequestResource(Resource):
     operations = ["list", "get"]
     discriminator = "type"
     state_machine = RequestFlow
-    version_field = "version"
-    sortable = ["id"]
+    concurrency = Versioned("version")
+    listing = Listing(sortable=["id"])
 
 
 class VacationResource(Resource):

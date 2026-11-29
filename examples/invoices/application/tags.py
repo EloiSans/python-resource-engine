@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from resource_engine import ListQuery, OperationContext, Reference, Resource
+from resource_engine import CRUD, Listing, ListQuery, OperationContext, Reference, Resource, hook
 from resource_engine.domain import DomainError
 
 from invoices.application.schemas import InvoiceTagCreate, InvoiceTagRead, TagCreate, TagRead
@@ -19,7 +19,7 @@ class TagResource(Resource):
 
     model = Tag
     schemas = {"create": TagCreate, "update": TagCreate, "read": TagRead}
-    operations = ["list", "get", "create", "update", "delete"]
+    operations = CRUD
     operation_docs = {
         "list": "Llista les etiquetes.",
         "get": "Consulta una etiqueta.",
@@ -27,10 +27,10 @@ class TagResource(Resource):
         "update": "Canvia el nom o el color d'una etiqueta.",
         "delete": "Elimina una etiqueta i les seves assignacions.",
     }
-    filterable = ["name"]
-    sortable = ["name"]
+    listing = Listing(filterable=["name"], sortable=["name"])
 
 
+@hook.before("create")
 async def ensure_not_tagged(ctx: OperationContext) -> None:
     """Refusa assignar a una factura una etiqueta que ja té.
 
@@ -73,5 +73,5 @@ class InvoiceTagResource(Resource):
         "tag_id": Reference("tags", on_delete="cascade", reverse=False),
     }
     link = ("invoice_id", "tag_id")  # invoices get `tags`, tags get `invoices`
-    hooks = {"before_create": [ensure_not_tagged]}
-    filterable = ["invoice_id", "tag_id"]
+    hooks = [ensure_not_tagged]
+    listing = Listing(filterable=["invoice_id", "tag_id"])

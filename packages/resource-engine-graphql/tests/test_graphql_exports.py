@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Resource, ResourceManager, ResourceRegistry
+from resource_engine import Listing, Resource, ResourceManager, ResourceRegistry
 from resource_engine.testing import InMemoryBlobStore, InMemoryStore
 from resource_engine_graphql import GraphQLAdapter
 
@@ -29,7 +29,7 @@ class NoteResource(Resource):
     model = Note
     schemas = {"create": NoteIn, "read": NoteOut}
     operations = ["list", "get", "create"]
-    filterable = ["text"]
+    listing = Listing(filterable=["text"])
 
 
 def build(blobs: bool) -> tuple[GraphQLAdapter, ResourceManager]:

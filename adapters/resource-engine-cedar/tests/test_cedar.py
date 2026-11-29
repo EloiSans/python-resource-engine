@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Resource, ResourceManager, ResourceRegistry
+from resource_engine import Listing, Resource, ResourceManager, ResourceRegistry
 from resource_engine.authz import EngineAuthorizer, system_principal
 from resource_engine.errors import ConditionNotSupported, EntityNotFound, PermissionDenied
 from resource_engine.ports.identity import Principal
@@ -153,7 +153,7 @@ class InvoiceResource(Resource):
     model = Invoice
     schemas = {"create": InvoiceIn, "read": InvoiceOut}
     operations = ["list", "get", "create"]
-    sortable = ["id"]
+    listing = Listing(sortable=["id"])
 
 
 POLICIES = """

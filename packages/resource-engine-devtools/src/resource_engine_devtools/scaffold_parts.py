@@ -80,6 +80,18 @@ class _ResourceFile:
     def attribute(self, attr: str) -> ast.expr | None:
         return edit.attribute_value(self.source, self.class_name, attr)
 
+    def hooks_style(self) -> str:
+        """How the resource lists hooks: ``dict`` (points to functions), ``module``
+        (``hooks = [hooks]``: every marked function), or ``list`` (each function)."""
+        value = self.attribute("hooks")
+        if isinstance(value, ast.Dict):
+            return "dict"
+        if isinstance(value, ast.List | ast.Tuple) and any(
+            isinstance(e, ast.Name) and e.id == "hooks" for e in value.elts
+        ):
+            return "module"
+        return "list"
+
     def apply(self, change) -> None:  # type: ignore[no-untyped-def]
         try:
             self.source = change(self.source)
@@ -163,6 +175,9 @@ def hook(
     if edit.defines(source, function):
         raise ScaffoldError(f"{path} already defines {function}")
     source = edit.add_import(source, "resource_engine", "OperationContext")
+    marked = target.hooks_style() != "dict"
+    if marked:
+        source = edit.add_import(source, "resource_engine", "hook")
     asynchronous = effect or any(p.startswith("after_commit") for p in points)
     if effect:
         source = edit.add_import(source, "resource_engine", "external_effect")
@@ -179,7 +194,8 @@ def hook(
 $decorator${prefix}def $function(ctx: OperationContext) -> None:
     $docstring
 """,
-        decorator="@external_effect\n" if effect else "",
+        decorator=(_hook_decorators(points) if marked else "")
+        + ("@external_effect\n" if effect else ""),
         prefix="async " if asynchronous else "",
         function=function,
         docstring=docstring,
@@ -188,11 +204,16 @@ $decorator${prefix}def $function(ctx: OperationContext) -> None:
     result = Result()
     _save(path, source, result, dry_run=dry_run)
     target.apply(lambda s: edit.add_import(s, f"{package}.application", "hooks"))
-    for point in points:
-        target.apply(
-            lambda s, p=point: edit.add_to_dict_list(
-                s, target.class_name, "hooks", p, f"hooks.{function}"
+    if not marked:
+        for point in points:
+            target.apply(
+                lambda s, p=point: edit.add_to_dict_list(
+                    s, target.class_name, "hooks", p, f"hooks.{function}"
+                )
             )
+    elif target.hooks_style() != "module":
+        target.apply(
+            lambda s: edit.append_to_list(s, target.class_name, "hooks", f"hooks.{function}")
         )
     target.write(result, dry_run=dry_run)
     result.next_steps = [
@@ -205,6 +226,22 @@ $decorator${prefix}def $function(ctx: OperationContext) -> None:
         ),
     ]
     return result
+
+
+def _hook_decorators(points: list[str]) -> str:
+    """``@hook.before("create", "update")`` lines for hook points, as written."""
+    lines, grouped = [], {"before": [], "after": []}
+    for point in points:
+        if point == "after_commit":
+            continue
+        prefix, _, target = point.partition("_")
+        grouped[prefix].append(f'"{target}"')
+    for prefix, targets in grouped.items():
+        if targets:
+            lines.append(f"@hook.{prefix}({', '.join(targets)})\n")
+    if "after_commit" in points:
+        lines.append("@hook.after_commit\n")
+    return "".join(lines)
 
 
 # ------------------------------------------------------------------ event

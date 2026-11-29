@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import ListQuery, Resource, ResourceManager, ResourceRegistry
+from resource_engine import Listing, ListQuery, Resource, ResourceManager, ResourceRegistry
 from resource_engine.errors import EntityNotFound, TransactionDoomed, ValidationFailed
 from resource_engine.messaging import OutboxDelivery
 from resource_engine.testing import InMemoryStore, RecordingEventPublisher
@@ -43,7 +43,7 @@ class ItemResource(Resource):
     schemas = {"create": ItemIn, "update": ItemIn, "read": ItemOut}
     operations = ["list", "get", "create", "update"]
     hooks = {"after_create": staged, "after_commit": after}
-    sortable = ["id"]
+    listing = Listing(sortable=["id"])
 
 
 @pytest.fixture(autouse=True)

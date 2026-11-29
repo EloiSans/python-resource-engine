@@ -13,7 +13,7 @@ from decimal import Decimal
 import httpx
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import ListQuery, Resource, ResourceManager, ResourceRegistry
+from resource_engine import Access, Listing, ListQuery, Resource, ResourceManager, ResourceRegistry
 from resource_engine.ports.identity import Principal
 from resource_engine.querying import QueryEngineStore
 from resource_engine_http import BigQueryEngine, TrinoEngine
@@ -74,9 +74,8 @@ async def test_a_lake_table_as_a_tenant_scoped_view():
             model = Sale
             schemas = {"read": SaleRead}
             operations = ["list", "get"]
-            filterable = ["region"]
-            sortable = ["amount", "day"]
-            tenant_field = "org"
+            listing = Listing(filterable=["region"], sortable=["amount", "day"])
+            access = Access(tenant_field="org")
 
         registry = ResourceRegistry()
         registry.register(SaleResource)

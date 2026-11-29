@@ -384,6 +384,16 @@
   printouts and generated documents per resource (`DocumentGenerator.attach`
   read from the code) with template previews; the example has an invoice
   printout. Tags reach CloudEvents binary mode.
+- Short declarations (`docs/resources.md`): settings grouped by concern
+  (`listing = Listing(...)`, `access = Access(...)`, `concurrency =
+  Versioned(...)`, `caching = Cached(...)`, `audit = Audited(...)`) instead of
+  twelve flat attributes, which are refused with the form to use;
+  `operations = CRUD`; hooks marked where they are written
+  (`@hook.before("create")`, `@hook.after("transition:approve")`,
+  `@hook.after_commit`) and listed, or their module, in `hooks = [...]`;
+  `check` RE-C008 for methods, lambdas and declarations over 80 lines; a
+  guide to where each kind of logic belongs; scaffolding, the skill and the
+  example use them.
 
 ## Next
 
@@ -391,9 +401,118 @@ Ordered by priority. The MVP of the
 [proposal](proposal-v3.md#12-abast-proposat-per-a-una-primera-versió-mvp) is complete;
 what follows builds on it.
 
+An external architecture review (November 2026) found the vision and the
+separation of concerns strong, and the scope, onboarding and production
+maturity weak. Its advice, taken here: stop adding features for a while and
+prove that the core is reliable and pleasant to use. Nothing below adds an
+integration until phase 4, and nothing already built is removed.
+
 ### Soon
 
-Nothing scheduled: the next items come from Later.
+#### Phase 1: validate the core
+
+- Three tiers, said plainly in the README and the docs, with work going to
+  the first one first:
+  - core: `Resource`, CRUD and actions, the lifecycle and transactions, state
+    machines, permissions, the SQLAlchemy and FastAPI adapters, domain events
+    and the outbox;
+  - differentiation: functional documentation, AsyncAPI, MCP, the AI skill and
+    the architecture checks, audit and observability;
+  - integrations: cloud providers, external policy engines, GraphQL, SAP, and
+    the other messaging and storage adapters.
+- Where logic belongs, written down in `docs/lifecycle.md` and the skill:
+  - a resource exposes a business capability and its operations;
+  - CRUD covers the standard operations;
+  - an action is one business operation;
+  - a state machine says which transitions are valid;
+  - a process coordinates several resources;
+  - a domain service is plain Python that actions call.
+
+  Hooks are for lifecycle concerns, not a second way to write application
+  services. Consider a `check` rule for hooks that write other resources.
+- An authorization conformance suite: one matrix run over REST, GraphQL, MCP
+  and the explorer, for every operation, checking that:
+  - the interfaces enforce the same decisions;
+  - MCP can't bypass the application's permissions;
+  - hidden fields don't leak through `expand` or nested references;
+  - filters and sorting reveal nothing about unreadable fields;
+  - tenancy holds for references, consumers, processes and jobs;
+  - a failing external policy engine fails closed;
+  - custom actions can't skip the pipeline.
+
+  It also covers permission changes during long operations and cached
+  decisions (the policy cache, cached records).
+- Adapter contracts everywhere: every repository adapter runs
+  `RepositoryContract` (in memory, SQLite, PostgreSQL, REST, OData, NoSQL,
+  query engines), and capabilities an adapter lacks are skipped by name, not
+  silently. Add the cases still missing among paging, concurrent updates and
+  rollback.
+- A five-minute quickstart: install the core and the FastAPI adapter, an
+  entity, its resource, the in-memory store, run, one request. No Docker,
+  database, Keycloak or emulators. The invoices example stays the full
+  reference.
+- Delivery guarantees at the top of `docs/messaging.md`, as a table:
+  - database changes in the same unit of work happen effectively once;
+  - outbox publishing is at least once;
+  - external calls, emails and payments may repeat unless they are
+    idempotent themselves.
+
+#### Phase 2: prove production readiness
+
+- Benchmarks (`benchmarks/`, outside the CI gate): throughput and p50, p95 and
+  p99 latency of the engine against the direct implementation, for:
+  - a simple `GET` and a paged list;
+  - create and a state transition;
+  - permissions (none against built-in);
+  - GraphQL relations (batched against unbatched);
+  - a consumer (a bare handler against `MessageProcessor`).
+
+  The point is to know the overhead, not to beat bare FastAPI.
+- Concurrency and failure-injection tests: commit failures, the broker or the
+  database going away, a worker killed mid-job, leases expiring, duplicate
+  deliveries.
+- Migrations tested as upgrades from each release on PostgreSQL, not only
+  fresh databases.
+- A security review of identity, permissions, tenancy and the explorer.
+- Positioning and status:
+  - a stability policy and compatibility guarantees;
+  - a maturity table (experimental, supported, production-tested) per
+    package and feature;
+  - which adapters were tested against real services and which only against
+    emulators.
+- Python 3.11: the code uses PEP 695 `type` aliases and other 3.12 syntax.
+  Either support 3.11 where that costs little, or say in the README why 3.12
+  is the minimum.
+- A first release once the core API is stable.
+- README: open with the problem it solves, link the quickstart, and say when
+  not to use Resource Engine:
+  - simple proxy APIs;
+  - computational services with no resource-shaped operations;
+  - extremely latency-sensitive endpoints;
+  - unusual persistence needs.
+
+  Give the GitHub repository a description and topics.
 
 ### Later
 
+#### Phase 3: differentiation
+
+Lean into what sets the project apart: an execution model that developers and
+AI agents can both read, and that agents can use to check their own work. The
+framework must stay useful without AI.
+
+- A resource dependency graph from references, events, consumers, processes and
+  state machines, shown in the docs site and offered as AI context and as a
+  development MCP resource.
+- A generated TypeScript client from the OpenAPI document and the resources.
+- Dry runs for operations: permissions, validation and the transition checked
+  without committing, as PUB already does for events.
+- Property-based tests for the lifecycle, permissions and state machines.
+- Contract checks extended where they are missing (GraphQL next to the
+  OpenAPI and AsyncAPI ones).
+- Upgrade tooling for applications moving to a new engine version.
+
+#### Phase 4: integrations
+
+Only after the earlier phases: more cloud adapters, external authorization
+engines, GraphQL and SAP improvements, and other messaging and storage systems.

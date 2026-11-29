@@ -348,9 +348,11 @@ $read
             '''
 from __future__ import annotations
 
-from resource_engine import OperationContext
+from resource_engine import OperationContext, hook
 
 
+@hook.before("create")
+@hook.after("update")
 def validate(ctx: OperationContext) -> None:
     """TODO: say which rules are checked before the $label is saved."""
     ctx.entity.ensure_valid()
@@ -368,12 +370,12 @@ def validate(ctx: OperationContext) -> None:
         if self.machine:
             options.append(f"    state_machine = {self.entity}StateMachine")
         if self.versioned:
-            options.append('    version_field = "version"')
+            options.append('    concurrency = Versioned("version")')
         return _render(
             '''
 from __future__ import annotations
 
-from resource_engine import Resource
+from resource_engine import $engine_imports
 
 from $package.application import hooks
 from $package.application.schemas import ${entity}Create, ${entity}Read, ${entity}Update
@@ -390,7 +392,7 @@ class ${entity}Resource(Resource):
     name = "$name"
     model = $entity
     schemas = {"create": ${entity}Create, "update": ${entity}Update, "read": ${entity}Read}
-    operations = ["list", "get", "create", "update", "delete"]
+    operations = CRUD
     operation_docs = {
         "list": "TODO: describe the list.",
         "get": "TODO: describe what is returned.",
@@ -398,8 +400,8 @@ class ${entity}Resource(Resource):
         "update": "TODO: describe what can be changed.",
         "delete": "TODO: describe the deletion.",
     }
-    hooks = {"before_create": [hooks.validate], "after_update": [hooks.validate]}
-    sortable = ["id"]
+    hooks = [hooks]  # the functions marked with @hook in hooks.py
+    listing = Listing(sortable=["id"])
 $options
 ''',
             package=self.package,
@@ -407,6 +409,9 @@ $options
             name=self.name,
             machine_import=machine_import,
             options="\n".join(options),
+            engine_imports=", ".join(
+                ["CRUD", "Listing", "Resource", *(["Versioned"] if self.versioned else [])]
+            ),
         )
 
     def persistence(self) -> str:

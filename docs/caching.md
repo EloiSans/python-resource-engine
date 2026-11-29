@@ -17,7 +17,7 @@ from resource_engine.cache import InMemoryCache
 
 
 class CustomerResource(Resource):
-    cache_ttl = 300  # opt-in, in seconds
+    caching = Cached(ttl=300)  # opt-in, in seconds
 
 
 manager = ResourceManager(..., cache=InMemoryCache())
@@ -27,7 +27,7 @@ manager = ResourceManager(..., cache=RedisCache(redis, secret=os.environ["CACHE_
 
 - **What's cached:** `get` by id, which also covers the loads behind
   `allowed_transitions`, `history` and the GraphQL and MCP equivalents, for
-  resources with `cache_ttl`. Lists, writes and everything inside
+  resources with `Cached(ttl=)`. Lists, writes and everything inside
   `manager.transaction()` read the repository.
 - **Permissions:** the cache holds the record as stored. Every read still
   runs the caller's permission check, row conditions, field rules and tenancy
@@ -35,11 +35,11 @@ manager = ResourceManager(..., cache=RedisCache(redis, secret=os.environ["CACHE_
 - **Invalidation:** each write through the manager (update, delete,
   transition, action, cascades) forgets the record once its commit succeeds.
   Subtypes and their base share entries, so a write through either forgets
-  both. A view with `cache_ttl` is never forgotten by writes: it expires.
+  both. A cached view is never forgotten by writes: it expires.
 - **Staleness:** a change made outside the manager (another service, SQL by
-  hand, a migration) shows up when `cache_ttl` expires. A read racing a write
+  hand, a migration) shows up when the ttl expires. A read racing a write
   can also store the old record just after it was forgotten. Choose
-  `cache_ttl` as the staleness you accept, and leave resources whose readers
+  the ttl as the staleness you accept, and leave resources whose readers
   must always see the latest write uncached.
 - **Failures:** a cache that can't be read or written is a miss. The read
   goes to the repository and a warning is logged.
@@ -67,7 +67,7 @@ and `delete`. Implement it for Memcached or anything else.
   are checked every time.
 - **Cache-Control:** `private, no-cache` by default, meaning store but
   revalidate each time. A resource can set its own:
-  `cache_control = "private, max-age=30"` lets the client reuse an answer for
+  `caching = Cached(control="private, max-age=30")` lets the client reuse an answer for
   30 seconds without asking.
 - **Vary:** `Authorization, X-API-Key`. Answers depend on who asks, so shared
   caches (CDNs, proxies) must not hand them to someone else.
