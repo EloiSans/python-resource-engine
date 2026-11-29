@@ -146,7 +146,8 @@ def create_app(
     map_entities()
     registry = tenant_registry
     engine = engine or create_async_engine(
-        os.getenv("DATABASE_URL", "sqlite+aiosqlite:///invoices.db")
+        os.getenv("DATABASE_URL", "sqlite+aiosqlite:///invoices.db"),
+        pool_pre_ping=True,  # a database restart costs no failed request
     )
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
 

@@ -122,6 +122,12 @@ first and the broker is the safety net.
 | Firestore | `resource-engine-gcp[firestore]` | `FirestoreStore` (REST): one commit per unit of work (500 writes); native queries with a `count()` total. | experimental |
 | Cosmos DB | `resource-engine-azure[cosmos]` | `CosmosStore`: a transactional batch per partition key (100 operations); SQL queries across partitions. | experimental |
 
+Create SQL engines with `pool_pre_ping=True`. When the database restarts or
+fails over, the pool then replaces dead connections before using them, and no
+request fails. Without it, the first operation on each dead connection fails
+(it writes nothing) and the next one works. `tests/failures` checks both on
+PostgreSQL.
+
 ### Remote repositories (REST, SOAP)
 
 Use them when a resource's data lives in another system: the engine still runs

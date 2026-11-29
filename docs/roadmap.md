@@ -445,6 +445,26 @@
   policies', for every call; background exports run as the requester and are
   refused if the permission was withdrawn before they run; the worker's
   processes and timed transitions keep each organization's records apart.
+- Failure injection (`tests/failures`): a failed commit leaves no record,
+  audit entry, outbox event or cached value, compensates staged effects, runs
+  no after-commit work, and a retry with the same idempotency key runs once;
+  events wait in the outbox while the broker is down; a message published
+  twice has its effect once; a dead worker's lease expires and a cancelled one
+  is given back; the database going away costs nothing with `pool_pre_ping`
+  and one clean failure without it (PostgreSQL). Fixed: a single job's lease is
+  renewed while it runs, so a run longer than its `ttl` no longer overlaps
+  another worker's; the example's engines use `pool_pre_ping`.
+- Migrations tested as upgrades (docs/migrations.md#upgrades-with-data):
+  `check_upgrades` walks every revision with generated rows in every table,
+  fails when an upgrade loses rows or breaks on data, and downgrades step by
+  step with the data in place, on SQLite and PostgreSQL; the upgraded rows load
+  through the example's mappings. Releases add their revisions as starting
+  points.
+- Enum migrations on PostgreSQL (docs/migrations.md#enums): the `[alembic]`
+  extra brings `alembic-postgresql-enum`, loaded by `run_migrations`, so a
+  value added to an `Enum` is caught by `alembic check` and migrated with
+  `ALTER TYPE`, enum types come and go with their tables, and removing a value
+  rows still use is refused.
 
 ## Next
 
@@ -476,11 +496,6 @@ leftovers (see Done above). Phase 2 is next.
   - a consumer (a bare handler against `MessageProcessor`).
 
   The point is to know the overhead, not to beat bare FastAPI.
-- Concurrency and failure-injection tests: commit failures, the broker or the
-  database going away, a worker killed mid-job, leases expiring, duplicate
-  deliveries.
-- Migrations tested as upgrades from each release on PostgreSQL, not only
-  fresh databases.
 - A security review of identity, permissions, tenancy and the explorer.
 - Positioning and status:
   - a stability policy and compatibility guarantees;

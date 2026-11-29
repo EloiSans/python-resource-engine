@@ -140,8 +140,9 @@ class JobRunner:
         Args:
             every: Pause between the end of a run and the start of the next.
             single: Run on one worker at a time (needs ``locks``).
-            ttl: How long the lease lasts (10 minutes by default). Keep it
-                longer than a run: a run that outlasts it may overlap another.
+            ttl: How long the lease lasts (10 minutes by default). The worker
+                renews it every third of the ttl while the job runs; it's how
+                long the others wait when a worker dies holding it.
             run_at_start: Run as soon as the runner starts, then every
                 ``every``; otherwise wait first.
         """
@@ -180,6 +181,21 @@ class JobRunner:
 
     # ---------------------------------------------------------------- running
 
+    async def _keep_lease(self, job: Job) -> None:
+        """Renew a single job's lease every third of its ttl while it runs, so
+        a run longer than the ttl doesn't let another worker start it too.
+        Leases of workers that die still expire after the ttl."""
+        assert self.locks is not None
+        every = job.ttl.total_seconds() / 3
+        while True:
+            await asyncio.sleep(every)
+            try:
+                if not await self.locks.acquire(job.name, self.owner, job.ttl):
+                    logger.warning("Job %s: another worker took the lease mid-run", job.name)
+                    return
+            except Exception:
+                logger.exception("Job %s: renewing the lease failed", job.name)
+
     async def run_job(self, name: str) -> JobRun:
         """Run one job now (honouring ``single``). Errors are caught and reported."""
         job = self.jobs[name]
@@ -190,6 +206,7 @@ class JobRunner:
                 await self._observe(run)
                 return run
         started = time.perf_counter()
+        keeper = asyncio.create_task(self._keep_lease(job)) if job.single else None
         try:
             with bind_log_context(job=job.name):
                 async with get_tracer().span(
@@ -206,6 +223,10 @@ class JobRunner:
                 await report_error(exc, where="job", force=True)
             run = JobRun(job.name, "failed", time.perf_counter() - started, error=exc)
         finally:
+            if keeper is not None:
+                keeper.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await keeper
             if job.single:
                 assert self.locks is not None
                 try:

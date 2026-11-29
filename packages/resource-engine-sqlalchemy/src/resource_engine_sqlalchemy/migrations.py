@@ -12,6 +12,10 @@
 async engine, from ``DATABASE_URL`` or ``sqlalchemy.url`` in ``alembic.ini``.
 SQLite gets ``render_as_batch`` (it cannot ``ALTER`` most things in place) and
 every database ``compare_type``, so autogenerate notices type changes.
+PostgreSQL also gets ``alembic-postgresql-enum`` (in the ``[alembic]`` extra):
+Alembic alone doesn't notice values added to or removed from an ``Enum``, and
+leaves enum types behind when their table is dropped; with it, autogenerate
+writes the ``ALTER TYPE`` statements and ``alembic check`` sees the change.
 """
 
 from __future__ import annotations
@@ -37,7 +41,19 @@ def database_url(context: Any) -> str:
 
 def context_options(dialect_name: str) -> dict[str, Any]:
     """Options for ``context.configure`` that suit the engine's tables."""
+    if dialect_name == "postgresql":
+        enable_postgresql_enums()
     return {"render_as_batch": dialect_name == "sqlite", "compare_type": True}
+
+
+def enable_postgresql_enums() -> bool:
+    """Register ``alembic-postgresql-enum`` with Alembic's autogenerate (its
+    import is the registration). ``False`` when it isn't installed."""
+    try:
+        import alembic_postgresql_enum  # noqa: F401
+    except ImportError:
+        return False
+    return True
 
 
 def run_migrations(context: Any, metadata: MetaData, *, url: str | None = None) -> None:

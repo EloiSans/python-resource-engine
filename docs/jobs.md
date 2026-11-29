@@ -92,9 +92,11 @@ after the run.
 | `InMemoryLocks` | `resource-engine` (`resource_engine.testing`) | One process: tests, a single worker. |
 
 - **Expiry:** a lease expires after `ttl` (10 minutes by default), so a worker
-  that dies frees it.
-- **Long runs:** keep `ttl` longer than a run. A run that outlasts its lease
-  may overlap the next worker's.
+  that dies holding it frees it then. A worker that stops cleanly (its task
+  cancelled) gives it back at once.
+- **Long runs:** the worker renews the lease every third of its `ttl` while
+  the job runs, so a run longer than the `ttl` never overlaps another
+  worker's. The `ttl` is only how long the others wait when a worker dies.
 - **Custom providers:** implement `acquire(name, owner, ttl) -> bool` and
   `release(name, owner)`. `LockContract` tests them.
 

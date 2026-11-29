@@ -32,7 +32,8 @@ from invoices.notifications import build_mailer
 def build(database_url: str | None = None) -> JobRunner:
     map_entities()
     engine = create_async_engine(
-        database_url or os.getenv("DATABASE_URL", "sqlite+aiosqlite:///invoices.db")
+        database_url or os.getenv("DATABASE_URL", "sqlite+aiosqlite:///invoices.db"),
+        pool_pre_ping=True,  # a database restart costs no failed run
     )
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     manager = build_manager(sessions, blob_store=_blob_store()[0])

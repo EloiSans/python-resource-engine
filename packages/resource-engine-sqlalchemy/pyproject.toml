@@ -21,7 +21,7 @@ classifiers = [
 dependencies = ["resource-engine>=0.1.0.dev0,<0.2", "sqlalchemy[asyncio]>=2.0"]
 
 [project.optional-dependencies]
-alembic = ["alembic>=1.13"]
+alembic = ["alembic>=1.13", "alembic-postgresql-enum>=1.8"]
 
 [project.urls]
 Homepage = "https://github.com/EloiSans/python-resource-engine"

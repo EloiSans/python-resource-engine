@@ -64,3 +64,154 @@ def test_check_notices_a_missing_migration(tmp_path, monkeypatch):
             command.check(config())
     finally:
         table._columns.remove(column)  # the shared MetaData goes back to the code's schema
+
+
+# ------------------------------------------------------- upgrades with data
+
+
+def test_upgrades_keep_data_on_sqlite(tmp_path):
+    from resource_engine_sqlalchemy.migration_checks import check_upgrades
+
+    db = tmp_path / "invoices.db"
+    report = check_upgrades(config(), f"sqlite+aiosqlite:///{db}", sync_url=f"sqlite:///{db}")
+    assert len(report.revisions) >= 11 and report.downgraded
+    assert report.rows["invoices"] >= 2 * len(report.revisions) - 2  # nothing lost on the way
+
+
+@pytest.mark.emulator("postgres")
+def test_upgrades_keep_data_on_postgres(postgres_database):
+    from resource_engine_sqlalchemy.migration_checks import check_upgrades
+
+    report = check_upgrades(config(), postgres_database)
+    assert report.downgraded and report.rows["invoices"] >= 2
+
+
+def test_a_migration_that_loses_data_is_caught(tmp_path):
+    """A revision that deletes rows fails the check, naming it."""
+    import shutil
+
+    from resource_engine_sqlalchemy.migration_checks import DataLost, check_upgrades
+
+    project = tmp_path / "project"
+    shutil.copytree(INI.parent / "migrations", project / "migrations")
+    head = Config(str(INI)).get_main_option("script_location")
+    assert head
+    (project / "migrations/versions/20261229_dead00000000_purge.py").write_text(
+        '"""Purges the tags (a bad migration)."""\n'
+        "from alembic import op\n\n"
+        'revision = "dead00000000"\n'
+        'down_revision = "9d17c19343db"\n'
+        "branch_labels = None\ndepends_on = None\n\n\n"
+        "def upgrade():\n    op.execute('DELETE FROM tags')\n\n\n"
+        "def downgrade():\n    pass\n"
+    )
+    bad = Config(str(INI))
+    bad.set_main_option("script_location", str(project / "migrations"))
+    db = tmp_path / "invoices.db"
+    with pytest.raises(DataLost, match="after dead00000000, .* rows of tags are gone"):
+        check_upgrades(bad, f"sqlite+aiosqlite:///{db}", sync_url=f"sqlite:///{db}")
+
+
+async def test_upgraded_rows_load_through_the_application(tmp_path):
+    """Rows written at every revision, upgraded to the head, load as the
+    application's entities: no column a mapping can't read."""
+    import asyncio
+
+    from invoices.bootstrap import tenant_registry
+    from invoices.infrastructure.persistence import map_entities
+    from resource_engine import ListQuery
+    from resource_engine_sqlalchemy import unit_of_work_factory
+    from resource_engine_sqlalchemy.migration_checks import check_upgrades
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+    db = tmp_path / "invoices.db"
+    url = f"sqlite+aiosqlite:///{db}"
+    report = await asyncio.to_thread(
+        check_upgrades, config(), url, sync_url=f"sqlite:///{db}", downgrade=False
+    )
+    map_entities()
+    engine = create_async_engine(url)
+    uow = unit_of_work_factory(async_sessionmaker(engine, expire_on_commit=False), tenant_registry)
+    loaded = {}
+    async with uow() as unit:
+        for definition in tenant_registry:
+            if definition.view is not None or definition.parent is not None:
+                continue
+            page = await unit.repository(definition.name).list(ListQuery(limit=500))
+            loaded[definition.name] = page.total
+    await engine.dispose()
+    assert loaded["invoices"] == report.rows["invoices"] > 0
+    assert loaded["customers"] == report.rows["customers"] > 0
+
+
+# ------------------------------------------------------------- enums
+
+_ENUM_MODELS = """
+import os
+from sqlalchemy import Column, Enum, Integer, MetaData, Table
+
+metadata = MetaData()
+KINDS = os.environ["ORDER_KINDS"].split(",")
+Table("orders", metadata, Column("id", Integer, primary_key=True),
+      Column("kind", Enum(*KINDS, name="order_kind"), nullable=False))
+"""
+
+_ENUM_ENV = """
+import importlib
+
+from alembic import context
+import enum_models
+from resource_engine_sqlalchemy.migrations import run_migrations
+
+run_migrations(context, importlib.reload(enum_models).metadata)
+"""
+
+
+@pytest.mark.emulator("postgres")
+def test_enum_changes_are_migrated_on_postgres(postgres_database, tmp_path, monkeypatch):
+    """Alembic alone doesn't see a value added to an Enum; with the [alembic]
+    extra (alembic-postgresql-enum) ``check`` does, autogenerate writes the
+    ALTER TYPE, and dropping the table drops the type, so the way back and up
+    again works."""
+    from sqlalchemy import text
+
+    (tmp_path / "enum_models.py").write_text(_ENUM_MODELS)
+    (tmp_path / "migrations" / "versions").mkdir(parents=True)
+    (tmp_path / "migrations" / "env.py").write_text(_ENUM_ENV)
+    (tmp_path / "migrations" / "script.py.mako").write_text(
+        (INI.parent / "migrations" / "script.py.mako").read_text()
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setenv("DATABASE_URL", postgres_database)
+    cfg = Config()
+    cfg.set_main_option("script_location", str(tmp_path / "migrations"))
+
+    monkeypatch.setenv("ORDER_KINDS", "draft,paid")
+    command.revision(cfg, "orders", autogenerate=True, rev_id="a1")
+    command.upgrade(cfg, "head")
+    command.check(cfg)
+
+    monkeypatch.setenv("ORDER_KINDS", "draft,paid,refunded")
+    with pytest.raises(AutogenerateDiffsDetected):
+        command.check(cfg)  # the new value is noticed
+    command.revision(cfg, "refunded", autogenerate=True, rev_id="b2")
+    added = next((tmp_path / "migrations" / "versions").glob("b2_*.py")).read_text()
+    assert "refunded" in added and "sync_enum_values" in added
+    command.upgrade(cfg, "head")
+    command.check(cfg)
+    engine = create_engine(postgres_database)
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO orders (kind) VALUES ('refunded')"))
+    engine.dispose()
+
+    from sqlalchemy.exc import DBAPIError
+
+    with pytest.raises((ValueError, DBAPIError)):  # a row still uses the value
+        command.downgrade(cfg, "a1")
+    engine = create_engine(postgres_database)
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM orders WHERE kind = 'refunded'"))
+    engine.dispose()
+    command.downgrade(cfg, "base")  # the type goes with the table...
+    command.upgrade(cfg, "head")  # ...so the way up works again
+    command.check(cfg)
