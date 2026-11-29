@@ -217,6 +217,31 @@ class InMemoryOutbox:
         rows = [r for r in self._table.values() if not r["published"]][:limit]
         return [OutboxRecord(r["envelope"], r["attempts"], r["last_error"]) for r in rows]
 
+    def _record(self, row: dict[str, Any]) -> OutboxRecord:
+        return OutboxRecord(
+            row["envelope"],
+            row["attempts"],
+            row["last_error"],
+            published=row["published"],
+            published_at=row["published_at"],
+        )
+
+    async def unpublished(self, limit: int) -> list[OutboxRecord]:
+        return [self._record(r) for r in self._table.values() if not r["published"]][:limit]
+
+    async def get(self, message_id: str) -> OutboxRecord | None:
+        row = self._table.get(message_id)
+        return self._record(row) if row is not None else None
+
+    async def requeue(self, ids: Sequence[str]) -> int:
+        found = 0
+        for i in ids:
+            row = self._table.get(i)
+            if row is not None:
+                row.update(published=False, published_at=None, attempts=0, last_error=None)
+                found += 1
+        return found
+
     async def mark_published(self, ids: Sequence[str]) -> None:
         now = datetime.now(UTC)
         for i in ids:

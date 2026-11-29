@@ -344,3 +344,74 @@ msgstr "el evento"
 msgid "consumer"
 msgstr "consumidor"
 
+msgid "Authorize"
+msgstr "Autorizar"
+
+msgid "Sign in with the identity provider, or paste a token or API key below."
+msgstr "Inicia sesión con el proveedor de identidad, o pega un token o una clave de API abajo."
+
+#, python-brace-format
+msgid "Signed in as {name}"
+msgstr "Sesión iniciada como {name}"
+
+msgid "Sign out"
+msgstr "Cerrar sesión"
+
+msgid "The sign-in failed"
+msgstr "No se ha podido iniciar sesión"
+
+msgid "messages"
+msgstr "mensajes"
+
+msgid ""
+"Where events wait to be sent, and the ones consumers gave up on. Sending one again reaches only "
+"the consumers that didn't handle it."
+msgstr ""
+"Donde esperan los eventos para enviarse, y los que los consumidores han descartado. Volver a "
+"enviar uno solo llega a los consumidores que no lo han tratado."
+
+msgid "Messages not sent yet: the relay keeps retrying them"
+msgstr "Mensajes todavía no enviados: la salida los sigue reintentando"
+
+msgid "Messages consumers gave up on"
+msgstr "Mensajes que los consumidores han descartado"
+
+msgid "waiting to be sent"
+msgstr "pendiente de enviar"
+
+msgid "given up"
+msgstr "descartado"
+
+msgid "Every message has been sent."
+msgstr "Se han enviado todos los mensajes."
+
+msgid "No consumer has given up on a message."
+msgstr "Ningún consumidor ha descartado ningún mensaje."
+
+msgid "Event"
+msgstr "Evento"
+
+msgid "Attempts"
+msgstr "Intentos"
+
+msgid "Consumer"
+msgstr "Consumidor"
+
+msgid "Send again"
+msgstr "Volver a enviar"
+
+msgid "Back in the queue: the relay sends it again."
+msgstr "De nuevo en la cola: la salida lo volverá a enviar."
+
+msgid "not in the outbox any more"
+msgstr "ya no está en la salida"
+
+msgid "Refresh"
+msgstr "Actualizar"
+
+msgid "Copy as curl"
+msgstr "Copiar como curl"
+
+msgid "Copied to the clipboard. $TOKEN stands for your token."
+msgstr "Copiado al portapapeles. $TOKEN representa tu token."
+

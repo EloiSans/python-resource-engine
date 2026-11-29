@@ -94,6 +94,7 @@ def extract(
         ("**/templates/**.html", "jinja2.ext:babel_extract"),
         ("**/templates/**.txt", "jinja2.ext:babel_extract"),
         ("**/templates/**.xml", "jinja2.ext:babel_extract"),
+        ("**/templates/**.md", "jinja2.ext:babel_extract"),
         ("**/tests/**", "ignore"),
         ("**/migrations/**", "ignore"),
         ("**.py", "python"),

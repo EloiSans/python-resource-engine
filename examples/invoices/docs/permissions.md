@@ -85,6 +85,7 @@ Els rols de sistema es defineixen al codi i no es poden modificar des del front-
 | `audit_log:list` | ✓ |  |
 | `audit_log:get` | ✓ |  |
 | `events:read` | ✓ |  |
+| `events:redrive` | ✓ |  |
 | `jobs:read` | ✓ |  |
 | `jobs:run` | ✓ |  |
 | `events:publish:InvoiceTotalsRecalculated` |  |  |

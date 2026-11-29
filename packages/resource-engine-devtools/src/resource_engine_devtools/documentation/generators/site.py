@@ -37,6 +37,7 @@ def labels() -> dict[str, str]:
         "events": t("Events"),
         "machines": t("State machines"),
         "emails": t("Emails"),
+        "documents": t("Documents"),
         "resources": t("Resources"),
         "search": t("Search…"),
         "no_results": t("No results"),
@@ -244,6 +245,7 @@ def _navigation(model: DocumentationModel, pages: set[str]) -> list[tuple]:
     for page, label in (
         ("state-machines.md", "machines"),
         ("emails.md", "emails"),
+        ("documents.md", "documents"),
         ("permissions.md", "permissions"),
         ("events.md", "events"),
     ):

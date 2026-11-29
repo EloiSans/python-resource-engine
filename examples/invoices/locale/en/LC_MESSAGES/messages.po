@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: application VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-27 10:58+0100\n"
+"POT-Creation-Date: 2026-11-29 00:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -97,6 +97,12 @@ msgstr "Registered customer (customers); the `customer` name is kept for compati
 msgid "Client registrat al qual s'emet la factura."
 msgstr "The registered customer the invoice is issued to."
 
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.html:16
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.md:3
+#, python-format
+msgid "Client: %(customer)s"
+msgstr "Customer: %(customer)s"
+
 #. docs:customers
 msgid "Clients als quals l'organització emet factures."
 msgstr "Customers the organisation issues invoices to."
@@ -132,6 +138,11 @@ msgstr ""
 "event from the payment service and then marks the invoice as paid. If it\n"
 "doesn't arrive within 15 days, it becomes overdue and announces it; a later\n"
 "payment still closes it."
+
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.html:19
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.md:7
+msgid "Concepte"
+msgstr "Item"
 
 #. docs:invoice_payments get
 msgid "Consulta el cobrament d'una factura."
@@ -188,6 +199,12 @@ msgstr "Issue date"
 #. docs:customer_balances CustomerBalanceRead last_issue_date
 msgid "Data d'emissió més recent"
 msgstr "Most recent issue date"
+
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.html:17
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.md:5
+#, python-format
+msgid "Data d'emissió: %(date)s"
+msgstr "Issue date: %(date)s"
 
 #. docs:invoices request_approval_email
 msgid "Demana el correu d'aprovació per al client registrat, si té adreça."
@@ -305,6 +322,12 @@ msgstr "State of the delivery to the customer (delivery machine)"
 msgid "Estat del cobrament d'una factura."
 msgstr "State of an invoice's payment."
 
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.html:22
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.md:11
+#, python-format
+msgid "Estat: %(status)s"
+msgstr "Status: %(status)s"
+
 #. docs:invoice_tags InvoiceTagCreate tag_id
 msgid "Etiqueta"
 msgstr "Tag"
@@ -324,6 +347,13 @@ msgstr "Tags to classify invoices."
 #. docs:invoice_tags InvoiceTagCreate invoice_id
 msgid "Factura"
 msgstr "Invoice"
+
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.html:5
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.html:15
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.md:1
+#, python-format
+msgid "Factura %(number)s"
+msgstr "Invoice %(number)s"
 
 #: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/email/invoice_approved.subject.txt:1
 #, python-format
@@ -368,6 +398,11 @@ msgstr "15 days have passed without payment; it can still be paid."
 msgid "Hola, %(customer)s:"
 msgstr "Hello %(customer)s,"
 
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.html:19
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.md:7
+msgid "Import"
+msgstr "Amount"
+
 #. docs:invoice_payments PaymentStart amount
 msgid "Import a cobrar"
 msgstr "Amount to collect"
@@ -409,6 +444,10 @@ msgstr "Invoice %(number)s, for %(amount)s €, has been approved."
 #, python-format
 msgid "La factura <strong>%(number)s</strong>, de <strong>%(amount)s €</strong>, ha estat aprovada."
 msgstr "Invoice <strong>%(number)s</strong>, for <strong>%(amount)s €</strong>, has been approved."
+
+#. docs:invoices invoice
+msgid "La factura per enviar o imprimir."
+msgstr "The invoice to send or print."
 
 #. docs:invoices render_summary
 msgid "La factura té un únic document ``summary`` amb les dades actuals."

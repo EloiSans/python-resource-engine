@@ -76,6 +76,10 @@ class InMemoryActivityLog:
     async def deliveries(self, message_id: str) -> list[DeliveryRecord]:
         return sorted((r for r in self.delivered if r.message_id == message_id), key=lambda r: r.at)
 
+    async def dead_letters(self, limit: int = 50) -> list[DeliveryRecord]:
+        found = [r for r in self.delivered if r.outcome == "dead_letter"]
+        return sorted(found, key=lambda r: r.at, reverse=True)[:limit]
+
     async def purge(self, before: datetime, limit: int) -> int:
         count = 0
         for record in [r for r in self.delivered if r.at < before][:limit]:

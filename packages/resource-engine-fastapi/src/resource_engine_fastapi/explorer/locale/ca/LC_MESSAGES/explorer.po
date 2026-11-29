@@ -344,3 +344,74 @@ msgstr "l'esdeveniment"
 msgid "consumer"
 msgstr "consumidor"
 
+msgid "Authorize"
+msgstr "Autoritza"
+
+msgid "Sign in with the identity provider, or paste a token or API key below."
+msgstr "Inicia la sessió amb el proveïdor d'identitat, o enganxa un testimoni o una clau d'API a sota."
+
+#, python-brace-format
+msgid "Signed in as {name}"
+msgstr "Sessió iniciada com a {name}"
+
+msgid "Sign out"
+msgstr "Tanca la sessió"
+
+msgid "The sign-in failed"
+msgstr "No s'ha pogut iniciar la sessió"
+
+msgid "messages"
+msgstr "missatges"
+
+msgid ""
+"Where events wait to be sent, and the ones consumers gave up on. Sending one again reaches only "
+"the consumers that didn't handle it."
+msgstr ""
+"On esperen els esdeveniments per enviar-se, i els que els consumidors han deixat córrer. Tornar-"
+"ne a enviar un només arriba als consumidors que no l'han tractat."
+
+msgid "Messages not sent yet: the relay keeps retrying them"
+msgstr "Missatges encara no enviats: la sortida els continua reintentant"
+
+msgid "Messages consumers gave up on"
+msgstr "Missatges que els consumidors han deixat córrer"
+
+msgid "waiting to be sent"
+msgstr "pendent d'enviar"
+
+msgid "given up"
+msgstr "descartat"
+
+msgid "Every message has been sent."
+msgstr "S'han enviat tots els missatges."
+
+msgid "No consumer has given up on a message."
+msgstr "Cap consumidor no ha deixat córrer cap missatge."
+
+msgid "Event"
+msgstr "Esdeveniment"
+
+msgid "Attempts"
+msgstr "Intents"
+
+msgid "Consumer"
+msgstr "Consumidor"
+
+msgid "Send again"
+msgstr "Torna'l a enviar"
+
+msgid "Back in the queue: the relay sends it again."
+msgstr "Torna a ser a la cua: la sortida el tornarà a enviar."
+
+msgid "not in the outbox any more"
+msgstr "ja no és a la sortida"
+
+msgid "Refresh"
+msgstr "Actualitza"
+
+msgid "Copy as curl"
+msgstr "Copia com a curl"
+
+msgid "Copied to the clipboard. $TOKEN stands for your token."
+msgstr "Copiat al porta-retalls. $TOKEN representa el teu testimoni."
+

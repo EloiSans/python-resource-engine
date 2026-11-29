@@ -142,3 +142,15 @@ details.subgroup > summary .chips { display: inline-flex; gap: .25rem; flex-wrap
 .verb.chip { min-width: 0; font-size: .66rem; padding: .05rem .3rem; }
 details.subgroup > div { padding-left: 1.2rem; }
 @media (max-width: 720px) { details.subgroup > div { padding-left: .3rem; } }
+
+/* signing in */
+.signin { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin: .3rem 0 .2rem; }
+.signin .who { font-weight: 600; }
+.console button.authorize { background: var(--ok); border-color: var(--ok); }
+
+/* outbox and dead letters */
+:root { --outbox: #4a6382; --dlq: #9c2f4f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --outbox: #8aa6c8; --dlq: #e07a98; } }
+.op-outbox { --verb: var(--outbox); }
+.op-dlq { --verb: var(--dlq); }
+.console pre.curl { white-space: pre-wrap; word-break: break-all; }

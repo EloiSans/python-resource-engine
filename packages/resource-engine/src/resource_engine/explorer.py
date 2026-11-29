@@ -5,7 +5,9 @@ These actions belong to no resource. ``register_explorer`` adds them to the
 authorization catalogue, so the policy editor offers them like any other:
 
 - ``events:read``: every committed event, including those about no record
-  (others see only events about records they can read).
+  (others see only events about records they can read), the outbox and the
+  dead letters.
+- ``events:redrive``: send an outbox message again.
 - ``jobs:read`` and ``jobs:run``: the worker's jobs, their runs, "run now".
 - ``events:publish:<Event>``: publish that event by hand. It is *exact*: no
   wildcard grants it (``*`` and ``events:*`` don't), only a role or policy
@@ -30,6 +32,13 @@ EVENTS_READ = ActionInfo(
     resource="events",
     kind="engine",
     description="See every committed event live, including those about no record",
+    wildcards=False,
+)
+EVENTS_REDRIVE = ActionInfo(
+    "events:redrive",
+    resource="events",
+    kind="engine",
+    description="Send an outbox message again (to the consumers that failed it)",
     wildcards=False,
 )
 JOBS_READ = ActionInfo(
@@ -68,7 +77,7 @@ def register_explorer(
     ``ResourceManager`` is built)."""
     actions: list[ActionInfo] = []
     if events:
-        actions.append(EVENTS_READ)
+        actions += [EVENTS_READ, EVENTS_REDRIVE]
     if jobs:
         actions += [JOBS_READ, JOBS_RUN]
     if publish:
@@ -107,6 +116,7 @@ async def require(
 
 __all__ = [
     "EVENTS_READ",
+    "EVENTS_REDRIVE",
     "JOBS_READ",
     "JOBS_RUN",
     "RESOURCE",

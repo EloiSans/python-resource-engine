@@ -375,6 +375,15 @@
   `origin=console` (`EventEnvelope.tags`, also broker attributes and
   CloudEvents extensions); `events:publish:<Event>` is exact and publishing
   needs `allow_publish=True`.
+- Explorer, finishing touches: "Authorize" with the app's OIDC provider
+  (`OidcSignIn`, authorization code with PKCE, renewed in the page);
+  `OUTBOX` and `DLQ` rows with "send again" (`MessagingInspector`,
+  `InspectableOutbox`, `ActivityLog.dead_letters`, `events:redrive`); copy as
+  curl, links to rows and remembered groups; file answers offered for
+  download whatever the OpenAPI says. The docs gain a "Documents" page:
+  printouts and generated documents per resource (`DocumentGenerator.attach`
+  read from the code) with template previews; the example has an invoice
+  printout. Tags reach CloudEvents binary mode.
 
 ## Next
 

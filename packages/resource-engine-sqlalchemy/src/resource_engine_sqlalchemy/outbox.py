@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from typing import Any
 
 from resource_engine.messaging import EventEnvelope
 from resource_engine.ports.messaging import OutboxRecord
@@ -95,6 +96,40 @@ class SqlAlchemyOutbox:
             )
             for row in rows
         ]
+
+    def _record(self, row: Any) -> OutboxRecord:
+        return OutboxRecord(
+            envelope=EventEnvelope.from_dict(json.loads(row["message"])),
+            attempts=row["attempts"],
+            last_error=row["last_error"],
+            created_at=row["created_at"],
+            published=bool(row["published"]),
+            published_at=row["published_at"],
+        )
+
+    async def unpublished(self, limit: int) -> list[OutboxRecord]:
+        stmt = (
+            select(self.table)
+            .where(self.table.c.published.is_(False))
+            .order_by(self.table.c.seq)
+            .limit(limit)
+        )
+        return [self._record(r) for r in (await self.session.execute(stmt)).mappings().all()]
+
+    async def get(self, message_id: str) -> OutboxRecord | None:
+        stmt = select(self.table).where(self.table.c.id == message_id)
+        row = (await self.session.execute(stmt)).mappings().first()
+        return self._record(row) if row is not None else None
+
+    async def requeue(self, ids: Sequence[str]) -> int:
+        if not ids:
+            return 0
+        result = await self.session.execute(
+            update(self.table)
+            .where(self.table.c.id.in_(list(ids)))
+            .values(published=False, published_at=None, attempts=0, last_error=None)
+        )
+        return int(result.rowcount or 0)  # type: ignore[attr-defined]
 
     async def mark_published(self, ids: Sequence[str]) -> None:
         if ids:

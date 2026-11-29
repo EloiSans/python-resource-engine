@@ -401,3 +401,95 @@ async def test_pub_dry_run_and_publish_over_http():
     async with store.unit_of_work() as uow:
         [record] = await uow.outbox().pending(10)
     assert record.envelope.id == envelope["id"]
+
+
+# ------------------------------------------ outbox, sign-in, file answers
+
+
+async def test_outbox_and_dead_letters_over_http():
+    from resource_engine.messaging import OutboxDelivery
+
+    registry = ResourceRegistry()
+    registry.register(NoteResource)
+    registry.register_authz()
+    registry.register_audit()
+    register_explorer(registry)
+    store = InMemoryStore.from_registry(registry)
+    config = AuthzConfig(
+        role_source=IdpRoleSource({"watchers": "watcher", "operators": "operator"}),
+        system_roles=[
+            SystemRole("watcher", grants=["notes:*", "events:read"]),
+            SystemRole("operator", grants=["notes:*", "events:read", "events:redrive"]),
+        ],
+    )
+    manager = ResourceManager(
+        registry,
+        store.unit_of_work,
+        authorizer=PolicyAuthorizer(config, store.unit_of_work),
+        event_delivery=OutboxDelivery(),
+        audit=True,
+    )
+    activity = InMemoryActivityLog()
+    app = FastAPI()
+    mount_resources(app, registry, manager, actor_dependency=actor)
+    mount_explorer(app, manager, actor_dependency=actor, activity=activity, outbox=True)
+    watcher = {"Authorization": "Bearer watcher"}
+    operator = {"Authorization": "Bearer operator"}
+    await manager.create("notes", {"text": "x"}, actor=PEOPLE["watcher"])
+    async with client(app) as api:
+        [record] = (await api.get("/_explorer/outbox", headers=watcher)).json()
+        assert record["type"] == "ResourceCreated" and record["attempts"] == 0
+        await activity.record_delivery(
+            DeliveryRecord("billing", record["id"], "ResourceCreated", "dead_letter", 0.1)
+        )
+        [letter] = (await api.get("/_explorer/dead-letters", headers=watcher)).json()
+        assert letter["consumer"] == "billing" and letter["in_outbox"]
+        path = f"/_explorer/outbox/{record['id']}/send-again"
+        assert (await api.post(path, headers=watcher)).status_code == 403
+        assert (await api.post(path, headers=operator)).status_code == 202
+        assert (await api.get("/_explorer/outbox")).status_code == 403  # nobody
+        config_js = (await api.get("/explorer/config.js")).text
+        assert '"messages": {"outbox": "/_explorer/outbox"' in config_js
+
+
+async def test_authorize_with_the_identity_provider():
+    from resource_engine_fastapi.explorer import OidcSignIn
+
+    registry = ResourceRegistry()
+    registry.register(NoteResource)
+    manager = ResourceManager(registry, InMemoryStore.from_registry(registry).unit_of_work)
+    app = FastAPI()
+    mount_resources(app, registry, manager)
+    sign_in = OidcSignIn("https://sso.example.com/realms/acme", "explorer-web", "openid profile")
+    mount_explorer(app, manager, oidc=sign_in, open=True)
+    async with client(app) as api:
+        page = await api.get("/explorer/")
+        assert (
+            "connect-src 'self' https://sso.example.com;" in page.headers["content-security-policy"]
+        )
+        assert 'src="/explorer/assets/auth.js?v=' in page.text  # versioned: never stale
+        versioned = await api.get("/explorer/assets/auth.js?v=1")
+        assert "immutable" in versioned.headers["cache-control"]
+        assert (await api.get("/explorer/assets/auth.js")).headers["cache-control"] == "no-cache"
+        config_js = (await api.get("/explorer/config.js")).text
+        data = json.loads(config_js.removeprefix("window.CONSOLE = ").rstrip(";\n"))
+        assert data["oidc"] == {
+            "issuer": "https://sso.example.com/realms/acme",
+            "client_id": "explorer-web",
+            "scope": "openid profile",
+        }
+        assert (await api.get("/explorer/assets/auth.js")).status_code == 200
+
+
+def test_document_contents_are_offered_as_files():
+    import sys
+
+    sys.path.insert(0, "examples")
+    from invoices.app import create_app
+    from resource_engine_fastapi.explorer.data import console_data
+
+    openapi = create_app().openapi()
+    data = console_data(openapi, ["documents", "invoices"])["resources"]
+    by_path = {(o["method"], o["path"]): o for name in data for o in data[name]}
+    assert by_path[("GET", "/documents/{document_id}/content")]["download"] is True
+    assert by_path[("GET", "/invoices/{entity_id}/printouts/invoice")]["download"] is True

@@ -11,6 +11,7 @@ to the HTTP verbs it lists what else the application does:
 | `SUB` | An event type a resource publishes (`invoices/ResourceCreated`, with its schema version) | Its committed events, live, filtered by record id; each with its envelope, payload, record and which consumers handled it |
 | `CRON` | A timed transition (`invoices/reject`), or a worker job in the `worker` section | When it fires and when it is due for one record; a job's schedule, runs and "run now" |
 | `PUB` | An event the application lets people publish by hand (`invoices/InvoiceTotalsRecalculated`) | A payload to start from per schema version, a dry run against the event and its consumers, and publishing through the outbox |
+| `OUTBOX` `DLQ` | In the `messages` section: the messages not sent yet, and the ones consumers gave up on | Their attempts and errors, and "send again" |
 
 Inside each resource the rows are grouped in collapsible blocks by what they
 do. Only CRUD is open at first, and each header shows how many rows it holds
@@ -27,6 +28,19 @@ and which verbs:
 
 A box at the top filters the rows by verb, path or description. While it
 filters, the blocks with a match open and the others are hidden.
+
+The page also remembers and links things:
+
+- **Opened groups:** the blocks you open or close stay that way in this
+  tab.
+- **Links:** opening a row puts it in the address
+  (`/explorer/#POST/invoices/{entity_id}/transitions/approve`), and that
+  link opens the row.
+- **Copy as curl:** each form writes its request as a `curl` command. The
+  token appears as `$TOKEN`, never the real one.
+- **Files:** an answer that is a file (an export, a printout, a document's
+  content, or any attachment, whatever the OpenAPI document says) comes as
+  a download link.
 
 The [documentation site](docs-site.md) is separate: it explains the
 application for people who don't read code, and links the API's
@@ -75,9 +89,41 @@ Arguments of `mount_explorer`:
 | `activity` | An `ActivityLog`: which consumers handled each event, and the workers' jobs |
 | `jobs` | The `CRON` rows: needs `activity`, the same log the workers write to |
 | `publish` | An `EventPublishing`: the `PUB` rows |
+| `outbox` | The `OUTBOX` and `DLQ` rows; dead letters need `activity` |
+| `oidc` | An `OidcSignIn`: the "Authorize" button |
 | `path`, `api_prefix` | Where the page (`/explorer`) and its endpoints (`/_explorer`) are served |
 | `open` | Allow the endpoints without an authorizer. **Local development only**: anyone could watch every event |
 | `title`, `csp` | The page's title, and its Content-Security-Policy (the same default as `mount_docs`) |
+
+## Authorize
+
+Like Swagger's button, "Authorize" signs in with the application's OpenID
+Connect provider, so nobody pastes tokens:
+
+```python
+from resource_engine_fastapi.explorer import OidcSignIn
+
+mount_explorer(
+    app,
+    manager,
+    ...,
+    oidc=OidcSignIn(
+        "https://sso.example.com/realms/acme", client_id="explorer-web", scope="openid organization"
+    ),
+)
+```
+
+- **The flow:** authorization code with PKCE (S256), as a public client: no
+  secret in the page.
+- **The client:** it must be public, allow PKCE, accept the explorer's page
+  as a redirect URI, and list the page's origin among its web origins
+  (CORS for the token request). In Keycloak, a wildcard port in the
+  redirect URIs (`http://localhost:*`) gives no web origin, so name the
+  origins, as the example's realm does for `http://localhost:8000`.
+- **The token:** it stays in this tab only and is renewed with the refresh
+  token before it expires. "Sign out" ends the provider's session too.
+- **The page's CSP:** it lets the page call the issuer's origin.
+- **API keys and other tokens:** the token field below still accepts them.
 
 ## Permissions and audit
 
@@ -87,7 +133,8 @@ see them like any other action ([permissions](permissions.md#actions)):
 
 | Action | Allows |
 |---|---|
-| `events:read` | Every committed event with its payload, including events about no record |
+| `events:read` | Every committed event with its payload, including events about no record; the outbox and the dead letters |
+| `events:redrive` | Sending an outbox message again |
 | `jobs:read`, `jobs:run` | The workers' jobs and their runs; asking for a run now |
 | `events:publish:<Event>` | A dry run of that event, and publishing it by hand. **Exact:** no wildcard grants it, not even `*` |
 
@@ -264,6 +311,36 @@ mount_explorer(app, manager, ..., publish=publishing)
 
 The example mounts it with its process managers as consumers. Dry runs always
 work; `EXPLORER_PUBLISH=1` turns publishing on.
+
+## Outbox and dead letters
+
+The `messages` section answers "why didn't this event arrive?":
+
+- **`OUTBOX`:** the messages not sent yet, oldest first, with their
+  attempts and last error. The relay keeps retrying them.
+- **`DLQ`:** the messages a consumer gave up on, newest first, with the
+  consumer and its error. It comes from the activity log the consumers
+  report to (`ActivityMessageObserver`).
+- **Send again** (`events:redrive`, audited): the outbox record goes back
+  to the queue, attempts reset, and the relay publishes it again.
+  Consumers that already handled it skip it thanks to their inbox, so only
+  the ones that failed run it again. A message no longer in the outbox
+  (past its retention, or from another system's broker) has to be redriven
+  in the broker.
+
+```python
+mount_explorer(app, manager, ..., activity=activity_log, outbox=True)
+```
+
+| Endpoint | Permission |
+|---|---|
+| `GET /_explorer/outbox` | `events:read` |
+| `GET /_explorer/dead-letters` | `events:read` |
+| `POST /_explorer/outbox/{message_id}/send-again` | `events:redrive` |
+
+It needs an outbox that can be inspected (`InspectableOutbox`: listing
+without locks, one record, requeue). The SQLAlchemy and in-memory outboxes
+are.
 
 ## In production
 

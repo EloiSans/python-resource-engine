@@ -186,6 +186,14 @@ L'import d'una factura s'ha recalculat aplicant un descompte.
 
 Es demanen dins la transacció i s'envien quan el canvi s'ha confirmat; si el canvi es desfà, no s'envien.
 
+## Documents generats
+
+| Document | Quan | Formats | Descripció |
+|---|---|---|---|
+| [`invoice`](../documents.md#invoice) | a demanda, com a `invoice` | html, md | La factura per enviar o imprimir. |
+
+Els documents a demanda es generen a partir del registre tal com és en el moment de demanar-los, amb els camps que la persona pot llegir, i no es desen.
+
 ## Què passa en cada operació
 
 Els passos **abans de confirmar** són dins la transacció: si un falla, el canvi es rebutja i no es desa res. Els passos **després de confirmar** s'executen amb el canvi ja desat: un error queda registrat, però no el desfà.

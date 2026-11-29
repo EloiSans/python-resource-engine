@@ -200,3 +200,21 @@ def test_tags_survive_the_wire():
     assert EventEnvelope.from_dict(envelope.to_dict()).tags == {"origin": "console"}
     event = to_cloudevent(envelope, source="/x")
     assert event["origin"] == "console" and from_cloudevent(event).tags == {"origin": "console"}
+
+
+def test_tags_arrive_in_cloudevents_binary_mode():
+    from resource_engine.messaging.inbound import decode_http
+
+    headers = {
+        "ce-specversion": "1.0",
+        "ce-id": "abc",
+        "ce-source": "/explorer",
+        "ce-type": "BillPaid",
+        "ce-time": "2026-11-28T10:00:00+00:00",
+        "ce-origin": "console",
+        "ce-publishedby": "oidc:p",
+        "Content-Type": "application/json",
+    }
+    envelope = decode_http(headers, b'{"bill_id": 7}')
+    assert envelope.tags == {"origin": "console", "publishedby": "oidc:p"}
+    assert envelope.payload == {"bill_id": 7} and envelope.type == "BillPaid"

@@ -19,6 +19,8 @@ Laid out like Swagger UI: a section per resource, a row per verb.
   worker job with its runs and "run now".
 - ``PUB`` (``publish=`` an ``EventPublishing``): each event the application
   lets people publish by hand, with a dry run.
+- ``OUTBOX`` and ``DLQ`` (``outbox=True``): messages not sent yet, the ones
+  consumers gave up on (with ``activity``), and "send again".
 
 Everything calls the running API with the visitor's own token: they see and
 do exactly what they may. Reads only, until they tick "Allow changes". The
@@ -35,8 +37,11 @@ where the API is tried.
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
+from dataclasses import dataclass
+from functools import cache
 from importlib.resources import files
 from typing import Any
 
@@ -48,7 +53,53 @@ from resource_engine_fastapi.explorer import data, labels
 from resource_engine_fastapi.explorer.data import console_data
 from resource_engine_fastapi.explorer.labels import locales
 
-ASSETS = ("console.js", "events.js", "jobs.js", "publish.js", "explorer.js", "explorer.css")
+
+@dataclass(frozen=True)
+class OidcSignIn:
+    """The explorer's "Authorize": signing in with the application's OpenID
+    Connect provider (authorization code with PKCE, as a public client), so
+    nobody pastes tokens. The token is renewed while the page is open.
+
+    Args:
+        issuer: The provider's issuer URL
+            (``https://sso.example.com/realms/acme``); its discovery document
+            gives the endpoints.
+        client_id: A public client that allows PKCE and redirects to the
+            explorer's page (``http://localhost:*`` in development).
+        scope: The scopes to ask for.
+    """
+
+    issuer: str
+    client_id: str
+    scope: str = "openid"
+
+    def origin(self) -> str:
+        from urllib.parse import urlsplit
+
+        parts = urlsplit(self.issuer)
+        return f"{parts.scheme}://{parts.netloc}"
+
+
+ASSETS = (
+    "console.js",
+    "auth.js",
+    "events.js",
+    "jobs.js",
+    "publish.js",
+    "messages.js",
+    "explorer.js",
+    "explorer.css",
+)
+
+
+@cache
+def assets_version() -> str:
+    """A hash of the assets: their URLs change with them, so browsers never
+    keep an old script after an upgrade."""
+    digest = hashlib.sha256()
+    for name in ASSETS:
+        digest.update(asset(name).encode("utf-8"))
+    return digest.hexdigest()[:12]
 
 
 def asset(name: str) -> str:
@@ -147,6 +198,8 @@ def explorer_config(
     locale: str | None,
     jobs: bool = False,
     publish: Any = None,
+    oidc: OidcSignIn | None = None,
+    outbox: bool = False,
 ) -> dict[str, Any]:
     """What the explorer's scripts read as ``window.CONSOLE``."""
     openapi = app.openapi()
@@ -180,6 +233,14 @@ def explorer_config(
         from resource_engine_fastapi.explorer.publish import publish_config
 
         config["publish"] = publish_config(publish, api_prefix)
+    if oidc is not None:
+        config["oidc"] = {"issuer": oidc.issuer, "client_id": oidc.client_id, "scope": oidc.scope}
+    if outbox:
+        config["messages"] = {
+            "outbox": f"{api_prefix}/outbox",
+            "dead_letters": f"{api_prefix}/dead-letters",
+            "send_again": f"{api_prefix}/outbox/{{id}}/send-again",
+        }
     return config
 
 
@@ -202,15 +263,18 @@ def _locale(request: Request) -> str | None:
 def _page(title: str, locale: str | None, root: str) -> str:
     label = labels.labels(locale)
     config = f"config.js?lang={html.escape(locale)}" if locale else "config.js"
+    version = assets_version()
     scripts = "\n".join(
         f'<script src="{root}/{name}"></script>'
         for name in (
             config,
-            "assets/console.js",
-            "assets/events.js",
-            "assets/jobs.js",
-            "assets/publish.js",
-            "assets/explorer.js",
+            f"assets/console.js?v={version}",
+            f"assets/auth.js?v={version}",
+            f"assets/events.js?v={version}",
+            f"assets/jobs.js?v={version}",
+            f"assets/publish.js?v={version}",
+            f"assets/messages.js?v={version}",
+            f"assets/explorer.js?v={version}",
         )
     )
     return f"""<!doctype html>
@@ -219,7 +283,7 @@ def _page(title: str, locale: str | None, root: str) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(label["explorer"])} · {html.escape(title)}</title>
-<link rel="stylesheet" href="{root}/assets/explorer.css">
+<link rel="stylesheet" href="{root}/assets/explorer.css?v={version}">
 </head>
 <body>
 <header><h1>{html.escape(label["explorer"])}</h1>
@@ -242,6 +306,8 @@ def mount_explorer(
     activity: Any = None,
     jobs: bool = False,
     publish: Any = None,
+    oidc: OidcSignIn | None = None,
+    outbox: bool = False,
     open: bool = False,
     title: str | None = None,
     csp: str | None = CSP,
@@ -257,6 +323,10 @@ def mount_explorer(
             ``JobRunner(activity=...)`` on the same log.
         publish: An ``EventPublishing``: the ``PUB`` rows (a dry run, and
             publishing when it allows it).
+        oidc: An ``OidcSignIn``: the "Authorize" button (sign in with the
+            identity provider instead of pasting a token).
+        outbox: The outbox and dead letters (dead letters need ``activity``,
+            the log the consumers report to).
         open: Allow the explorer's endpoints without an authorizer (local
             development only: anyone could see every event).
         csp: Content-Security-Policy of the page.
@@ -285,6 +355,17 @@ def mount_explorer(
         api.include_router(
             build_jobs_router(manager, activity, actor_dependency=actor_dependency, open=open)
         )
+    if outbox:
+        from resource_engine.messaging.inspection import MessagingInspector
+
+        from resource_engine_fastapi.explorer.messages import build_messages_router
+
+        api.include_router(
+            build_messages_router(
+                MessagingInspector(manager, activity, open=open),
+                actor_dependency=actor_dependency,
+            )
+        )
     if publish is not None:
         from resource_engine_fastapi.explorer.publish import build_publish_router
 
@@ -293,6 +374,8 @@ def mount_explorer(
     root = path.rstrip("/")
     page_title = title or getattr(app, "title", None) or "API"
     headers = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"}
+    if csp and oidc is not None:  # the page talks to the provider: discovery, tokens
+        csp = csp.replace("connect-src 'self'", f"connect-src 'self' {oidc.origin()}")
     if csp:
         headers["Content-Security-Policy"] = csp
     ui_router = APIRouter(prefix=root, include_in_schema=False)
@@ -315,6 +398,8 @@ def mount_explorer(
             locale=_locale(request),
             jobs=jobs,
             publish=publish,
+            oidc=oidc,
+            outbox=outbox,
         )
         body = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
         return Response(
@@ -324,11 +409,15 @@ def mount_explorer(
         )
 
     @ui_router.get("/assets/{name}")
-    async def assets(name: str) -> Response:
+    async def assets(name: str, request: Request) -> Response:
         if name not in ASSETS:
             return Response(status_code=404)
         kind = "text/css" if name.endswith(".css") else "text/javascript"
-        return Response(asset(name), media_type=kind, headers=headers)
+        # versioned URLs (?v=<hash>) change with the content: cache them for good
+        caching = (
+            "public, max-age=31536000, immutable" if request.query_params.get("v") else "no-cache"
+        )
+        return Response(asset(name), media_type=kind, headers={**headers, "Cache-Control": caching})
 
     app.include_router(ui_router)
     if root:  # /explorer → /explorer/
@@ -338,4 +427,12 @@ def mount_explorer(
             return Response(status_code=307, headers={"Location": f"{root}/"})
 
 
-__all__ = ["asset", "data", "event_types", "explorer_config", "labels", "mount_explorer"]
+__all__ = [
+    "OidcSignIn",
+    "asset",
+    "data",
+    "event_types",
+    "explorer_config",
+    "labels",
+    "mount_explorer",
+]

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: application VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-27 10:58+0100\n"
+"POT-Creation-Date: 2026-11-29 00:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -89,6 +89,12 @@ msgstr ""
 msgid "Client registrat al qual s'emet la factura."
 msgstr ""
 
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.html:16
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.md:3
+#, python-format
+msgid "Client: %(customer)s"
+msgstr ""
+
 #. docs:customers
 msgid "Clients als quals l'organització emet factures."
 msgstr ""
@@ -119,6 +125,11 @@ msgid ""
 "del servei de pagaments i aleshores marca la factura com a cobrada. Si en 15\n"
 "dies no arriba, passa a endarrerida i ho anuncia; un cobrament posterior el\n"
 "tanca igualment."
+msgstr ""
+
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.html:19
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.md:7
+msgid "Concepte"
 msgstr ""
 
 #. docs:invoice_payments get
@@ -175,6 +186,12 @@ msgstr ""
 
 #. docs:customer_balances CustomerBalanceRead last_issue_date
 msgid "Data d'emissió més recent"
+msgstr ""
+
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.html:17
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.md:5
+#, python-format
+msgid "Data d'emissió: %(date)s"
 msgstr ""
 
 #. docs:invoices request_approval_email
@@ -291,6 +308,12 @@ msgstr ""
 msgid "Estat del cobrament d'una factura."
 msgstr ""
 
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.html:22
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.md:11
+#, python-format
+msgid "Estat: %(status)s"
+msgstr ""
+
 #. docs:invoice_tags InvoiceTagCreate tag_id
 msgid "Etiqueta"
 msgstr ""
@@ -309,6 +332,13 @@ msgstr ""
 
 #. docs:invoice_tags InvoiceTagCreate invoice_id
 msgid "Factura"
+msgstr ""
+
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.html:5
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.html:15
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.md:1
+#, python-format
+msgid "Factura %(number)s"
 msgstr ""
 
 #: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/email/invoice_approved.subject.txt:1
@@ -354,6 +384,11 @@ msgstr ""
 msgid "Hola, %(customer)s:"
 msgstr ""
 
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.html:19
+#: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/documents/invoice.md:7
+msgid "Import"
+msgstr ""
+
 #. docs:invoice_payments PaymentStart amount
 msgid "Import a cobrar"
 msgstr ""
@@ -394,6 +429,10 @@ msgstr ""
 #: /home/eloi-sans/Code/python-resource-engine/examples/invoices/templates/email/invoice_approved.html:4
 #, python-format
 msgid "La factura <strong>%(number)s</strong>, de <strong>%(amount)s €</strong>, ha estat aprovada."
+msgstr ""
+
+#. docs:invoices invoice
+msgid "La factura per enviar o imprimir."
 msgstr ""
 
 #. docs:invoices render_summary

@@ -21,7 +21,7 @@ from resource_engine.authz import (
     system_principal,
 )
 from resource_engine.domain.events import DomainEvent
-from resource_engine.errors import PermissionDenied
+from resource_engine.errors import EntityNotFound, PermissionDenied
 from resource_engine.explorer import allowed, publish_action, register_explorer, require
 from resource_engine.messaging import (
     ActivityMessageObserver,
@@ -302,3 +302,70 @@ async def test_a_resource_channel_includes_its_events_about_no_record():
     [paid] = await watcher
     assert paid.envelope.type == "BillPaid" and paid.resource is None
     assert await reader == []  # about no record: only with events:read
+
+
+# ------------------------------------------------- outbox and dead letters
+
+
+async def test_the_outbox_dead_letters_and_send_again():
+    from resource_engine.messaging import OutboxDelivery
+    from resource_engine.messaging.inspection import MessagingInspector
+
+    registry = ResourceRegistry()
+    registry.register(BillResource)
+    registry.register_authz()
+    registry.register_audit()
+    register_explorer(registry)
+    store = InMemoryStore.from_registry(registry)
+    config = AuthzConfig(
+        role_source=IdpRoleSource({"watchers": "watcher", "admins": "admin"}),
+        system_roles=[
+            SystemRole("watcher", grants=["bills:*", "events:read"]),
+            SystemRole("admin", grants=["*"], include_sensitive=True),
+        ],
+    )
+    manager = ResourceManager(
+        registry,
+        store.unit_of_work,
+        authorizer=PolicyAuthorizer(config, store.unit_of_work),
+        event_delivery=OutboxDelivery(),
+        audit=True,
+    )
+    activity = InMemoryActivityLog()
+    inspector = MessagingInspector(manager, activity)
+    await manager.create("bills", {"customer": "A", "amount": "1"}, actor=WATCHER)
+    [waiting] = await inspector.outbox(actor=WATCHER)
+    assert waiting.envelope.type == "ResourceCreated" and not waiting.published
+
+    # the relay sends it; a consumer gives up on it
+    async with store.unit_of_work() as uow:
+        await uow.outbox().mark_published([waiting.envelope.id])
+        await uow.commit()
+    assert await inspector.outbox(actor=WATCHER) == []
+    await activity.record_delivery(
+        DeliveryRecord(
+            "billing",
+            waiting.envelope.id,
+            "ResourceCreated",
+            "dead_letter",
+            0.1,
+            error="RE-E406: refused",
+        )  # fmt: skip
+    )
+    await activity.record_delivery(
+        DeliveryRecord("billing", "from-a-broker", "Ping", "dead_letter", 0.1)
+    )
+    letters = {d.message_id: d for d in await inspector.dead_letters(actor=WATCHER)}
+    assert letters[waiting.envelope.id].in_outbox and not letters["from-a-broker"].in_outbox
+
+    with pytest.raises(PermissionDenied):  # seeing is not sending again
+        await inspector.send_again(waiting.envelope.id, actor=WATCHER)
+    await inspector.send_again(waiting.envelope.id, actor=ADMIN)
+    [back] = await inspector.outbox(actor=WATCHER)
+    assert back.envelope.id == waiting.envelope.id and back.attempts == 0
+    page = await manager.list("audit_log", actor=SYSTEM)
+    assert any(e.action == "events:redrive" and e.outcome == "ok" for e in page.items)
+    with pytest.raises(EntityNotFound):
+        await inspector.send_again("from-a-broker", actor=ADMIN)
+    with pytest.raises(PermissionDenied):
+        await inspector.outbox(actor=NOBODY)

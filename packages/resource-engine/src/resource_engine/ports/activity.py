@@ -138,6 +138,10 @@ class ActivityLog(Protocol):
         """Every consumer's handling of ``message_id``, oldest first."""
         ...
 
+    async def dead_letters(self, limit: int = 50) -> list[DeliveryRecord]:
+        """Messages consumers gave up on (``dead_letter``), newest first."""
+        ...
+
     async def purge(self, before: datetime, limit: int) -> int:
         """Delete up to ``limit`` records (deliveries, runs, finished requests,
         workers not seen since) older than ``before``; returns how many."""

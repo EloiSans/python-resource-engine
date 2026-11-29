@@ -171,6 +171,43 @@ class EmailTemplateDoc:
 
 
 @dataclass
+class PrintoutDoc:
+    """A document the resource renders on request (``Resource.printouts``)."""
+
+    name: str
+    template: str
+    formats: list[str]
+    description: str | None
+
+
+@dataclass
+class DocumentUseDoc:
+    """A document a hook or action generates and attaches (``DocumentGenerator.attach``)."""
+
+    template: str | None  # None: computed at runtime
+    slot: str | None
+    point: str  # hook point, or action:<name>
+    function: str
+    format: str | None
+
+
+@dataclass
+class DocumentVariantDoc:
+    """A document template rendered for one locale, variables as placeholders."""
+
+    locale: str | None  # None: the unlocalised (fallback) template
+    html: str | None
+    text: str | None  # the Markdown or text template
+
+
+@dataclass
+class DocumentTemplateDoc:
+    template: str
+    used_by: list[str]  # "<resource> printout <name>" / "<resource> <point>"
+    variants: list[DocumentVariantDoc] = field(default_factory=list)
+
+
+@dataclass
 class ResourceDoc:
     name: str
     qualname: str
@@ -211,6 +248,8 @@ class ResourceDoc:
     view_group_by: list[str] = field(default_factory=list)
     view_values: dict[str, str] = field(default_factory=dict)
     emails: list[EmailUseDoc] = field(default_factory=list)
+    printouts: list[PrintoutDoc] = field(default_factory=list)
+    generated: list[DocumentUseDoc] = field(default_factory=list)
 
 
 @dataclass
@@ -229,6 +268,7 @@ class DocumentationModel:
     system_roles: list[SystemRoleDoc] = field(default_factory=list)
     audit_resource: str | None = None
     emails: list[EmailTemplateDoc] = field(default_factory=list)
+    documents: list[DocumentTemplateDoc] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

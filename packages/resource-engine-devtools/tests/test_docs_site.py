@@ -246,3 +246,69 @@ def test_explorer_console_data():
     assert {p["name"] for p in reject["params"]} >= {"entity_id", "If-Match", "Idempotency-Key"}
     assert ops[("GET", "/invoices/export")]["download"] is True  # a file: a download link
     assert create["download"] is False and create["safe"] is False
+
+
+def test_generated_documents_are_documented():
+    from dataclasses import dataclass as _dataclass
+
+    from invoices.notifications import templates
+    from pydantic import BaseModel, ConfigDict
+    from resource_engine import Action, DocumentSlot, Resource, ResourceRegistry
+    from resource_engine.generation import DocumentGenerator
+    from resource_engine.templates import StringTemplates
+    from resource_engine_devtools.documentation.generators.markdown import render_markdown
+
+    # the example: a printout, its HTML and Markdown templates previewed per language
+    with docs_locale("ca"):
+        pages = render_markdown(introspect(registry, authz, templates=templates))
+    assert "[documents](documents.md)" in pages["index.md"]
+    page = pages["documents.md"]
+    assert "## invoice" in page and "a demanda per [invoices](resources/invoices.md)" in page
+    assert '<mark class="placeholder">{{ record.customer }}</mark>' in page
+    assert "```text" in page and "### ca" in page
+    resource = pages["resources/invoices.md"]
+    assert "## Documents generats" in resource and "html, md" in resource
+
+    # a document an action generates and keeps in a slot, found in the code
+    generator = DocumentGenerator(StringTemplates({"documents/receipt.html": "<p>$id</p>"}))
+
+    @_dataclass
+    class Sale:
+        total: int
+        id: int | None = None
+
+    class SaleIn(BaseModel):
+        total: int
+
+    class SaleOut(SaleIn):
+        model_config = ConfigDict(from_attributes=True)
+        id: int
+
+    class Receipt(Action):
+        """Prints the receipt."""
+
+        async def execute(self, ctx):  # noqa: ANN001, ANN201
+            await generator.attach(ctx, "receipts", "receipt", format="html")
+
+    class SaleResource(Resource):
+        """Sales."""
+
+        model = Sale
+        schemas = {"create": SaleIn, "read": SaleOut}
+        operations = ["get", "create"]
+        actions = [Receipt]
+        documents = [DocumentSlot("receipts", upload="api")]
+
+    sales = ResourceRegistry()
+    sales.register(SaleResource)
+    model = introspect(sales, templates=generator.templates)
+    [use] = model.resources[0].generated
+    assert (use.template, use.slot, use.format, use.point) == (
+        "receipt",
+        "receipts",
+        "html",
+        "action:receipt",
+    )
+    [doc] = model.documents
+    assert doc.template == "receipt" and doc.used_by == ["sales action:receipt"]
+    assert doc.variants[0].html == "<p>$id</p>"

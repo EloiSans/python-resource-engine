@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{% trans number=record.id %}Factura {{ number }}{% endtrans %}</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; color: #1f2328; margin: 2rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 1rem; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { border-bottom: 1px solid #d1d9e0; padding: .4rem; text-align: left; }
+  .amount { text-align: right; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>{% trans number=record.id %}Factura {{ number }}{% endtrans %}</h1>
+<p>{% trans customer=record.customer %}Client: {{ customer }}{% endtrans %}</p>
+<p>{% trans date=record.issue_date or '—' %}Data d'emissió: {{ date }}{% endtrans %}</p>
+<table>
+  <tr><th>{% trans %}Concepte{% endtrans %}</th><th class="amount">{% trans %}Import{% endtrans %}</th></tr>
+  <tr><td>{{ record.notes or '—' }}</td><td class="amount">{{ record.amount }} €</td></tr>
+</table>
+<p>{% trans status=record.status %}Estat: {{ status }}{% endtrans %}</p>
+</body>
+</html>

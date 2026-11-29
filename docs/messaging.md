@@ -50,7 +50,8 @@ The outbox needs a unit of work with `outbox()` (`SupportsOutbox`):
 Using `OutboxDelivery` with another unit of work fails with RE-E403.
 Envelopes may carry `tags`, extra string attributes such as `origin=console`
 on events published by hand from the [explorer](explorer.md#pub). They are
-sent as broker attributes and CloudEvents extensions.
+sent as broker attributes and CloudEvents extensions (as `ce-<name>`
+headers in binary mode).
 `OutboxDelivery(live=hub)` also hands the same envelopes to an `EventHub` in
 this process right after the commit, for [live subscribers](#live-subscribers)
 such as the explorer. It is best effort, and the outbox stays the source of

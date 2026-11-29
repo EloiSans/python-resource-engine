@@ -229,11 +229,16 @@ def test_actors_round_trip():
         dump_actor(object())
 
 
-async def test_without_a_blob_store_there_are_no_background_exports():
+async def test_without_a_blob_store_or_a_generator():
+    class PlainBills(BillResource):
+        name = "plain_bills"
+        documents = ()
+        actions = ()
+
     registry = ResourceRegistry()
-    registry.register(BillResource)
-    with pytest.raises(ConfigurationError):  # printouts need a generator
-        ResourceManager(registry, InMemoryStore.from_registry(registry).unit_of_work)
+    registry.register(PlainBills)
+    manager = ResourceManager(registry, InMemoryStore.from_registry(registry).unit_of_work)
+    assert manager.exports is None and manager.generator is None  # printouts aren't served
 
 
 # ----------------------------------------------------------- printouts

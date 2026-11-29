@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from resource_engine import DocumentSlot, Machine, Reference, Resource, Timer
+from resource_engine.generation import Printout
 
 from invoices.application import hooks
 from invoices.application.actions import RecalculateTotals, RenderSummary
@@ -55,6 +56,11 @@ class InvoiceResource(Resource):
     transition_schemas = {"reject": RejectInvoice}
     actions = [RecalculateTotals, RenderSummary]
     events = [InvoiceTotalsRecalculated]
+    #: The invoice to send or print, rendered from the record when asked
+    #: (``documents/invoice.html`` and ``.md``), never stored.
+    printouts = {
+        "invoice": Printout(formats=("html", "md"), description="La factura per enviar o imprimir.")
+    }
     documents = [
         DocumentSlot(
             "signed_pdf",

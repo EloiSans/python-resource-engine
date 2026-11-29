@@ -16,6 +16,9 @@ from resource_engine_devtools.documentation.docstrings import DocText, parse_doc
 from resource_engine_devtools.documentation.model import (
     ActionDoc,
     DocumentationModel,
+    DocumentTemplateDoc,
+    DocumentUseDoc,
+    DocumentVariantDoc,
     EmailTemplateDoc,
     EmailUseDoc,
     EmailVariantDoc,
@@ -23,6 +26,7 @@ from resource_engine_devtools.documentation.model import (
     FieldDoc,
     HookDoc,
     OperationDoc,
+    PrintoutDoc,
     ReactionDoc,
     ReferenceDoc,
     ResourceDoc,
@@ -318,9 +322,11 @@ def introspect(
     *,
     templates: Any = None,
     email_prefix: str = "email/",
+    document_prefix: str = "documents/",
 ) -> DocumentationModel:
     """``authz``: an ``AuthzConfig`` to document system roles (permission matrix).
-    ``templates``: the application's ``TemplateRenderer``, to show the emails."""
+    ``templates``: the application's ``TemplateRenderer``, to show the emails
+    and the documents generated from templates."""
     from resource_engine.authz.catalog import FIELD_KINDS, Catalog
     from resource_engine.authz.evaluator import names_field
 
@@ -378,6 +384,7 @@ def introspect(
                     )
                 )
     emails = _emails(registry, by_name, templates, email_prefix)
+    documents = _documents(registry, by_name, templates, document_prefix)
     return DocumentationModel(
         resources=resources,
         engine_version=resource_engine.__version__,
@@ -385,6 +392,7 @@ def introspect(
         audit_resource="audit_log" if "audit_log" in registry else None,
         system_roles=roles,
         emails=emails,
+        documents=documents,
     )
 
 
@@ -427,6 +435,80 @@ def _emails(
         if templates is not None and hasattr(templates, "preview"):
             doc.variants = _variants(templates, f"{prefix}{name}")
         out.append(doc)
+    return out
+
+
+DOCUMENT_EXTENSIONS = (".html", ".md", ".txt")
+
+
+def _documents(
+    registry: ResourceRegistry, by_name: dict[str, ResourceDoc], templates: Any, prefix: str
+) -> list[DocumentTemplateDoc]:
+    """Each resource's printouts and generated documents, and every document
+    template with a preview per locale."""
+    from resource_engine_devtools.emails import find_document_renders
+
+    used: dict[str, list[str]] = {}
+    for d in registry:
+        resource = by_name.get(d.name)
+        for name, printout in getattr(d.resource_cls, "printouts", {}).items():
+            template = printout.template or name
+            if resource is not None:
+                resource.printouts.append(
+                    PrintoutDoc(name, template, list(printout.formats), printout.description)
+                )
+            used.setdefault(template, []).append(f"{d.name} printout:{name}")
+    seen: set[tuple[str, str, str | None]] = set()
+    for use in find_document_renders(registry):
+        resource = by_name.get(use.resource)
+        if resource is None or (use.point, use.function, use.template) in seen:
+            continue
+        seen.add((use.point, use.function, use.template))
+        resource.generated.append(
+            DocumentUseDoc(use.template, use.slot, use.point, use.function, use.format)
+        )
+        if use.template:
+            used.setdefault(use.template, []).append(f"{use.resource} {use.point}")
+    names = set(used)
+    if templates is not None:
+        for name in templates.names():
+            if name.startswith(prefix) and name.endswith(DOCUMENT_EXTENSIONS):
+                names.add(name[len(prefix) :].rsplit(".", 1)[0])
+    out = []
+    for name in sorted(names):
+        doc = DocumentTemplateDoc(name, used.get(name, []))
+        if templates is not None and hasattr(templates, "preview"):
+            doc.variants = _document_variants(templates, f"{prefix}{name}")
+        out.append(doc)
+    return out
+
+
+def _document_variants(templates: Any, base: str) -> list[DocumentVariantDoc]:
+    from resource_engine.errors import TemplateFailed, TemplateNotFound
+
+    files = [f"{base}{ext}" for ext in DOCUMENT_EXTENSIONS]
+    locales: list[str | None] = []
+    for name in files:
+        for locale in templates.variants(name):
+            if locale not in locales:
+                locales.append(locale)
+    default = getattr(templates, "default_locale", None)
+    locales.sort(key=lambda loc: (loc != default, loc is None, loc or ""))
+
+    def show(name: str, locale: str | None) -> str | None:
+        try:
+            return templates.preview(name, locale=locale)
+        except TemplateNotFound:
+            return None
+        except TemplateFailed as exc:
+            return f"⚠ {exc.message}"
+
+    out = []
+    for locale in locales:
+        html = show(files[0], locale)
+        text = show(files[1], locale) or show(files[2], locale)
+        if html or text:
+            out.append(DocumentVariantDoc(locale, html, text))
     return out
 
 

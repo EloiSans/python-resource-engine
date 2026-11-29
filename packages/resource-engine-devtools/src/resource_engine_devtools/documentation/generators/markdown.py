@@ -304,6 +304,38 @@ def render_resource(r: ResourceDoc, audit_resource: str | None = None) -> str:
             ),
         ]
 
+    if r.printouts or r.generated:
+        out += [
+            "",
+            f"## {t('Generated documents')}",
+            "",
+            f"| {t('Document')} | {t('When')} | {t('Formats')} | {t('Description')} |",
+            "|---|---|---|---|",
+        ]
+        for p in r.printouts:
+            link = f"[`{p.template}`](../documents.md#{_slug(p.template)})"
+            when = t("on request, as `{name}`", name=p.name)
+            formats = ", ".join(p.formats)
+            out.append(f"| {link} | {when} | {formats} | {_cell(p.description) or '—'} |")
+        for g in r.generated:
+            link = (
+                f"[`{g.template}`](../documents.md#{_slug(g.template)})"
+                if g.template
+                else t("_computed at runtime_")
+            )
+            when = _point_label(g.point)
+            if g.slot:
+                when += " " + t("(kept in `{slot}`)", slot=g.slot)
+            out.append(f"| {link} | {when} | {g.format or '—'} | — |")
+        if r.printouts:
+            out += [
+                "",
+                t(
+                    "Documents on request are rendered from the record as it is when asked, "
+                    "with the fields the person may read, and are not stored."
+                ),
+            ]
+
     out += _lifecycle(r)
 
     return "\n".join(out) + "\n"
@@ -512,6 +544,52 @@ def render_emails(model: DocumentationModel) -> str:
     return "\n".join(out) + "\n"
 
 
+def render_documents(model: DocumentationModel) -> str:
+    """Every document template, with a preview per locale."""
+    out = [
+        f"# {t('Documents')}",
+        "",
+        t(
+            "The documents the application generates from its templates: invoices, "
+            "delivery notes, certificates. Variables show as `{{ name }}`: the real "
+            "content depends on each record."
+        ),
+    ]
+    for d in model.documents:
+        out += ["", f"## {d.template}", ""]
+        uses = []
+        for u in d.used_by:
+            resource, _, point = u.partition(" ")
+            if point.startswith("printout:"):
+                uses.append(
+                    t(
+                        "on request by [{resource}](resources/{resource}.md) (`{name}`)",
+                        resource=resource,
+                        name=point.removeprefix("printout:"),
+                    )
+                )
+            else:
+                uses.append(
+                    t(
+                        "by [{resource}](resources/{resource}.md) {when}",
+                        resource=resource,
+                        when=_point_label(point),
+                    )
+                )
+        if uses:
+            out.append(t("Generated {uses}.", uses="; ".join(uses)))
+        else:
+            out.append(t("No resource uses it from the code that was read."))
+        for v in d.variants:
+            label = v.locale or t("Other languages (not translated)")
+            out += ["", f"### {label}"]
+            if v.html:
+                out += ["", "```email-html", v.html.rstrip("\n"), "```"]
+            if v.text:
+                out += ["", "```text", v.text.rstrip("\n"), "```"]
+    return "\n".join(out) + "\n"
+
+
 def render_markdown(model: DocumentationModel) -> dict[str, str]:
     """Return ``{relative_path: content}``."""
     pages = {
@@ -539,6 +617,9 @@ def render_markdown(model: DocumentationModel) -> dict[str, str]:
     if model.emails:
         index += ["", t("The emails the application sends: [emails](emails.md).")]
         pages["emails.md"] = render_emails(model)
+    if model.documents:
+        index += ["", t("The documents it generates: [documents](documents.md).")]
+        pages["documents.md"] = render_documents(model)
     if model.system_roles:
         index += ["", t("See also the [permission matrix](permissions.md).")]
         pages["permissions.md"] = render_permissions(model)

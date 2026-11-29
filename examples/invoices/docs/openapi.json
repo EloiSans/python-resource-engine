@@ -198,7 +198,10 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response"
+            "description": "The document's content, with its own content type",
+            "content": {
+              "application/octet-stream": {}
+            }
           },
           "307": {
             "description": "Redirect to a presigned URL"
@@ -2250,6 +2253,98 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{entity_id}/printouts/invoice": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Print invoice for one of invoices",
+        "description": "La factura per enviar o imprimir.",
+        "operationId": "printout_invoices_invoice_invoices__entity_id__printouts_invoice_get",
+        "parameters": [
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entity Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "html",
+                "md"
+              ],
+              "type": "string",
+              "description": "One of html, md",
+              "default": "html",
+              "title": "Format"
+            },
+            "description": "One of html, md"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Language of the document (ca, es, en...)",
+              "title": "Locale"
+            },
+            "description": "Language of the document (ca, es, en...)"
+          },
+          {
+            "name": "tenant",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant to act on (cross-tenant callers)",
+              "title": "Tenant"
+            },
+            "description": "Tenant to act on (cross-tenant callers)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/html": {},
+              "text/markdown": {}
+            }
           },
           "422": {
             "description": "Validation Error",

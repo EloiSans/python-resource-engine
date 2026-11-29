@@ -85,15 +85,10 @@ class Printout:
 
 
 def check_printouts(registry: Any, generator: Any) -> None:
-    """Every printout needs a generator and known formats."""
+    """Every printout has known formats. Without a generator printouts aren't
+    served (no route), and asking for one is RE-E001."""
     for definition in registry:
         printouts = definition.resource_cls.printouts
-        if printouts and generator is None:
-            raise ConfigurationError(
-                f"Resource {definition.name!r} declares printouts but no generator is set",
-                hint="Pass ResourceManager(generator=DocumentGenerator(templates, pdf=...)).",
-                doc="docs/documents.md#printouts",
-            )
         for name, printout in printouts.items():
             unknown = [f for f in printout.formats if f not in CONTENT_TYPES]
             if unknown or not printout.formats:

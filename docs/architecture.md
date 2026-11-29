@@ -26,6 +26,7 @@ so the same class is used by the domain, the in-memory adapter and SQLAlchemy.
 - `EventPublisher`: `publish(events)`, called only after commit.
 - `MessagePublisher`: `publish(envelopes)` to a broker (cloud adapters implement it).
 - `OutboxStore` / `SupportsOutbox`: transactional outbox reached through the unit of work; `purge_published` for retention.
+- `InspectableOutbox` (optional): list unsent records without locking, fetch one, requeue; the explorer's outbox and "send again".
 - `MessageSource` (+ `SupportsDeadLetter`): pull side of a broker (`receive`, `ack`, `retry`).
 - `InboxStore` / `SupportsInbox`: processed message ids for idempotent consumers; `purge` for retention (`MessagingJanitor`).
 - `ErrorReporter`: receives every unexpected failure once, with its context (`LoggingReporter` by default, `SentryReporter` in `resource-engine-sentry`; [observability](observability.md#error-reporting)).

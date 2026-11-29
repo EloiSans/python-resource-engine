@@ -292,8 +292,12 @@ GET /invoices/7/printouts/invoice?format=pdf&locale=ca
   {...}` adds values; `record` is then the dict of readable fields.
 - **Formats:** the first one listed is the default. Another format is
   refused with RE-E003.
-- **Setup:** resources with printouts need `ResourceManager(generator=...)`,
-  or the manager refuses to start (RE-E001).
+- **Setup:** printouts are served with `ResourceManager(generator=...)`.
+  Without a generator their routes aren't mounted; unknown formats stop the
+  manager from starting (RE-E001).
+- **In the docs:** `docs generate` and `docs site` list each resource's
+  printouts and generated documents, and preview every `documents/`
+  template on a "Documents" page.
 - **When to attach instead:** use `generator.attach` in an action when the
   document must be kept as it was at that moment, such as an issued invoice.
   A printout always shows the record as it is now.

@@ -25,6 +25,7 @@ resource and state-machine docstrings, permissions and events.
 | `index.html` | Catalogue of resources with their description and operations, and links to the API documents. |
 | `resources/<name>.html` | Description, business area and actors; operations; tenancy and restricted fields; references and relations; state machines with their diagram, states, transitions and timers; documents; the emails it sends; what happens in each operation, in plain words. |
 | `emails.html` | Every email template set, with a preview per locale (with `[tool.resource-engine] templates`). |
+| `documents.html` | Every document template (`documents/`), previewed per locale with its variables highlighted, and which resource generates it: on request (`Resource.printouts`) or from an action or hook (`DocumentGenerator.attach`, read from the code). |
 | `permissions.html` | The system roles and the matrix of actions each one grants (with an authorization config). |
 | `events.html` | The published events per channel, with their data. |
 | `openapi.json`, `asyncapi.json`, `schema.graphql` | The API's machine-readable documents (see [API documents](#api-documents)). |

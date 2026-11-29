@@ -24,6 +24,7 @@ from fastapi import FastAPI
 from resource_engine import ResourceManager
 from resource_engine.authz import ApiKeyAuthenticator, PolicyAuthorizer, system_principal
 from resource_engine.cache import InMemoryCache
+from resource_engine.generation import DocumentGenerator
 from resource_engine.i18n import set_translations
 from resource_engine.messaging import EventHub, OutboxDelivery
 from resource_engine.messaging.publishing import EventPublishing
@@ -43,6 +44,7 @@ from resource_engine_fastapi import (
     mount_explorer,
     mount_resources,
 )
+from resource_engine_fastapi.explorer import OidcSignIn
 from resource_engine_sqlalchemy import SqlAlchemyActivityLog, unit_of_work_factory
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
@@ -50,7 +52,7 @@ from invoices.authz import seed
 from invoices.bootstrap import authz, tenant_registry
 from invoices.infrastructure.persistence import engine as engine_tables
 from invoices.infrastructure.persistence import map_entities, metadata
-from invoices.notifications import translations
+from invoices.notifications import templates, translations
 
 
 def keycloak_authenticator() -> Authenticator:
@@ -127,6 +129,8 @@ def build_manager(
         audit=True,  # audit_log table, same transaction as each change
         rate_limiter=limiter,  # its per-action limits, whatever the adapter
         cache=record_cache(),  # records of resources with cache_ttl (customers)
+        # printouts (GET /invoices/{id}/printouts/invoice) from the documents/ templates
+        generator=DocumentGenerator(templates),
     )
 
 
@@ -178,20 +182,28 @@ def create_app(
     site = os.getenv("DOCS_SITE")  # resource-engine docs site --out site
     if site:
         mount_docs(app, site)  # the functional documentation at /documentation/
-    if os.getenv("EXPLORER"):  # off unless asked: /explorer/, the jobs of the worker
+    if os.getenv("EXPLORER"):  # off unless asked: /explorer/, like FastAPI's /docs
         mount_explorer(
             app,
             manager,
             actor_dependency=actor,
             events=hub,  # SUB: committed events, live
             activity=activity_log(session_factory),
-            jobs=True,
+            jobs=True,  # CRON: the worker's jobs and the timed transitions
+            outbox=True,  # OUTBOX and DLQ: what didn't arrive, and send again
             # PUB: dry runs against the process managers; publishing for real only
             # with EXPLORER_PUBLISH=1, and for roles granted events:publish:<Event>
             publish=EventPublishing(
                 manager,
                 consumers=[ProcessRunner(manager).router()],
                 allow_publish=os.getenv("EXPLORER_PUBLISH") == "1",
+            ),
+            # "Authorize": sign in with Keycloak's public client (PKCE)
+            oidc=OidcSignIn(
+                issuer=f"{os.getenv('KEYCLOAK_URL', 'http://127.0.0.1:8180')}/realms/"
+                f"{os.getenv('KEYCLOAK_REALM', 'invoices')}",
+                client_id="invoices-web",
+                scope="openid organization",
             ),
         )
     mount_asyncapi(app, registry)  # GET /asyncapi.json: the events it publishes

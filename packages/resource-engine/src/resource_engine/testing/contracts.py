@@ -191,6 +191,32 @@ class OutboxContract:
         (record,) = await self._pending(contract_uow_factory)
         assert record.envelope.id == envelopes[3].id
 
+    async def test_inspect_and_requeue(self, contract_uow_factory):
+        from resource_engine.ports.messaging import InspectableOutbox
+
+        a, b = contract_envelope(1), contract_envelope(2)
+        async with contract_uow_factory() as uow:
+            if not isinstance(uow.outbox(), InspectableOutbox):
+                pytest.skip("this outbox can't be inspected (optional)")
+            await uow.outbox().add([a, b])
+            await uow.commit()
+        async with contract_uow_factory() as uow:
+            await uow.outbox().mark_published([a.id])
+            await uow.outbox().mark_failed([b.id], "broker down")
+            await uow.commit()
+        async with contract_uow_factory() as uow:
+            outbox = uow.outbox()
+            [waiting] = await outbox.unpublished(10)
+            assert waiting.envelope.id == b.id and waiting.last_error == "broker down"
+            sent = await outbox.get(a.id)
+            assert sent is not None and sent.published and sent.published_at is not None
+            assert await outbox.get("missing") is None
+            assert await outbox.requeue([a.id, b.id, "missing"]) == 2
+            await uow.commit()
+        records = await self._pending(contract_uow_factory)
+        assert {r.envelope.id for r in records} == {a.id, b.id}
+        assert all(r.attempts == 0 and r.last_error is None for r in records)
+
 
 type Receive = Callable[[int], Awaitable[list[EventEnvelope]]]
 
@@ -916,3 +942,18 @@ class ActivityLogContract:
         assert await activity_log.run_request(request.id) is None
         assert await activity_log.run_request(pending.id) is not None  # never purged unfinished
         assert await activity_log.workers() == []
+
+    async def test_dead_letters_newest_first(self, activity_log):
+        from resource_engine.ports.activity import DeliveryRecord
+
+        now = datetime.now(UTC)
+        await activity_log.record_delivery(
+            DeliveryRecord("billing", "m1", "T", "dead_letter", 0.1, error="RE-E406: no", at=now)
+        )
+        await activity_log.record_delivery(DeliveryRecord("billing", "m2", "T", "ack", 0.1, at=now))
+        await activity_log.record_delivery(
+            DeliveryRecord("mailer", "m3", "T", "dead_letter", 0.1, at=now - timedelta(minutes=1))
+        )
+        found = await activity_log.dead_letters()
+        assert [(d.message_id, d.error) for d in found] == [("m1", "RE-E406: no"), ("m3", None)]
+        assert len(await activity_log.dead_letters(limit=1)) == 1

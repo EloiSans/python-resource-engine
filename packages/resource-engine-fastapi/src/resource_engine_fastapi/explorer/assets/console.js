@@ -50,6 +50,8 @@
     }
     var started = performance.now();
     return fetch(api + path, init).then(function (response) {
+      // a file, whatever the OpenAPI document says: offered for download
+      if (response.ok && isFile(response)) return fileResult(response, started);
       return response.text().then(function (text) {
         var data = null;
         try { data = JSON.parse(text); } catch (e) { /* not JSON */ }
@@ -60,6 +62,26 @@
     }, function (error) {
       return { status: 0, statusText: L.unreachable + " (" + error.message + ")", ok: false,
         headers: new Headers(), text: "", data: null, ms: 0 };
+    });
+  }
+
+  // An answer is a file when it says so (an attachment) or isn't JSON or text.
+  function isFile(response) {
+    var disposition = (response.headers.get("content-disposition") || "").toLowerCase();
+    if (disposition.indexOf("attachment") === 0) return true;
+    var type = (response.headers.get("content-type") || "").toLowerCase();
+    if (!type || response.status === 204) return false;
+    return !/json|^text\/(plain|html)|event-stream/.test(type);
+  }
+
+  function fileResult(response, started) {
+    return response.blob().then(function (blob) {
+      var disposition = response.headers.get("content-disposition") || "";
+      var match = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(disposition);
+      var name = match ? decodeURIComponent(match[1] || match[2]) : "download";
+      return { status: response.status, statusText: response.statusText, ok: true,
+        headers: response.headers, blob: blob, filename: name,
+        ms: Math.round(performance.now() - started) };
     });
   }
 
@@ -81,13 +103,7 @@
             headers: response.headers, text: text, data: data, ms: ms };
         });
       }
-      return response.blob().then(function (blob) {
-        var disposition = response.headers.get("content-disposition") || "";
-        var match = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(disposition);
-        var name = match ? decodeURIComponent(match[1] || match[2]) : "download";
-        return { status: response.status, statusText: response.statusText, ok: true,
-          headers: response.headers, blob: blob, filename: name, ms: ms };
-      });
+      return fileResult(response, started);
     }, function (error) {
       return { status: 0, statusText: L.unreachable + " (" + error.message + ")", ok: false,
         headers: new Headers(), text: "", data: null, ms: 0 };
@@ -125,6 +141,7 @@
   }
 
   function show(target, result) {
+    if (result.blob) { showFile(target, result); return; }
     target.textContent = "";
     var line = result.status ? result.status + " " + result.statusText + " · " + result.ms + " ms"
       : result.statusText;
@@ -164,12 +181,15 @@
     var reads = op.method === "GET" || op.safe;
     var send = el("button", { type: "button", className: "execute", text: reads ? L.send : L.send_change });
     send.addEventListener("click", function () { submit(); });
-    var actions = el("div", { className: "wide" }, [send]);
+    var curl = el("button", { type: "button", className: "secondary", text: L.copy_curl });
+    curl.addEventListener("click", function () { copyCurl(); });
+    var actions = el("div", { className: "wide" }, [send, curl]);
     if (!reads && !allowed()) actions.appendChild(el("span", { className: "note", text: " " + L.changes_off }));
     form.appendChild(actions);
 
-    function submit() {
-      if (op.method !== "GET" && !op.safe && !allowed()) { output.textContent = L.changes_off; return; }
+    // The request the form describes: {target, headers, body}, or null after
+    // telling what's missing.
+    function request() {
       var path = op.path, query = [], headers = {}, missing = [];
       Object.keys(inputs).forEach(function (name) {
         var item = inputs[name], value = item.input.value.trim();
@@ -181,16 +201,52 @@
           query.push(encodeURIComponent(name) + "=" + encodeURIComponent(value));
         } else if (value) headers[name] = value;
       });
-      if (missing.length) { output.textContent = L.missing + ": " + missing.join(", "); return; }
+      if (missing.length) { output.textContent = L.missing + ": " + missing.join(", "); return null; }
       var body;
       if (bodyField) {
         try { body = JSON.parse(bodyField.value || "null"); } catch (e) {
-          output.textContent = L.bad_json + ": " + e.message; return;
+          output.textContent = L.bad_json + ": " + e.message; return null;
         }
       }
+      return { target: path + (query.length ? "?" + query.join("&") : ""), headers: headers, body: body };
+    }
+
+    function quote(text) { return "'" + String(text).replace(/'/g, "'\\''") + "'"; }
+
+    // The same request as a curl command; the token stays a variable.
+    function copyCurl() {
+      var req = request();
+      if (!req) return;
+      var url = (api || location.origin) + req.target;
+      var lines = ["curl -X " + op.method + " " + quote(url)];
+      // double quotes: the shell puts the token in ($TOKEN), never the page
+      if (load("re-console-token")) lines.push('  -H "Authorization: Bearer $TOKEN"');
+      if (lang) lines.push("  -H " + quote("Accept-Language: " + lang));
+      Object.keys(req.headers).forEach(function (name) {
+        lines.push("  -H " + quote(name + ": " + req.headers[name]));
+      });
+      if (req.body !== undefined) {
+        lines.push("  -H " + quote("Content-Type: application/json"));
+        lines.push("  -d " + quote(JSON.stringify(req.body)));
+      }
+      if (op.download) lines.push("  -OJ");
+      var text = lines.join(" \\\n");
+      output.textContent = "";
+      output.appendChild(el("pre", { className: "curl", text: text }));
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function () {
+          output.appendChild(el("p", { className: "note", text: L.copied }));
+        }, function () { /* the text is there to copy by hand */ });
+      }
+    }
+
+    function submit() {
+      if (op.method !== "GET" && !op.safe && !allowed()) { output.textContent = L.changes_off; return; }
+      var req = request();
+      if (!req) return;
+      var target = req.target, headers = req.headers, body = req.body, path = target.split("?")[0];
       output.textContent = L.sending;
       extra.textContent = "";
-      var target = path + (query.length ? "?" + query.join("&") : "");
       if (op.download) {
         fetchFile(op.method, target, headers).then(function (result) {
           showFile(output, result);

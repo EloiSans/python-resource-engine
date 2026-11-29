@@ -197,5 +197,22 @@ class Placeholder(jinja2.ChainableUndefined):
     def __bool__(self) -> bool:
         return False
 
+    def __getattr__(self, name: str) -> Any:
+        """``record.id`` stays ``{{ record.id }}``, not ``{{ record }}``."""
+        if name[:2] == "__":
+            raise AttributeError(name)
+        return self._child(name)
+
+    def __getitem__(self, key: Any) -> Any:
+        return self._child(str(key))
+
+    def _child(self, part: str) -> Placeholder:
+        return type(self)(
+            hint=self._undefined_hint,
+            obj=self._undefined_obj,
+            name=f"{self._undefined_name or '?'}.{part}",
+            exc=self._undefined_exception,
+        )
+
 
 __all__ = ["JinjaTemplates"]

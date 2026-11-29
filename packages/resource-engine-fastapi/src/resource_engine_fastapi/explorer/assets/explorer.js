@@ -14,6 +14,27 @@
   var C = R.config, L = R.labels, el = R.el;
   var root = document.getElementById("explorer");
   if (!root) return;
+  // after a sign-in coming back from the provider (auth.js) has finished
+  (R.ready || Promise.resolve()).then(build);
+
+  var openGroups = {};
+  try { openGroups = JSON.parse(R.load("re-explorer-groups") || "{}") || {}; } catch (e) { openGroups = {}; }
+  var filtering = false;
+
+  // #GET/invoices/{entity_id}: open that row (and its group) and show it
+  function openFromHash() {
+    var id = decodeURIComponent(location.hash.slice(1));
+    if (!id) return;
+    var target = document.getElementById(id);
+    if (!target || !target.classList.contains("op")) return;
+    var group = target.closest("details.subgroup");
+    if (group) group.open = true;
+    target.open = true;
+    target.scrollIntoView({ block: "start" });
+  }
+  window.addEventListener("hashchange", openFromHash);
+
+  function build() {
   var rows = [];  // {element, text, group}
 
   function verbOf(method) { return method.toLowerCase(); }
@@ -28,12 +49,17 @@
       el("span", { className: "summary", text: summary || "" }),
       extra || null,
     ]);
-    var details = el("details", { className: "op op-" + verb.toLowerCase() }, [head]);
+    // a link to the row: #GET/invoices/{entity_id} opens it
+    var id = verb + "/" + path.replace(/^\//, "");
+    var details = el("details", { className: "op op-" + verb.toLowerCase(), id: id }, [head]);
     var built = false;
     details.addEventListener("toggle", function () {
       if (details.open && !built) {
         built = true;
         details.appendChild(build());
+      }
+      if (details.open && decodeURIComponent(location.hash.slice(1)) !== id) {
+        history.replaceState(null, "", location.pathname + location.search + "#" + encodeURIComponent(id));
       }
     });
     rows.push({ element: details, text: (verb + " " + path + " " + (summary || "")).toLowerCase(),
@@ -73,7 +99,7 @@
   }
 
   // One accordion of a resource's rows: its name, how many, which verbs.
-  function subgroup(kind, children, open) {
+  function subgroup(key, kind, children, open) {
     var verbs = [];
     children.forEach(function (child) {
       var verb = child.querySelector(".verb").textContent;
@@ -88,8 +114,18 @@
       })),
     ]);
     var details = el("details", { className: "subgroup" }, [head, el("div", {}, children)]);
-    details.open = open;
-    details.dataset.open = open ? "1" : "";
+    details.dataset.key = key;
+    // the groups this tab opened or closed stay so; otherwise the defaults
+    var remembered = openGroups[key];
+    details.open = remembered === undefined ? open : remembered;
+    details.dataset.open = details.open ? "1" : "";
+    details.addEventListener("toggle", function () {
+      if (filtering) return;  // the filter opens groups for a moment
+      if (details.open === (details.dataset.open === "1")) return;  // set by the page, not you
+      openGroups[key] = details.open;
+      details.dataset.open = details.open ? "1" : "";
+      R.save("re-explorer-groups", JSON.stringify(openGroups));
+    });
     return details;
   }
 
@@ -141,10 +177,18 @@
     if (!kinds.length) return;
     var children = kinds.map(function (kind) {
       // CRUD opens at first; a resource with one kind of rows shows them
-      return subgroup(kind, buckets[kind], kind === "crud" || kinds.length === 1);
+      return subgroup(name + "/" + kind, kind, buckets[kind], kind === "crud" || kinds.length === 1);
     });
     groups.appendChild(section(name, group.summary, children));
   });
+
+  // ------------------------------------------------ outbox and dead letters
+  if (R.messages) {
+    groups.appendChild(section(L.messages_section, L.messages_intro, [
+      row(L.messages_section, "OUTBOX", "outbox", L.outbox_summary, R.messages.outbox),
+      row(L.messages_section, "DLQ", "dead-letters", L.dlq_summary, R.messages.deadLetters),
+    ]));
+  }
 
   // -------------------------------------------------------- worker jobs
   var worker = null;
@@ -174,7 +218,6 @@
   // ---------------------------------------------------------- the page
   var search = el("input", { type: "search", className: "filter", placeholder: L.filter,
     "aria-label": L.filter });
-  var filtering = false;
   function filter() {
     var words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     rows.forEach(function (r) {
@@ -203,10 +246,11 @@
     input.addEventListener("change", function () { window.dispatchEvent(new Event("re-token")); });
   });
   var legend = el("p", { className: "legend" }, ["GET", "POST", "PUT", "PATCH", "DELETE", "PUB",
-    "SUB", "CRON"].filter(function (verb) {
+    "SUB", "CRON", "OUTBOX", "DLQ"].filter(function (verb) {
     if (verb === "SUB") return C.events;
     if (verb === "CRON") return C.jobs;
     if (verb === "PUB") return C.publish;
+    if (verb === "OUTBOX" || verb === "DLQ") return C.messages;
     return true;
   }).map(function (verb) {
     return el("span", { className: "op-" + verb.toLowerCase() }, [
@@ -214,9 +258,18 @@
       el("span", { text: L["verb_" + verb.toLowerCase()] })]);
   }));
   root.appendChild(el("div", { className: "auth" }, [
-    el("p", { className: "note", text: L.intro + (R.api ? " " + R.api : "") }), settings]));
+    el("p", { className: "note", text: L.intro + (R.api ? " " + R.api : "") }),
+    R.auth ? R.auth.box() : null, settings]));
+  // a sign-in or a renewal: the token field shows the new token
+  window.addEventListener("re-token", function () {
+    [].forEach.call(settings.querySelectorAll("input[type=password]"), function (input) {
+      input.value = R.load("re-console-token");
+    });
+  });
   if (C.me) root.appendChild(R.whoAmI(true));
   root.appendChild(legend);
   root.appendChild(search);
   root.appendChild(groups);
+  openFromHash();
+  }
 })();

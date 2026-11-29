@@ -19,6 +19,8 @@ Tots els diagrames d'estats: [màquines d'estats](state-machines.md).
 
 Els correus que envia l'aplicació: [correus](emails.md).
 
+Els documents que genera: [documents](documents.md).
+
 Vegeu també la [matriu de permisos](permissions.md).
 
 ## Documents de l'API

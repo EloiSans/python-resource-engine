@@ -136,6 +136,34 @@ LABELS: dict[str, str] = {
     "message": "Message",
     "check_event": "the event",
     "check_consumer": "consumer",
+    # signing in
+    "authorize": "Authorize",
+    "authorize_note": "Sign in with the identity provider, or paste a token or API key below.",
+    "signed_in_as": "Signed in as {name}",
+    "sign_out": "Sign out",
+    "sign_in_failed": "The sign-in failed",
+    # outbox and dead letters
+    "messages_section": "messages",
+    "messages_intro": (
+        "Where events wait to be sent, and the ones consumers gave up on. Sending one again "
+        "reaches only the consumers that didn't handle it."
+    ),
+    "outbox_summary": "Messages not sent yet: the relay keeps retrying them",
+    "dlq_summary": "Messages consumers gave up on",
+    "verb_outbox": "waiting to be sent",
+    "verb_dlq": "given up",
+    "outbox_empty": "Every message has been sent.",
+    "no_dead_letters": "No consumer has given up on a message.",
+    "event": "Event",
+    "attempts": "Attempts",
+    "consumer": "Consumer",
+    "send_again": "Send again",
+    "sent_again": "Back in the queue: the relay sends it again.",
+    "not_in_outbox": "not in the outbox any more",
+    "refresh": "Refresh",
+    # curl
+    "copy_curl": "Copy as curl",
+    "copied": "Copied to the clipboard. $TOKEN stands for your token.",
 }
 
 

@@ -177,7 +177,13 @@ def build_document_content_router(
         "/{document_id}/content",
         summary="Download a document",
         response_class=StreamingResponse,
-        responses={307: {"description": "Redirect to a presigned URL"}},
+        responses={
+            200: {
+                "content": {"application/octet-stream": {}},
+                "description": "The document's content, with its own content type",
+            },
+            307: {"description": "Redirect to a presigned URL"},
+        },
     )
     async def download(
         document_id: str = Path(...), actor: Any = Depends(actor_dependency)

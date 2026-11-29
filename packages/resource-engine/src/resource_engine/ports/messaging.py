@@ -27,6 +27,8 @@ class OutboxRecord:
     attempts: int = 0
     last_error: str | None = None
     created_at: datetime | None = None
+    published: bool = False
+    published_at: datetime | None = None
 
 
 class OutboxStore(Protocol):
@@ -45,6 +47,25 @@ class OutboxStore(Protocol):
     async def purge_published(self, before: datetime, limit: int) -> int:
         """Delete up to ``limit`` records published before ``before``; returns how
         many. Unpublished records are never deleted."""
+        ...
+
+
+@runtime_checkable
+class InspectableOutbox(Protocol):
+    """An outbox operators can look into and requeue from (the explorer).
+    Optional: the relay needs only ``OutboxStore``."""
+
+    async def unpublished(self, limit: int) -> list[OutboxRecord]:
+        """Oldest records not sent yet, without locking them (unlike ``pending``)."""
+        ...
+
+    async def get(self, message_id: str) -> OutboxRecord | None:
+        """One record, sent or not (until retention deletes it)."""
+        ...
+
+    async def requeue(self, ids: Sequence[str]) -> int:
+        """Send these records again: unpublished, attempts and error reset.
+        Returns how many were found."""
         ...
 
 

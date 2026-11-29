@@ -305,6 +305,29 @@ class SqlAlchemyActivityLog:
                 for r in rows
             ]
 
+    async def dead_letters(self, limit: int = 50) -> list[DeliveryRecord]:
+        t = self.tables.deliveries
+        async with self.session_factory() as session:
+            rows = await session.execute(
+                select(t)
+                .where(t.c.outcome == "dead_letter")
+                .order_by(t.c.at.desc(), t.c.id)
+                .limit(limit)
+            )
+            return [
+                DeliveryRecord(
+                    consumer=r.consumer,
+                    message_id=r.message_id,
+                    event_type=r.event_type,
+                    outcome=r.outcome,
+                    seconds=r.seconds,
+                    error=r.error,
+                    at=_aware(r.at),  # type: ignore[arg-type]
+                    id=r.id,
+                )
+                for r in rows
+            ]
+
     # ----------------------------------------------------------- retention
 
     async def purge(self, before: datetime, limit: int) -> int:

@@ -579,3 +579,49 @@ msgstr "OpenAPI: la API HTTP"
 msgid "AsyncAPI: the published and consumed events"
 msgstr "AsyncAPI: los eventos publicados y consumidos"
 
+#, python-brace-format
+msgid "(kept in `{slot}`)"
+msgstr "(se guarda en `{slot}`)"
+
+msgid "Document"
+msgstr "Documento"
+
+msgid ""
+"Documents on request are rendered from the record as it is when asked, with the fields the person"
+" may read, and are not stored."
+msgstr ""
+"Los documentos a demanda se generan a partir del registro tal como es en el momento de pedirlos, "
+"con los campos que la persona puede leer, y no se guardan."
+
+msgid "Formats"
+msgstr "Formatos"
+
+msgid "Generated documents"
+msgstr "Documentos generados"
+
+#, python-brace-format
+msgid "Generated {uses}."
+msgstr "Se genera {uses}."
+
+msgid "No resource uses it from the code that was read."
+msgstr "Ningún recurso lo usa en el código leído."
+
+#, python-brace-format
+msgid "on request, as `{name}`"
+msgstr "a demanda, como `{name}`"
+
+#, python-brace-format
+msgid "on request by [{resource}](resources/{resource}.md) (`{name}`)"
+msgstr "a demanda por [{resource}](resources/{resource}.md) (`{name}`)"
+
+msgid "The documents it generates: [documents](documents.md)."
+msgstr "Los documentos que genera: [documents](documents.md)."
+
+msgid ""
+"The documents the application generates from its templates: invoices, delivery notes, "
+"certificates. Variables show as `{{ name }}`: the real content depends on each record."
+msgstr ""
+"Los documentos que la aplicación genera a partir de sus plantillas: facturas, albaranes, "
+"certificados. Las variables se muestran como `{{ name }}`: el contenido real depende de cada "
+"registro."
+

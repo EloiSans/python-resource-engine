@@ -581,3 +581,48 @@ msgstr "OpenAPI: l'API HTTP"
 msgid "AsyncAPI: the published and consumed events"
 msgstr "AsyncAPI: els esdeveniments publicats i consumits"
 
+#, python-brace-format
+msgid "(kept in `{slot}`)"
+msgstr "(es desa a `{slot}`)"
+
+msgid "Document"
+msgstr "Document"
+
+msgid ""
+"Documents on request are rendered from the record as it is when asked, with the fields the person"
+" may read, and are not stored."
+msgstr ""
+"Els documents a demanda es generen a partir del registre tal com és en el moment de demanar-los, "
+"amb els camps que la persona pot llegir, i no es desen."
+
+msgid "Formats"
+msgstr "Formats"
+
+msgid "Generated documents"
+msgstr "Documents generats"
+
+#, python-brace-format
+msgid "Generated {uses}."
+msgstr "Es genera {uses}."
+
+msgid "No resource uses it from the code that was read."
+msgstr "Cap recurs no l'utilitza en el codi llegit."
+
+#, python-brace-format
+msgid "on request, as `{name}`"
+msgstr "a demanda, com a `{name}`"
+
+#, python-brace-format
+msgid "on request by [{resource}](resources/{resource}.md) (`{name}`)"
+msgstr "a demanda per [{resource}](resources/{resource}.md) (`{name}`)"
+
+msgid "The documents it generates: [documents](documents.md)."
+msgstr "Els documents que genera: [documents](documents.md)."
+
+msgid ""
+"The documents the application generates from its templates: invoices, delivery notes, "
+"certificates. Variables show as `{{ name }}`: the real content depends on each record."
+msgstr ""
+"Els documents que l'aplicació genera a partir de les plantilles: factures, albarans, certificats."
+" Les variables es mostren com a `{{ name }}`: el contingut real depèn de cada registre."
+

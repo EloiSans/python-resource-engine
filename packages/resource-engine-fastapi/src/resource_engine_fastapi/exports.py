@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from resource_engine import ResourceDefinition, ResourceManager
 from resource_engine.documents import content_disposition
 from resource_engine.generation import CONTENT_TYPES
+from resource_engine.i18n import get_locale
 from resource_engine.ports.storage import SupportsPresignedUrls
 
 _KW = inspect.Parameter.KEYWORD_ONLY
@@ -107,7 +108,7 @@ def _printout_endpoint(manager: ResourceManager, resource: str, name: str) -> An
             kw["entity_id"],
             name,
             format=kw.get("format"),
-            locale=kw.get("locale"),
+            locale=kw.get("locale") or get_locale(),  # else the request's language
             actor=kw.get("actor"),
             tenant=kw.get("tenant"),
         )
@@ -134,8 +135,8 @@ def printout_routes(
 ) -> None:
     """``GET /{id}/printouts/<name>`` for each of the resource's printouts."""
     printouts = definition.resource_cls.printouts
-    if not printouts or not definition.exposed("get"):
-        return
+    if not printouts or not definition.exposed("get") or manager.generator is None:
+        return  # without a generator, printouts aren't served
     resource = definition.name
     for printout_name, printout in printouts.items():
         formats = tuple(printout.formats)
