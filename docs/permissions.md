@@ -240,3 +240,38 @@ Refused attempts are stored in the [audit trail](audit.md) when it is enabled.
 `EngineAuthorizer` puts OPA, Cedar or OpenFGA behind the same port, with the same
 actions, system roles, row filters and field rules: see
 [external policy engines](authorizers.md).
+
+## Nobody signed in
+
+When an authorizer is configured and the caller has no credentials, every
+operation answers **RE-E701** (401, "Sign in to continue"). That happens before
+tenancy or policies are looked at, so an anonymous caller gets the same answer
+from a tenant-scoped resource, any other resource, the explorer's endpoints,
+REST, GraphQL and MCP. The built-in authorizer never grants anything to an
+anonymous caller.
+
+## Conformance
+
+`tests/conformance/` checks that every interface decides like the core. It
+runs the same calls (lists with filters, sorting and `expand`, reads, reverse
+relations, creates, updates, deletes, transitions and actions) as five callers
+through the `ResourceManager`, REST, GraphQL and MCP. The callers are a
+manager, a member with row and field limits, someone with no role, a manager
+of another organization and nobody signed in. Each interface must give the
+core's answer: the same error code, or the same records with the same fields.
+The suite also pins what the answers must be:
+
+| Guarantee | How it's checked |
+|---|---|
+| Hidden fields never leak | The members' answers, including `expand`, reverse relations and nested GraphQL selections, never hold a hidden value or the field's name. |
+| Hidden fields can't be probed | Filtering or sorting by one, also through a related filter (`project.budget`), is refused with RE-E707 on every interface. |
+| Tenancy holds | Another organization's records, and rows a policy hides, don't exist (RE-E102). A reference to them is a bad reference (RE-E108). |
+| Permissions come first | Missing grants are refused before any record is read (RE-E702). A deny policy beats an allow. |
+| Failing engines deny | A policy engine that is down or broken fails closed on every interface, with no data and the same code. |
+| Changes apply at once | A disabled policy stops granting on the next call, through every interface. |
+| Caches don't widen access | A record cached for one caller is still filtered for the next one. |
+| Engine endpoints are gated | The explorer's jobs, outbox and dead-letter endpoints need their engine action, and nobody signed in gets 401. |
+
+The suite runs with the rest of the tests. Its domain is in
+`tests/conformance/world.py`, and adding an interface means adding a client in
+`interfaces.py` that answers a `Call` with an `Answer`.

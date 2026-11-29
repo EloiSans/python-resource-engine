@@ -400,6 +400,15 @@
   `internal = Internal(operations=, transitions=)`, `extends = Subtype(base,
   identity=)`), replacing seven more flat attributes; the eval fixtures use
   `@hook`.
+- Authorization conformance (`tests/conformance/`, docs/permissions.md#conformance):
+  the same calls as five callers through the core, REST, GraphQL and MCP must
+  get the core's answers; hidden fields never leak (records, `expand`, reverse
+  relations, nested GraphQL) and can't be probed by filters or sorting;
+  tenancy, row rules, references, deny policies, failing policy engines
+  (closed), disabled policies (at once), cached records and the explorer's
+  engine endpoints are pinned. It found two inconsistencies, now fixed:
+  nobody signed in now gets RE-E701 everywhere (it was RE-E708 or RE-E702),
+  and GraphQL reports unexpected errors as RE-E000 like REST and MCP.
 
 ## Next
 
@@ -436,18 +445,10 @@ integration until phase 4, and nothing already built is removed.
 
   Hooks are for lifecycle concerns, not a second way to write application
   services. Consider a `check` rule for hooks that write other resources.
-- An authorization conformance suite: one matrix run over REST, GraphQL, MCP
-  and the explorer, for every operation, checking that:
-  - the interfaces enforce the same decisions;
-  - MCP can't bypass the application's permissions;
-  - hidden fields don't leak through `expand` or nested references;
-  - filters and sorting reveal nothing about unreadable fields;
-  - tenancy holds for references, consumers, processes and jobs;
-  - a failing external policy engine fails closed;
-  - custom actions can't skip the pipeline.
-
-  It also covers permission changes during long operations and cached
-  decisions (the policy cache, cached records).
+- Authorization conformance, what is left: tenancy for consumers, processes
+  and jobs (they run as system principals scoped to a tenant), permission
+  changes during long operations (exports, background jobs), and running the
+  suite against SQL and an external policy engine as well as in memory.
 - Adapter contracts everywhere: every repository adapter runs
   `RepositoryContract` (in memory, SQLite, PostgreSQL, REST, OData, NoSQL,
   query engines), and capabilities an adapter lacks are skipped by name, not

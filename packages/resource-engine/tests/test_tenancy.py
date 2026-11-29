@@ -15,6 +15,7 @@ from resource_engine import (
 )
 from resource_engine.authz import AuthzConfig, IdpRoleSource, PolicyAuthorizer, system_principal
 from resource_engine.errors import (
+    AuthenticationFailed,
     ConfigurationError,
     EntityNotFound,
     TenantMismatch,
@@ -143,8 +144,8 @@ async def test_confined_callers_only_see_their_tenant(manager):
 async def test_callers_without_tenant_and_other_tenants_are_refused(manager):
     with pytest.raises(TenantRequired):
         await manager.list("orders", actor=NOBODY)
-    with pytest.raises(TenantRequired):
-        await manager.list("orders")  # anonymous
+    with pytest.raises(AuthenticationFailed):  # anonymous: sign in first
+        await manager.list("orders")
     with pytest.raises(TenantMismatch):
         await manager.list("orders", actor=ANNA, tenant="t2")
     assert (await manager.list("countries", actor=NOBODY)).total == 0  # not tenant-scoped

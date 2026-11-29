@@ -733,12 +733,13 @@ class AuthorizerContract:
 
     async def test_anonymous_and_system_callers(self, contract_manager, contract_engine):
         from resource_engine.authz.base import system_principal
-        from resource_engine.errors import PermissionDenied
+        from resource_engine.errors import AuthenticationFailed
 
         await self._seed(contract_manager, contract_engine)
-        with pytest.raises(PermissionDenied):
+        # nobody signed in: "sign in" (RE-E701), whatever the policies say
+        with pytest.raises(AuthenticationFailed):
             await contract_manager.create(CONTRACT_DOCS, {"title": "t", "owner": "x"})
-        with pytest.raises(PermissionDenied):
+        with pytest.raises(AuthenticationFailed):
             await contract_manager.list(CONTRACT_DOCS)
         everything = await contract_manager.list(CONTRACT_DOCS, actor=system_principal())
         assert everything.total == 2

@@ -447,7 +447,7 @@ async def test_outbox_and_dead_letters_over_http():
         path = f"/_explorer/outbox/{record['id']}/send-again"
         assert (await api.post(path, headers=watcher)).status_code == 403
         assert (await api.post(path, headers=operator)).status_code == 202
-        assert (await api.get("/_explorer/outbox")).status_code == 403  # nobody
+        assert (await api.get("/_explorer/outbox")).status_code == 401  # nobody signed in
         config_js = (await api.get("/explorer/config.js")).text
         assert '"messages": {"outbox": "/_explorer/outbox"' in config_js
 

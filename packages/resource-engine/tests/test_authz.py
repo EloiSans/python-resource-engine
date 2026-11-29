@@ -30,6 +30,7 @@ from resource_engine.authz import (
     validate,
 )
 from resource_engine.errors import (
+    AuthenticationFailed,
     ConditionNotSupported,
     ConfigurationError,
     EntityNotFound,
@@ -320,7 +321,7 @@ async def test_stored_roles_and_immediate_policy_changes(env):
 
 async def test_anonymous_and_system_principal(env):
     manager, _ = env
-    with pytest.raises(PermissionDenied):
+    with pytest.raises(AuthenticationFailed):  # nobody signed in: RE-E701
         await manager.list("invoices")
     assert (await manager.list("invoices", actor=system_principal())).total == 3
 

@@ -59,6 +59,7 @@ from resource_engine.application.transaction import current as current_transacti
 from resource_engine.audit.history import StateChange
 from resource_engine.errors import (
     ActionNotFound,
+    AuthenticationFailed,
     ConditionNotSupported,
     ConfigurationError,
     EntityNotFound,
@@ -297,6 +298,8 @@ class ResourceManager:
         resources only): RE-E708 without a tenant, RE-E709 for another one."""
         if ctx.resource.tenant_field is None or ctx._tenant_scope is not None:
             return
+        if ctx.actor is None and self.authorizer is not None:
+            await self._refuse_anonymous(ctx, ctx.operation)
         from resource_engine.tenancy import resolve_tenant
 
         try:
@@ -392,6 +395,8 @@ class ResourceManager:
         )
         ctx.decision = decision
         if decision.allowed is False or (decision.allowed is None and resource is not ...):
+            if ctx.actor is None:
+                await self._refuse_anonymous(ctx, action)
             logger.info(
                 "denied %s:%s to %s: %s",
                 ctx.resource.name,
@@ -406,6 +411,17 @@ class ResourceManager:
             )
             await self._audit_denied(ctx, action, error)
             raise error
+
+    async def _refuse_anonymous(self, ctx: OperationContext, action: str) -> None:
+        """Nobody signed in, where permissions apply: RE-E701 (401), the same
+        answer on every resource and interface, before tenancy or policies."""
+        error = AuthenticationFailed(
+            f"Sign in to use {ctx.resource.name}",
+            reason="missing",
+            hint="Send the caller's credentials (a bearer token or an API key).",
+        )
+        await self._audit_denied(ctx, action, error)
+        raise error
 
     async def _gate_record(
         self, ctx: OperationContext, action: str, entity: Any, *, input: Any = ...

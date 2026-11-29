@@ -33,7 +33,8 @@ tenant claim of its own; map a custom attribute. The
 | Caller | Scope |
 |---|---|
 | Principal with a tenant | confined to it |
-| Principal without a tenant, anonymous | refused: **RE-E708** (403) |
+| Principal without a tenant | refused: **RE-E708** (403) |
+| Nobody signed in (with an authorizer) | refused: **RE-E701** (401), before tenancy |
 | System role with `cross_tenant=True` (`SystemRole.admin()`) | all tenants; `tenant=` narrows to one |
 | Engine jobs (`system_principal(...)`) | all tenants; `tenant=` narrows to one |
 

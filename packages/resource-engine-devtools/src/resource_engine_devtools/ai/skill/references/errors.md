@@ -51,7 +51,7 @@ and a `doc` link. Read the hint first.
 | RE-E606 | `RequiredDocumentMissing` | 409 | The transition needs a document (`required_for`) |
 | RE-E607 | `StorageFailed` | 502 | The blob store failed |
 | RE-E608 | `BlobNotFound` | 404 | No content under the key |
-| RE-E701 | `AuthenticationFailed` | 401 | Missing or invalid credentials |
+| RE-E701 | `AuthenticationFailed` | 401 | Missing or invalid credentials, or nobody signed in where permissions apply |
 | RE-E702 | `PermissionDenied` | 403 | Not allowed (`details.action`, `reason`) |
 | RE-E703 | `InvalidPolicy` | 422 | Invalid policy, role or assignment (`details.problems`) |
 | RE-E704 | `PrivilegeEscalation` | 403 | Granting actions the editor does not hold |

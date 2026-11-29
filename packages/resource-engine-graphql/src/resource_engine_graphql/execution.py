@@ -147,7 +147,7 @@ def format_error(error: GraphQLError) -> dict[str, Any]:
         extensions.update(payload)
     elif original is not None and not isinstance(original, GraphQLError | ValueError | TypeError):
         data["message"] = "Internal error"  # reported by execute()
-        extensions = {"code": "INTERNAL"}
+        extensions = {"code": "RE-E000"}  # as REST and MCP report it
     if extensions:
         data["extensions"] = extensions
     return data

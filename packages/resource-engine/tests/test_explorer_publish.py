@@ -19,7 +19,12 @@ from resource_engine.authz import (
     system_principal,
 )
 from resource_engine.domain.events import DomainEvent
-from resource_engine.errors import EntityNotFound, PermissionDenied, ValidationFailed
+from resource_engine.errors import (
+    AuthenticationFailed,
+    EntityNotFound,
+    PermissionDenied,
+    ValidationFailed,
+)
 from resource_engine.explorer import register_explorer
 from resource_engine.messaging import EventRouter, OutboxDelivery
 from resource_engine.messaging.cloudevents import from_cloudevent, to_cloudevent
@@ -149,7 +154,7 @@ async def test_only_an_explicit_grant_may_publish():
     publishing, *_ = build()
     with pytest.raises(PermissionDenied):  # "*" with include_sensitive is not enough
         await publishing.validate("BillPaid", 2, {}, actor=ADMIN)
-    with pytest.raises(PermissionDenied):
+    with pytest.raises(AuthenticationFailed):
         await publishing.validate("BillPaid", 2, {}, actor=None)
 
 

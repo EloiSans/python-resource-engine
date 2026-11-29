@@ -124,7 +124,7 @@ Engine and domain errors keep their code, so clients branch on
   HTTP specifies; 400 for a body that is not a GraphQL request; 405 for a
   mutation sent with `GET`.
 - **Unexpected exceptions:** they are logged on `resource_engine.graphql` and
-  come back as `Internal error` with code `INTERNAL`.
+  come back as `Internal error` with code `RE-E000`, as over REST and MCP.
 
 ## Protection
 

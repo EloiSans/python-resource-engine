@@ -23,7 +23,7 @@ from __future__ import annotations
 from typing import Any
 
 from resource_engine.authz.catalog import ActionInfo
-from resource_engine.errors import PermissionDenied
+from resource_engine.errors import AuthenticationFailed, PermissionDenied
 
 RESOURCE = "explorer"
 
@@ -105,6 +105,12 @@ async def require(
         return
     if audit:
         await manager.audit_event(actor, action, "denied")
+    if actor is None and manager.authorizer is not None:
+        raise AuthenticationFailed(
+            f"Sign in to use {action}",
+            reason="missing",
+            hint="Send the caller's credentials (a bearer token or an API key).",
+        )
     raise PermissionDenied(
         f"Not allowed: {action}",
         details={"action": action},
