@@ -154,8 +154,14 @@ called, so a failure later in the lifecycle (`after_<op>` hooks, commit) does no
 undo it. Validate before the mutation (`validate`, `before_<op>`), prefer
 idempotent APIs, and use `AfterCommitDelivery` (`OutboxDelivery` needs a local
 transaction and fails with RE-E403). Upstream errors raise `RemoteCallFailed`
-(RE-E501, HTTP 502). The repository contract runs against both adapters except for
-the two rollback tests.
+(RE-E501, HTTP 502). The repository contract runs against both adapters; its
+rollback cases skip themselves, since the unit of work declares
+`transactional = False`.
+
+Say what the remote list can do, so the engine refuses other queries (RE-E103)
+instead of sending them: `RestEndpoint(filterable=[...], sortable=[...],
+max_offset=...)` and the same fields on `SoapOperations`. Left out, any filter
+and sort is sent as asked.
 
 ## Storage — `BlobStore`
 
@@ -306,7 +312,10 @@ Subclass the contract and provide its fixtures:
 | Contract | Fixtures | Checks |
 |---|---|---|
 | `UnitOfWorkContract` | `contract_uow_factory` | commit visibility, rollback on exit and on exception |
-| `RepositoryContract` | `contract_uow_factory` (serving `ContractItem` as `contract_items`) | ids, get/update/delete, filters, ordering, paging, totals |
+| `RepositoryContract` | `contract_uow_factory` (serving `ContractItem` as `contract_items`) | ids (also from concurrent units of work), get/update/delete, values round trip (non-ASCII, negative), combined filters, ordering by several fields, paging that sees every record once even with ties in the sort, pages past the end, rolled-back updates and deletes, uncommitted writes kept private |
+| `ConditionContract` | as `RepositoryContract` | row filters (`ListQuery.condition`) and their totals |
+| `VersionContract` | `contract_uow_factory` (serving `contract_versioned`) | compare-and-set: racing updates, stale deletes |
+| `ReadOnlyRepositoryContract` | `contract_uow_factory` over `CONTRACT_ROWS` | for stores that only read (query engines): get, filters, ordering, paging every record once, pages past the end |
 | `OutboxContract` | `contract_uow_factory` with `outbox()` | ordering, rollback discards, published/failed bookkeeping |
 | `MessagePublisherContract` | `message_publisher`, `receive(n)` | lossless round trip, batches above broker limits, empty publish |
 | `MessageSourceContract` | `message_source`, `send(envelopes)` | decoding, ack removes, retry redelivers (count + 1), bounded empty waits |
@@ -320,6 +329,23 @@ class TestMyPublisher(MessagePublisherContract):
     @pytest.fixture
     def receive(self): ...
 ```
+
+Cases an adapter can't run skip themselves, naming what the adapter
+declares: `transaction_scope='none'`, `sortable lacks 'group'`, and so on
+(`require_capability`, `missing_capabilities`). An adapter never skips a case
+by hand: if it can't do something, it declares it ([capabilities](nosql.md#capabilities)),
+and the engine then refuses those queries too.
+
+Where the repository contracts run:
+
+| Store | Contracts | Against |
+|---|---|---|
+| In memory (`InMemoryStore`) | `ConditionContract`, `VersionContract` | itself |
+| SQLAlchemy | `ConditionContract` | SQLite, PostgreSQL |
+| REST, SOAP, OData | `RepositoryContract` | an engine served by FastAPI, a fake SOAP service, a fake OData v2/v4 service |
+| `CompositeStore` over REST | `RepositoryContract` | as REST; rollbacks are compensations |
+| DynamoDB, Firestore, Cosmos DB | `ConditionContract`, `VersionContract` | their emulators |
+| `QueryEngineStore` | `ReadOnlyRepositoryContract` | Trino |
 
 ## Emulators
 

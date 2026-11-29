@@ -57,6 +57,13 @@ The compensations run in reverse order when:
 
 When the operation commits, the log is dropped.
 
+The wrapped repositories keep what the remote store declares it can do
+(`filterable`, `sortable`, `max_offset`...), so the engine still refuses
+queries the remote can't run. The composite unit of work then declares
+`transaction_scope = "compensated"`: writes are undone, but others may see them
+before the commit, and an undone delete comes back with a new id. The
+repository contract runs through a composite over REST to check it.
+
 ### Your own compensations
 
 When "delete" is the wrong inverse (an order must be cancelled, a payment

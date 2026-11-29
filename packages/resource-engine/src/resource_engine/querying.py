@@ -30,6 +30,7 @@ manager = ResourceManager(registry, store.unit_of_work)
 from __future__ import annotations
 
 import dataclasses
+import math
 import typing
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -91,6 +92,9 @@ class Compiler:
         self.params: list[Any] = []
 
     def _value(self, value: Any) -> str:
+        if isinstance(value, float) and not math.isfinite(value):
+            # engines that take literals would read nan/inf as a column name
+            raise ConditionNotSupported(f"{value!r} is not a number a query can compare with")
         self.params.append(value)
         return "?"
 
@@ -153,7 +157,11 @@ class Compiler:
         return f" WHERE {' AND '.join(parts)}" if parts else ""
 
     def order(self, query: ListQuery, default: str | None) -> str:
-        items = list(query.order_by) or ([default] if default else [])
+        """``ORDER BY`` the query's fields, then ``default`` (the id) to break
+        ties, so pages never repeat or skip rows."""
+        items = list(query.order_by)
+        if default and default not in {o.lstrip("-") for o in items}:
+            items.append(default)
         if not items:
             return ""
         rendered = [
@@ -203,13 +211,10 @@ class QueryEngineRepository:
         return self._entity(rows[0]) if rows else None
 
     async def list(self, query: ListQuery) -> Page[Any]:
+        # both statements are built first: a refused name or value runs no query
         counter = Compiler(self.engine.dialect)
         where = counter.where(query)
-        total_rows = await self.engine.query(
-            f"SELECT COUNT(*) AS total FROM {counter.dialect.identifier(self.table)}{where}",
-            counter.params,
-        )
-        total = int(next(iter(total_rows[0].values()))) if total_rows else 0
+        count = f"SELECT COUNT(*) AS total FROM {counter.dialect.identifier(self.table)}{where}"
         compiler = Compiler(self.engine.dialect)
         sql = (
             self._select(compiler)
@@ -217,6 +222,8 @@ class QueryEngineRepository:
             + compiler.order(query, self.id_field if self.id_field in self.columns else None)
             + compiler.dialect.page(query.offset, query.limit)
         )
+        total_rows = await self.engine.query(count, counter.params)
+        total = int(next(iter(total_rows[0].values()))) if total_rows else 0
         rows = await self.engine.query(sql, compiler.params)
         return Page([self._entity(r) for r in rows], total, query.offset, query.limit)
 

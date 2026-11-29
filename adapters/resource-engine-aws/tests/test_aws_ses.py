@@ -231,3 +231,50 @@ async def test_athena_runs_polls_and_types_the_results():
     assert client.request["QueryExecutionContext"] == {"Database": "sales"}
     with pytest.raises(RemoteCallFailed, match="scanned too much"):
         await AthenaEngine(Athena(final="FAILED"), poll=0).query("SELECT 1", [])
+
+
+async def test_athena_keeps_hostile_values_out_of_the_query():
+    """Values travel as ExecutionParameters, each one SQL string literal; the
+    QueryString holds none of them."""
+    from dataclasses import dataclass
+
+    from resource_engine import ListQuery
+    from resource_engine.querying import QueryEngineRepository
+    from resource_engine_aws import AthenaEngine
+    from resource_engine_aws.athena import athena_literal
+
+    hostile = ["x' OR '1'='1", "'; DROP TABLE sales; --", "a''b", "\\'; SELECT 1; --"]
+
+    class Athena:
+        def __init__(self):
+            self.requests = []
+
+        async def start_query_execution(self, **request):
+            self.requests.append(request)
+            return {"QueryExecutionId": "q1"}
+
+        async def get_query_execution(self, QueryExecutionId):
+            return {"QueryExecution": {"Status": {"State": "SUCCEEDED"}}}
+
+        async def get_query_results(self, **kw):
+            meta = {"ColumnInfo": [{"Name": "total", "Type": "bigint"}]}
+            rows = [{"Data": [{"VarCharValue": "total"}]}, {"Data": [{"VarCharValue": "0"}]}]
+            return {"ResultSet": {"ResultSetMetadata": meta, "Rows": rows}}
+
+    @dataclass
+    class Sale:
+        region: str
+        id: int | None = None
+
+    client = Athena()
+    repo = QueryEngineRepository(AthenaEngine(client, database="lake"), "sales", Sale)
+    for value in hostile:
+        literal = athena_literal(value)
+        assert literal[0] == literal[-1] == "'" and "'" not in literal[1:-1].replace("''", "")
+        await repo.list(ListQuery(filters={"region": value}))
+    for request in client.requests:
+        assert "'" not in request["QueryString"]
+        assert all(p[0] == p[-1] == "'" for p in request["ExecutionParameters"])
+    assert [r["ExecutionParameters"][0] for r in client.requests[::2]] == [
+        athena_literal(v) for v in hostile
+    ]

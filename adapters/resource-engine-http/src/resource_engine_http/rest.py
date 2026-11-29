@@ -14,7 +14,7 @@ APIs. ``OutboxDelivery`` is not available (there is no local transaction); use
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import TracebackType
 from typing import Any, Literal, Self
@@ -65,6 +65,10 @@ class RestEndpoint[E]:
         list_params: ``ListQuery`` to query-string parameters.
         parse_page: Response to ``(items, total)``.
         service: Name used in error messages (``RE-E501``).
+        filterable: Fields the remote list can filter by (``None``: any). The
+            engine refuses other filters (RE-E103) instead of sending them.
+        sortable: Fields the remote list can sort by (``None``: any).
+        max_offset: Deepest offset the remote list pages to (``None``: any).
     """
 
     path: str
@@ -76,6 +80,9 @@ class RestEndpoint[E]:
     list_params: Callable[[ListQuery], Mapping[str, Any]] = default_list_params
     parse_page: Callable[[httpx.Response, ListQuery], tuple[list[Json], int]] = default_parse_page
     service: str = "rest"
+    filterable: Sequence[str] | None = None
+    sortable: Sequence[str] | None = None
+    max_offset: int | None = None
 
     @classmethod
     def for_dataclass(cls, model: type[E], path: str, **options: Any) -> RestEndpoint[E]:
@@ -111,6 +118,10 @@ class RestRepository[E]:
     def __init__(self, client: httpx.AsyncClient, endpoint: RestEndpoint[E]) -> None:
         self.client = client
         self.endpoint = endpoint
+        # what the remote API can do (resource_engine.capabilities)
+        self.filterable = endpoint.filterable
+        self.sortable = endpoint.sortable
+        self.max_offset = endpoint.max_offset
 
     def _item(self, entity_id: Any) -> str:
         return self.endpoint.item_path.format(path=self.endpoint.path, id=entity_id)

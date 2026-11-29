@@ -127,11 +127,7 @@ class TestODataRepository(RepositoryContract):
         fake, client = gateway
         return odata_unit_of_work_factory(client, {CONTRACT_RESOURCE: endpoint(fake.version)})
 
-    @pytest.mark.skip(reason="RemoteUnitOfWork is not transactional by design")
-    async def test_leaving_without_commit_rolls_back(self): ...
-
-    @pytest.mark.skip(reason="RemoteUnitOfWork is not transactional by design")
-    async def test_exception_rolls_back(self): ...
+    # rollback cases skip themselves: RemoteUnitOfWork declares transactional=False
 
 
 async def test_csrf_token_is_fetched_once_and_renewed(gateway):

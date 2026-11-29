@@ -11,7 +11,7 @@ Like the REST repository, ``SoapRepository`` is not transactional; see
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -139,6 +139,10 @@ class SoapOperations[E]:
         is_not_found: Tells whether a ``RemoteCallFailed`` from ``get`` means
             "not found" (services often answer with a fault).
         id_field: Entity attribute holding the remote id.
+        filterable: Fields the list operation can filter by (``None``: any). The
+            engine refuses other filters (RE-E103) instead of sending them.
+        sortable: Fields the list operation can sort by (``None``: any).
+        max_offset: Deepest offset the list operation pages to (``None``: any).
     """
 
     to_entity: Callable[[Any], E]
@@ -150,6 +154,9 @@ class SoapOperations[E]:
     delete: tuple[str, Callable[[E], Arguments]] | None = None
     is_not_found: Callable[[RemoteCallFailed], bool] = lambda exc: False
     id_field: str = "id"
+    filterable: Sequence[str] | None = None
+    sortable: Sequence[str] | None = None
+    max_offset: int | None = None
 
 
 class SoapRepository[E]:
@@ -158,6 +165,10 @@ class SoapRepository[E]:
     def __init__(self, service: SoapService, operations: SoapOperations[E]) -> None:
         self.service = service
         self.ops = operations
+        # what the service can do (resource_engine.capabilities)
+        self.filterable = operations.filterable
+        self.sortable = operations.sortable
+        self.max_offset = operations.max_offset
 
     def _op(self, kind: str) -> tuple[str, Callable[[Any], Arguments]]:
         op = getattr(self.ops, kind)

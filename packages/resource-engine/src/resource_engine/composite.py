@@ -69,8 +69,12 @@ class CompensatingRepository:
         self.resource = resource
         self.undo_log = log_
         self.id_field = id_field
+        # what the wrapped store can do (resource_engine.capabilities)
         self.supports_conditions = getattr(inner, "supports_conditions", False)
         self.supports_versions = getattr(inner, "supports_versions", False)
+        self.filterable = getattr(inner, "filterable", None)
+        self.sortable = getattr(inner, "sortable", None)
+        self.max_offset = getattr(inner, "max_offset", None)
 
     async def get(self, entity_id: Any) -> Any:
         return await self.inner.get(entity_id)
@@ -150,6 +154,14 @@ class CompositeUnitOfWork:
                 inner, resource_name, self._undo, id_field=self._id_fields.get(resource_name, "id")
             )
         self._wrapped[resource_name] = inner
+
+    @property
+    def transaction_scope(self) -> str:
+        """``"compensated"`` when a store can't roll back (its writes are undone
+        by compensations), else the primary's (``resource_engine.capabilities``)."""
+        if any(getattr(u, "transactional", True) is False for u in self._opened.values()):
+            return "compensated"
+        return getattr(self.primary, "transaction_scope", "unit_of_work")
 
     def __getattr__(self, name: str) -> Any:
         # outbox(), inbox(), idempotency()...: the primary store's

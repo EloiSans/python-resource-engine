@@ -107,6 +107,7 @@ OPERATIONS = SoapOperations(
     update=("SaveItem", item_args),
     delete=("DeleteItem", lambda item: {"id": item.id}),
     is_not_found=lambda exc: "not found" in (exc.details.get("body") or ""),
+    filterable=["group"],  # ListItems filters by group only
 )
 
 
@@ -128,11 +129,7 @@ class TestSoapRepository(RepositoryContract):
             {CONTRACT_RESOURCE: lambda: SoapRepository(soap, OPERATIONS)}
         )
 
-    @pytest.mark.skip(reason="RemoteUnitOfWork is not transactional by design")
-    async def test_leaving_without_commit_rolls_back(self): ...
-
-    @pytest.mark.skip(reason="RemoteUnitOfWork is not transactional by design")
-    async def test_exception_rolls_back(self): ...
+    # rollback cases skip themselves: RemoteUnitOfWork declares transactional=False
 
 
 async def test_call_returns_plain_python(soap, server):

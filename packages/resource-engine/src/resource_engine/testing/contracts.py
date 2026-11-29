@@ -51,10 +51,67 @@ def contract_envelope(n: int = 0, **overrides: Any) -> EventEnvelope:
     return EventEnvelope(**data)
 
 
+def missing_capabilities(
+    uow: Any, *, rollback: bool = False, atomic: bool = False, **query: Any
+) -> list[str]:
+    """What the unit of work, or its ``CONTRACT_RESOURCE`` repository, declares
+    it can't do of what a test needs: undo uncommitted writes (``rollback``:
+    a transaction or compensations), keep them private and exact until the
+    commit (``atomic``: a real transaction), filter or sort by fields, or page
+    to an offset (``filters=``, ``order_by=``, ``offset=``). Empty when it can
+    do all of it."""
+    from resource_engine.capabilities import capabilities
+
+    caps = capabilities(uow.repository(CONTRACT_RESOURCE), uow)
+    missing: list[str] = []
+    # "partition" stores buffer writes until the commit: they undo and stay
+    # private like a transaction (only a commit across partitions isn't atomic)
+    undoes = ("unit_of_work", "partition", "compensated")
+    private = ("unit_of_work", "partition")
+    if (atomic and caps.transaction_scope not in private) or (
+        rollback and caps.transaction_scope not in undoes
+    ):
+        missing.append(f"transaction_scope={caps.transaction_scope!r}")
+    if caps.filterable is not None:
+        missing += [
+            f"filterable lacks {f!r}" for f in query.get("filters", ()) if f not in caps.filterable
+        ]
+    if caps.sortable is not None:
+        missing += [
+            f"sortable lacks {o.lstrip('-')!r}"
+            for o in query.get("order_by", ())
+            if o.lstrip("-") not in caps.sortable
+        ]
+    if caps.max_offset is not None and query.get("offset", 0) > caps.max_offset:
+        missing.append(f"max_offset={caps.max_offset}")
+    return missing
+
+
+def require_capability(uow: Any, **needs: Any) -> None:
+    """Skip the running test, naming what the adapter declares it lacks
+    (see ``missing_capabilities``)."""
+    missing = missing_capabilities(uow, **needs)
+    if missing:
+        pytest.skip("the adapter declares " + ", ".join(missing))
+
+
 class UnitOfWorkContract:
+    """Commit and rollback. Rollback cases are skipped, by name, for units of
+    work that declare they can't undo writes (``transaction_scope="none"``,
+    remote APIs); cases that need writes kept private until the commit also
+    for ``"compensated"`` (``CompositeStore`` over a remote store).
+
+    Entities are only guaranteed usable inside the unit of work that loaded
+    them (SQLAlchemy expires them when it ends without a commit): the engine
+    reads what it needs before leaving, and so do these tests."""
+
     @pytest.fixture
     def contract_uow_factory(self) -> Callable[[], Any]:
         raise NotImplementedError("Provide a unit of work factory serving CONTRACT_RESOURCE")
+
+    async def _transactional(self, factory: Callable[[], Any], *, atomic: bool = False) -> None:
+        async with factory() as uow:
+            require_capability(uow, rollback=True, atomic=atomic)
 
     async def test_commit_makes_changes_visible(self, contract_uow_factory):
         async with contract_uow_factory() as uow:
@@ -64,6 +121,7 @@ class UnitOfWorkContract:
             assert await uow.repository(CONTRACT_RESOURCE).get(item.id) is not None
 
     async def test_leaving_without_commit_rolls_back(self, contract_uow_factory):
+        await self._transactional(contract_uow_factory)
         async with contract_uow_factory() as uow:
             item = await uow.repository(CONTRACT_RESOURCE).add(ContractItem("a", 1))
             item_id = item.id
@@ -71,6 +129,7 @@ class UnitOfWorkContract:
             assert await uow.repository(CONTRACT_RESOURCE).get(item_id) is None
 
     async def test_exception_rolls_back(self, contract_uow_factory):
+        await self._transactional(contract_uow_factory)
         item_id = None
         with pytest.raises(RuntimeError):
             async with contract_uow_factory() as uow:
@@ -128,6 +187,211 @@ class RepositoryContract(UnitOfWorkContract):
             assert [i.name for i in page.items] == ["b", "a"] and page.total == 3
             page = await repo.list(ListQuery(filters={"group": "a"}, order_by=["name"]))
             assert [i.name for i in page.items] == ["b", "c"] and page.total == 2
+
+    async def _many(self, factory: Callable[[], Any]) -> list[ContractItem]:
+        rows = [("e", 2, "b"), ("a", 1, "a"), ("d", 2, "a"), ("b", 3, "b"), ("c", 2, "a")]
+        async with factory() as uow:
+            repo = uow.repository(CONTRACT_RESOURCE)
+            items = [await repo.add(ContractItem(n, r, g)) for n, r, g in rows]
+            await uow.commit()
+        return items
+
+    async def test_paging_walks_every_record_once(self, contract_uow_factory):
+        """Pages cover every record exactly once, also when the sort has ties
+        (``rank``, ``group``) or there is no sort at all: the adapter must make
+        the order total (SQL: the primary key last). 120 records, half of them
+        rewritten so the stored order differs from the id order, in pages of 7.
+        Sorts the adapter declares it can't run are left out, by name."""
+        from resource_engine.capabilities import capabilities
+
+        async with contract_uow_factory() as uow:  # commits no bigger than max_writes
+            batch = capabilities(uow.repository(CONTRACT_RESOURCE), uow).max_writes or 120
+        every: list[Any] = []
+        for start in range(0, 120, batch):
+            async with contract_uow_factory() as uow:
+                repo = uow.repository(CONTRACT_RESOURCE)
+                for i in range(start, min(start + batch, 120)):
+                    item = await repo.add(ContractItem(f"n{i:03}", i % 3, "ab"[(i * 7) % 2]))
+                    every.append(item.id)
+                await uow.commit()
+        every.sort()
+        rewrite = every[::2]
+        for start in range(0, len(rewrite), batch):
+            async with contract_uow_factory() as uow:
+                repo = uow.repository(CONTRACT_RESOURCE)
+                for item_id in rewrite[start : start + batch]:
+                    loaded = await repo.get(item_id)
+                    loaded.name += "x"
+                    await repo.update(loaded)
+                await uow.commit()
+        walked, skipped = 0, []
+        for order in ([], ["rank"], ["group"], ["-rank"], ["group", "-rank"]):
+            async with contract_uow_factory() as uow:
+                missing = missing_capabilities(uow, order_by=order, offset=119)
+                if missing:
+                    skipped += missing
+                    continue
+                repo = uow.repository(CONTRACT_RESOURCE)
+                seen: list[Any] = []
+                for offset in range(0, 120, 7):
+                    page = await repo.list(ListQuery(order_by=order, limit=7, offset=offset))
+                    assert page.total == 120, order
+                    seen += [i.id for i in page.items]
+            walked += 1
+            assert sorted(seen) == every, f"order {order}: {len(set(seen))} distinct of 120"
+        if not walked:
+            pytest.skip("the adapter declares " + ", ".join(dict.fromkeys(skipped)))
+
+    async def test_ordering_by_several_fields(self, contract_uow_factory):
+        await self._many(contract_uow_factory)
+        async with contract_uow_factory() as uow:
+            require_capability(uow, order_by=["group", "-rank", "name"])
+            page = await uow.repository(CONTRACT_RESOURCE).list(
+                ListQuery(order_by=["group", "-rank", "name"])
+            )
+            assert [i.name for i in page.items] == ["c", "d", "a", "b", "e"]
+
+    async def test_filters_combine_and_pages_past_the_end_are_empty(self, contract_uow_factory):
+        await self._many(contract_uow_factory)
+        async with contract_uow_factory() as uow:
+            require_capability(uow, filters=["group", "rank"], order_by=["name"], offset=10)
+            repo = uow.repository(CONTRACT_RESOURCE)
+            page = await repo.list(ListQuery(filters={"group": "a", "rank": 2}, order_by=["name"]))
+            assert [i.name for i in page.items] == ["c", "d"] and page.total == 2
+            none = await repo.list(ListQuery(filters={"group": "zz"}))
+            assert none.items == [] and none.total == 0
+            past = await repo.list(ListQuery(order_by=["name"], offset=10, limit=5))
+            assert past.items == [] and past.total == 5
+
+    async def test_values_round_trip(self, contract_uow_factory):
+        async with contract_uow_factory() as uow:
+            item = await uow.repository(CONTRACT_RESOURCE).add(ContractItem("àèï € 漢字", -7, "ç"))
+            await uow.commit()
+        async with contract_uow_factory() as uow:
+            loaded = await uow.repository(CONTRACT_RESOURCE).get(item.id)
+            assert (loaded.name, loaded.rank, loaded.group) == ("àèï € 漢字", -7, "ç")
+
+    async def test_a_rolled_back_update_leaves_the_record(self, contract_uow_factory):
+        await self._transactional(contract_uow_factory)
+        item = (await self._seed(contract_uow_factory))[0]
+        name = item.name
+        async with contract_uow_factory() as uow:
+            repo = uow.repository(CONTRACT_RESOURCE)
+            loaded = await repo.get(item.id)
+            loaded.name = "not saved"
+            await repo.update(loaded)
+        async with contract_uow_factory() as uow:
+            stored = await uow.repository(CONTRACT_RESOURCE).get(item.id)
+            assert stored is not None and stored.name == name
+
+    async def test_a_rolled_back_delete_keeps_the_record_and_its_id(self, contract_uow_factory):
+        await self._transactional(contract_uow_factory, atomic=True)
+        item = (await self._seed(contract_uow_factory))[0]
+        with pytest.raises(RuntimeError):
+            async with contract_uow_factory() as uow:
+                repo = uow.repository(CONTRACT_RESOURCE)
+                await repo.delete(await repo.get(item.id))
+                raise RuntimeError("boom")
+        async with contract_uow_factory() as uow:
+            assert await uow.repository(CONTRACT_RESOURCE).get(item.id) is not None
+
+    async def test_uncommitted_writes_stay_private(self, contract_uow_factory):
+        await self._transactional(contract_uow_factory, atomic=True)
+        async with contract_uow_factory() as writer:
+            await writer.repository(CONTRACT_RESOURCE).add(ContractItem("draft", 1))
+            async with contract_uow_factory() as reader:
+                page = await reader.repository(CONTRACT_RESOURCE).list(ListQuery())
+                assert "draft" not in [i.name for i in page.items]
+
+    async def test_concurrent_units_of_work_get_distinct_ids(self, contract_uow_factory):
+        async def add(n: int) -> Any:
+            async with contract_uow_factory() as uow:
+                item = await uow.repository(CONTRACT_RESOURCE).add(ContractItem(f"n{n}", n))
+                await uow.commit()
+                return item.id
+
+        ids = await asyncio.gather(*(add(n) for n in range(8)))
+        assert None not in ids and len(set(ids)) == 8
+        async with contract_uow_factory() as uow:
+            assert (await uow.repository(CONTRACT_RESOURCE).list(ListQuery(limit=50))).total == 8
+
+
+#: The rows ``ReadOnlyRepositoryContract`` expects: ids 1-40, ties in ``rank``
+#: (0-2) and ``group`` (a, b), one non-ASCII name. Load them into the store.
+CONTRACT_ROWS: list[dict[str, Any]] = [
+    {
+        "id": i,
+        "name": "àèï € 漢字" if i == 40 else f"n{i:02}",
+        "rank": i % 3,
+        "group": "ab"[(i * 7) % 2],
+    }
+    for i in range(1, 41)
+]
+
+
+class ReadOnlyRepositoryContract:
+    """Reads of stores that only serve them (query engines, views): ``get``,
+    filters, sorting and paging over ``CONTRACT_ROWS``, which the adapter's
+    tests load first. Paging must see every record once also when the sort has
+    ties: the store makes the order total (the id last)."""
+
+    @pytest.fixture
+    def contract_uow_factory(self) -> Callable[[], Any]:
+        raise NotImplementedError(
+            "Provide a unit of work factory serving CONTRACT_RESOURCE over CONTRACT_ROWS"
+        )
+
+    async def test_get_reads_a_record_and_misses_none(self, contract_uow_factory):
+        async with contract_uow_factory() as uow:
+            repo = uow.repository(CONTRACT_RESOURCE)
+            row = await repo.get(40)
+            assert (row.id, row.name, row.rank, row.group) == (40, "àèï € 漢字", 1, "a")
+            assert await repo.get(999_999) is None
+
+    async def test_filters_and_counts(self, contract_uow_factory):
+        expected = sorted(r["id"] for r in CONTRACT_ROWS if r["group"] == "a" and r["rank"] == 2)
+        async with contract_uow_factory() as uow:
+            require_capability(uow, filters=["group", "rank"], order_by=["id"])
+            page = await uow.repository(CONTRACT_RESOURCE).list(
+                ListQuery(filters={"group": "a", "rank": 2}, order_by=["id"], limit=50)
+            )
+            assert [r.id for r in page.items] == expected and page.total == len(expected)
+
+    async def test_ordering_by_several_fields(self, contract_uow_factory):
+        expected = [
+            r["id"] for r in sorted(CONTRACT_ROWS, key=lambda r: (r["group"], -r["rank"], r["id"]))
+        ]
+        async with contract_uow_factory() as uow:
+            require_capability(uow, order_by=["group", "-rank", "id"])
+            page = await uow.repository(CONTRACT_RESOURCE).list(
+                ListQuery(order_by=["group", "-rank", "id"], limit=50)
+            )
+            assert [r.id for r in page.items] == expected
+
+    async def test_paging_walks_every_record_once(self, contract_uow_factory):
+        walked, skipped = 0, []
+        for order in ([], ["rank"], ["group"], ["-rank"], ["group", "-rank"]):
+            async with contract_uow_factory() as uow:
+                missing = missing_capabilities(uow, order_by=order, offset=39)
+                if missing:
+                    skipped += missing
+                    continue
+                repo = uow.repository(CONTRACT_RESOURCE)
+                seen: list[Any] = []
+                for offset in range(0, 40, 7):
+                    page = await repo.list(ListQuery(order_by=order, limit=7, offset=offset))
+                    assert page.total == 40, order
+                    seen += [r.id for r in page.items]
+            walked += 1
+            assert sorted(seen) == list(range(1, 41)), f"order {order}: {len(set(seen))} of 40"
+        if not walked:
+            pytest.skip("the adapter declares " + ", ".join(dict.fromkeys(skipped)))
+
+    async def test_pages_past_the_end_are_empty(self, contract_uow_factory):
+        async with contract_uow_factory() as uow:
+            require_capability(uow, offset=100)
+            page = await uow.repository(CONTRACT_RESOURCE).list(ListQuery(offset=100, limit=5))
+            assert page.items == [] and page.total == 40
 
 
 class OutboxContract:

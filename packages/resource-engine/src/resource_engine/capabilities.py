@@ -16,8 +16,11 @@ instance) attributes; missing attributes take the defaults of a SQL store:
 | ``max_writes`` | unit of work | ``None`` | writes one commit can hold |
 
 ``transaction_scope`` is ``"unit_of_work"`` (everything, like SQL),
-``"partition"`` (atomic per partition key, Cosmos DB) or ``"none"`` (each
-write on its own, remote APIs; ``transactional = False`` means the same).
+``"partition"`` (atomic per partition key, Cosmos DB), ``"compensated"``
+(writes happen at once and a rollback undoes them with compensating writes:
+others may see them before the commit, and an undone delete comes back with a
+new id; ``CompositeStore`` with a remote store) or ``"none"`` (each write on
+its own, remote APIs; ``transactional = False`` means the same).
 """
 
 from __future__ import annotations
@@ -29,7 +32,7 @@ from typing import Any, Literal
 from resource_engine.application.query import ListQuery
 from resource_engine.errors import QueryNotSupported
 
-type TransactionScope = Literal["unit_of_work", "partition", "none"]
+type TransactionScope = Literal["unit_of_work", "partition", "compensated", "none"]
 
 
 @dataclass(frozen=True)

@@ -63,7 +63,10 @@ def upstream_app() -> FastAPI:
     return app
 
 
-ENDPOINT = RestEndpoint.for_dataclass(ContractItem, f"/{CONTRACT_RESOURCE}")
+# what the upstream resource offers (its Listing), declared to the engine
+ENDPOINT = RestEndpoint.for_dataclass(
+    ContractItem, f"/{CONTRACT_RESOURCE}", filterable=["group"], sortable=["name", "rank"]
+)
 
 
 @pytest.fixture
@@ -77,12 +80,20 @@ class TestRestRepository(RepositoryContract):
     def contract_uow_factory(self, client):
         return rest_unit_of_work_factory(client, {CONTRACT_RESOURCE: ENDPOINT})
 
-    # Remote writes are applied immediately; there is nothing to roll back.
-    @pytest.mark.skip(reason="RemoteUnitOfWork is not transactional by design")
-    async def test_leaving_without_commit_rolls_back(self): ...
+    # rollback cases skip themselves: RemoteUnitOfWork declares transactional=False
 
-    @pytest.mark.skip(reason="RemoteUnitOfWork is not transactional by design")
-    async def test_exception_rolls_back(self): ...
+
+class TestCompositeOverRest(RepositoryContract):
+    """The same contract through ``CompositeStore``, the REST collection as its
+    remote store: writes happen at once, and rollbacks are compensations."""
+
+    @pytest.fixture
+    def contract_uow_factory(self, client):
+        from resource_engine.composite import CompositeStore
+
+        primary = InMemoryStore.from_registry(make_registry())
+        remote = rest_unit_of_work_factory(client, {CONTRACT_RESOURCE: ENDPOINT})
+        return CompositeStore(primary.unit_of_work, {CONTRACT_RESOURCE: remote}).unit_of_work
 
 
 async def test_engine_over_rest_keeps_the_lifecycle(client):

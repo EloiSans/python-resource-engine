@@ -82,7 +82,7 @@ them with what the resources declare:
 | `supports_versions` | repository | compare-and-set on the version field |
 | `filterable` / `sortable` | repository | fields with indexes (`None`: any) |
 | `max_offset` | repository | the deepest page |
-| `transaction_scope` | unit of work | `unit_of_work`, `partition` or `none` |
+| `transaction_scope` | unit of work | `unit_of_work`, `partition`, `compensated` (`CompositeStore` over a remote store: undone by compensations, visible before the commit) or `none` |
 | `max_writes` | unit of work | writes one commit can hold |
 
 A list the store can't run fails with `QueryNotSupported`

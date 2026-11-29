@@ -415,6 +415,23 @@
 - "How many times things happen" at the top of `docs/messaging.md`: once,
   effectively once, at least once, at most once and "as many times as the
   code runs", per kind of effect, and what "exactly once" means here.
+- Adapter contracts everywhere (docs/adapters.md#contract-tests): the
+  repository contract gains concurrent ids, value round trips, combined
+  filters, several sort fields, paging that sees every record once with ties,
+  pages past the end, rolled-back updates and deletes and private uncommitted
+  writes; cases an adapter can't run skip themselves naming what it declares
+  (no more hand-written skips); it also runs through `CompositeStore` over
+  REST, and a `ReadOnlyRepositoryContract` runs on Trino. Fixed what it found:
+  SQL lists end with the primary key (PostgreSQL paging over ties repeated and
+  skipped records), query-engine lists end with the id, REST and SOAP declare
+  `filterable`/`sortable`/`max_offset`, `CompositeStore` keeps the wrapped
+  store's capabilities and declares `transaction_scope = "compensated"`.
+- SQL injection tests for the query engines (docs/query-engines.md#sql-injection):
+  hostile values through filters, row filters, `in`, `contains`, ids and the
+  tenant on every dialect, hostile names, operators and tables refused before
+  any query, the Trino and Athena literal encoders, and a real attack against
+  Trino. Fixed: `NaN` and infinities are refused (they would have reached
+  Trino and Athena as bare words), and a refused list runs no `COUNT(*)`.
 
 ## Next
 
@@ -455,11 +472,6 @@ integration until phase 4, and nothing already built is removed.
   and jobs (they run as system principals scoped to a tenant), permission
   changes during long operations (exports, background jobs), and running the
   suite against SQL and an external policy engine as well as in memory.
-- Adapter contracts everywhere: every repository adapter runs
-  `RepositoryContract` (in memory, SQLite, PostgreSQL, REST, OData, NoSQL,
-  query engines), and capabilities an adapter lacks are skipped by name, not
-  silently. Add the cases still missing among paging, concurrent updates and
-  rollback.
 
 #### Phase 2: prove production readiness
 
@@ -498,6 +510,29 @@ integration until phase 4, and nothing already built is removed.
   Give the GitHub repository a description and topics.
 
 ### Later
+
+#### Search and filter operators (after phase 1)
+
+New functionality, so it waits until the core is proven; it is the first
+thing front ends ask for.
+
+- **Search:** `Listing(searchable=["name", "email"])` and `?q=ana sants`
+  (`search` in GraphQL and MCP, a box in the explorer): every word appears,
+  case-insensitively, in at least one searchable field, combined with the
+  other filters. The manager turns it into the condition language (a new
+  `icontains` operator), so every store with row filters runs it through its
+  compiler (SQL `ILIKE` / `lower() LIKE`, in memory, query engines, Cosmos);
+  stores that can't declare it and get RE-E103.
+- **Hidden fields:** a caller without the grant never matches on a restricted
+  field; those fields leave that caller's search. A conformance case pins it.
+- **Wildcards:** `%` and `_` in the text are escaped in `LIKE`; the injection
+  tests cover it.
+- **Filter operators** in the same piece: ranges and lists
+  (`?amount[gte]=100`, `?issued[lt]=2026-01-01`, `?status[in]=draft,pending`)
+  over the same compilers, capability checks and hidden-field rules.
+- **Later still:** full-text search (PostgreSQL `tsvector`, OpenSearch,
+  Meilisearch) behind a `SearchEngine` port, for tables where `%word%` scans
+  are too slow.
 
 #### Phase 3: differentiation
 

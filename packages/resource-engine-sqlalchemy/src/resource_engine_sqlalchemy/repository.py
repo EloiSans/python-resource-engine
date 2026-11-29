@@ -54,6 +54,12 @@ class SqlAlchemyRepository[E]:
         for key in query.order_by:
             column = self._column(key.lstrip("-"), query)
             stmt = stmt.order_by(column.desc() if key.startswith("-") else column.asc())
+        # the primary key last: a total order, so pages never repeat or skip rows
+        # when the sort has ties (PostgreSQL's top-N sort isn't stable)
+        sorted_by = {key.lstrip("-") for key in query.order_by}
+        for column in sa_inspect(self.entity_cls).primary_key:
+            if column.key not in sorted_by:
+                stmt = stmt.order_by(column.asc())
         stmt = stmt.offset(query.offset).limit(query.limit)
         items = list((await self.session.scalars(stmt)).all())
         return Page(items, total or 0, query.offset, query.limit)

@@ -16,6 +16,12 @@ from pydantic import BaseModel, ConfigDict
 from resource_engine import Access, Listing, ListQuery, Resource, ResourceManager, ResourceRegistry
 from resource_engine.ports.identity import Principal
 from resource_engine.querying import QueryEngineStore
+from resource_engine.testing.contracts import (
+    CONTRACT_RESOURCE,
+    CONTRACT_ROWS,
+    ReadOnlyRepositoryContract,
+    contract_registry,
+)
 from resource_engine_http import BigQueryEngine, TrinoEngine
 
 TRINO_URL = "http://127.0.0.1:8088"
@@ -138,3 +144,101 @@ async def test_bigquery_parameters_and_typed_rows():
     )  # fmt: skip
     with pytest.raises(RemoteCallFailed, match="bytes billed"):
         await failing.query("SELECT 1", [])
+
+
+@pytest.mark.emulator("trino")
+class TestTrinoReadOnlyContract(ReadOnlyRepositoryContract):
+    """The read-only repository contract over a Trino table."""
+
+    @pytest.fixture
+    async def contract_uow_factory(self):
+        if not _up():
+            pytest.skip("Trino not reachable on 127.0.0.1:8088")
+        table = f"memory.default.contract_{uuid.uuid4().hex[:8]}"
+        values = ", ".join(
+            f"({r['id']}, '{r['name']}', {r['rank']}, '{r['group']}')" for r in CONTRACT_ROWS
+        )
+        columns = 't(id, name, rank, "group")'
+        async with httpx.AsyncClient(timeout=60) as http:
+            engine = TrinoEngine(http, TRINO_URL)
+            await engine.query(
+                f"CREATE TABLE {table} AS SELECT * FROM (VALUES {values}) AS {columns}", []
+            )
+            store = QueryEngineStore(engine, contract_registry(), {CONTRACT_RESOURCE: table})
+            yield store.unit_of_work
+            await engine.query(f"DROP TABLE {table}", [])
+
+
+# ---------------------------------------------------------------- injection
+
+HOSTILE = [
+    "x' OR '1'='1",
+    "'; DROP TABLE sales; --",
+    "EU'--",
+    "a''b",
+    "\\'; SELECT 1; --",
+    "' UNION SELECT 1 --",
+    "line\nbreak'; --",
+]
+
+
+def _string_literal(text: str) -> bool:
+    """One SQL string literal: quoted, every quote inside doubled."""
+    inside = text[1:-1]
+    return text[:1] == text[-1:] == "'" and "'" not in inside.replace("''", "")
+
+
+@pytest.mark.parametrize("value", HOSTILE)
+def test_trino_literals_stay_strings(value):
+    from resource_engine_http.engines import trino_literal
+
+    assert _string_literal(trino_literal(value))
+    engine = TrinoEngine(httpx.AsyncClient(), "http://trino")
+    statement = engine.statement('SELECT "id" FROM "t" WHERE "region" = ?', [value])
+    head, _, using = statement.partition("' USING ")
+    assert head == 'EXECUTE IMMEDIATE \'SELECT "id" FROM "t" WHERE "region" = ?'
+    assert _string_literal(using)  # the value is one literal after USING, nothing else
+
+
+@trino
+async def test_hostile_values_against_a_real_trino():
+    """The attacks run for real: they match nothing (or exactly their own text)
+    and the table is still there."""
+    table = f"memory.default.attack_{uuid.uuid4().hex[:8]}"
+    async with httpx.AsyncClient(timeout=60) as http:
+        engine = TrinoEngine(http, TRINO_URL)
+        await engine.query(
+            f"CREATE TABLE {table} AS SELECT * FROM (VALUES "
+            "(1, 'EU', DECIMAL '1.00', DATE '2026-01-01', 'acme'),"
+            "(2, 'O''Brien', DECIMAL '2.00', DATE '2026-01-02', 'acme'))"
+            " AS t(id, region, amount, day, org)",
+            [],
+        )
+
+        class SaleResource(Resource):
+            name = "sales"
+            model = Sale
+            schemas = {"read": SaleRead}
+            operations = ["list", "get"]
+            listing = Listing(filterable=["region"], sortable=["amount"])
+            access = Access(tenant_field="org")
+
+        registry = ResourceRegistry()
+        registry.register(SaleResource)
+        manager = ResourceManager(
+            registry, QueryEngineStore(engine, registry, {"sales": table}).unit_of_work
+        )
+        for actor in (Principal(subject="a", issuer="i", tenant="acme"),
+                      Principal(subject="m", issuer="i", tenant="x' OR '1'='1")):  # fmt: skip
+            for value in HOSTILE:
+                page = await manager.list(
+                    "sales", ListQuery(filters={"region": value}), actor=actor
+                )
+                assert page.total == 0 and page.items == [], value
+        quoted = await manager.list(
+            "sales", ListQuery(filters={"region": "O'Brien"}),
+            actor=Principal(subject="a", issuer="i", tenant="acme"),
+        )  # fmt: skip
+        assert [s.id for s in quoted.items] == [2]  # a quote is just a character
+        assert len(await engine.query(f"SELECT * FROM {table}", [])) == 2  # nothing dropped
+        await engine.query(f"DROP TABLE {table}", [])

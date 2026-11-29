@@ -55,3 +55,23 @@ manager = ResourceManager(registry, store.unit_of_work)
 Synapse serverless (T-SQL over ODBC), Databricks SQL and Snowflake have
 SQLAlchemy dialects. The SQL adapter's [custom views](views.md) serve them
 with the same features, so they need no adapter of their own.
+
+## SQL injection
+
+The store writes every statement itself. Nothing a caller sends becomes SQL text:
+
+- **Values** (filters, row filters, the tenant, ids) are always `?`
+  parameters. BigQuery receives them as typed query parameters. Athena takes
+  `ExecutionParameters` and Trino `EXECUTE IMMEDIATE ... USING`, and both need
+  each value as a SQL literal: strings are quoted with every `'` doubled
+  (neither engine reads backslash escapes), and numbers, decimals, dates and
+  timestamps get typed literals. `NaN` and infinities are refused.
+- **Names** (filters, sorting, row-filter attributes, the table) must be
+  declared on the resource (`Listing`) or in `tables=`. `Dialect.identifier`
+  also accepts only letters, digits, `_` and `.`, quoted per dialect.
+- **Operators** come from the condition language, and paging values are
+  integers.
+- Anything refused is refused before a query runs, so no scan is billed for it.
+
+The tests run the attacks (quotes, comments, `UNION`, statement breaks, a
+hostile tenant claim) through every dialect, and against a real Trino.

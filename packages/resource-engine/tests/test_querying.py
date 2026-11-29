@@ -75,7 +75,103 @@ async def test_repository_lists_with_one_count_and_one_page():
         'SELECT COUNT(*) AS total FROM "lake"."sales" WHERE "region" = ? AND "amount" > ?',
         ["EU", 1],
     )
-    assert select[0].endswith('ORDER BY "amount" DESC OFFSET 10 LIMIT 5')
+    assert select[0].endswith(
+        'ORDER BY "amount" DESC, "id" ASC OFFSET 10 LIMIT 5'
+    )  # id breaks ties
     assert await repo.get(1) == Sale("EU", 5, 1)
     with pytest.raises(OperationNotEnabled):
         await repo.add(Sale("EU", 1))
+
+
+# ---------------------------------------------------------------- injection
+
+#: Values written to break out of a string literal or a statement.
+HOSTILE = [
+    "x' OR '1'='1",
+    "'; DROP TABLE sales; --",
+    "EU'--",
+    "a''b",
+    "\\'; SELECT 1; --",
+    "' UNION SELECT secret FROM users --",
+    '" OR "1"="1',
+    "`; DROP TABLE sales; --",
+    "line\nbreak'; --",
+    "nul\x00byte",
+]
+
+
+def _string_literal(text: str) -> bool:
+    """One SQL string literal: quoted, every quote inside doubled."""
+    if len(text) < 2 or text[0] != "'" or text[-1] != "'":
+        return False
+    inside = text[1:-1]
+    return "'" not in inside.replace("''", "")
+
+
+@pytest.mark.parametrize("dialect", [TRINO, BIGQUERY], ids=lambda d: d.name)
+@pytest.mark.parametrize("value", HOSTILE)
+async def test_hostile_values_are_parameters_never_sql(dialect, value):
+    engine = FakeEngine()
+    engine.dialect = dialect
+    repo = QueryEngineRepository(engine, "lake.sales", Sale)
+    await repo.list(
+        ListQuery(
+            filters={"region": value},
+            order_by=["-amount"],
+            condition={"or": [
+                {"eq": [{"attr": "resource.region"}, value]},
+                {"in": [{"attr": "resource.region"}, [value, "EU"]]},
+                {"contains": [{"attr": "resource.tags"}, value]},
+            ]},
+        )
+    )  # fmt: skip
+    await repo.get(value)
+    for sql, params in engine.calls:
+        assert value not in sql and "'" not in sql, sql  # the SQL holds no literal at all
+        assert value in params
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        ListQuery(filters={'region" = region OR 1=1 --': "x"}),
+        ListQuery(order_by=["amount; DROP TABLE sales"]),
+        ListQuery(order_by=['-"amount"']),
+        ListQuery(condition={"eq": [{"attr": "resource.region) OR (1=1"}, "x"]}),
+        ListQuery(condition={"eq": [{"attr": "resource.a b"}, "x"]}),
+        ListQuery(condition={"eq": [{"attr": "subject.id"}, "x"]}),
+        ListQuery(condition={"raw": "1=1"}),
+        ListQuery(filters={"amount": float("nan")}),
+        ListQuery(filters={"amount": float("inf")}),
+    ],
+    ids=[
+        "filter name",
+        "order",
+        "quoted order",
+        "attr",
+        "attr with space",
+        "subject",
+        "unknown operator",
+        "nan",
+        "infinity",
+    ],  # fmt: skip
+)
+async def test_hostile_names_and_operators_are_refused_before_any_query(query):
+    engine = FakeEngine()
+    repo = QueryEngineRepository(engine, "lake.sales", Sale)
+    with pytest.raises(ConditionNotSupported):
+        await repo.list(query)
+    assert engine.calls == []
+
+
+@pytest.mark.parametrize("name", ['sales"; DROP TABLE x', "lake..sales", "lake.sales ", "s`x"])
+def test_hostile_table_names_are_refused(name):
+    for dialect in (TRINO, BIGQUERY):
+        with pytest.raises(ConditionNotSupported):
+            dialect.identifier(name)
+
+
+def test_paging_numbers_are_numbers():
+    assert TRINO.page(10, 5) == " OFFSET 10 LIMIT 5"
+    with pytest.raises(ValueError):
+        TRINO.page("1; DROP TABLE x", 5)  # type: ignore[arg-type]
