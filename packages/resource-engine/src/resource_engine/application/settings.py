@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -96,6 +97,51 @@ class Audited:
     exclude: Sequence[str] = ()
 
 
+@dataclass(frozen=True, init=False)
+class Translatable:
+    """Fields holding one text per language (``{locale: text}``), read and
+    written in the request's language (docs/i18n.md). ``translatable = ["name"]``
+    is the short form when the default language is the application's.
+
+    Attributes:
+        fields: The translatable fields.
+        default_locale: Their language when the request names none.
+    """
+
+    fields: tuple[str, ...]
+    default_locale: str | None
+
+    def __init__(self, *fields: str, default_locale: str | None = None) -> None:
+        object.__setattr__(self, "fields", fields)
+        object.__setattr__(self, "default_locale", default_locale)
+
+
+@dataclass(frozen=True)
+class Internal:
+    """What only code runs (the manager, processes, jobs): entry adapters (HTTP,
+    GraphQL, MCP) don't offer it. ``internal = ["create"]`` is the short form
+    for operations only.
+
+    Attributes:
+        operations: Enabled CRUD operations kept internal.
+        transitions: Keep every transition internal too.
+    """
+
+    operations: Sequence[str] = ()
+    transitions: bool = False
+
+
+@dataclass(frozen=True)
+class Subtype:
+    """On a subtype of a polymorphic resource (docs/polymorphism.md): its base,
+    and its value in the base's discriminator (default: the subtype's name).
+    ``extends = RequestResource`` is the short form.
+    """
+
+    base: Any
+    identity: str | None = None
+
+
 #: Flat settings that moved into a group, with where they went.
 MOVED = {
     "filterable": "listing = Listing(filterable=[...])",
@@ -110,4 +156,11 @@ MOVED = {
     "cache_control": 'caching = Cached(control="...")',
     "audit_reads": "audit = Audited(reads=True)",
     "audit_exclude": "audit = Audited(exclude=[...])",
+    "state_field": 'state_machine = Machine(<StateMachine>, field="...")',
+    "state_since_field": 'state_machine = Machine(<StateMachine>, since_field="...")',
+    "link_names": 'link = Link("...", "...", names={...})',
+    "default_locale": 'translatable = Translatable("...", default_locale="...")',
+    "internal_operations": "internal = [...] (or Internal(operations=[...]))",
+    "expose_transitions": "internal = Internal(transitions=True)",
+    "identity": 'extends = Subtype(<BaseResource>, identity="...")',
 }

@@ -10,7 +10,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Resource, ResourceManager, ResourceRegistry
+from resource_engine import Resource, ResourceManager, ResourceRegistry, Subtype
 from resource_engine.testing import InMemoryStore
 from resource_engine_fastapi import mount_resources
 from statemachine import State, StateMachine
@@ -91,8 +91,7 @@ class VacationResource(Resource):
     """Vacation requests."""
 
     name = "vacation_requests"
-    extends = RequestResource
-    identity = "vacation"
+    extends = Subtype(RequestResource, identity="vacation")
     model = Vacation
     schemas = {"create": VacationIn, "read": VacationRead}
     operations = ["get", "create"]
@@ -102,8 +101,7 @@ class ExpenseResource(Resource):
     """Expense claims."""
 
     name = "expense_requests"
-    extends = RequestResource
-    identity = "expense"
+    extends = Subtype(RequestResource, identity="expense")
     model = Expense
     schemas = {"create": ExpenseIn, "read": ExpenseRead}
     operations = ["create"]

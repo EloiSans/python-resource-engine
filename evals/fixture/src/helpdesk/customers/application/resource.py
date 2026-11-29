@@ -25,5 +25,5 @@ class CustomerResource(Resource):
         "update": "Changes a customer's name or e-mail.",
         "delete": "Removes a customer.",
     }
-    hooks = {"before_create": [hooks.validate], "after_update": [hooks.validate]}
+    hooks = [hooks]  # the functions marked with @hook in hooks.py
     listing = Listing(sortable=["id"])

@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from invoices.bootstrap import registry as invoices
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Resource, ResourceManager, ResourceRegistry, Timer, TimerJob
+from resource_engine import Machine, Resource, ResourceManager, ResourceRegistry, Timer, TimerJob
 from resource_engine.errors import ConfigurationError
 from resource_engine.jobs import JobRunner
 from resource_engine.testing import InMemoryBlobStore, InMemoryLocks, InMemoryStore
@@ -192,7 +192,7 @@ def test_declarations_are_checked():
             },
             "does not match",
         ),
-        ({"state_since_field": "nope"}, "not part of the read schema"),
+        ({"state_machine": Machine(Flow, since_field="nope")}, "not part of the read schema"),
         ({"state_machine": None, "timers": [Timer("close", after=timedelta(1))]}, "need a state"),
     ]
     for attrs, message in bad:
@@ -207,7 +207,7 @@ def test_since_field_is_not_writable():
     resource = _resource(
         schemas={"read": ItemIO, "create": ItemIn},
         operations=["get", "create"],
-        state_since_field="opened_at",
+        state_machine=Machine(Flow, since_field="opened_at"),
     )
     with pytest.raises(ConfigurationError, match="the engine sets it"):
         resource.definition()
@@ -215,7 +215,7 @@ def test_since_field_is_not_writable():
 
 def test_resources_filter():
     registry = ResourceRegistry()
-    registry.register(_resource(state_since_field="opened_at"))
+    registry.register(_resource(state_machine=Machine(Flow, since_field="opened_at")))
     manager = ResourceManager(registry, InMemoryStore.from_registry(registry).unit_of_work)
     assert TimerJob(manager, resources=["invoices"]).timers() == []
     assert (

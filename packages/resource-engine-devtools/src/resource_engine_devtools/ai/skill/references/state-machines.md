@@ -1,7 +1,7 @@
 # State machines
 
 Processes with states use `python-statemachine` 3, in `domain/state_machine.py`.
-The engine stores the state in `state_field` (default `status`), sets the
+The engine stores the state in `status` (or `Machine(cls, field=...)`), sets the
 initial state on create and runs each transition as an operation with its own
 hooks, permission and event.
 
@@ -63,8 +63,8 @@ transition_schemas = {"reject": RejectInvoice}  # input of `reject`: {"reason": 
   (`invoices:transition:approve`), not guards.
 - Transitions that need documents use `DocumentSlot(required_for=["approve"])`
   (RE-E606 when missing).
-- `expose_transitions = False` keeps them internal (consumers, jobs), with no
-  HTTP routes.
+- `internal = Internal(transitions=True)` keeps them internal (consumers,
+  jobs), with no HTTP routes.
 
 ## Running them
 
@@ -107,7 +107,8 @@ A transition that must happen after some time (expire, escalate, remind) is a
 timer on the resource, not a cron job or a hook:
 
 ```python
-state_since_field = "status_changed_at"  # in the entity and read schema; the engine stamps it
+# since_field: in the entity and read schema; the engine stamps it
+state_machine = Machine(InvoiceStateMachine, since_field="status_changed_at")
 timers = [Timer("reject", after=timedelta(days=30), data={"reason": "No answer in 30 days"})]
 ```
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import types
 from dataclasses import dataclass
+from datetime import datetime
 
 import pytest
 from pydantic import BaseModel, ConfigDict
@@ -14,11 +15,14 @@ from resource_engine import (
     Access,
     Audited,
     Cached,
+    Internal,
     Listing,
+    Machine,
     OperationContext,
     Resource,
     ResourceManager,
     ResourceRegistry,
+    Translatable,
     Versioned,
     external_effect,
     hook,
@@ -26,6 +30,7 @@ from resource_engine import (
 from resource_engine.application.hooks import HookKey, hook_points
 from resource_engine.errors import ConfigurationError, ExternalEffectInTransaction
 from resource_engine.testing import InMemoryStore
+from statemachine import State, StateMachine
 
 
 @dataclass
@@ -225,3 +230,96 @@ def test_settings_are_checked(attrs, message):
     bad = type("BadResource", (NoteResource,), {"name": "bad", **attrs})
     with pytest.raises(ConfigurationError, match=message):
         bad.definition()
+
+
+class NoteFlow(StateMachine):
+    draft = State(initial=True)
+    sent = State(final=True)
+    send = draft.to(sent)
+
+
+@dataclass
+class FlowNote(Note):
+    stage: str = "draft"
+    stage_since: datetime | None = None
+
+
+class FlowNoteOut(NoteOut):
+    stage: str
+    stage_since: datetime | None = None
+
+
+def test_short_and_full_forms_mean_the_same():
+    class Short(Resource):
+        name = "short_notes"
+        model = FlowNote
+        schemas = {"create": NoteIn, "read": FlowNoteOut}
+        operations = ["list", "get", "create"]
+        state_machine = NoteFlow  # the short form; replaced below to use "stage"
+        translatable = ["text"]
+        internal = ["create"]
+
+    class Full(Resource):
+        name = "full_notes"
+        model = FlowNote
+        schemas = {"create": NoteIn, "read": FlowNoteOut}
+        operations = ["list", "get", "create"]
+        state_machine = Machine(NoteFlow, field="stage", since_field="stage_since")
+        translatable = Translatable("text", default_locale="ca")
+        internal = Internal(operations=["create"], transitions=True)
+
+    full = Full.definition()
+    assert (full.state_field, full.state_since_field) == ("stage", "stage_since")
+    assert (full.translatable, full.default_locale) == (("text",), "ca")
+    assert (full.internal_operations, full.expose_transitions) == (("create",), False)
+    assert not full.exposed("create") and full.exposed("list")
+
+    short = type("ShortResource", (Short,), {"state_machine": Machine(NoteFlow, field="stage")})
+    s = short.definition()
+    assert (s.state_field, s.state_since_field, s.translatable, s.default_locale) == (
+        "stage",
+        None,
+        ("text",),
+        None,
+    )
+    assert (s.internal_operations, s.expose_transitions) == (("create",), True)
+
+
+@pytest.mark.parametrize(
+    ("attrs", "message"),
+    [
+        ({"internal": "create"}, "internal must be a list of operations or Internal"),
+        ({"translatable": "text"}, "translatable must be a list of fields or Translatable"),
+        ({"state_field": "stage"}, "state_field, which moved"),
+        ({"identity": "x"}, "identity, which moved"),
+        ({"expose_transitions": False}, "expose_transitions, which moved"),
+    ],
+)
+def test_shapes_are_checked(attrs, message):
+    bad = type("BadResource", (NoteResource,), {"name": "bad", **attrs})
+    with pytest.raises(ConfigurationError, match=message):
+        bad.definition()
+
+
+def test_a_link_names_the_relations_it_gives():
+    from invoices.application.customers import CustomerResource
+    from invoices.application.resource import InvoiceResource
+    from invoices.application.tags import InvoiceTagResource, TagResource
+    from resource_engine import Link
+    from resource_engine.application.relations import reverse_relations
+
+    class Labels(InvoiceTagResource):
+        link = Link("invoice_id", "tag_id", names={"invoice_id": "labels"})
+
+    registry = ResourceRegistry()
+    for cls in (CustomerResource, InvoiceResource, TagResource, Labels):
+        registry.register(cls)
+    relations = reverse_relations(registry, {})
+    assert "labels" in relations["invoices"] and "invoices" in relations["tags"]
+
+    class Wrong(InvoiceTagResource):
+        name = "wrong_links"
+        link = Link("invoice_id", "tag_id", names={"customer_id": "x"})
+
+    with pytest.raises(ConfigurationError, match="Link names must be keyed by the link fields"):
+        Wrong.definition()

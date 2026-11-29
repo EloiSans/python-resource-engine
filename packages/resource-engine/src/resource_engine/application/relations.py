@@ -197,17 +197,33 @@ class LinkDefinition:
         return None
 
 
+@dataclass(frozen=True, init=False)
+class Link:
+    """On a join resource, the two reference fields it links (many-to-many),
+    and the names of the relations it gives each side, by field:
+    ``Link("invoice_id", "tag_id", names={"invoice_id": "labels"})``.
+    ``link = ("invoice_id", "tag_id")`` is the short form.
+    """
+
+    fields: tuple[str, ...]
+    names: Mapping[str, str]
+
+    def __init__(self, *fields: str, names: Mapping[str, str] | None = None) -> None:
+        object.__setattr__(self, "fields", fields)
+        object.__setattr__(self, "names", dict(names or {}))
+
+
 def normalize_link(
     qualname: str,
-    link: Sequence[str] | None,
-    link_names: Mapping[str, str],
+    link: Sequence[str] | Link | None,
     references: Mapping[str, ReferenceDefinition],
-) -> tuple[str, str] | None:
-    """Validate ``Resource.link``: two of the resource's reference fields."""
+) -> tuple[tuple[str, str] | None, dict[str, str]]:
+    """Validate ``Resource.link``: two of the resource's reference fields, and
+    the relation names by field."""
     if link is None:
-        if link_names:
-            raise ConfigurationError(f"{qualname}: link_names needs link", doc=DOC)
-        return None
+        return None, {}
+    link_names = dict(link.names) if isinstance(link, Link) else {}
+    link = link.fields if isinstance(link, Link) else link
     fields = {ref.field for ref in references.values()}
     pair = tuple(link)
     if len(pair) != 2 or pair[0] == pair[1] or not set(pair) <= fields:
@@ -219,10 +235,10 @@ def normalize_link(
     unknown = set(link_names) - set(pair)
     if unknown:
         raise ConfigurationError(
-            f"{qualname}: link_names keys must be the link fields, not {sorted(unknown)}",
+            f"{qualname}: Link names must be keyed by the link fields, not {sorted(unknown)}",
             doc=DOC + "#many-to-many",
         )
-    return pair  # type: ignore[return-value]
+    return pair, link_names  # type: ignore[return-value]
 
 
 #: Path segments of a record's own routes; reverse relations cannot use them.
@@ -292,7 +308,7 @@ def reverse_relations(
                     f"{where}: the relation {name!r} on {target} "
                     + (f"clashes with {clash}" if clash else "is not a valid name"),
                     hint="Pass related_name=... (or reverse=False) to the Reference, "
-                    "or link_names=... on the join resource.",
+                    "or Link(..., names=...) on the join resource.",
                     doc=DOC + "#reverse-relations",
                 )
             named[name] = ref

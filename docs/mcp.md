@@ -30,8 +30,8 @@ Every registered resource gets one tool per enabled operation:
 | `<resource>_transition_<event>` | `transition` | `id`, `data` (with a transition schema), `expected_version` | |
 | `<resource>_action_<name>` | `run_action` | `id` (instance actions), `data` (with an input schema), `expected_version` | |
 
-The transition tools exist for resources with a state machine and
-`expose_transitions`. The history tool also needs an audit trail stored as a
+The transition tools exist for resources with a state machine whose
+transitions aren't internal (`Internal(transitions=True)`). The history tool also needs an audit trail stored as a
 resource (`ResourceManager(audit=True)`; see [audit](audit.md#history)).
 
 - **Writes** accept `idempotency_key`. The same call with the same key runs

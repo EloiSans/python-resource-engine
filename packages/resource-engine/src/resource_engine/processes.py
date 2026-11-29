@@ -38,6 +38,7 @@ from pydantic import TypeAdapter
 
 from resource_engine.application.query import ListQuery
 from resource_engine.application.resource import Resource, ResourceDefinition
+from resource_engine.application.settings import Internal
 from resource_engine.domain.events import DomainEvent
 from resource_engine.errors import ConfigurationError, PublishFailed
 from resource_engine.messaging.consumer import EventRouter
@@ -115,16 +116,17 @@ class Process(Resource):
             and read schemas; ``step.start()`` sets it.
         reacts: ``On`` declarations: the events that move the process.
 
-    By default only code creates instances (``internal_operations =
-    ("create",)``) and transitions are not exposed by entry adapters: the
+    By default only code creates instances and runs transitions
+    (``internal = Internal(operations=["create"], transitions=True)``): the
     process moves itself. Its records are readable through the API like any
     resource (``list``, ``get``, ``history``), with the usual permissions.
     """
 
     correlation: ClassVar[str]
     reacts: ClassVar[Sequence[On]] = ()
-    internal_operations: ClassVar[Sequence[str]] = ("create",)
-    expose_transitions: ClassVar[bool] = False
+    internal: ClassVar[Internal | Sequence[str]] = Internal(
+        operations=("create",), transitions=True
+    )
 
 
 class ProcessStep:

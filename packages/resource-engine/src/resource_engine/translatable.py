@@ -15,8 +15,7 @@ class ProductRead(BaseModel):
 
 
 class ProductResource(Resource):
-    translatable = ["name"]
-    default_locale = "ca"
+    translatable = Translatable("name", default_locale="ca")
 ```
 
 - **Reading** gives the text in the request's language (``Accept-Language``,

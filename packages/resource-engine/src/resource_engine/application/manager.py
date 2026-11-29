@@ -963,13 +963,13 @@ class ResourceManager:
                 scoped = await self._related_scope(ctx, scoped, related)
             if scoped is None:
                 return Page([], 0, query.offset, query.limit)
-            if definition.resource_cls.translatable:
+            if definition.translatable:
                 from resource_engine.translatable import locale_chain
 
                 scoped = dataclasses.replace(
                     scoped,
-                    translatable=frozenset(definition.resource_cls.translatable),
-                    locales=tuple(locale_chain(definition.resource_cls.default_locale)),
+                    translatable=frozenset(definition.translatable),
+                    locales=tuple(locale_chain(definition.default_locale)),
                 )
             from resource_engine.capabilities import check_query
 

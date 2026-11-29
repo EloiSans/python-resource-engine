@@ -13,6 +13,7 @@ from resource_engine import (
     Resource,
     ResourceManager,
     ResourceRegistry,
+    Subtype,
     Versioned,
 )
 from resource_engine.errors import EntityNotFound, VersionConflict
@@ -93,8 +94,7 @@ class RequestResource(Resource):
 
 class VacationResource(Resource):
     name = "vacation_requests"
-    extends = RequestResource
-    identity = "vacation"
+    extends = Subtype(RequestResource, identity="vacation")
     model = Vacation
     schemas = {"create": VacationIn, "update": VacationIn, "read": VacationRead}
     operations = ["list", "get", "create", "update", "delete"]
@@ -102,8 +102,7 @@ class VacationResource(Resource):
 
 class ExpenseResource(Resource):
     name = "expense_requests"
-    extends = RequestResource
-    identity = "expense"
+    extends = Subtype(RequestResource, identity="expense")
     model = Expense
     schemas = {"create": ExpenseIn, "read": ExpenseRead}
     operations = ["list", "get", "create"]

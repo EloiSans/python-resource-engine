@@ -16,6 +16,7 @@ from resource_engine import (
     Resource,
     ResourceManager,
     ResourceRegistry,
+    Subtype,
     Versioned,
 )
 from resource_engine.authz import PolicyAuthorizer
@@ -116,8 +117,7 @@ class VacationResource(Resource):
     """Vacation requests."""
 
     name = "vacation_requests"
-    extends = RequestResource
-    identity = "vacation"
+    extends = Subtype(RequestResource, identity="vacation")
     model = Vacation
     schemas = {"create": VacationIn, "update": VacationIn, "read": VacationRead}
     operations = ["list", "get", "create", "update", "delete"]
@@ -128,8 +128,7 @@ class ExpenseResource(Resource):
     """Expense claims."""
 
     name = "expense_requests"
-    extends = RequestResource
-    identity = "expense"
+    extends = Subtype(RequestResource, identity="expense")
     model = Expense
     schemas = {"create": ExpenseIn, "read": ExpenseRead}
     operations = ["list", "get", "create", "delete"]
@@ -321,8 +320,7 @@ def test_base_rules():
         (Resource,),
         {
             "name": "twins",
-            "extends": RequestResource,
-            "identity": "vacation",
+            "extends": Subtype(RequestResource, identity="vacation"),
             "model": Vacation,
             "schemas": {"read": VacationRead},
             "operations": ["get"],

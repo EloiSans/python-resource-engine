@@ -394,6 +394,12 @@
   `check` RE-C008 for methods, lambdas and declarations over 80 lines; a
   guide to where each kind of logic belongs; scaffolding, the skill and the
   example use them.
+- Fewer settings, one form each: a plain value for the common case and an
+  object for options (`state_machine = Machine(cls, field=, since_field=)`,
+  `link = Link(..., names=)`, `translatable = Translatable(..., default_locale=)`,
+  `internal = Internal(operations=, transitions=)`, `extends = Subtype(base,
+  identity=)`), replacing seven more flat attributes; the eval fixtures use
+  `@hook`.
 
 ## Next
 

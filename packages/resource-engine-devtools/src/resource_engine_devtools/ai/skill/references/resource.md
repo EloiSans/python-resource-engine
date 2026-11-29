@@ -71,11 +71,11 @@ defined in that module are collected). Targets are the hook points without
 | `operations` | `()` | Enabled CRUD subset of `list get create update delete`; `CRUD` for all |
 | `operation_docs` | `{}` | One sentence per enabled CRUD operation (`docs validate` needs it) |
 | `hooks` | `()` | Functions marked `@hook.before/after(...)` / `@hook.after_commit`, or their modules; or `{"<point>[:<qualifier>]": [fn]}`; see [lifecycle.md](lifecycle.md) |
-| `state_machine`, `state_field` | `None`, `"status"` | See [state-machines.md](state-machines.md) |
+| `state_machine` | `None` | A machine class (state in `status`) or `Machine(cls, field=, since_field=)`; see [state-machines.md](state-machines.md) |
 | `caching` | `Cached()` | `Cached(ttl=, control=)`: seconds the manager's record cache keeps records read by id (`ResourceManager(cache=)`, writes forget them); `Cache-Control` of GET answers (default `private, no-cache`; ETag and 304 always) |
 | `view` | `None` | A read-only resource computed by a query: `Aggregate("invoices", group_by=[...], values={...})` or `True` (custom; docs/views.md) |
 | `discriminator` | `None` | On a base resource with subtypes: the field naming each record's kind (docs/polymorphism.md) |
-| `extends`, `identity` | `None` | On a subtype: the base resource class and its discriminator value |
+| `extends` | `None` | On a subtype: the base resource class, or `Subtype(Base, identity="...")` for its discriminator value |
 | `machines` | `{}` | Several named machines: `{"delivery": Machine(Cls, field="delivery_status")}` |
 | `transition_schemas` | `{}` | Input schema per transition event |
 | `actions` | `()` | `Action` subclasses |
@@ -83,7 +83,9 @@ defined in that module are collected). Targets are the hook points without
 | `documents` | `()` | `DocumentSlot(...)` declarations |
 | `access` | `Access()` | `Access(tenant_field=, restricted_fields=, wildcards=True)`: confine every operation to the caller's tenant; fields that need an explicit `<resource>:read|write:<field>` grant; `wildcards=False` for sensitive resources |
 | `concurrency` | `None` | `Versioned("version", required=False)`: optimistic concurrency (ETag / If-Match, RE-E105) |
-| `expose_transitions` | `True` | `False` keeps transitions internal (no HTTP routes) |
+| `internal` | `Internal()` | CRUD operations only code runs (`["create"]`), or `Internal(operations=, transitions=True)` to keep transitions internal too |
+| `link` | `None` | On a join resource: `("invoice_id", "tag_id")`, or `Link(..., names={"invoice_id": "labels"})` to name the relations |
+| `translatable` | `()` | Fields with one text per language: `["name"]`, or `Translatable("name", default_locale="ca")` |
 | `audit` | `True` | `False` leaves it out of the audit trail; `Audited(reads=True, exclude=[...])` |
 
 ## Schemas
@@ -271,8 +273,7 @@ class RequestResource(Resource):
 
 class VacationResource(Resource):
     name = "vacation_requests"
-    extends = RequestResource
-    identity = "vacation"
+    extends = Subtype(RequestResource, identity="vacation")
     model = Vacation  # subclass of Request
     schemas = {
         "create": VacationIn,

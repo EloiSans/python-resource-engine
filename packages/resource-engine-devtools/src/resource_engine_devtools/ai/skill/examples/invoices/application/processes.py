@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from resource_engine import Listing, OperationContext, Reference, Timer, hook
+from resource_engine import Listing, Machine, OperationContext, Reference, Timer, hook
 from resource_engine.processes import On, Process, ProcessStep
 
 from invoices.application.schemas import PaymentRead, PaymentReceived, PaymentStart
@@ -55,8 +55,7 @@ class InvoicePaymentProcess(Process):
         "get": "Consulta el cobrament d'una factura.",
         "create": "El crea el procés quan s'aprova una factura.",
     }
-    state_machine = PaymentFlow
-    state_since_field = "status_changed_at"
+    state_machine = Machine(PaymentFlow, since_field="status_changed_at")
     timers = [
         Timer(
             "expire",

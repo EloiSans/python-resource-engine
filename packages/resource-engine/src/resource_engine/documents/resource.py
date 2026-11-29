@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from resource_engine.application.resource import Resource
-from resource_engine.application.settings import Access, Listing
+from resource_engine.application.settings import Access, Internal, Listing
 from resource_engine.documents.machine import DocumentStateMachine
 from resource_engine.documents.model import Document, DocumentRead
 
@@ -28,7 +28,7 @@ class DocumentResource(Resource):
         "get": "Returns a document's metadata.",
     }
     state_machine = DocumentStateMachine
-    expose_transitions = False
+    internal = Internal(transitions=True)
     # raw document queries: use the owner's routes instead
     access = Access(wildcards=False)
     listing = Listing(

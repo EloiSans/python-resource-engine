@@ -7,12 +7,12 @@ declares them as timers on its state machine, and the worker runs them.
 ```python
 from datetime import timedelta
 
-from resource_engine import Resource, Timer
+from resource_engine import Machine, Resource, Timer
 
 
 class InvoiceResource(Resource):
-    state_machine = InvoiceStateMachine
-    state_since_field = "status_changed_at"  # when the record entered its current state
+    # since_field: when the record entered its current state
+    state_machine = Machine(InvoiceStateMachine, since_field="status_changed_at")
     timers = [
         Timer(
             "reject",
@@ -29,12 +29,12 @@ class InvoiceResource(Resource):
 |---|---|
 | `event` | The transition to run |
 | `after` | How long the record waits first |
-| `since` | Datetime field the wait counts from; default `state_since_field` (or the event's `Machine.since_field`) |
+| `since` | Datetime field the wait counts from; default the event's machine's `since_field` |
 | `states` | States the record must be in; default: the states the event runs from |
 | `data` | The transition's input, validated against its schema when the resource is registered |
 | `description` | What the deadline means, for the generated docs |
 
-- **`state_since_field`:** the engine sets this field to the current time
+- **`since_field`:** the engine sets this field to the current time
   when a record is created and on every transition, so "30 days in pending"
   needs no code. The field belongs to the entity and the read schema, and
   cannot be in the create or update schemas.

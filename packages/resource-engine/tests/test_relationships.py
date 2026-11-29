@@ -552,5 +552,5 @@ def test_link_declarations_are_checked():
         operations = ["list", "get"]
         link_names = {"order_id": "x"}
 
-    with pytest.raises(ConfigurationError, match="link_names needs link"):
+    with pytest.raises(ConfigurationError, match="link_names, which moved"):
         Names.definition()

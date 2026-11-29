@@ -50,8 +50,9 @@ class InvoiceResource(Resource):
 `operations` lists the CRUD operations it offers, any of `list`, `get`,
 `create`, `update` and `delete`. `CRUD` means all five. Anything else a
 user can do is a state transition (`state_machine` or `machines`) or an
-`Action`. Unknown names are refused. `internal_operations` keeps some of them
-for code only (the manager, processes, jobs), away from HTTP, GraphQL and MCP.
+`Action`. Unknown names are refused. `internal = [...]` keeps some of them
+for code only (the manager, processes, jobs), away from HTTP, GraphQL and MCP;
+`Internal(operations=[...], transitions=True)` keeps the transitions there too.
 
 ## Schemas
 
@@ -74,9 +75,23 @@ its defaults.
 | `caching` | `Cached(ttl=, control=)` | Records the manager's cache keeps, and the `Cache-Control` of `GET` answers ([caching](caching.md)). |
 | `audit` | `True`, `False` or `Audited(reads=, exclude=)` | Whether the resource is in the audit trail, whether reads are too, and fields recorded without values ([audit](audit.md)). |
 
+A few settings take a plain value for the common case and an object when
+there are options:
+
+| Attribute | Short form | Full form |
+|---|---|---|
+| `state_machine` | `InvoiceStateMachine` (state in `status`) | `Machine(InvoiceStateMachine, field="stage", since_field="stage_since")` |
+| `link` | `("invoice_id", "tag_id")` | `Link("invoice_id", "tag_id", names={"invoice_id": "labels"})` |
+| `translatable` | `["name"]` | `Translatable("name", default_locale="ca")` |
+| `internal` | `["create"]` | `Internal(operations=["create"], transitions=True)` |
+| `extends` | `RequestResource` | `Subtype(RequestResource, identity="vacation")` |
+| `audit` | `True` / `False` | `Audited(reads=True, exclude=["iban"])` |
+
 The flat attributes these replace (`filterable`, `tenant_field`,
-`version_field`, `cache_ttl`, `audit_reads` and the rest) are refused at
-registration with the grouped form to use instead.
+`version_field`, `cache_ttl`, `audit_reads`, `state_field`,
+`state_since_field`, `link_names`, `default_locale`, `internal_operations`,
+`expose_transitions`, `identity` and the rest) are refused at registration
+with the form to use instead.
 
 Other parts keep their own attributes, because each is a list of things
 rather than a switch: `machines`, `timers`, `actions`, `events`,

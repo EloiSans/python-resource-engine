@@ -75,7 +75,7 @@ stateDiagram-v2
 ```
 
 Only `available` documents can be downloaded (RE-E605). Document transitions are
-internal (`expose_transitions = False`): they are driven by the operations below.
+internal (`Internal(transitions=True)`): they are driven by the operations below.
 
 ## Operations and the lifecycle
 

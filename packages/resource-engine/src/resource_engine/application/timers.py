@@ -2,7 +2,8 @@
 
 ```python
 class InvoiceResource(Resource):
-    state_since_field = "status_changed_at"  # stamped by the engine on every state change
+    # since_field: stamped by the engine on every state change
+    state_machine = Machine(InvoiceStateMachine, since_field="status_changed_at")
     timers = [
         Timer("reject", after=timedelta(days=30), data={"reason": "No answer in 30 days"}),
     ]

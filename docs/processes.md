@@ -44,8 +44,8 @@ class InvoicePaymentProcess(Process):
     model = InvoicePayment
     schemas = {"create": PaymentStart, "read": PaymentRead}
     operations = ["list", "get", "create"]
-    state_machine = PaymentFlow  # awaiting → settled, awaiting → overdue → settled
-    state_since_field = "status_changed_at"
+    # awaiting → settled, awaiting → overdue → settled
+    state_machine = Machine(PaymentFlow, since_field="status_changed_at")
     timers = [Timer("expire", after=timedelta(days=15))]
     hooks = [announce_overdue]  # marked @hook.after("transition:expire")
     references = {"invoice_id": Reference("invoices", related_name="payments")}
@@ -71,8 +71,7 @@ The full example is `examples/invoices/application/processes.py`.
 | `correlation` | The field that ties events to an instance; one instance per value. It must be in the create and read schemas, and `step.start()` sets it. |
 | `reacts` | `On(...)` declarations |
 | `operations` | Needs `create` and `list` (the process creates and finds its instances); `get` for readers |
-| `internal_operations` | `("create",)` by default: only the process creates instances, and the API never exposes `POST /invoice_payments` |
-| `expose_transitions` | `False` by default: the process moves itself; its transitions have no routes |
+| `internal` | `Internal(operations=["create"], transitions=True)` by default: only the process creates instances and moves them, so the API never exposes `POST /invoice_payments` or its transitions. A list (`internal = ["create"]`) sets the operations only and leaves the transitions exposed. |
 
 The usual resource attributes apply: `state_machine`, `timers`, `hooks`,
 `events`, `references`, `access`, `listing`, permissions.

@@ -26,10 +26,6 @@ class TicketResource(Resource):
         "update": "Changes the subject or the description.",
     }
     actions = [Reassign]
-    hooks = {
-        "before_create": [hooks.validate],
-        "after_update": [hooks.validate],
-        "after_commit": [hooks.email_customer],
-    }
+    hooks = [hooks]  # the functions marked with @hook in hooks.py
     listing = Listing(filterable=["status", "customer_id"], sortable=["id"])
     state_machine = TicketStateMachine

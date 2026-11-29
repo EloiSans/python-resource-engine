@@ -8,9 +8,9 @@ and runs each transition as an operation: its own permission
 
 ```python
 class InvoiceResource(Resource):
-    state_machine = InvoiceStateMachine
-    state_field = "status"  # the default
-    state_since_field = "status_changed_at"  # optional: when it entered its state
+    state_machine = InvoiceStateMachine  # its state in "status"
+    # or name the field, and when the record entered its state (optional):
+    # state_machine = Machine(InvoiceStateMachine, field="status", since_field="status_changed_at")
     transition_schemas = {"reject": RejectInvoice}
 ```
 

@@ -7,7 +7,14 @@ from dataclasses import dataclass, field
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Listing, ListQuery, Resource, ResourceManager, ResourceRegistry
+from resource_engine import (
+    Listing,
+    ListQuery,
+    Resource,
+    ResourceManager,
+    ResourceRegistry,
+    Translatable,
+)
 from resource_engine.i18n import use_locale
 from resource_engine.testing import InMemoryStore
 
@@ -43,8 +50,7 @@ class ProductResource(Resource):
     schemas = {"create": ProductIn, "update": ProductUpdate, "read": ProductOut}
     operations = ["list", "get", "create", "update"]
     listing = Listing(filterable=["name"], sortable=["name"])
-    translatable = ["name"]
-    default_locale = "ca"
+    translatable = Translatable("name", default_locale="ca")
 
 
 def build(uow_factory=None):

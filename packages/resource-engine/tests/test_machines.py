@@ -192,7 +192,7 @@ def _declare(**attrs):
         ),
         (
             {"machines": {"a": Machine(Approval)}, "state_since_field": "status_since"},
-            "set since_field on each Machine",
+            "state_since_field, which moved",
         ),
         ({"machines": {"a": Approval}}, "use Machine("),
     ],

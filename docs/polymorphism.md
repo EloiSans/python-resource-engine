@@ -23,8 +23,7 @@ class VacationResource(Resource):
     """Vacation requests."""
 
     name = "vacation_requests"
-    extends = RequestResource
-    identity = "vacation"  # the discriminator value (default: its name)
+    extends = Subtype(RequestResource, identity="vacation")  # default identity: its name
     model = Vacation  # subclass of Request
     schemas = {"create": VacationIn, "update": VacationIn, "read": VacationRead}
     operations = ["list", "get", "create", "update", "delete"]

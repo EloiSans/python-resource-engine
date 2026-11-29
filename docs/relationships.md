@@ -172,8 +172,9 @@ class InvoiceTagResource(Resource):
 ```
 
 - **Relations on both sides:** invoices get a `tags` relation and tags get
-  `invoices`, named after the other resource. `link_names={"invoice_id":
-  "labels"}` renames the relation on the resource that field points to.
+  `invoices`, named after the other resource. `link = Link("invoice_id", "tag_id",
+  names={"invoice_id": "labels"})` renames the relation on the resource that
+  field points to.
 - **Reading:** links behave like reverse relations:
   - `GET /invoices/{id}/tags` and `manager.list_related("invoices", 7, "tags")`
     give a paged list of tags, with their filters, ordering and `expand`;

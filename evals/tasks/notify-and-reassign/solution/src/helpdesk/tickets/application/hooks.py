@@ -1,13 +1,16 @@
 from __future__ import annotations
 
-from resource_engine import OperationContext, external_effect
+from resource_engine import OperationContext, external_effect, hook
 
 
+@hook.before("create")
+@hook.after("update")
 def validate(ctx: OperationContext) -> None:
     """Checks the ticket's business rules before it is saved."""
     ctx.entity.ensure_valid()
 
 
+@hook.after_commit
 @external_effect
 async def email_customer(ctx: OperationContext) -> None:
     """Tells the customer their ticket was resolved.

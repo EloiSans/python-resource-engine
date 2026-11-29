@@ -235,7 +235,7 @@ def test_declarations_are_checked():
     for attrs, message in (
         ({"correlation": None}, "declare correlation"),
         ({"correlation": "missing"}, "create must be enabled"),
-        ({"operations": ["list", "get"], "internal_operations": ()}, "create must be enabled"),
+        ({"operations": ["list", "get"], "internal": ()}, "create must be enabled"),
         ({"operations": ["get", "create"]}, "list must be enabled"),
         ({"reacts": []}, "lists no events"),
         ({"reacts": ["Started"]}, "must hold On"),

@@ -45,18 +45,12 @@ def test_email_inside_the_transaction_is_caught(tmp_path):
     task = run.load_tasks(["notify-and-reassign"])[0]
     wrong = tmp_path / "wrong"
     run.overlay(task.path / "solution", wrong)
-    resource = wrong / "src/helpdesk/tickets/application/resource.py"
-    text = resource.read_text()
-    resource.write_text(
-        text.replace(
-            '"after_commit": [hooks.email_customer]', '"after_transition": [hooks.notify_now]'
-        )
-    )
     hooks = wrong / "src/helpdesk/tickets/application/hooks.py"
     hooks.write_text(
         hooks.read_text()
         + '''
 
+@hook.after("transition")  # inside the transaction
 async def notify_now(ctx: OperationContext) -> None:
     """Tells the customer right away."""
     if ctx.transition == "resolve":

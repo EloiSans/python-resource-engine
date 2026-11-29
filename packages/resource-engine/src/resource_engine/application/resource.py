@@ -21,6 +21,7 @@ from resource_engine.application.hooks import (
     normalize_hooks,
 )
 from resource_engine.application.relations import (
+    Link,
     Reference,
     ReferenceDefinition,
     normalize_link,
@@ -31,7 +32,10 @@ from resource_engine.application.settings import (
     Access,
     Audited,
     Cached,
+    Internal,
     Listing,
+    Subtype,
+    Translatable,
     Versioned,
 )
 from resource_engine.application.slots import DocumentSlot
@@ -84,8 +88,9 @@ class Resource:
             / ``@hook.after_commit``, or the modules holding them:
             ``hooks = [hooks]``. The mapping
             ``{"before_create": [fn, ...], "after_transition:approve": fn}`` works too.
-        state_machine: A ``python-statemachine`` class, or ``None``.
-        state_field: Entity attribute that stores the state (default ``status``).
+        state_machine: A ``python-statemachine`` class (its state in ``status``),
+            or ``Machine(cls, field=, since_field=)`` to name the field and the
+            datetime the engine stamps when the record enters a state.
         machines: Several state machines, by name, each a ``Machine`` with its
             own field (an invoice's ``approval`` and ``payment``). Instead of
             ``state_machine``; transition names are unique across them.
@@ -93,8 +98,6 @@ class Resource:
         actions: ``Action`` subclasses exposed by this resource.
         listing: ``Listing(filterable=, sortable=, max_page_size=)``.
         documents: ``DocumentSlot`` declarations (files attached to entities).
-        expose_transitions: Publish transitions through entry adapters (HTTP).
-            ``False`` keeps them internal to the engine and its handlers.
         access: ``Access(tenant_field=, restricted_fields=, wildcards=)``: tenancy,
             fields that need an explicit grant, and whether wildcard grants match.
         concurrency: ``Versioned(field, required=)`` for optimistic concurrency.
@@ -109,29 +112,26 @@ class Resource:
             ``{"customer_id": Reference("customers")}``. Integrity on writes,
             ``on_delete`` behaviour, ``expand`` and related filters (see
             docs/relationships.md).
-        internal_operations: Enabled CRUD operations that only code runs
-            (the manager, processes, jobs): entry adapters (HTTP, GraphQL, MCP)
-            do not expose them.
-        state_since_field: Datetime attribute the engine sets when the record
-            enters a state (create and every transition): when it got there.
+        internal: What only code runs (the manager, processes, jobs), not
+            offered by entry adapters (HTTP, GraphQL, MCP): a list of CRUD
+            operations, or ``Internal(operations=, transitions=True)`` to keep
+            the transitions internal too.
         timers: ``Timer`` deadlines: transitions run by the worker once a record
             has waited long enough in a state (see docs/timers.md).
         link: On a join resource, the two reference fields it links
             (``("invoice_id", "tag_id")``): invoices get a ``tags`` relation and
-            tags an ``invoices`` one (many-to-many).
-        link_names: Names of those relations, by link field
-            (``{"invoice_id": "labels"}``: the invoices' relation is ``labels``).
+            tags an ``invoices`` one (many-to-many). ``Link("invoice_id", "tag_id",
+            names={"invoice_id": "labels"})`` names those relations.
         discriminator: On a base resource with subtypes (``requests``): the
             field holding each record's subtype. The base lists and reads every
             type and runs its state machines and actions on them; records are
             created, updated and deleted through the subtypes (see
             docs/polymorphism.md).
-        extends: On a subtype: the base resource class. The subtype's model
-            subclasses the base model, its read schema includes the base's
-            fields, and it shares the base's ids, tenancy, versioning, state
-            machines and CRUD hooks.
-        identity: The subtype's value in the discriminator field (default: its
-            name).
+        extends: On a subtype: the base resource class, or
+            ``Subtype(Base, identity="...")`` for its value in the discriminator
+            field (default: its name). The subtype's model subclasses the base
+            model, its read schema includes the base's fields, and it shares the
+            base's ids, tenancy, versioning, state machines and CRUD hooks.
         caching: ``Cached(ttl=, control=)``: records kept by the manager's cache,
             and the ``Cache-Control`` of HTTP ``GET`` answers.
         view: A read-only resource computed by a query: an ``Aggregate`` over
@@ -147,34 +147,28 @@ class Resource:
     operations: ClassVar[Sequence[str]] = ()
     operation_docs: ClassVar[Mapping[str, str]] = {}
     hooks: ClassVar[Mapping[str | HookPoint, Hook | Sequence[Hook]] | Sequence[Any]] = ()
-    state_machine: ClassVar[type[StateMachine] | None] = None
+    state_machine: ClassVar[type[StateMachine] | Machine | None] = None
     machines: ClassVar[Mapping[str, Machine]] = {}
-    state_field: ClassVar[str] = "status"
     transition_schemas: ClassVar[Mapping[str, type[BaseModel]]] = {}
     actions: ClassVar[Sequence[type[Action]]] = ()
     listing: ClassVar[Listing] = Listing()
     documents: ClassVar[Sequence[DocumentSlot]] = ()
-    expose_transitions: ClassVar[bool] = True
     access: ClassVar[Access] = Access()
     concurrency: ClassVar[Versioned | None] = None
     audit: ClassVar[bool | Audited] = True
     events: ClassVar[Sequence[type[DomainEvent]]] = ()
     references: ClassVar[Mapping[str, Reference]] = {}
-    link: ClassVar[Sequence[str] | None] = None
-    state_since_field: ClassVar[str | None] = None
+    link: ClassVar[Sequence[str] | Link | None] = None
     timers: ClassVar[Sequence[Timer]] = ()
-    internal_operations: ClassVar[Sequence[str]] = ()
-    link_names: ClassVar[Mapping[str, str]] = {}
+    internal: ClassVar[Internal | Sequence[str]] = Internal()
     discriminator: ClassVar[str | None] = None
-    extends: ClassVar[type[Resource] | None] = None
-    identity: ClassVar[str | None] = None
+    extends: ClassVar[type[Resource] | Subtype | None] = None
     view: ClassVar[Any] = None
     caching: ClassVar[Cached] = Cached()
     #: Fields holding one text per language (``{locale: text}``), read and
-    #: written in the request's language (``resource_engine.translatable``).
-    translatable: ClassVar[Sequence[str]] = ()
-    #: The language of translatable fields when the request names none.
-    default_locale: ClassVar[str | None] = None
+    #: written in the request's language (``resource_engine.translatable``);
+    #: ``Translatable("name", default_locale="ca")`` names their language.
+    translatable: ClassVar[Sequence[str] | Translatable] = ()
     #: Older API versions still served, by name (``"v1"``), each with its
     #: schemas and converters (``resource_engine.versions.ApiVersion``).
     api_versions: ClassVar[Mapping[str, Any]] = {}
@@ -191,11 +185,12 @@ class Resource:
     def build_entity(cls, data: BaseModel, ctx: OperationContext) -> Any:
         """Build a new entity from validated ``create`` input."""
         values = data.model_dump()
-        if cls.translatable:
+        definition = cls.definition()
+        if definition.translatable:
             from resource_engine.translatable import merge, write_locale
 
-            locale = write_locale(cls.default_locale)
-            for name in cls.translatable:
+            locale = write_locale(definition.default_locale)
+            for name in definition.translatable:
                 text = values.pop(name, None)
                 translations = values.pop(f"{name}_translations", None)
                 values[name] = merge({}, text, translations, locale)
@@ -207,11 +202,11 @@ class Resource:
         definition = cls.definition()
         protected = {cls.id_field, definition.version_field, *definition.state_fields}
         values = data.model_dump(exclude_unset=True)
-        if cls.translatable:
+        if definition.translatable:
             from resource_engine.translatable import merge, write_locale
 
-            locale = write_locale(cls.default_locale)
-            for name in cls.translatable:
+            locale = write_locale(definition.default_locale)
+            for name in definition.translatable:
                 if name in values or f"{name}_translations" in values:
                     text = values.pop(name, None)
                     translations = values.pop(f"{name}_translations", None)
@@ -224,17 +219,18 @@ class Resource:
     def to_read(cls, entity: Any, ctx: OperationContext) -> Any:
         """Convert an entity into the ``read`` schema."""
         read = cls.schemas["read"]
-        if not cls.translatable:
+        definition = cls.definition()
+        if not definition.translatable:
             return read.model_validate(entity, from_attributes=True)
         from resource_engine.translatable import locale_chain, localise
 
-        chain = locale_chain(cls.default_locale)
+        chain = locale_chain(definition.default_locale)
         values = {}
         for name in read.model_fields:
             base = name.removesuffix("_translations")
-            if name != base and base in cls.translatable:
+            if name != base and base in definition.translatable:
                 values[name] = dict(getattr(entity, base, None) or {})
-            elif name in cls.translatable:
+            elif name in definition.translatable:
                 values[name] = localise(getattr(entity, name, None), chain)
             elif hasattr(entity, name):
                 values[name] = getattr(entity, name)
@@ -310,6 +306,9 @@ class ResourceDefinition:
     audited: bool = True
     audit_reads: bool = False
     audit_exclude: tuple[str, ...] = ()
+    #: Fields holding one text per language, and their default language.
+    translatable: tuple[str, ...] = ()
+    default_locale: str | None = None
     #: The base resource's definition, on a subtype.
     parent: ResourceDefinition | None = field(default=None, repr=False, compare=False)
 
@@ -355,7 +354,9 @@ class ResourceDefinition:
             )
         name = resource_cls.name or _default_name(resource_cls.__name__)
         listing, access, versioned, caching, audit = _settings(owner, resource_cls)
-        parent = _parent(owner, resource_cls, model)
+        internal_spec, translatable = _shapes(owner, resource_cls)
+        base_cls, identity = _subtype(owner, resource_cls)
+        parent = _parent(owner, resource_cls, base_cls, model)
 
         operations = tuple(resource_cls.operations)
         unknown = [op for op in operations if op not in CRUD_OPERATIONS]
@@ -547,10 +548,10 @@ class ResourceDefinition:
                 doc="docs/messaging.md#declaring-events",
             )
 
-        internal = tuple(resource_cls.internal_operations)
+        internal = tuple(internal_spec.operations)
         if set(internal) - set(operations):
             raise ConfigurationError(
-                f"{owner}: internal_operations {sorted(set(internal) - set(operations))} "
+                f"{owner}: internal operations {sorted(set(internal) - set(operations))} "
                 "are not enabled operations",
                 hint="List them in operations too; internal ones are only hidden from adapters.",
             )
@@ -566,11 +567,12 @@ class ResourceDefinition:
             known_fields=known_fields,
         )
         references = normalize_references(name, owner, resource_cls.references, known_fields)
+        link, link_names = normalize_link(owner, resource_cls.link, references)
         description = resource_cls.__doc__ and inspect.cleandoc(resource_cls.__doc__)
         discriminator = _check_family(owner, resource_cls, parent, schemas, operations)
         if resource_cls.view is not None:
             _check_view_resource(
-                owner, resource_cls, operations, runners, actions, slots, version_field
+                owner, resource_cls, operations, runners, actions, slots, version_field, base_cls
             )
             check_view(
                 owner,
@@ -601,7 +603,7 @@ class ResourceDefinition:
             max_page_size=listing.max_page_size,
             description=description or None,
             document_slots=slots,
-            expose_transitions=resource_cls.expose_transitions,
+            expose_transitions=not internal_spec.transitions,
             restricted_fields=tuple(access.restricted_fields),
             tenant_field=tenant_field,
             version_field=version_field,
@@ -610,8 +612,8 @@ class ResourceDefinition:
             ),
             events=events,
             references=references,
-            link=normalize_link(owner, resource_cls.link, resource_cls.link_names, references),
-            link_names=dict(resource_cls.link_names),
+            link=link,
+            link_names=link_names,
             state_since_field=since_field,
             timers=timers,
             internal_operations=internal,
@@ -619,7 +621,7 @@ class ResourceDefinition:
             machine=machine,
             machines=runners,
             discriminator=discriminator,
-            identity=(resource_cls.identity or name) if parent else None,
+            identity=(identity or name) if parent else None,
             parent=parent,
             view=resource_cls.view,
             cache_ttl=_cache_ttl(owner, caching.ttl),
@@ -628,7 +630,40 @@ class ResourceDefinition:
             audited=audit is not None,
             audit_reads=bool(audit and audit.reads),
             audit_exclude=tuple(audit.exclude) if audit else (),
+            translatable=tuple(translatable.fields),
+            default_locale=translatable.default_locale,
         )
+
+
+def _shapes(owner: str, resource_cls: type[Resource]) -> tuple[Internal, Translatable]:
+    """``internal`` and ``translatable`` in their full form (short forms are lists)."""
+    internal = resource_cls.internal
+    if not isinstance(internal, Internal):
+        if isinstance(internal, str) or not isinstance(internal, Sequence):
+            raise ConfigurationError(
+                f"{owner}: internal must be a list of operations or Internal(...), "
+                f"not {internal!r}",
+                doc="docs/resources.md#operations",
+            )
+        internal = Internal(operations=tuple(internal))
+    translatable = resource_cls.translatable
+    if not isinstance(translatable, Translatable):
+        if isinstance(translatable, str) or not isinstance(translatable, Sequence):
+            raise ConfigurationError(
+                f"{owner}: translatable must be a list of fields or Translatable(...), "
+                f"not {translatable!r}",
+                doc="docs/i18n.md",
+            )
+        translatable = Translatable(*translatable)
+    return internal, translatable
+
+
+def _subtype(owner: str, resource_cls: type[Resource]) -> tuple[Any, str | None]:
+    """``extends`` as the base class and the subtype's identity."""
+    extends = resource_cls.extends
+    if isinstance(extends, Subtype):
+        return extends.base, extends.identity
+    return extends, None
 
 
 def _settings(
@@ -677,25 +712,15 @@ def _machines(
     """``machines`` (or the ``state_machine`` shorthand) as runners, validated."""
     declared = dict(resource_cls.machines)
     sm = resource_cls.state_machine
+    single = sm if isinstance(sm, Machine) else Machine(sm) if sm is not None else None
     if declared and sm is not None:
         raise ConfigurationError(
             f"{owner} declares both state_machine and machines",
             hint="Use machines for several; state_machine is the shorthand for one.",
             doc="docs/state-machines.md#several-machines",
         )
-    if declared and resource_cls.state_since_field is not None:
-        raise ConfigurationError(
-            f"{owner}: with machines, set since_field on each Machine, not state_since_field",
-            doc="docs/state-machines.md#several-machines",
-        )
-    if sm is None and not declared and resource_cls.state_since_field is not None:
-        raise ConfigurationError(f"{owner}: state_since_field needs a state machine")
-    if sm is not None:
-        declared = {
-            resource_cls.state_field: Machine(
-                sm, field=resource_cls.state_field, since_field=resource_cls.state_since_field
-            )
-        }
+    if single is not None:
+        declared = {single.field: single}
     runners: dict[str, MachineRunner] = {}
     seen_fields: dict[str, str] = {}
     seen_events: dict[str, str] = {}
@@ -752,24 +777,23 @@ def _check_since_field(
         return
     if since_field not in known_fields:
         raise ConfigurationError(
-            f"{owner}: state_since_field {since_field!r} is not part of the read schema",
+            f"{owner}: the since field {since_field!r} is not part of the read schema",
             doc="docs/timers.md",
         )
     for role in ("create", "update"):
         if role in schemas and since_field in schemas[role].model_fields:
             raise ConfigurationError(
-                f"{owner}: state_since_field {since_field!r} is part of the {role!r} "
+                f"{owner}: the since field {since_field!r} is part of the {role!r} "
                 "schema; the engine sets it",
                 doc="docs/timers.md",
             )
 
 
-def _parent(owner: str, resource_cls: type[Resource], model: Any) -> ResourceDefinition | None:
+def _parent(
+    owner: str, resource_cls: type[Resource], base: Any, model: Any
+) -> ResourceDefinition | None:
     """A subtype's base definition (``extends``), validated."""
-    base = resource_cls.extends
     if base is None:
-        if resource_cls.identity is not None:
-            raise ConfigurationError(f"{owner}: identity is for subtypes (set extends)")
         return None
     if not (inspect.isclass(base) and issubclass(base, Resource)):
         raise ConfigurationError(f"{owner}: extends must be a Resource class, not {base!r}")
@@ -895,6 +919,7 @@ def _check_view_resource(
     actions: Mapping[str, Any],
     slots: Mapping[str, Any],
     version_field: str | None,
+    base: Any,
 ) -> None:
     """Views only list and read."""
     problems = [op for op in operations if op not in ("list", "get")]
@@ -903,7 +928,7 @@ def _check_view_resource(
         ("actions", actions),
         ("document slots", slots),
         ("a version field", version_field),
-        ("subtypes or a base", resource_cls.discriminator or resource_cls.extends),
+        ("subtypes or a base", resource_cls.discriminator or base),
         ("a link", resource_cls.link),
     ):
         if present:
