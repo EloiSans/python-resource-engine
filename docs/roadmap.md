@@ -497,6 +497,28 @@ leftovers (see Done above). Phase 2 is next.
 
   The point is to know the overhead, not to beat bare FastAPI.
 - A security review of identity, permissions, tenancy and the explorer.
+- Trust signals: code-quality standards that are enforced, and badges that
+  show them. Every badge reports something CI checks; no badge for a promise.
+  - **Types:** a type checker in CI (mypy or pyright, strict on the core
+    packages first, then the adapters). The packages already ship `py.typed`,
+    so their types should hold up.
+  - **Coverage:** measured on the unit and emulator jobs together, published
+    (Codecov or a CI artifact), with a floor that only goes up; higher for
+    the core tier.
+  - **Linting:** widen ruff's rules beyond `E, F, I, UP, B, SIM` (bandit-style
+    `S`, `ASYNC`, `RUF`, `PT`, `D` where docstrings are public API).
+  - **Security:** CodeQL, dependency updates (Dependabot or Renovate),
+    `pip-audit` on the lock file, the OpenSSF Scorecard workflow, and signed
+    releases with build provenance and an SBOM (trusted publishing already
+    covers PyPI).
+  - **Project files:** `CONTRIBUTING.md` (setup, emulators, the checks a pull
+    request must pass), `SECURITY.md` (how to report a vulnerability, what is
+    supported), `CODE_OF_CONDUCT.md`, a `CHANGELOG.md` per package, issue and
+    pull-request templates, and pre-commit hooks that run what CI runs.
+  - **Badges** in the README: CI status, coverage, PyPI version and supported
+    Python versions per package, licence, typed, ruff, OpenSSF Scorecard,
+    and the OpenSSF Best Practices badge once its criteria are met. Also
+    downloads, once there is a release.
 - Positioning and status:
   - a stability policy and compatibility guarantees;
   - a maturity table (experimental, supported, production-tested) per
