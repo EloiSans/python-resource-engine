@@ -8,6 +8,17 @@ documentation and AI-agent context generated from the same definitions.
 > Permissions: system roles in code, ABAC policies managed from front ends, with
 > operation, row and field rules (see [docs/permissions.md](docs/permissions.md)).
 
+## Requirements
+
+Python 3.12 or later; CI runs 3.12, 3.13 and 3.14.
+
+Why not 3.11: the code uses Python 3.12's type syntax throughout (`type`
+aliases and generic classes and functions, PEP 695, in about fifty modules).
+Python 3.11 can't parse it. Supporting 3.11 would mean rewriting those
+modules with `TypeVar` and `TypeAlias`, for a version whose security support
+ends in October 2027. New Python versions are added when they are released,
+and dropped when they reach their end of life.
+
 ## Three tiers
 
 Not every part is equally important, or equally mature. Work goes to the

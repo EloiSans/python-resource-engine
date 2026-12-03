@@ -465,6 +465,9 @@
   value added to an `Enum` is caught by `alembic check` and migrated with
   `ALTER TYPE`, enum types come and go with their tables, and removing a value
   rows still use is refused.
+- Python 3.12 stays the minimum (README#requirements): PEP 695 syntax in about
+  fifty modules doesn't parse on 3.11, whose support ends in October 2027;
+  versions are added on release and dropped at their end of life.
 
 ## Next
 
@@ -525,9 +528,6 @@ leftovers (see Done above). Phase 2 is next.
     package and feature;
   - which adapters were tested against real services and which only against
     emulators.
-- Python 3.11: the code uses PEP 695 `type` aliases and other 3.12 syntax.
-  Either support 3.11 where that costs little, or say in the README why 3.12
-  is the minimum.
 - A first release once the core API is stable.
 - README: open with the problem it solves, link the quickstart, and say when
   not to use Resource Engine:
