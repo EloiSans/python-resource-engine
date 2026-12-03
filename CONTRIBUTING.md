@@ -33,7 +33,7 @@ uv run mypy                             # types of the core tier
 uv run resource-engine check examples packages adapters evals
 uv run resource-engine docs validate --strict
 uv run resource-engine i18n status --strict
-uv run pytest
+uv run pytest --cov                     # coverage: 90% overall, 93% core
 ```
 
 - **Tests for every change.** The suites that guard the core must stay green:

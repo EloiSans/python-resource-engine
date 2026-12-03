@@ -12,3 +12,6 @@ site/
 
 # Local notes, not committed
 reviews/
+.coverage
+.coverage.*
+htmlcov/

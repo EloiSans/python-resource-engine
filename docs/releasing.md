@@ -14,6 +14,12 @@ identity to PyPI with OIDC, so no API token is stored anywhere.
 | `build` | Every wheel and sdist, then `twine check --strict` (licence, README, URLs) |
 | `emulators` | The compose stack (AWS Emulator, Pub/Sub, Garage, RabbitMQ, Keycloak, OPA, OpenFGA, PostgreSQL), then `pytest -m emulator` |
 
+<a id="coverage"></a>**Coverage:** the 3.13 test job and the emulator job measure
+branch coverage; the `coverage` job combines them and fails under 90% for
+every package together, or 93% for the core tier. Its summary shows the
+numbers, and the HTML report is an artifact. Raise a floor when coverage goes
+up; never lower it.
+
 **Emulator failures:** the emulator job sets `RESOURCE_ENGINE_REQUIRE_EMULATORS=1`.
 A service that didn't start makes the run fail, instead of its tests being
 skipped. Locally, emulator tests still skip when a service is down.

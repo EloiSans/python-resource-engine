@@ -492,6 +492,9 @@
   none. Fixed on the way: the documents janitor no longer stops on a pending
   document without an expiry date, and outgoing REST, SOAP and webhook calls
   are traced as CLIENT spans (they were INTERNAL).
+- Coverage in CI: branch coverage from the unit and the emulator jobs,
+  combined; the build fails under 90% for every package or 93% for the core
+  tier (91% and 94% today), with the report as an artifact and a summary.
 
 ## Next
 
@@ -528,9 +531,8 @@ leftovers (see Done above). Phase 2 is next.
   show them. Every badge reports something CI checks; no badge for a promise.
   - **Types:** mypy's strict mode on the core tier, then the other packages
     at the default level, then strict everywhere.
-  - **Coverage:** measured on the unit and emulator jobs together, published
-    (Codecov or a CI artifact), with a floor that only goes up; higher for
-    the core tier.
+  - **Coverage:** publish it on a coverage service (Codecov) for the badge
+    and per-pull-request reports.
   - **Linting:** the `D` docstring rules where docstrings are public API (`S`,
     `ASYNC`, `RUF` and `PT` are on).
   - **Security:** CodeQL, dependency updates (Dependabot or Renovate),

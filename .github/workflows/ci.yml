@@ -39,7 +39,19 @@ jobs:
           git diff --exit-code -- examples/invoices/docs
       - name: The documentation site builds
         run: uv run resource-engine docs site --out site
-      - run: uv run pytest -m "not emulator"
+      - name: Tests (with coverage on 3.13)
+        run: |
+          if [ "${{ matrix.python }}" = "3.13" ]; then
+            COVERAGE_FILE=.coverage.unit uv run pytest -m "not emulator" --cov --cov-report=
+          else
+            uv run pytest -m "not emulator"
+          fi
+      - if: matrix.python == '3.13'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-unit
+          path: .coverage.unit
+          include-hidden-files: true
 
   build:
     runs-on: ubuntu-latest
@@ -79,6 +91,40 @@ jobs:
           done
       - run: uv sync --locked
       - run: uv run python docker/garage/init.py
-      - run: uv run pytest -m emulator -rs
+      - run: uv run pytest -m emulator -rs --cov --cov-report=
+        env:
+          COVERAGE_FILE: .coverage.emulators
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-emulators
+          path: .coverage.emulators
+          include-hidden-files: true
       - if: failure()
         run: docker compose -f compose.emulators.yaml logs
+
+  coverage:
+    # both test jobs together; the floors only go up (docs/releasing.md#coverage)
+    needs: [test, emulators]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          merge-multiple: true
+      - run: uv run coverage combine
+      - name: Every package (floor 90%)
+        run: uv run coverage report --fail-under=90 --format=markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: The core tier (floor 93%)
+        run: >-
+          uv run coverage report --fail-under=93
+          --include="packages/resource-engine/*,packages/resource-engine-sqlalchemy/*,packages/resource-engine-fastapi/*"
+      - run: uv run coverage html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: htmlcov/

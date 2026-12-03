@@ -70,6 +70,7 @@ dev = [
     "ruff>=0.6",
     "pre-commit>=4.7.0",
     "mypy>=2.4.1",
+    "pytest-cov>=7.1.0",
 ]
 
 [tool.pytest.ini_options]
@@ -152,3 +153,13 @@ files = [
 ignore_missing_imports = true
 warn_unused_ignores = true
 warn_redundant_casts = true
+
+[tool.coverage.run]
+branch = true
+source = ["packages", "adapters"]
+omit = ["*/tests/*", "*/ai/skill/examples/*"]
+
+[tool.coverage.report]
+show_missing = false
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\.$"]
