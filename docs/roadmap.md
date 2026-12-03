@@ -512,6 +512,7 @@
   authentication (`public=True` to say the network handles it), and the
   explorer has its own strict content security policy (no inline scripts, no
   CDN, no framing by other sites).
+- The GitHub repository has a description and topics.
 
 ## Next
 
@@ -549,7 +550,6 @@ leftovers (see Done above). Phase 2 is next.
     the first release, a coverage service's badge, and the OpenSSF Best
     Practices badge once its criteria are met.
 - A first release once the core API is stable.
-- Give the GitHub repository a description and topics.
 
 ### Later
 
