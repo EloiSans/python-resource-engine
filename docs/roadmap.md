@@ -501,6 +501,12 @@
   on release artifacts (PyPI's trusted publishing attests them too). Badges
   in the README for what CI enforces: CI, CodeQL, Scorecard, Python versions,
   the coverage floor, mypy, ruff and the licence.
+- Benchmarks (benchmarks/README.md, outside CI): p50, p95, p99 and
+  throughput of the engine against the same work written by hand, on SQLite
+  and PostgreSQL. The lifecycle costs about 0.5–1 ms per operation (1.2–1.5×),
+  row-condition policies 0.2–2 ms, exactly-once consumers 2–3 ms per message,
+  and batched relations are an order of magnitude faster than one read per
+  record.
 
 ## Next
 
@@ -523,15 +529,6 @@ leftovers (see Done above). Phase 2 is next.
 
 #### Phase 2: prove production readiness
 
-- Benchmarks (`benchmarks/`, outside the CI gate): throughput and p50, p95 and
-  p99 latency of the engine against the direct implementation, for:
-  - a simple `GET` and a paged list;
-  - create and a state transition;
-  - permissions (none against built-in);
-  - GraphQL relations (batched against unbatched);
-  - a consumer (a bare handler against `MessageProcessor`).
-
-  The point is to know the overhead, not to beat bare FastAPI.
 - A security review of identity, permissions, tenancy and the explorer.
 - Trust signals: code-quality standards that are enforced, and badges that
   show them. Every badge reports something CI checks; no badge for a promise.

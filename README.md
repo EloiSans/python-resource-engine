@@ -43,7 +43,9 @@ It is not the right tool for:
 - **Computational services** whose operations aren't about records
   (pricing engines, model inference, file conversion).
 - **Extremely latency-sensitive endpoints:** every operation runs validation,
-  permission checks and hooks in a transaction.
+  permission checks and hooks in a transaction, about half a millisecond to
+  a millisecond more than a hand-written route (see the
+  [benchmarks](benchmarks/README.md)).
 - **Unusual persistence needs** the repository port doesn't fit: graph
   traversals, time series, full-text search engines as the primary store.
 
