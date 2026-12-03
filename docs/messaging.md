@@ -286,6 +286,12 @@ app.include_router(
 )
 ```
 
+Whoever can post to the receiver makes your consumers act, as the system. So
+the receiver needs `dependencies` that authenticate the caller: a bearer token
+(`google_id_token(...)` for Pub/Sub push), or a shared secret. Without them,
+building it fails, unless you pass `public=True` because the network already
+authenticates callers (a private network, or a signature a proxy checks).
+
 `204` acks, `503` + `Retry-After` asks for redelivery, `422` (configurable with
 `dead_letter_status`) marks a message that must not be retried. The route accepts
 the envelope JSON and CloudEvents (structured and binary). `OPTIONS` answers the

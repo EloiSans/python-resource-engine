@@ -48,6 +48,7 @@ def build_event_receiver(
     dead_letter_status: int = 422,
     dependencies: Sequence[Any] | None = None,
     tags: list[str] | None = None,
+    public: bool = False,
 ) -> APIRouter:
     """Router with ``POST {path}`` feeding ``processor`` and the CloudEvents webhook
     validation handshake (``OPTIONS {path}``).
@@ -58,8 +59,23 @@ def build_event_receiver(
         allowed_origins: Origins accepted in the CloudEvents ``WebHook-Request-Origin``
             handshake (``"*"`` for any). Empty: the handshake is refused.
         dead_letter_status: Status for messages that must not be retried.
-        dependencies: FastAPI dependencies run before the handler (authentication).
+        dependencies: FastAPI dependencies run before the handler: how callers
+            are authenticated (a bearer or Google-signed token, a shared
+            secret). Required: whoever can post here makes consumers act.
+        public: Accept calls without ``dependencies``, when the network
+            already authenticates them (a private network, a signature
+            checked by a proxy). Off by default.
     """
+    if not dependencies and not public:
+        from resource_engine.errors import ConfigurationError
+
+        raise ConfigurationError(
+            f"The event receiver for {processor.name!r} has no authentication",
+            hint="Pass dependencies=[Depends(verify_caller)] (for Pub/Sub push, a "
+            "google_id_token(...) bearer check), or public=True when the network "
+            "already authenticates callers.",
+            doc="docs/messaging.md#push-endpoints",
+        )
     decoder = decode or default_decoder()
     route_tags: list[str | Enum] = list(tags or ["events"])
     router = APIRouter(tags=route_tags, dependencies=list(dependencies or []))

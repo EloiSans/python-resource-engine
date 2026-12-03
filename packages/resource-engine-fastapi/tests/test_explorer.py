@@ -493,3 +493,15 @@ def test_document_contents_are_offered_as_files():
     by_path = {(o["method"], o["path"]): o for name in data for o in data[name]}
     assert by_path[("GET", "/documents/{document_id}/content")]["download"] is True
     assert by_path[("GET", "/invoices/{entity_id}/printouts/invoice")]["download"] is True
+
+
+async def test_the_page_runs_only_its_own_code():
+    """The page holds the caller's token: its policy allows only its own
+    scripts and styles (no inline code, no CDN) and no framing by other sites."""
+    app, *_ = build()
+    async with client(app) as api:
+        policy = (await api.get("/explorer/")).headers["content-security-policy"]
+    directives = dict(d.strip().split(" ", 1) for d in policy.split(";"))
+    assert directives["script-src"] == "'self'" and directives["style-src"] == "'self'"
+    assert "unsafe" not in policy and "http" not in directives["script-src"]
+    assert directives["frame-ancestors"] == "'self'" and directives["object-src"] == "'none'"

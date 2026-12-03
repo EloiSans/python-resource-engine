@@ -507,6 +507,11 @@
   row-condition policies 0.2–2 ms, exactly-once consumers 2–3 ms per message,
   and batched relations are an order of magnitude faster than one read per
   record.
+- Security review (docs/security-review.md) of identity, permissions, tenancy
+  and the explorer. Fixed: an event receiver can no longer be mounted without
+  authentication (`public=True` to say the network handles it), and the
+  explorer has its own strict content security policy (no inline scripts, no
+  CDN, no framing by other sites).
 
 ## Next
 
@@ -529,7 +534,7 @@ leftovers (see Done above). Phase 2 is next.
 
 #### Phase 2: prove production readiness
 
-- A security review of identity, permissions, tenancy and the explorer.
+- An audit by a third party, before 1.0.
 - Trust signals: code-quality standards that are enforced, and badges that
   show them. Every badge reports something CI checks; no badge for a promise.
   - **Types:** mypy's strict mode on the core tier, then the other packages

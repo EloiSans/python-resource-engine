@@ -48,10 +48,17 @@ from typing import Any
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
-from resource_engine_fastapi.docs import CSP
 from resource_engine_fastapi.explorer import data, labels
 from resource_engine_fastapi.explorer.data import console_data
 from resource_engine_fastapi.explorer.labels import locales
+
+#: The explorer page holds the caller's token: only its own scripts and
+#: styles run (no inline code, no CDN), and other sites can't frame it.
+CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; "
+    "object-src 'none'"
+)
 
 
 @dataclass(frozen=True)

@@ -227,6 +227,7 @@ uv run uvicorn invoices.app:app --app-dir examples --reload   # then open /docs 
 
 - [Proposal (v3)](docs/proposal-v3.md) — goals and design principles (Catalan).
 - [Architecture](docs/architecture.md) — layers, packages and repository strategy.
+- [Security review](docs/security-review.md) — what was checked in identity, permissions, tenancy and the explorer, and what was fixed.
 - [Stability and maturity](docs/stability.md) — compatibility rules, maturity levels, and what each adapter was tested against.
 - [Quickstart](docs/quickstart.md) — one file, in memory, no Docker: a resource with CRUD, filters and a workflow over HTTP.
 - [Declaring a resource](docs/resources.md) — operations, schemas, grouped settings, `@hook` hooks, and where each kind of logic belongs.

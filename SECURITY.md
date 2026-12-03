@@ -25,3 +25,4 @@ audit entries; forging events, tokens or webhooks the engine accepts.
 
 The authorization conformance suite (`tests/conformance`) and the injection
 tests pin many of these guarantees; a report usually becomes a new case there.
+The last review, what it checked and what it fixed: [docs/security-review.md](docs/security-review.md).

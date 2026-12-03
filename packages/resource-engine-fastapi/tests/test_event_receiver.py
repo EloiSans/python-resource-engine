@@ -80,3 +80,21 @@ async def test_auth_dependency_and_handshake(client):
     assert ok.headers["webhook-allowed-origin"] == "eventmesh.example"
     denied = await client.options("/events", headers={"WebHook-Request-Origin": "evil.example"})
     assert denied.status_code == 403
+
+
+def test_a_receiver_needs_authentication_unless_declared_public():
+    """Whoever can post to a receiver makes the consumers act: one without
+    authentication dependencies is refused, unless the network authenticates
+    callers and the app says so (public=True)."""
+    import pytest
+    from resource_engine.errors import ConfigurationError
+    from resource_engine.messaging import EventRouter, MessageProcessor
+    from resource_engine.testing import InMemoryStore
+    from resource_engine_fastapi import build_event_receiver
+
+    processor = MessageProcessor(
+        EventRouter(name="open"), name="open", inbox=InMemoryStore().unit_of_work
+    )
+    with pytest.raises(ConfigurationError, match="has no authentication"):
+        build_event_receiver(processor)
+    assert build_event_receiver(processor, public=True).routes
