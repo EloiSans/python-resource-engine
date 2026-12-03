@@ -39,6 +39,7 @@ class OutboxRelay:
         async with self.uow_factory() as uow:
             if not isinstance(uow, SupportsOutbox):
                 raise TypeError(f"{type(uow).__name__} has no outbox()")
+            unit: Any = uow  # a unit of work with an outbox: it commits too
             outbox = uow.outbox()
             records = [
                 r for r in await outbox.pending(self.batch_size) if r.attempts < self.max_attempts
@@ -61,12 +62,12 @@ class OutboxRelay:
                 await report_error(exc, where="outbox", failed=len(failed), batch=len(ids))
             except Exception as exc:
                 await outbox.mark_failed(ids, f"{type(exc).__name__}: {exc}")
-                await uow.commit()
+                await unit.commit()
                 await report_error(exc, where="outbox", force=True, batch=len(ids))
                 return 0
             published = [i for i in ids if i not in set(failed)]
             await outbox.mark_published(published)
-            await uow.commit()
+            await unit.commit()
             return len(published)
 
     async def run_forever(

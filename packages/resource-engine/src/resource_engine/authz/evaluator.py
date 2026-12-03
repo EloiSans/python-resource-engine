@@ -231,14 +231,14 @@ class PolicyAuthorizer(RoleBasedAuthorizer):
         actions = self.catalog.field_actions(resource, mode)
         policies = await self.store.policies()
         restricted = self._restricted(policies)
-        known = isinstance(principal, Principal)
-        roles = await self.roles_of(principal) if known else frozenset()
+        person = principal if isinstance(principal, Principal) else None
+        roles = await self.roles_of(person) if person is not None else frozenset()
         rules: dict[str, tuple[ActionInfo, list[Policy], bool]] = {}
         for name, info in actions.items():
             entry = self._field_entry(principal, roles, info, policies, restricted)
             if entry is not None:
                 rules[name] = entry
-        subject = subject_view(principal, roles) if known else {}
+        subject = subject_view(person, roles) if person is not None else {}
         return PolicyFieldRules(rules, subject)
 
     def _field_entry(
@@ -272,7 +272,7 @@ class PolicyAuthorizer(RoleBasedAuthorizer):
                 ):
                     return None
         applicable: list[Policy] = []
-        if known:
+        if isinstance(principal, Principal):
             for p in policies:
                 if not self._applies(p, principal, roles):
                     continue

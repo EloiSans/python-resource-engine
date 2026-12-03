@@ -114,7 +114,7 @@ def _respond_page(page: dict[str, Any]) -> Any:
 def _page_model(read: Any, name: str | None = None) -> type[BaseModel]:
     return create_model(
         f"{name or read.__name__}Page",
-        items=(list[read], ...),  # type: ignore[valid-type]
+        items=(list[read], ...),
         total=(int, ...),
         offset=(int, ...),
         limit=(int, ...),
@@ -637,7 +637,7 @@ def build_resource_router(
                         "machine",
                         inspect.Parameter.KEYWORD_ONLY,
                         default=Query(None, description="Only this state machine"),
-                        annotation=Literal[tuple(definition.machines)] | None,  # type: ignore[valid-type]
+                        annotation=Literal[tuple(definition.machines)] | None,
                     )
                 ]
                 if several
@@ -730,21 +730,22 @@ def build_resource_router(
             description=action.description,
         )
 
-    for relation, ref in reverse.items():
+    for relation, related in reverse.items():  # a reverse reference or a link
         router.add_api_route(
             f"/{{entity_id}}/{relation}",
-            _related_endpoint(manager, definition, relation, ref, id_param, actor_param),
+            _related_endpoint(manager, definition, relation, related, id_param, actor_param),
             methods=["GET"],
             response_model=_page_model(owner_read)
-            if (owner_read := manager.registry.get(ref.owner).schemas.get("read"))
+            if (owner_read := manager.registry.get(related.owner).schemas.get("read"))
             else None,
-            summary=f"{ref.owner} of one {name} record",
+            summary=f"{related.owner} of one {name} record",
             description=(
-                f"The {ref.owner} records whose {ref.field} is this {name} record"
-                if ref.field
-                else f"The {ref.owner} records linked to this {name} record through {ref.join}"
+                f"The {related.owner} records whose {related.field} is this {name} record"
+                if related.field
+                else f"The {related.owner} records linked to this {name} record through "
+                f"{getattr(related, 'join', '')}"
             )
-            + f", paged, with the caller's list permissions on {ref.owner}.",
+            + f", paged, with the caller's list permissions on {related.owner}.",
         )
 
     add_owner_document_routes(router, definition, manager, actor_dependency)
@@ -754,8 +755,8 @@ def build_resource_router(
             extra["x-deprecation"] = deprecation.to_dict()
             route.openapi_extra = extra  # type: ignore[attr-defined]
             if hasattr(route, "description"):
-                text = route.description or ""  # type: ignore[attr-defined]
-                route.description = (  # type: ignore[attr-defined]
+                text = route.description or ""
+                route.description = (
                     f"{deprecation.notice()}\n\n{text}" if text else deprecation.notice()
                 )
     return router
@@ -947,7 +948,7 @@ def mount_resources(
             doc="docs/versioning.md",
         )
     notices: dict[str, Deprecation] = {}
-    for index, version in enumerate(versions or [None]):  # type: ignore[list-item]
+    for index, version in enumerate(versions or [None]):
         current = index == len(versions) - 1 if versions else True
         version_prefix = f"{prefix}/{version}" if version else prefix
         whole = deprecated.get(version) if version else None
@@ -964,7 +965,11 @@ def mount_resources(
             )
         )
         for definition in registry:
-            api = definition.resource_cls.api_versions.get(version) if not current else None
+            api = (
+                definition.resource_cls.api_versions.get(version)
+                if not current and version is not None
+                else None
+            )
             notice = (
                 (api.deprecation if api else None) or whole or definition.resource_cls.deprecation
             )

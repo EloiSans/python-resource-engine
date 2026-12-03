@@ -52,7 +52,11 @@ class DocumentJanitor:
         manager = self.documents.manager
         machine = self.documents.machine
 
-        expired = [d for d in await self._with_status("pending") if aware(d.expires_at) < now]
+        expired = [
+            d
+            for d in await self._with_status("pending")
+            if (expires := aware(d.expires_at)) is not None and expires < now
+        ]
         if expired:
             async with manager.uow_factory() as uow:
                 repo = uow.repository(self.documents.resource)

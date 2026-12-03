@@ -145,8 +145,9 @@ def _measure(measure: Measure, members: Sequence[Any]) -> Any:
     chosen = [m for m in members if matches_where(m, measure.where)]
     if measure.kind == "count":
         return len(chosen)
-    values = [getattr(m, measure.field or "", None) for m in chosen]
-    values = [v for v in values if v is not None]
+    values: list[Any] = [
+        v for m in chosen if (v := getattr(m, measure.field or "", None)) is not None
+    ]
     if measure.kind == "sum":
         return sum(values, start=type(values[0])(0)) if values else 0
     if not values:

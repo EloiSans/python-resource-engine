@@ -49,7 +49,7 @@ log = logging.getLogger("resource_engine.audit")
 
 
 def entry_to_dict(entry: AuditEntry) -> dict[str, Any]:
-    return jsonable(dataclasses.asdict(entry))  # type: ignore[no-any-return]
+    return jsonable(dataclasses.asdict(entry))
 
 
 def entry_from_dict(data: dict[str, Any]) -> AuditEntry:

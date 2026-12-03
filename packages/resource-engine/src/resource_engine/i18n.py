@@ -106,6 +106,8 @@ class Translations:
 
     def _lookup(self, key: str, locale: str | None) -> str | None:
         for candidate in locale_candidates(locale, self.default_locale)[:-1]:
+            if candidate is None:
+                continue
             catalogue = self._catalogue(candidate)
             if catalogue is None:
                 continue
@@ -133,6 +135,8 @@ class Translations:
     def ngettext(self, singular: str, plural: str, n: int, locale: str | None = None) -> str:
         locale = locale if locale is not None else get_locale()
         for candidate in locale_candidates(locale, self.default_locale)[:-1]:
+            if candidate is None:
+                continue
             catalogue = self._catalogue(candidate)
             if catalogue is not None and (singular, 0) in catalogue._catalog:  # type: ignore[attr-defined]
                 return catalogue.ngettext(singular, plural, n)

@@ -530,14 +530,14 @@ class ResourceDefinition:
                 )
 
         events = tuple(resource_cls.events)
-        for event in events:
+        for declared in events:
             if not (
-                isinstance(event, type)
-                and issubclass(event, DomainEvent)
-                and dataclasses.is_dataclass(event)
+                isinstance(declared, type)
+                and issubclass(declared, DomainEvent)
+                and dataclasses.is_dataclass(declared)
             ):
                 raise ConfigurationError(
-                    f"{owner}: events must be DomainEvent dataclasses, not {event!r}",
+                    f"{owner}: events must be DomainEvent dataclasses, not {declared!r}",
                     hint="Declare `@dataclass(frozen=True, kw_only=True) class X(DomainEvent)`.",
                     doc="docs/messaging.md#declaring-events",
                 )
@@ -871,7 +871,7 @@ def _check_family(
                 hint=f"Subclass {base_read.__name__} for the subtype's read schema.",
                 doc="docs/polymorphism.md",
             )
-    engine_owned = {
+    engine_owned: dict[str | None, str] = {
         parent.id_field: "id",
         parent.discriminator: "discriminator",
         parent.version_field: "version",

@@ -119,7 +119,8 @@ class ResourceRegistry:
         """The subtype of a base record, from its discriminator."""
         if base.discriminator is None:
             return None
-        return self.subtypes(base.name).get(getattr(entity, base.discriminator, None))
+        value = getattr(entity, base.discriminator, None)
+        return self.subtypes(base.name).get(value) if isinstance(value, str) else None
 
     def __contains__(self, name: object) -> bool:
         return name in self._definitions

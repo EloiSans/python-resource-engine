@@ -79,3 +79,14 @@ async def test_errors_set_status_and_type(exporter):
     assert span.status.status_code is StatusCode.ERROR
     assert span.attributes["error.type"] == raised.value.code
     assert span.events[0].name == "exception"
+
+
+async def test_outgoing_calls_are_client_spans(exporter):
+    """REST, SOAP and webhook calls are spans of kind CLIENT, so tracing
+    backends show them as calls to another service."""
+    from resource_engine.calls import outgoing_call
+
+    async with outgoing_call("erp", "get", method="GET", url="https://erp.example/items/1"):
+        pass
+    [span] = exporter.get_finished_spans()
+    assert span.kind is SpanKind.CLIENT and span.attributes["peer.service"] == "erp"

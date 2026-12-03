@@ -175,7 +175,7 @@ def _columns(model: type) -> list[str]:
     if dataclasses.is_dataclass(model):
         return [f.name for f in dataclasses.fields(model)]
     if hasattr(model, "model_fields"):
-        return list(model.model_fields)  # type: ignore[attr-defined]
+        return list(model.model_fields)
     return list(typing.get_type_hints(model))
 
 

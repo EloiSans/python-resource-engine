@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from resource_engine.ports.unit_of_work import UnitOfWork
 
 
-type Callback = Callable[[], Awaitable[None] | None]
+type Callback = Callable[[], Awaitable[Any] | Any]  # results are ignored
 
 
 @dataclass(kw_only=True)

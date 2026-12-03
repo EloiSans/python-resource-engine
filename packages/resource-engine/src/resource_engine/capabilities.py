@@ -26,6 +26,7 @@ its own, remote APIs; ``transactional = False`` means the same).
 from __future__ import annotations
 
 import logging
+import typing
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -64,7 +65,7 @@ def capabilities(repository: Any, uow: Any = None) -> Capabilities:
         filterable=_fields(getattr(repository, "filterable", None)),
         sortable=_fields(getattr(repository, "sortable", None)),
         max_offset=getattr(repository, "max_offset", None),
-        transaction_scope=scope,
+        transaction_scope=typing.cast(TransactionScope, scope),
         max_writes=getattr(uow, "max_writes", None),
     )
 

@@ -141,13 +141,13 @@ def printout_routes(
     for printout_name, printout in printouts.items():
         formats = tuple(printout.formats)
         endpoint = _printout_endpoint(manager, resource, printout_name)
-        endpoint.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
+        endpoint.__signature__ = inspect.Signature(
             [
                 id_param,
                 inspect.Parameter(
                     "format",
                     _KW,
-                    annotation=Literal[formats],  # type: ignore[valid-type]
+                    annotation=Literal[formats],
                     default=Query(formats[0], description=f"One of {', '.join(formats)}"),
                 ),
                 inspect.Parameter(

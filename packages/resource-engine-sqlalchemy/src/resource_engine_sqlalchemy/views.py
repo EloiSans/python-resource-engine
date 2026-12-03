@@ -77,7 +77,8 @@ def _measure(source: Any, measure: Measure) -> Any:
     if measure.kind == "sum":
         # same type (and scale) as the column, also when nothing matches
         return cast(func.coalesce(func.sum(value), 0), column.type)
-    return {"min": func.min, "max": func.max, "avg": func.avg}[measure.kind](value)
+    aggregate: dict[str, Any] = {"min": func.min, "max": func.max, "avg": func.avg}
+    return aggregate[measure.kind](value)
 
 
 def _mapped(model: type) -> bool:

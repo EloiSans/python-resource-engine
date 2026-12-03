@@ -161,7 +161,11 @@ class EventPublishing:
             for number in sorted([current, *older]):
                 model, _ = self._model(name, number)
                 schema = _fields_schema(model)
-                deprecation = older[number].deprecation if number in older else event.deprecation
+                deprecation = (
+                    older[number].deprecation
+                    if number in older
+                    else getattr(event, "deprecation", None)
+                )
                 versions.append(
                     PublishableVersion(
                         str(number),

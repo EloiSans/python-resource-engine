@@ -189,10 +189,10 @@ class Mailer:
 
     async def send(
         self, template: str, to: Sequence[str] | str, context=None, **kw: Any
-    ) -> str | None:  # type: ignore[no-untyped-def]
+    ) -> str | None:
         """Compose and send now (outside a transaction: a job, a script)."""
-        message = self.compose(template, to, context, **kw)
-        message = await self._without_suppressed(message)
+        composed = self.compose(template, to, context, **kw)
+        message = await self._without_suppressed(composed)
         if message is None:
             log.info("email skipped: every recipient is suppressed", extra={"template": template})
             return None

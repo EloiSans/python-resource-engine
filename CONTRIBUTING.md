@@ -29,6 +29,7 @@ CI runs all of this on Python 3.12, 3.13 and 3.14; run it before pushing:
 
 ```bash
 uv run ruff check . && uv run ruff format --check .
+uv run mypy                             # types of the core tier
 uv run resource-engine check examples packages adapters evals
 uv run resource-engine docs validate --strict
 uv run resource-engine i18n status --strict

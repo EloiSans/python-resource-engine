@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
+from enum import Enum
 from typing import Any
 
 from fastapi import APIRouter, Request, Response
@@ -60,7 +61,8 @@ def build_event_receiver(
         dependencies: FastAPI dependencies run before the handler (authentication).
     """
     decoder = decode or default_decoder()
-    router = APIRouter(tags=tags or ["events"], dependencies=list(dependencies or []))
+    route_tags: list[str | Enum] = list(tags or ["events"])
+    router = APIRouter(tags=route_tags, dependencies=list(dependencies or []))
 
     @router.post(path, status_code=204, summary=f"Receive events for {processor.name}")
     async def receive(request: Request) -> Response:

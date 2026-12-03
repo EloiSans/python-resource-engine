@@ -629,10 +629,10 @@ class ExportJobs:
                 self._file_key(job), content, content_type=MEDIA_TYPES[job.format].split(";")[0]
             )
         except ResourceEngineError as exc:
-            await content.aclose()
+            await _close(content)
             return await self._fail(job, {"code": exc.code, "message": exc.message})
         except Exception as exc:
-            await content.aclose()
+            await _close(content)
             await report_error(exc, where="exports.run", actor=actor, export_id=job.id)
             return await self._fail(job, {"code": "RE-E000", "message": "Internal error"})
         stamp = job.created_at.strftime("%Y%m%d-%H%M")
@@ -666,3 +666,10 @@ __all__ = [
     "write_csv",
     "write_xlsx",
 ]
+
+
+async def _close(stream: Any) -> None:
+    """Close an async generator that stopped half-way (other iterators have nothing to close)."""
+    aclose = getattr(stream, "aclose", None)
+    if aclose is not None:
+        await aclose()

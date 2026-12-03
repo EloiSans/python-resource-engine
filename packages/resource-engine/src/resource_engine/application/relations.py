@@ -238,7 +238,7 @@ def normalize_link(
             f"{qualname}: Link names must be keyed by the link fields, not {sorted(unknown)}",
             doc=DOC + "#many-to-many",
         )
-    return pair, link_names  # type: ignore[return-value]
+    return pair, link_names
 
 
 #: Path segments of a record's own routes; reverse relations cannot use them.

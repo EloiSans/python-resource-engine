@@ -107,6 +107,15 @@ class SqlAlchemyUnitOfWork:
         await self.session.rollback()
 
 
+def _generic(model: Any, id_field: str, version_field: str | None) -> RepositoryFactory:
+    def build(session: AsyncSession) -> SqlAlchemyRepository[Any]:
+        return SqlAlchemyRepository(
+            session, model, id_field, version_field=version_field or "version"
+        )
+
+    return build
+
+
 def unit_of_work_factory(
     session_factory: async_sessionmaker[AsyncSession],
     registry: ResourceRegistry,
@@ -124,10 +133,8 @@ def unit_of_work_factory(
     """
     repositories: dict[str, RepositoryFactory] = {}
     for definition in registry:
-        repositories[definition.name] = (
-            lambda session, m=definition.model, f=definition.id_field, v=definition.version_field: (
-                SqlAlchemyRepository(session, m, f, version_field=v or "version")
-            )
+        repositories[definition.name] = _generic(
+            definition.model, definition.id_field, definition.version_field
         )
     repositories.update(overrides or {})
     return lambda: SqlAlchemyUnitOfWork(

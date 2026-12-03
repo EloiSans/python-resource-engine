@@ -487,6 +487,11 @@
   line. It found that the `.docx` text extractor parsed uploaded XML without
   limits: it now refuses parts that unpack past `max_bytes` (zip bombs) and
   documents that declare a DTD (entity expansion).
+- Types: mypy checks the core tier (`resource-engine`, the SQLAlchemy and
+  FastAPI adapters) in CI (`uv run mypy`), from 76 errors to
+  none. Fixed on the way: the documents janitor no longer stops on a pending
+  document without an expiry date, and outgoing REST, SOAP and webhook calls
+  are traced as CLIENT spans (they were INTERNAL).
 
 ## Next
 
@@ -521,9 +526,8 @@ leftovers (see Done above). Phase 2 is next.
 - A security review of identity, permissions, tenancy and the explorer.
 - Trust signals: code-quality standards that are enforced, and badges that
   show them. Every badge reports something CI checks; no badge for a promise.
-  - **Types:** a type checker in CI (mypy or pyright, strict on the core
-    packages first, then the adapters). The packages already ship `py.typed`,
-    so their types should hold up.
+  - **Types:** mypy's strict mode on the core tier, then the other packages
+    at the default level, then strict everywhere.
   - **Coverage:** measured on the unit and emulator jobs together, published
     (Codecov or a CI artifact), with a floor that only goes up; higher for
     the core tier.

@@ -440,7 +440,7 @@ class DocumentManager:
             if doc.status != "pending":
                 ctx.result = DocumentRead.model_validate(doc)  # already confirmed
                 return ctx.result
-            if aware(doc.expires_at) and aware(doc.expires_at) < _now():
+            if (expires := aware(doc.expires_at)) is not None and expires < _now():
                 raise UploadNotVerified(f"The upload of document {document_id!r} has expired")
             head = await self.store.head(doc.storage_key)
             if head is None:

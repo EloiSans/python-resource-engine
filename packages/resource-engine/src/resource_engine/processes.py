@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import inspect
 import logging
+import typing
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar
@@ -173,7 +174,7 @@ class ProcessStep:
         if self.instance is not None:
             return self.instance
         values = dict(data or {})
-        values[self.definition.resource_cls.correlation] = self.key
+        values[_process(self.definition).correlation] = self.key
         self.instance = await self.manager.create(
             self.definition.name, values, actor=self.actor, tenant=tenant
         )
@@ -222,7 +223,7 @@ class ProcessRunner:
             self._check(d)
 
     def _check(self, d: ResourceDefinition) -> None:
-        cls = d.resource_cls
+        cls = _process(d)
         correlation = getattr(cls, "correlation", None)
         where = f"process {d.name}"
         if not correlation:
@@ -249,7 +250,7 @@ class ProcessRunner:
                 self._payloads[id(on)] = TypeAdapter(on.payload)
 
     def reactions(self) -> list[tuple[ResourceDefinition, On]]:
-        return [(d, on) for d in self.processes for on in d.resource_cls.reacts]
+        return [(d, on) for d in self.processes for on in _process(d).reacts]
 
     def router(self, name: str = "processes") -> EventRouter:
         """An ``EventRouter`` with one handler per event type; events no process
@@ -308,7 +309,7 @@ class ProcessRunner:
 
     async def instance(self, definition: ResourceDefinition, key: Any) -> Any:
         """The process record for ``key``, or ``None``."""
-        correlation = definition.resource_cls.correlation
+        correlation = _process(definition).correlation
         page = await self.manager.list(
             definition.name, ListQuery(limit=1), actor=self.actor, _within={correlation: key}
         )
@@ -393,3 +394,8 @@ class ProcessFeed:
 
 
 __all__ = ["On", "Process", "ProcessFeed", "ProcessRunner", "ProcessStep"]
+
+
+def _process(definition: ResourceDefinition) -> type[Process]:
+    """The ``Process`` class of a process resource's definition."""
+    return typing.cast("type[Process]", definition.resource_cls)

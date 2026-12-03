@@ -476,7 +476,7 @@ def asyncapi_document(
                 doc="docs/asyncapi.md#servers-and-channels",
             )
         options = channels.get(consumer, {})
-        messages: dict[str, Any] = {}
+        consumed: dict[str, Any] = {}
         for event_type in router.event_types:
             payload_type = router.payload_type(event_type)
             payload = (
@@ -485,7 +485,7 @@ def asyncapi_document(
                 else {"type": "object", "description": "Untyped: the handler reads a dict"}
             )
             text = _event_doc(router, event_type)
-            messages[_key(event_type)] = builder.message(
+            consumed[_key(event_type)] = builder.message(
                 _key(consumer, event_type),
                 event_type,
                 payload,
@@ -497,14 +497,14 @@ def asyncapi_document(
             )
         channel = channel_object(consumer, router.description)
         channel["title"] = f"{consumer} (consumed)"
-        channel["messages"] = messages
+        channel["messages"] = consumed
         doc_channels[name] = channel
         operations[_key("receive", consumer)] = {
             "action": "receive",
             "channel": {"$ref": f"#/channels/{name}"},
             "title": f"Receive in {consumer}",
             "summary": "Handled by the consumer's EventRouter; envelope or CloudEvents bodies.",
-            "messages": [{"$ref": f"#/channels/{name}/messages/{m}"} for m in messages],
+            "messages": [{"$ref": f"#/channels/{name}/messages/{m}"} for m in consumed],
         }
 
     info: dict[str, Any] = {"title": title, "version": version}

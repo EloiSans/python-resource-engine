@@ -294,6 +294,25 @@ async def test_janitor_expires_purges_and_removes_orphans(env):
     assert "contracts/1/orphan" not in blobs.blobs
 
 
+async def test_the_janitor_skips_pending_documents_without_an_expiry(env):
+    """A pending document with no expiry date stays pending; the run goes on."""
+    manager, _, _ = env
+    cid = await new_contract(manager)
+    docs = manager.documents
+    ticket = await docs.request_upload(
+        "contracts", cid, "annexes", filename="kept.txt", content_type="text/plain"
+    )
+    async with manager.uow_factory() as uow:
+        repo = uow.repository(docs.resource)
+        record = await repo.get(ticket.document.id)
+        record.expires_at = None
+        await repo.update(record)
+        await uow.commit()
+    stats = await DocumentJanitor(docs).run_once(now=datetime.now(UTC) + timedelta(days=30))
+    assert stats.expired == 0
+    assert (await docs.get(ticket.document.id)).status == "pending"
+
+
 def test_configuration_errors():
     registry = ResourceRegistry()
     registry.register(ContractResource)

@@ -25,6 +25,7 @@ from opentelemetry.trace import SpanKind, Status, StatusCode
 
 KINDS = {
     "internal": SpanKind.INTERNAL,
+    "client": SpanKind.CLIENT,  # outgoing calls (REST, SOAP, webhooks)
     "producer": SpanKind.PRODUCER,
     "consumer": SpanKind.CONSUMER,
 }

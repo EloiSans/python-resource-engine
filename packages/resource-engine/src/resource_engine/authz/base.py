@@ -85,7 +85,15 @@ class RoleBasedAuthorizer:
                 return role.name
         return None
 
-    async def check(self, principal: Any, action: str, **kwargs: Any) -> Any:  # pragma: no cover
+    async def check(  # pragma: no cover
+        self,
+        principal: Any,
+        action: str,
+        *,
+        resource: Any = ...,
+        input: Any = ...,
+        context: dict[str, Any] | None = None,
+    ) -> Any:
         raise NotImplementedError
 
     async def field_rules(

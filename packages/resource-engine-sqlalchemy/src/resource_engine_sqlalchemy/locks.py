@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Any, cast
 
 from sqlalchemy import Column, DateTime, MetaData, String, Table, delete, insert, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -43,7 +45,7 @@ class SqlAlchemyLocks:
                 .where(t.c.name == name, (t.c.expires_at < now) | (t.c.owner == owner))
                 .values(owner=owner, expires_at=now + ttl)
             )
-            if result.rowcount == 1:
+            if cast("CursorResult[Any]", result).rowcount == 1:
                 await session.commit()
                 return True
             try:

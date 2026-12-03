@@ -20,6 +20,7 @@ logged and never undo a committed operation.
 
 from __future__ import annotations
 
+import builtins
 import contextlib
 import dataclasses
 import inspect
@@ -271,17 +272,17 @@ class ResourceManager:
         await hooks.run(HookPoint.AFTER_VALIDATE, ctx, None)
 
     async def _load(self, ctx: OperationContext) -> Any:
-        cached = (
-            self.records is not None
-            and ctx.resource.cache_ttl is not None
+        records = self.records
+        cached = records is not None and (
+            ctx.resource.cache_ttl is not None
             and ctx.operation == "get"  # reads only; writes load the stored record
             and self._joined() is None
         )
-        entity = await self.records.load(ctx.resource, ctx.entity_id) if cached else None
+        entity = await records.load(ctx.resource, ctx.entity_id) if records and cached else None
         if entity is None:
             entity = await ctx.repository().get(ctx.entity_id)
-            if cached and entity is not None:
-                await self.records.store(ctx.resource, entity)
+            if records and cached and entity is not None:
+                await records.store(ctx.resource, entity)
         if entity is None:
             raise EntityNotFound(
                 f"{ctx.resource.name} {ctx.entity_id!r} does not exist",
@@ -546,9 +547,9 @@ class ResourceManager:
                 raise error
             return
         if expected != current:
-            error = _conflict(ctx, expected, current)
-            await self._audit_denied(ctx, action, error)
-            raise error
+            conflict = _conflict(ctx, expected, current)
+            await self._audit_denied(ctx, action, conflict)
+            raise conflict
 
     async def _write(self, ctx: OperationContext, entity: Any) -> Any:
         """``Repository.update``, compare-and-set on versioned resources."""
@@ -685,9 +686,9 @@ class ResourceManager:
                 "code": getattr(error, "code", type(error).__name__),
                 "reason": (getattr(error, "details", None) or {}).get("reason") or str(error),
                 **(
-                    {"fields": error.details["fields"]}
-                    if isinstance(getattr(error, "details", None), dict)
-                    and "fields" in error.details
+                    {"fields": details["fields"]}
+                    if isinstance(details := getattr(error, "details", None), dict)
+                    and "fields" in details
                     else {}
                 ),
                 **(
@@ -1136,7 +1137,7 @@ class ResourceManager:
         self,
         ctx: OperationContext,
         ref: ReferenceDefinition,
-        ids: list[Any],
+        ids: builtins.list[Any],
         *,
         read: bool = True,
         nested: Sequence[str] = (),
@@ -1151,7 +1152,7 @@ class ResourceManager:
         self,
         ctx: OperationContext,
         target: ResourceDefinition,
-        ids: list[Any],
+        ids: builtins.list[Any],
         *,
         read: bool = True,
         nested: Sequence[str] = (),
@@ -1199,7 +1200,11 @@ class ResourceManager:
                 )
 
     async def _expand(
-        self, ctx: OperationContext, entities: list[Any], results: list[Any], names: Sequence[str]
+        self,
+        ctx: OperationContext,
+        entities: builtins.list[Any],
+        results: builtins.list[Any],
+        names: Sequence[str],
     ) -> None:
         """Attach the expanded relations to ``results`` (read models of
         ``entities``); nested paths continue on the related records."""
@@ -1235,7 +1240,7 @@ class ResourceManager:
         ctx: OperationContext,
         kind: str,
         rel: Any,
-        parent_ids: list[Any],
+        parent_ids: builtins.list[Any],
         size: int | None,
         nested: Sequence[str],
     ) -> dict[Any, Any]:
@@ -1280,7 +1285,7 @@ class ResourceManager:
         self,
         ctx: OperationContext,
         rel: ReferenceDefinition,
-        parent_ids: list[Any],
+        parent_ids: builtins.list[Any],
         limit: int,
         nested: Sequence[str],
     ) -> dict[Any, Any] | None:
@@ -1735,7 +1740,7 @@ class ResourceManager:
 
     async def allowed_transitions(
         self, resource: ResourceRef, entity_id: Any, *, actor: Any = None, tenant: str | None = None
-    ) -> list[str]:
+    ) -> builtins.list[str]:
         definition = self.registry.get(resource)
         if definition.machine is None:
             return []
@@ -1766,7 +1771,7 @@ class ResourceManager:
         actor: Any = None,
         tenant: str | None = None,
         machine: str | None = None,
-    ) -> list[StateChange]:
+    ) -> builtins.list[StateChange]:
         """The record's state changes, oldest first: its creation and every
         committed transition, with the actor and time. Read from the audit trail;
         the caller needs to be able to ``get`` the record (RE-E009 without an

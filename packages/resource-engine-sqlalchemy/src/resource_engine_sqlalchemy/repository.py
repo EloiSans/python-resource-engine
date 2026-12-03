@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from resource_engine import ListQuery, Page
 from resource_engine.errors import ConditionNotSupported, VersionConflict
 from sqlalchemy import and_, delete, false, func, literal, not_, or_, select, true, update
 from sqlalchemy import inspect as sa_inspect
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -118,7 +119,7 @@ class SqlAlchemyRepository[E]:
             ).execution_options(synchronize_session=False)
         with self.session.no_autoflush:
             result = await self.session.execute(stmt)
-        if result.rowcount != 1:
+        if cast("CursorResult[Any]", result).rowcount != 1:
             with self.session.no_autoflush:
                 current = await self.session.scalar(select(version_col).where(id_col == entity_id))
             raise VersionConflict(

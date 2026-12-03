@@ -28,7 +28,7 @@ class ExplainRequest(BaseModel):
 
 
 def build_authz_router(manager: ResourceManager, *, actor_dependency: Any) -> APIRouter:
-    authz = manager.authorizer
+    authz: Any = manager.authorizer  # PolicyAuthorizer or another with roles and a catalogue
     router = APIRouter(prefix="/authz", tags=["authz"])
 
     async def require_reader(actor: Any) -> None:

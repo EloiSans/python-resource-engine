@@ -17,7 +17,7 @@ import inspect
 import json
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -110,7 +110,7 @@ def encode(ctx: OperationContext, result: Any) -> dict[str, Any]:
     return {"kind": "json", "data": jsonable(result)}
 
 
-def decode(definition: Any, operation: str, action: str | None, stored: dict[str, Any]) -> Any:
+def decode(definition: Any, operation: str, action: str | None, stored: Mapping[str, Any]) -> Any:
     from resource_engine.authz.fields import mask
 
     kind = stored.get("kind")

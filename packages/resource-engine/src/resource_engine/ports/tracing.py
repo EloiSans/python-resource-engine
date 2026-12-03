@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from contextlib import AbstractAsyncContextManager
 from typing import Any, Literal, Protocol
 
-type SpanKind = Literal["internal", "producer", "consumer"]
+type SpanKind = Literal["internal", "client", "producer", "consumer"]
 
 
 class Span(Protocol):
