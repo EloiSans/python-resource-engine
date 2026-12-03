@@ -53,6 +53,19 @@ jobs:
           path: .coverage.unit
           include-hidden-files: true
 
+  audit:
+    # known vulnerabilities in every locked dependency, exported with hashes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - run: >-
+          uv export --frozen --all-packages --all-extras --all-groups
+          --format requirements-txt --no-emit-workspace -o requirements.txt
+      - run: uvx pip-audit --requirement requirements.txt --disable-pip --strict
+
   build:
     runs-on: ubuntu-latest
     steps:

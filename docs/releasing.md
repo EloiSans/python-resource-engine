@@ -14,6 +14,13 @@ identity to PyPI with OIDC, so no API token is stored anywhere.
 | `build` | Every wheel and sdist, then `twine check --strict` (licence, README, URLs) |
 | `emulators` | The compose stack (AWS Emulator, Pub/Sub, Garage, RabbitMQ, Keycloak, OPA, OpenFGA, PostgreSQL), then `pytest -m emulator` |
 
+**Security:** the `audit` job runs `pip-audit` on every locked dependency.
+CodeQL (`codeql.yml`) and the OpenSSF Scorecard (`scorecard.yml`) run on
+pushes and weekly, and report to the Security tab. Dependabot opens weekly
+pull requests for the lock file and the actions. Releases carry a build
+provenance attestation: `gh attestation verify <wheel> --repo
+EloiSans/python-resource-engine`.
+
 <a id="coverage"></a>**Coverage:** the 3.13 test job and the emulator job measure
 branch coverage; the `coverage` job combines them and fails under 90% for
 every package together, or 93% for the core tier. Its summary shows the

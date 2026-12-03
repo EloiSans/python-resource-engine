@@ -1,0 +1,19 @@
+# Weekly pull requests for outdated dependencies: the uv lock file and the
+# GitHub Actions the workflows use. CI (tests, types, coverage, audit) checks
+# each one.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

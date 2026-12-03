@@ -495,6 +495,12 @@
 - Coverage in CI: branch coverage from the unit and the emulator jobs,
   combined; the build fails under 90% for every package or 93% for the core
   tier (91% and 94% today), with the report as an artifact and a summary.
+- Security workflows: CodeQL on the Python and the explorer's JavaScript,
+  Dependabot for the lock file and the actions, `pip-audit` on every locked
+  dependency in CI, the OpenSSF Scorecard, and build-provenance attestations
+  on release artifacts (PyPI's trusted publishing attests them too). Badges
+  in the README for what CI enforces: CI, CodeQL, Scorecard, Python versions,
+  the coverage floor, mypy, ruff and the licence.
 
 ## Next
 
@@ -535,14 +541,11 @@ leftovers (see Done above). Phase 2 is next.
     and per-pull-request reports.
   - **Linting:** the `D` docstring rules where docstrings are public API (`S`,
     `ASYNC`, `RUF` and `PT` are on).
-  - **Security:** CodeQL, dependency updates (Dependabot or Renovate),
-    `pip-audit` on the lock file, the OpenSSF Scorecard workflow, and signed
-    releases with build provenance and an SBOM (trusted publishing already
-    covers PyPI).
-  - **Badges** in the README: CI status, coverage, PyPI version and supported
-    Python versions per package, licence, typed, ruff, OpenSSF Scorecard,
-    and the OpenSSF Best Practices badge once its criteria are met. Also
-    downloads, once there is a release.
+  - **Security:** an SBOM with each release; pin the workflows' actions by
+    commit (Scorecard counts it).
+  - **Badges** still to come: PyPI version and downloads per package after
+    the first release, a coverage service's badge, and the OpenSSF Best
+    Practices badge once its criteria are met.
 - A first release once the core API is stable.
 - Give the GitHub repository a description and topics.
 
