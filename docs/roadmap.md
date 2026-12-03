@@ -472,6 +472,11 @@
   quickstart, and says when to use Resource Engine and when not (proxy APIs,
   computational services, extremely latency-sensitive endpoints, unusual
   persistence).
+- Stability and maturity (docs/stability.md): compatibility rules before and
+  after 1.0 (what the public API is, deprecations, error codes, engine
+  tables), the experimental, supported and production-tested levels with
+  where each part stands and what checks it, and what every adapter was
+  tested against: real software in containers, official emulators, or fakes.
 
 ## Next
 
@@ -526,12 +531,6 @@ leftovers (see Done above). Phase 2 is next.
     Python versions per package, licence, typed, ruff, OpenSSF Scorecard,
     and the OpenSSF Best Practices badge once its criteria are met. Also
     downloads, once there is a release.
-- Positioning and status:
-  - a stability policy and compatibility guarantees;
-  - a maturity table (experimental, supported, production-tested) per
-    package and feature;
-  - which adapters were tested against real services and which only against
-    emulators.
 - A first release once the core API is stable.
 - Give the GitHub repository a description and topics.
 

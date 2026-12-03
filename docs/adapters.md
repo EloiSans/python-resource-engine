@@ -6,7 +6,7 @@ will move to a dedicated repository once the core reaches a stable 0.x API.
 Third-party adapters are welcome: pass the [contract tests](#contract-tests) and
 open a PR adding a row below.
 
-Status: **experimental** = API may change · **planned** = not started.
+Status: **experimental** = API may change · **planned** = not started. The levels and what each kind of test counterpart proves are in [stability](stability.md).
 
 ## Naming and packaging
 
