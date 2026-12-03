@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
-import release_target  # noqa: E402
+import release_target
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = release_target.packages()
@@ -34,7 +34,9 @@ def test_package_metadata(name):
     assert (path / "LICENSE").read_bytes() == (ROOT / "LICENSE").read_bytes()
     assert (path / "README.md").is_file() and meta["readme"] == "README.md"
     assert meta["description"] and meta["requires-python"] == ">=3.12"
-    assert set(meta["urls"]) == {"Homepage", "Documentation", "Source", "Issues"}
+    assert set(meta["urls"]) == {"Homepage", "Documentation", "Source", "Issues", "Changelog"}
+    assert meta["urls"]["Changelog"].endswith(f"{path.relative_to(ROOT).as_posix()}/CHANGELOG.md")
+    assert (path / "CHANGELOG.md").is_file()
     assert meta["urls"]["Source"].endswith(path.relative_to(ROOT).as_posix())
     assert any(c.startswith("License") for c in meta.get("classifiers", [])) is False  # SPDX only
     assert "hatchling>=1.27" in data["build-system"]["requires"]
