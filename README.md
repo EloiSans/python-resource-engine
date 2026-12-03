@@ -1,12 +1,41 @@
 # Resource Engine
 
-Declarative resources for Python business backends: CRUD, lifecycle hooks, state
-machines and business actions on a hexagonal architecture, with functional
-documentation and AI-agent context generated from the same definitions.
+Build business backends without writing CRUD, permissions, transactions, state
+transitions, messaging and documentation again for every entity.
 
-> Status: early development (`0.1.0.dev0`). The public API may change.
-> Permissions: system roles in code, ABAC policies managed from front ends, with
-> operation, row and field rules (see [docs/permissions.md](docs/permissions.md)).
+You declare each business resource once: its schemas, operations, states,
+references and settings. Resource Engine serves it over REST, GraphQL and MCP
+with the same permissions, runs every write through one tested lifecycle
+(validation, permission checks, hooks, audit, outbox, all in one transaction),
+and generates the functional documentation and the context AI agents work
+from. Business logic stays in plain Python: domain classes, actions,
+processes. The architecture is hexagonal, so storage, brokers, identity
+providers and policy engines are adapters you can swap.
+
+**Start here:** the [five-minute quickstart](docs/quickstart.md) runs one
+resource over HTTP from a single file, with nothing else to install. The
+[invoices example](docs/example-app.md) shows the whole picture.
+
+> Status: early development (`0.1.0.dev0`), no release yet. The public API may
+> change.
+
+## When to use it, and when not
+
+It fits applications made of business records that people and systems create,
+change, approve and audit: back offices, ERP-like modules, internal platforms,
+B2B APIs. Several organizations share one deployment, and front ends and AI
+agents act on the same rules.
+
+It is not the right tool for:
+
+- **Simple proxy APIs** that pass requests on to another service: the
+  lifecycle has nothing to add.
+- **Computational services** whose operations aren't about records
+  (pricing engines, model inference, file conversion).
+- **Extremely latency-sensitive endpoints:** every operation runs validation,
+  permission checks and hooks in a transaction.
+- **Unusual persistence needs** the repository port doesn't fit: graph
+  traversals, time series, full-text search engines as the primary store.
 
 ## Requirements
 

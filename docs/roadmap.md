@@ -468,6 +468,10 @@
 - Python 3.12 stays the minimum (README#requirements): PEP 695 syntax in about
   fifty modules doesn't parse on 3.11, whose support ends in October 2027;
   versions are added on release and dropped at their end of life.
+- The README opens with the problem it solves, sends newcomers to the
+  quickstart, and says when to use Resource Engine and when not (proxy APIs,
+  computational services, extremely latency-sensitive endpoints, unusual
+  persistence).
 
 ## Next
 
@@ -529,14 +533,7 @@ leftovers (see Done above). Phase 2 is next.
   - which adapters were tested against real services and which only against
     emulators.
 - A first release once the core API is stable.
-- README: open with the problem it solves, link the quickstart, and say when
-  not to use Resource Engine:
-  - simple proxy APIs;
-  - computational services with no resource-shaped operations;
-  - extremely latency-sensitive endpoints;
-  - unusual persistence needs.
-
-  Give the GitHub repository a description and topics.
+- Give the GitHub repository a description and topics.
 
 ### Later
 
