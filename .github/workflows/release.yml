@@ -26,8 +26,8 @@ jobs:
       name: ${{ steps.target.outputs.name }}
       version: ${{ steps.target.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.13"
       - id: target
@@ -36,10 +36,10 @@ jobs:
       - run: uv build --package "${{ steps.target.outputs.name }}" --out-dir dist
       - run: uvx twine check --strict dist/*
       - name: Build provenance (verify with gh attestation verify)
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/*
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -53,7 +53,7 @@ jobs:
     permissions:
       id-token: write # trusted publishing: no API token is stored
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
