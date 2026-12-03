@@ -265,10 +265,10 @@ class JobRunner:
         return len(requests)
 
     async def _serve_activity(self, stop: asyncio.Event) -> None:
-        last_beat = 0.0
+        last_beat: float | None = None  # register at once (monotonic time may start near 0)
         while not stop.is_set():
             try:
-                if time.monotonic() - last_beat >= self.heartbeat:
+                if last_beat is None or time.monotonic() - last_beat >= self.heartbeat:
                     await self.register()
                     last_beat = time.monotonic()
                 await self.serve_requests()

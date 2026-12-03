@@ -88,6 +88,26 @@ async def test_the_runner_serves_requests_while_it_runs():
     assert counter.runs == 1 and (await log.workers())[0].owner == "w1"
 
 
+async def test_a_worker_registers_at_once_on_a_freshly_booted_machine():
+    """Monotonic time counts from boot: on a machine up for less than the
+    heartbeat, the worker still registers its jobs on its first pass. A
+    heartbeat longer than this machine's uptime is that case."""
+    import asyncio
+    import time
+
+    log = InMemoryActivityLog()
+    runner = JobRunner(
+        owner="w1", activity=log, requests_every=0.01, heartbeat=time.monotonic() + 3600
+    )
+    runner.add("report", Counter(), every=3600, run_at_start=False)
+    stop = asyncio.Event()
+    task = asyncio.create_task(runner.run_forever(stop))
+    await asyncio.sleep(0.05)
+    stop.set()
+    await task
+    assert [w.owner for w in await log.workers()] == ["w1"]
+
+
 # --------------------------------------------------------------- timers
 
 
