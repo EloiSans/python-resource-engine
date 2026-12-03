@@ -93,7 +93,13 @@ jobs:
       - name: Start emulators and local services
         run: |
           mkdir -p .emulators/aws && chmod 777 .emulators/aws
-          docker compose -f compose.emulators.yaml up -d --build --wait
+          # a service can fail once on start-up (RabbitMQ's cookie-file race): show
+          # its logs, then try once more before failing the job
+          if ! docker compose -f compose.emulators.yaml up -d --build --wait; then
+            docker compose -f compose.emulators.yaml ps -a
+            docker compose -f compose.emulators.yaml logs --tail 40
+            docker compose -f compose.emulators.yaml up -d --wait
+          fi
           # The AWS Emulator runs as uid 1000 and writes its CA readable by its owner only;
           # the runner user is another uid, so open the folder up for the tests.
           sudo chmod -R a+rX .emulators/aws
