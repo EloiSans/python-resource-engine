@@ -49,7 +49,7 @@ class DocumentCodec:
         self.id_field = id_field
         try:
             hints = typing.get_type_hints(model)
-        except Exception:  # noqa: BLE001
+        except Exception:
             hints = {}
         self.id_type = _base_type(hints.get(id_field, str))
         self._fields: dict[str, Any] | None = None
@@ -61,7 +61,7 @@ class DocumentCodec:
         else:
             try:
                 self._adapter = TypeAdapter(model)
-            except Exception:  # noqa: BLE001 - not a pydantic model or typed class
+            except Exception:
                 self._adapter = None
 
     def encode(self, entity: Any) -> dict[str, Any]:

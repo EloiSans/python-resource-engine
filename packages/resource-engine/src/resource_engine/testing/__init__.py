@@ -17,8 +17,8 @@ from resource_engine.testing.storage import InMemoryBlobStore
 from resource_engine.testing.tracing import RecordedSpan, RecordingTracer
 
 __all__ = [
-    "InMemoryActivityLog",
     "ConditionEngine",
+    "InMemoryActivityLog",
     "InMemoryBlobStore",
     "InMemoryInbox",
     "InMemoryLocks",

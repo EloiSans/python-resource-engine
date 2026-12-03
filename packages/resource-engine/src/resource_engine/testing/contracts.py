@@ -989,7 +989,7 @@ class AuthorizerContract:
         docs = await self._seed(contract_manager, contract_engine)
         people = contract_principals()
         ann = await contract_manager.get(CONTRACT_DOCS, docs["ann"].id, actor=people["ann"])
-        assert ann.secret == "s"
+        assert ann.secret == "s"  # noqa: S105 - a test value
         bob = await contract_manager.get(CONTRACT_DOCS, docs["bob"].id, actor=people["bob"])
         from resource_engine.authz.fields import hidden_fields
 
@@ -1085,7 +1085,7 @@ class IdempotencyContract:
         async with contract_uow_factory() as first, contract_uow_factory() as second:
             await first.idempotency().put(self.record())
             await first.commit()
-            with pytest.raises(Exception):  # noqa: B017 - a primary key violation in SQL
+            with pytest.raises(Exception):  # noqa: B017, PT011 - a primary key violation, per store
                 await second.idempotency().put(self.record(fp="e" * 64))
                 await second.commit()
         assert (await self._get(contract_uow_factory)).fingerprint == "f" * 64

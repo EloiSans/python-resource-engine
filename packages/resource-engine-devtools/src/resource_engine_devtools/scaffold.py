@@ -9,6 +9,7 @@ overwritten without ``force``.
 
 from __future__ import annotations
 
+import itertools
 import keyword
 import re
 from dataclasses import dataclass, field
@@ -110,9 +111,7 @@ def parse_machine(
         _identifier(name, "state")
     if len(names) < 2:
         raise ScaffoldError("A state machine needs at least two states and one transition")
-    raw = transitions or ",".join(
-        f"{_verb(b)}:{a}>{b}" for a, b in zip(names, names[1:], strict=False)
-    )
+    raw = transitions or ",".join(f"{_verb(b)}:{a}>{b}" for a, b in itertools.pairwise(names))
     result = []
     for item in raw.split(","):
         match = re.fullmatch(r"\s*(\w+)\s*:\s*(\w+)\s*>\s*(\w+)\s*", item)

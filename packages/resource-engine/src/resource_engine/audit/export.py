@@ -247,7 +247,7 @@ class SyslogAuditExporter:
             transport.close()
 
     async def _tcp(self, messages: list[bytes]) -> None:
-        reader, writer = await asyncio.open_connection(self.host, self.port)
+        _reader, writer = await asyncio.open_connection(self.host, self.port)
         try:
             for message in messages:  # RFC 6587 octet counting
                 writer.write(f"{len(message)} ".encode() + message)

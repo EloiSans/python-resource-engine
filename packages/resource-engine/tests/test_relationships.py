@@ -163,7 +163,7 @@ async def test_filter_by_related_fields(manager, monkeypatch):
         "invoices", ListQuery(filters={"customer_record.country": "FR"}), actor=CLERK
     )
     assert hidden.total == 0
-    with pytest.raises(InvalidQuery, match="customer_record.email"):
+    with pytest.raises(InvalidQuery, match=r"customer_record\.email"):
         await manager.list(
             "invoices", ListQuery(filters={"customer_record.email": "x"}), actor=ADMIN
         )

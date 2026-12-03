@@ -221,8 +221,6 @@ async def test_athena_runs_polls_and_types_the_results():
         async def stop_query_execution(self, QueryExecutionId):
             pass
 
-    # fmt: skip
-
     client = Athena()
     engine = AthenaEngine(client, database="sales", poll=0)
     rows = await engine.query("SELECT id, amount FROM t WHERE region = ?", ["it's"])

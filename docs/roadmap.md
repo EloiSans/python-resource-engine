@@ -482,6 +482,11 @@
   treat as one), `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), a
   `CHANGELOG.md` per package linked from its PyPI metadata, issue and
   pull-request templates, and pre-commit hooks running what CI runs.
+- Wider lint rules: ruff also runs `S` (security), `ASYNC`, `RUF` and `PT`,
+  with each deliberate exception explained in `pyproject.toml` or next to the
+  line. It found that the `.docx` text extractor parsed uploaded XML without
+  limits: it now refuses parts that unpack past `max_bytes` (zip bombs) and
+  documents that declare a DTD (entity expansion).
 
 ## Next
 
@@ -522,8 +527,8 @@ leftovers (see Done above). Phase 2 is next.
   - **Coverage:** measured on the unit and emulator jobs together, published
     (Codecov or a CI artifact), with a floor that only goes up; higher for
     the core tier.
-  - **Linting:** widen ruff's rules beyond `E, F, I, UP, B, SIM` (bandit-style
-    `S`, `ASYNC`, `RUF`, `PT`, `D` where docstrings are public API).
+  - **Linting:** the `D` docstring rules where docstrings are public API (`S`,
+    `ASYNC`, `RUF` and `PT` are on).
   - **Security:** CodeQL, dependency updates (Dependabot or Renovate),
     `pip-audit` on the lock file, the OpenSSF Scorecard workflow, and signed
     releases with build provenance and an SBOM (trusted publishing already

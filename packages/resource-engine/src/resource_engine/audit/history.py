@@ -8,6 +8,7 @@ the audit trail itself stays restricted.
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
@@ -148,7 +149,7 @@ def changes_from(entries: Sequence[Any], state_field: str) -> list[StateChange]:
             )
         )
     # entries written before creation recorded the initial state
-    for created, following in zip(changes, changes[1:], strict=False):
+    for created, following in itertools.pairwise(changes):
         if created.operation == "create" and created.to_state is None:
             created.to_state = following.from_state
     return changes

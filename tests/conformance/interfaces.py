@@ -123,7 +123,7 @@ class Core:
                 value = await m.run_action(call.resource, call.name, call.id, call.data, **kw)
             else:  # pragma: no cover - a mistake in the suite
                 raise AssertionError(call.op)
-        except Exception as exc:  # noqa: BLE001 - every failure is an answer
+        except Exception as exc:
             return Answer(_code(exc))
         return Answer("ok", normalise(value))
 

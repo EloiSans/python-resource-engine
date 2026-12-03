@@ -103,7 +103,7 @@ async def test_requests_carry_plain_values_and_partial_answers():
 
 async def test_residual_on_input_is_evaluated_locally():
     # the engine leaves an input condition even with the record known
-    manager, engine = build({"bills:update": {"ne": [{"attr": "input.note"}, "x"]}})
+    manager, _engine = build({"bills:update": {"ne": [{"attr": "input.note"}, "x"]}})
     authz = manager.authorizer
     record = Bill(ADA.id, Decimal(1), id=1)
     decision = await authz.check(ADA, "bills:update", resource=record)

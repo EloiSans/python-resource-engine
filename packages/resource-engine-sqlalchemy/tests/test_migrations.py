@@ -108,7 +108,7 @@ def test_a_migration_that_loses_data_is_caught(tmp_path):
     bad = Config(str(INI))
     bad.set_main_option("script_location", str(project / "migrations"))
     db = tmp_path / "invoices.db"
-    with pytest.raises(DataLost, match="after dead00000000, .* rows of tags are gone"):
+    with pytest.raises(DataLost, match=r"after dead00000000, .* rows of tags are gone"):
         check_upgrades(bad, f"sqlite+aiosqlite:///{db}", sync_url=f"sqlite:///{db}")
 
 

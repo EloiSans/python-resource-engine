@@ -309,7 +309,7 @@ async def test_no_privilege_escalation(env):
 
 
 async def test_stored_roles_and_immediate_policy_changes(env):
-    manager, authz = env
+    manager, _authz = env
     carla = principal("carla")  # no provider roles
     with pytest.raises(PermissionDenied):
         await manager.list("invoices", actor=carla)

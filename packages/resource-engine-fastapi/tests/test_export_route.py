@@ -73,7 +73,7 @@ class PrintedItemResource(ItemResource):
     printouts = {"label": Printout(formats=("txt", "html"), context=lambda record, _actor: record)}
 
 
-async def background_client(**mount):  # noqa: ANN003, ANN201
+async def background_client(**mount):
     registry = ResourceRegistry()
     registry.register(PrintedItemResource)
     registry.register_documents()
@@ -114,12 +114,12 @@ async def test_a_background_export_over_http():
 
 
 async def test_a_large_export_points_to_the_background_one():
-    api, manager = await background_client()
+    api, _manager = await background_client()
     from resource_engine import exports
 
     original = exports.export_table
 
-    async def tiny(*args, **kw):  # noqa: ANN002, ANN003, ANN202
+    async def tiny(*args, **kw):
         return await original(*args, **{**kw, "max_rows": 1})
 
     exports.export_table = tiny

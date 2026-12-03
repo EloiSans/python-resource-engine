@@ -37,7 +37,7 @@ async def _behind_its_back(store, resource, entity_id, **changes):
 
 
 async def test_reads_come_from_the_cache_until_a_write(setup):
-    manager, store, cache = setup
+    manager, store, _cache = setup
     acme = await manager.create("customers", {"name": "ACME", "tax_id": "B111"})
     assert (await manager.get("customers", acme.id)).name == "ACME"  # cached now
     await _behind_its_back(store, "customers", acme.id, name="Changed elsewhere")
@@ -50,7 +50,7 @@ async def test_reads_come_from_the_cache_until_a_write(setup):
 
 
 async def test_only_resources_with_a_ttl_and_never_inside_transactions(setup):
-    manager, store, cache = setup
+    manager, _store, cache = setup
     invoice = await manager.create("invoices", {"customer": "x", "amount": "1"})
     await manager.get("invoices", invoice.id)
     assert not cache._items  # invoices have no cache_ttl

@@ -117,18 +117,18 @@ class SlidingWindowLimiter:
         current, previous = await self.store.hit(
             f"{self.prefix}{key}:{int(window)}",
             index,
-            ttl=int(math.ceil(window * 2)),
+            ttl=math.ceil(window * 2),
             amount=1 if count else 0,
         )
         used = previous * (1 - elapsed / window) + current
         # looking: the next request would add one
         allowed = used <= limit.requests if count else used + 1 <= limit.requests
-        reset = int(math.ceil(window - elapsed))
+        reset = math.ceil(window - elapsed)
         retry = 0
         if not allowed:
             # until the previous window's weighted share has dropped enough
             excess = used - limit.requests + (0 if count else 1)
-            retry = int(math.ceil(min(excess / previous * window, reset))) if previous else reset
+            retry = math.ceil(min(excess / previous * window, reset)) if previous else reset
             retry = max(retry, 1)
         return Decision(
             allowed=allowed,

@@ -618,7 +618,7 @@ def _actions(root: Path, target: _ResourceFile, *, read_only: bool) -> list[str]
         cls = getattr(importlib.import_module(target.module), target.class_name)
         registry = ResourceRegistry()
         registry.register(cls)
-    except Exception as exc:  # noqa: BLE001 - report any import or registration error
+    except Exception as exc:
         raise ScaffoldError(f"Cannot load {target.module}.{target.class_name}: {exc}") from None
     reading = {"list", "get", "download"}
     kinds = {"crud", "transition", "action", "attach", "detach", "download"}

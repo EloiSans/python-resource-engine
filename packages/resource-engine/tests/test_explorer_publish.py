@@ -186,7 +186,7 @@ async def test_publishing_goes_through_the_outbox_tagged_and_audited():
 
 
 async def test_publishing_is_off_unless_the_app_turns_it_on():
-    publishing, manager, store = build(allow_publish=False)
+    publishing, _manager, store = build(allow_publish=False)
     assert await publishing.validate("BillPaid", 2, {"bill_id": 1, "total": "1"},
                                      actor=PUBLISHER) != []  # a dry run still works  # fmt: skip
     with pytest.raises(PermissionDenied):

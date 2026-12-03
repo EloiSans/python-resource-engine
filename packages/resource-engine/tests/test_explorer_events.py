@@ -93,9 +93,7 @@ def build(hub: EventHub, *, audit: bool = True) -> tuple[ResourceManager, InMemo
     register_explorer(registry)
     store = InMemoryStore.from_registry(registry)
     config = AuthzConfig(
-        role_source=IdpRoleSource(
-            {"readers": "reader", "watchers": "watcher", "admins": "admin"}
-        ),  # fmt: skip
+        role_source=IdpRoleSource({"readers": "reader", "watchers": "watcher", "admins": "admin"}),
         system_roles=[
             SystemRole("reader", grants=["bills:get", "bills:list", "bills:create"]),
             SystemRole("watcher", grants=["bills:get", "bills:list", "events:read"]),
@@ -112,7 +110,7 @@ def build(hub: EventHub, *, audit: bool = True) -> tuple[ResourceManager, InMemo
     return manager, store
 
 
-async def take(stream, count: int, timeout: float = 1.0) -> list:  # noqa: ANN001
+async def take(stream, count: int, timeout: float = 1.0) -> list:
     out = []
 
     async def run() -> None:
@@ -198,7 +196,7 @@ async def test_filters_and_events_about_no_record():
 
 
 async def test_engine_actions_and_exact_publish_grants():
-    manager, store = build(EventHub())
+    manager, _store = build(EventHub())
     catalog = manager.authorizer.catalog
     assert {"events:read", "jobs:read", "jobs:run", "events:publish:BillPaid"} <= set(
         catalog.actions
@@ -349,7 +347,7 @@ async def test_the_outbox_dead_letters_and_send_again():
             "dead_letter",
             0.1,
             error="RE-E406: refused",
-        )  # fmt: skip
+        )
     )
     await activity.record_delivery(
         DeliveryRecord("billing", "from-a-broker", "Ping", "dead_letter", 0.1)

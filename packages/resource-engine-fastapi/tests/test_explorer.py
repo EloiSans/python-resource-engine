@@ -67,7 +67,7 @@ def actor(authorization: str | None = Header(None)) -> Principal | None:
     return PEOPLE.get((authorization or "").removeprefix("Bearer "))
 
 
-def build():  # noqa: ANN201
+def build():
     registry = ResourceRegistry()
     registry.register(NoteResource)
     registry.register_authz()
@@ -138,13 +138,13 @@ async def test_the_page_config_and_assets_need_no_build_step():
 
 
 @contextlib.asynccontextmanager
-async def serve(app: FastAPI):  # noqa: ANN201
+async def serve(app: FastAPI):
     """The app on a real server in this event loop (httpx's ASGI transport
     buffers whole responses, so it can't read a stream)."""
     config = uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning", lifespan="off")
     server = uvicorn.Server(config)
     task = asyncio.create_task(server.serve())
-    while not server.started:
+    while not server.started:  # noqa: ASYNC110 - uvicorn exposes a flag, not an event
         await asyncio.sleep(0.01)
     port = server.servers[0].sockets[0].getsockname()[1]
     try:
@@ -208,7 +208,7 @@ async def test_the_stream_sends_what_the_caller_may_see():
 
 
 async def test_events_read_sees_payloads_and_events_about_no_record():
-    app, manager, hub, _ = build()
+    app, _manager, hub, _ = build()
     async with (
         serve(app) as url,
         httpx.AsyncClient(base_url=url, timeout=5) as api,
@@ -228,7 +228,7 @@ async def test_events_read_sees_payloads_and_events_about_no_record():
 
 @pytest.mark.parametrize("who", ["nobody", None])
 async def test_callers_who_can_read_nothing_are_refused(who):
-    app, manager, *_ = build()
+    app, _manager, *_ = build()
     headers = {"Authorization": f"Bearer {who}"} if who else {}
     async with client(app) as api:
         refused = await api.get("/_explorer/events/stream", headers=headers)
@@ -311,7 +311,7 @@ async def test_jobs_run_now_through_the_worker():
 def test_jobs_need_the_activity_log():
     from resource_engine.errors import ConfigurationError
 
-    app, manager, hub, _ = build()
+    _app, manager, _hub, _ = build()
     with pytest.raises(ConfigurationError):
         mount_explorer(FastAPI(), manager, jobs=True)
 

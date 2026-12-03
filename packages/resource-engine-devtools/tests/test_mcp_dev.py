@@ -10,8 +10,8 @@ import pytest
 
 pytest.importorskip("mcp")
 
-from mcp import Client, StdioServerParameters  # noqa: E402
-from resource_engine_devtools.mcp_server import DevServer, explain_error  # noqa: E402
+from mcp import Client, StdioServerParameters
+from resource_engine_devtools.mcp_server import DevServer, explain_error
 
 REPO = Path(__file__).resolve().parents[3]
 

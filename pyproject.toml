@@ -86,7 +86,26 @@ line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM"]
+select = ["E", "F", "I", "UP", "B", "SIM", "S", "ASYNC", "RUF", "PT"]
+ignore = [
+    "S101",    # asserts narrow types in the code and are how tests check things
+    "RUF012",  # resources are declared with class attributes, lists and dicts included
+    "PT018",   # several conditions in one assert read better in these tests
+    "RUF001",  # docstrings and texts are also in Catalan and Spanish
+    "RUF002",
+    "RUF003",
+    "PT012",   # errors raised at commit need the writes and the commit in the block
+    "ASYNC109",  # message sources and test helpers take an explicit wait in seconds
+]
+
+[tool.ruff.lint.per-file-ignores]
+# tests, examples and tooling: test credentials, fixed SQL and local subprocesses
+"**/tests/**" = ["S105", "S106", "S107", "S108", "S310", "S311", "S603", "S607", "S608", "PT011"]
+"tests/**" = ["S105", "S106", "S107", "S108", "S310", "S311", "S603", "S607", "S608", "PT011"]
+"docker/**" = ["S105", "S603", "S607"]
+"examples/**" = ["S105", "S106", "S107"]
+"evals/**" = ["S105", "S106", "S603", "S607"]
+"scripts/**" = ["S603", "S607"]
 
 [tool.resource-engine]
 registry = "invoices.bootstrap:tenant_registry"

@@ -86,6 +86,30 @@ async def test_builtin_extractor_reads_text_and_docx():
     assert await small.extract(opener(b"too long"), "text/plain") is None
 
 
+def _zip(xml: bytes) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("word/document.xml", xml)
+    return buffer.getvalue()
+
+
+async def test_hostile_docx_files_are_skipped():
+    """Uploaded files are untrusted: a .docx whose text part unpacks to more
+    than the limit (a zip bomb) or declares a DTD (entity expansion) gives no
+    text instead of being parsed."""
+    extractor = BuiltinTextExtractor(max_bytes=1024 * 1024)
+    bomb = _zip(b"<w:document>" + b" " * (8 * 1024 * 1024) + b"</w:document>")
+    assert len(bomb) < 64 * 1024  # small on the wire, 8 MB unpacked
+    assert await extractor.extract(opener(bomb), DOCX) is None
+    laughs = (
+        b'<?xml version="1.0"?><!DOCTYPE lolz [<!ENTITY lol "lol">'
+        b'<!ENTITY lol2 "&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;">]>'
+        b"<w:document>&lol2;</w:document>"
+    )
+    assert await extractor.extract(opener(_zip(laughs)), DOCX) is None
+    assert (await extractor.extract(opener(docx("Normal")), DOCX)).text == "Normal"
+
+
 async def test_text_extraction_derives_a_text_document():
     processor = TextExtraction(slot="texts", preview=5)
     document = doc(DOCX, "contracte.docx")

@@ -108,7 +108,7 @@ def cognito(
     user_pool_id: str,
     *,
     client_ids: str | Collection[str],
-    token_use: str = "access",
+    token_use: str = "access",  # noqa: S107 - a token kind, not a secret
     http: httpx.AsyncClient | None = None,
 ) -> OidcAuthenticator:
     """Amazon Cognito user pool.
@@ -126,7 +126,7 @@ def cognito(
             raise AuthenticationFailed(
                 f"Expected a Cognito {token_use} token", reason="invalid_token"
             )
-        client = claims.get("client_id") if token_use == "access" else claims.get("aud")
+        client = claims.get("client_id") if token_use == "access" else claims.get("aud")  # noqa: S105 - a token kind, not a secret
         if client not in allowed:
             raise AuthenticationFailed(
                 "The token was issued for another app client", reason="invalid_audience"
@@ -145,13 +145,13 @@ def cognito(
             groups=groups,
             scopes=split(claims.get("scope")),
             client_id=claims.get("client_id") or claims.get("aud"),
-            service=username is None and token_use == "access",
+            service=username is None and token_use == "access",  # noqa: S105 - a token kind, not a secret
             claims=claims,
         )
 
     return OidcAuthenticator(
         issuer=issuer,
-        audience=list(allowed) if token_use == "id" else None,
+        audience=list(allowed) if token_use == "id" else None,  # noqa: S105 - a token kind, not a secret
         jwks_uri=f"{issuer}/.well-known/jwks.json",
         provider="cognito",
         to_principal=to_principal,

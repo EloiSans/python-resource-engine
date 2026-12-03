@@ -196,7 +196,7 @@ class QueryEngineRepository:
 
     def _select(self, compiler: Compiler) -> str:
         names = ", ".join(compiler.dialect.identifier(c) for c in self.columns)
-        return f"SELECT {names} FROM {compiler.dialect.identifier(self.table)}"
+        return f"SELECT {names} FROM {compiler.dialect.identifier(self.table)}"  # noqa: S608 - identifiers checked and quoted; values are parameters
 
     def _entity(self, row: Row) -> Any:
         return self.model(**{c: row.get(c) for c in self.columns})
@@ -214,7 +214,7 @@ class QueryEngineRepository:
         # both statements are built first: a refused name or value runs no query
         counter = Compiler(self.engine.dialect)
         where = counter.where(query)
-        count = f"SELECT COUNT(*) AS total FROM {counter.dialect.identifier(self.table)}{where}"
+        count = f"SELECT COUNT(*) AS total FROM {counter.dialect.identifier(self.table)}{where}"  # noqa: S608 - identifiers checked and quoted; values are parameters
         compiler = Compiler(self.engine.dialect)
         sql = (
             self._select(compiler)

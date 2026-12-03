@@ -83,7 +83,7 @@ templates = StringTemplates(
 generator = DocumentGenerator(templates)
 
 
-def bill_context(record, actor):  # noqa: ANN001, ANN202
+def bill_context(record, actor):
     return {"secret": "-", **record}  # the secret only for those who may read it
 
 
@@ -144,7 +144,7 @@ async def manager():
     return manager
 
 
-async def content(manager, job_id, actor):  # noqa: ANN001, ANN201
+async def content(manager, job_id, actor):
     _, stream = await manager.exports.open(job_id, actor=actor)
     return b"".join([chunk async for chunk in stream])
 

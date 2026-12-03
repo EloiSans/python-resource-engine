@@ -6,6 +6,7 @@ import json
 import sys
 from dataclasses import dataclass
 
+import pytest
 from pydantic import BaseModel, ConfigDict
 from resource_engine import Action, DomainEvent, Resource, ResourceRegistry
 from resource_engine.messaging import EventRouter
@@ -164,12 +165,8 @@ def test_asyncapi_command(tmp_path, monkeypatch, capsys):
 
 def test_unknown_asyncapi_keys(tmp_path, monkeypatch):
     _project(tmp_path, monkeypatch, '\n[tool.resource-engine.asyncapi]\ntitel = "typo"\n')
-    try:
+    with pytest.raises(SystemExit, match="titel"):
         main(["docs", "asyncapi"])
-    except SystemExit as exc:
-        assert "titel" in str(exc)
-    else:
-        raise AssertionError("unknown key accepted")
 
 
 def test_docs_generate_writes_the_asyncapi_document(tmp_path, monkeypatch):

@@ -11,15 +11,15 @@ from resource_engine_aws.sqs_source import SqsMessageSource, decode_sqs_body
 
 __all__ = [
     "AthenaEngine",
-    "decode_sqs_body",
     "DynamoDbStore",
     "DynamoTable",
     "EventBridgePublisher",
-    "parse_ses",
     "SesEmailSender",
     "SnsMessagePublisher",
     "SqsMessagePublisher",
     "SqsMessageSource",
+    "decode_sqs_body",
+    "parse_ses",
 ]
 
 #: Imported on first use, so each needs only its own extra.

@@ -562,7 +562,7 @@ def _format(paths: list[str]) -> None:
     if not paths:
         return
     with contextlib.suppress(OSError, subprocess.SubprocessError):
-        subprocess.run(
+        subprocess.run(  # noqa: S603 - ruff, with fixed arguments
             [sys.executable, "-m", "ruff", "format", "--quiet", "--line-length", "100", *paths],
             check=False,
             capture_output=True,

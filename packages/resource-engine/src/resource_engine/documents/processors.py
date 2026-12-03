@@ -165,9 +165,25 @@ _DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document
 _WORD = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
-def _docx_text(data: bytes) -> str:
+class _Unsafe(ValueError):
+    """A .docx built to attack the reader: oversized when unpacked, or with a DTD."""
+
+
+def _docx_text(data: bytes, max_bytes: int) -> str:
+    """The paragraphs of an uploaded (untrusted) .docx. The XML is read only
+    when it unpacks to at most ``max_bytes`` (a small zip can unpack to
+    gigabytes) and has no DTD: Word never writes one, and entity definitions
+    are how XML parsers are attacked."""
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        root = ElementTree.fromstring(archive.read("word/document.xml"))
+        if archive.getinfo("word/document.xml").file_size > max_bytes:
+            raise _Unsafe("word/document.xml unpacks past the limit")
+        with archive.open("word/document.xml") as part:
+            xml = part.read(max_bytes + 1)
+    if len(xml) > max_bytes:
+        raise _Unsafe("word/document.xml unpacks past the limit")
+    if b"<!DOCTYPE" in xml.upper() or b"<!ENTITY" in xml.upper():
+        raise _Unsafe("word/document.xml declares a DTD")
+    root = ElementTree.fromstring(xml)  # noqa: S314 - size-capped, no DTD: nothing to expand
     paragraphs = []
     for paragraph in root.iter(f"{_WORD}p"):
         paragraphs.append("".join(t.text or "" for t in paragraph.iter(f"{_WORD}t")))
@@ -178,7 +194,8 @@ class BuiltinTextExtractor:
     """Plain text, CSV, JSON, XML and Word (``.docx``), with no dependencies.
 
     Args:
-        max_bytes: Larger documents are skipped (no text).
+        max_bytes: Larger documents are skipped (no text). For ``.docx``, also
+            the most its text part may unpack to; one with a DTD is skipped.
     """
 
     def __init__(self, *, max_bytes: int = 20 * 1024 * 1024) -> None:
@@ -196,8 +213,8 @@ class BuiltinTextExtractor:
         kind = content_type.split(";")[0].strip().lower()
         if kind == _DOCX:
             try:
-                return ExtractedText(_docx_text(data))
-            except (zipfile.BadZipFile, KeyError, ElementTree.ParseError):
+                return ExtractedText(_docx_text(data, self.max_bytes))
+            except (zipfile.BadZipFile, KeyError, ElementTree.ParseError, _Unsafe):
                 return None
         charset = re.search(r"charset=([\w-]+)", content_type)
         for encoding in (charset.group(1) if charset else "utf-8", "utf-8-sig", "latin-1"):

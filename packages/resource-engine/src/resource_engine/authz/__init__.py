@@ -32,11 +32,11 @@ from resource_engine.authz.roles import (
 )
 
 __all__ = [
+    "UNKNOWN",
+    "ActionInfo",
     "ApiKey",
     "ApiKeyAuthenticator",
     "ApiKeyResource",
-    "UNKNOWN",
-    "ActionInfo",
     "AttributeInfo",
     "AuthzConfig",
     "Catalog",

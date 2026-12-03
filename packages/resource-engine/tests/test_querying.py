@@ -154,7 +154,7 @@ async def test_hostile_values_are_parameters_never_sql(dialect, value):
         "unknown operator",
         "nan",
         "infinity",
-    ],  # fmt: skip
+    ],
 )
 async def test_hostile_names_and_operators_are_refused_before_any_query(query):
     engine = FakeEngine()

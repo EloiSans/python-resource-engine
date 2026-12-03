@@ -25,12 +25,15 @@ its own, remote APIs; ``transactional = False`` means the same).
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, Literal
 
 from resource_engine.application.query import ListQuery
 from resource_engine.errors import QueryNotSupported
+
+logger = logging.getLogger(__name__)
 
 type TransactionScope = Literal["unit_of_work", "partition", "compensated", "none"]
 
@@ -112,7 +115,8 @@ def capability_problems(registry: Any, uow: Any) -> list[str]:
     for definition in registry:
         try:
             repository = uow.repository(definition.name)
-        except Exception:  # noqa: BLE001 - served elsewhere (a composite's other store)
+        except Exception as exc:  # not served by this unit of work: nothing to compare
+            logger.debug("capabilities: no repository for %s (%s)", definition.name, exc)
             continue
         caps = capabilities(repository, uow)
         if caps.filterable is not None:

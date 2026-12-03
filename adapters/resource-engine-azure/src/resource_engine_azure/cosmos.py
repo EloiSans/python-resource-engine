@@ -216,7 +216,7 @@ class CosmosRepository(DocumentRepository):
         where = compiler.where(scoped)
         params = [{"name": f"@p{i}", "value": v} for i, v in enumerate(compiler.params)]
         order = compiler.order(query, None)
-        sql = f"SELECT * FROM c{where}{order} OFFSET {int(query.offset)} LIMIT {int(query.limit)}"
+        sql = f"SELECT * FROM c{where}{order} OFFSET {int(query.offset)} LIMIT {int(query.limit)}"  # noqa: S608 - compiled with parameters; paging is int
         try:
             documents = [
                 _clean(i) async for i in self.container.query_items(sql, parameters=params)
@@ -226,7 +226,8 @@ class CosmosRepository(DocumentRepository):
                 counted = [
                     n
                     async for n in self.container.query_items(
-                        f"SELECT VALUE COUNT(1) FROM c{where}", parameters=params
+                        f"SELECT VALUE COUNT(1) FROM c{where}",  # noqa: S608 - parameters
+                        parameters=params,
                     )
                 ]
                 total = int(sum(counted))

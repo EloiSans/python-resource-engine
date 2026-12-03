@@ -133,7 +133,7 @@ def build(*, fail_on=(), compensations=None):
 
 
 async def test_routes_each_resource_and_commits():
-    manager, local, remote = build()
+    manager, _local, remote = build()
     async with manager.transaction():
         await manager.create("invoices", {"number": "F-1"})
         await manager.create("partners", {"name": "Acme"})
@@ -143,7 +143,7 @@ async def test_routes_each_resource_and_commits():
 
 
 async def test_failure_compensates_remote_writes_in_reverse():
-    manager, local, remote = build()
+    manager, _local, remote = build()
     acme = await manager.create("partners", {"name": "Acme"})
     with pytest.raises(RuntimeError, match="boom"):
         async with manager.transaction():
@@ -166,7 +166,7 @@ async def test_failed_operation_compensates_its_own_remote_write():
 
 
 async def test_primary_commit_failure_compensates(monkeypatch):
-    manager, local, remote = build()
+    manager, _local, remote = build()
     from resource_engine.testing.memory import InMemoryUnitOfWork
 
     async def broken(self):

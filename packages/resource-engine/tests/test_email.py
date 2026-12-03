@@ -170,7 +170,7 @@ def world():
 
 
 async def test_requested_emails_go_out_after_the_commit_once(world):
-    manager, sender, feed, processor = world
+    manager, sender, feed, _processor = world
     member = await manager.create("members", {"name": "Ada", "email": "ada@example.com"})
     assert sender.sent == []  # recorded with the change, not sent yet
     await feed.run_once()
@@ -188,7 +188,7 @@ async def test_requested_emails_go_out_after_the_commit_once(world):
 
 
 async def test_failures_retry_and_rejections_dead_letter(world):
-    manager, sender, feed, processor = world
+    manager, sender, feed, _processor = world
     sender.failures = 1
     await manager.create("members", {"name": "Ada", "email": "ada@example.com"})
     await feed.run_once()
@@ -206,7 +206,7 @@ async def test_failures_retry_and_rejections_dead_letter(world):
 async def test_a_redelivered_request_is_not_sent_twice(world):
     from resource_engine.ports.messaging import ReceivedMessage
 
-    manager, sender, feed, processor = world
+    _manager, sender, _feed, processor = world
     envelope = EventEnvelope(
         type="EmailRequested",
         payload={"template": "text_only", "to": ["a@example.com"], "context": {"name": "A"}},

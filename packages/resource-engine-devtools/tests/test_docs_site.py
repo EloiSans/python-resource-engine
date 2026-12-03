@@ -287,7 +287,7 @@ def test_generated_documents_are_documented():
     class Receipt(Action):
         """Prints the receipt."""
 
-        async def execute(self, ctx):  # noqa: ANN001, ANN201
+        async def execute(self, ctx):
             await generator.attach(ctx, "receipts", "receipt", format="html")
 
     class SaleResource(Resource):

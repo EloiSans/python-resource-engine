@@ -477,7 +477,7 @@ class InMemoryQueue:
 
     async def receive(self, max_messages: int, wait_seconds: float) -> list[ReceivedMessage]:
         deadline = time.monotonic() + wait_seconds
-        while not (ready := self._ready()) and time.monotonic() < deadline:
+        while not (ready := self._ready()) and time.monotonic() < deadline:  # noqa: ASYNC110
             await asyncio.sleep(min(0.01, wait_seconds))
         batch = ready[:max_messages]
         for q in batch:

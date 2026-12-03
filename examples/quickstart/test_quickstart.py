@@ -3,6 +3,7 @@ answers what the page shows (the shown JSON is part of the answer)."""
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 import shlex
@@ -32,7 +33,7 @@ def _app() -> Any:
 def _requests() -> list[tuple[str, str, Any, Any]]:
     """(method, path, body, expected) for each curl followed by a JSON block."""
     blocks, found = _blocks(), []
-    for (lang, body), (next_lang, expected) in zip(blocks, blocks[1:], strict=False):
+    for (lang, body), (next_lang, expected) in itertools.pairwise(blocks):
         if lang != "bash" or not body.startswith("curl") or next_lang != "json":
             continue
         args = shlex.split(body)

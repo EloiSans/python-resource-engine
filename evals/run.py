@@ -127,7 +127,7 @@ def run_agent(agent: str, task: Task, project: Path, timeout: float) -> str:
     command = agent.replace("{prompt_file}", shlex.quote(str(prompt_file))).replace(
         "{prompt}", shlex.quote(task.prompt)
     )
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S602 - runs the agent command the evaluator configured
         command,
         shell=True,
         cwd=project,
@@ -250,13 +250,21 @@ def _run(command: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
 
 def _pytest(project: Path, paths: list[str], report: Path) -> tuple[bool, str]:
     result = _run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={report}"]
-        + paths,
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            f"--junitxml={report}",
+            *paths,
+        ],
         project,
     )
     if not report.exists():
         return False, _tail(result)
-    suite = ElementTree.parse(report).getroot()
+    suite = ElementTree.parse(report).getroot()  # noqa: S314 - our own pytest report
     suite = suite if suite.tag == "testsuite" else suite[0]
     total = int(suite.get("tests", 0))
     failed = int(suite.get("failures", 0)) + int(suite.get("errors", 0))

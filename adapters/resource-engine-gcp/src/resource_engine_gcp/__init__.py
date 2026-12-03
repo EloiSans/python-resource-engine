@@ -5,12 +5,12 @@ from resource_engine_gcp.pubsub import PubSubMessagePublisher
 from resource_engine_gcp.pubsub_source import PubSubMessageSource, decode_pubsub_push
 
 __all__ = [
-    "decode_pubsub_push",
     "FirestoreStore",
-    "gcs_token",
     "GcsBlobStore",
     "PubSubMessagePublisher",
     "PubSubMessageSource",
+    "decode_pubsub_push",
+    "gcs_token",
 ]
 
 #: Imported on first use, so each needs only its own extra.

@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
-import run  # noqa: E402
+import run
 
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
 

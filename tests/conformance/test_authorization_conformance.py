@@ -77,7 +77,7 @@ CALLS: list[Call] = [
     *(
         Call("action", "projects", id=i, name="add_suffix", data={"suffix": "!"})
         for i in (DRAFT, FOREIGN)
-    ),  # fmt: skip
+    ),
 ]
 
 
@@ -229,7 +229,7 @@ async def test_a_failing_policy_engine_denies_everywhere(error):
 # ------------------------------------------------------- policy changes
 
 
-@pytest.mark.parametrize("interface", (Core, *INTERFACES), ids=lambda i: i.name)
+@pytest.mark.parametrize("interface", [Core, *INTERFACES], ids=lambda i: i.name)
 async def test_a_disabled_policy_stops_granting_at_once(interface):
     w = await fresh()
     target = interface(w)
@@ -345,9 +345,9 @@ async def test_a_background_export_runs_as_its_requester():
     _, api, worker, _ = await _api_and_worker()
     job = await api.exports.request("projects", ListQuery(), format="csv", actor=world.MEMBER)
     await worker.exports.run_once()
-    meta, stream = await api.exports.open(job.id, actor=world.MEMBER)
+    _meta, stream = await api.exports.open(job.id, actor=world.MEMBER)
     text = b"".join([chunk async for chunk in stream]).decode("utf-8-sig")
-    header, *rows = text.strip().splitlines()
+    _header, *rows = text.strip().splitlines()
     assert len(rows) == 1 and rows[0].startswith(f"{ACTIVE},")  # the member's rows only
     assert all(str(b) not in text for b in SECRET_BUDGETS)  # hidden fields are empty cells
 

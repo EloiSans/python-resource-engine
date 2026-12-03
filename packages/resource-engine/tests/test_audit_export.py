@@ -116,7 +116,7 @@ async def test_committed_entries_are_shipped_once_and_rolled_back_ones_never():
 
 async def test_refused_attempts_are_shipped_too():
     siem = Recorder()
-    store, manager, feed = world(siem, authz=True)
+    _store, manager, feed = world(siem, authz=True)
     stranger = Principal(subject="s", issuer="i", roles=frozenset({"nobody"}))
     with pytest.raises(PermissionDenied):
         await manager.create("notes", {"text": "x"}, actor=stranger)
