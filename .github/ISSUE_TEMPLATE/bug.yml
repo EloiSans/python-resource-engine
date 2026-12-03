@@ -1,0 +1,27 @@
+name: Bug
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got (error codes like RE-E102 help).
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: The smallest resource declaration and calls that show it.
+      render: python
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Packages and versions, Python version, database or broker.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: "A security problem? Don't open an issue: see SECURITY.md."

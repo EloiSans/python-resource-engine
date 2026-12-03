@@ -196,6 +196,9 @@ itself.
 
 ## Development
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup, the emulators and the checks a
+pull request must pass. Security problems: [SECURITY.md](SECURITY.md).
+
 ```bash
 uv sync                      # create .venv with all workspace packages
 uv run pytest                # tests (emulator tests skip if emulators are down)

@@ -477,6 +477,11 @@
   tables), the experimental, supported and production-tested levels with
   where each part stands and what checks it, and what every adapter was
   tested against: real software in containers, official emulators, or fakes.
+- Project files: `CONTRIBUTING.md` (setup, emulators, the checks a pull
+  request must pass), `SECURITY.md` (private vulnerability reporting, what we
+  treat as one), `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), a
+  `CHANGELOG.md` per package linked from its PyPI metadata, issue and
+  pull-request templates, and pre-commit hooks running what CI runs.
 
 ## Next
 
@@ -523,10 +528,6 @@ leftovers (see Done above). Phase 2 is next.
     `pip-audit` on the lock file, the OpenSSF Scorecard workflow, and signed
     releases with build provenance and an SBOM (trusted publishing already
     covers PyPI).
-  - **Project files:** `CONTRIBUTING.md` (setup, emulators, the checks a pull
-    request must pass), `SECURITY.md` (how to report a vulnerability, what is
-    supported), `CODE_OF_CONDUCT.md`, a `CHANGELOG.md` per package, issue and
-    pull-request templates, and pre-commit hooks that run what CI runs.
   - **Badges** in the README: CI status, coverage, PyPI version and supported
     Python versions per package, licence, typed, ruff, OpenSSF Scorecard,
     and the OpenSSF Best Practices badge once its criteria are met. Also

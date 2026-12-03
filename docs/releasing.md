@@ -22,7 +22,8 @@ skipped. Locally, emulator tests still skip when a service is down.
 
 1. **Bump the version** in the package's `pyproject.toml`. Versions follow
    [PEP 440](https://peps.python.org/pep-0440/): `0.2.0`, `0.2.0rc1`,
-   `0.2.0.dev1`.
+   `0.2.0.dev1`. In the package's `CHANGELOG.md`, rename "Unreleased" to the
+   version and its date, and start a new empty "Unreleased".
 2. **Commit and push** to `main`.
 3. **Tag and push the tag:**
 

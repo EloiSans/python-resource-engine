@@ -25,6 +25,7 @@ Homepage = "https://github.com/EloiSans/python-resource-engine"
 Documentation = "https://github.com/EloiSans/python-resource-engine/tree/main/docs"
 Source = "https://github.com/EloiSans/python-resource-engine/tree/main/adapters/resource-engine-rabbitmq"
 Issues = "https://github.com/EloiSans/python-resource-engine/issues"
+Changelog = "https://github.com/EloiSans/python-resource-engine/blob/main/adapters/resource-engine-rabbitmq/CHANGELOG.md"
 
 [build-system]
 requires = ["hatchling>=1.27"]

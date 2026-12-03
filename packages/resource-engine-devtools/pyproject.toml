@@ -30,6 +30,7 @@ Homepage = "https://github.com/EloiSans/python-resource-engine"
 Documentation = "https://github.com/EloiSans/python-resource-engine/tree/main/docs"
 Source = "https://github.com/EloiSans/python-resource-engine/tree/main/packages/resource-engine-devtools"
 Issues = "https://github.com/EloiSans/python-resource-engine/issues"
+Changelog = "https://github.com/EloiSans/python-resource-engine/blob/main/packages/resource-engine-devtools/CHANGELOG.md"
 
 [build-system]
 requires = ["hatchling>=1.27"]
