@@ -513,6 +513,8 @@
   explorer has its own strict content security policy (no inline scripts, no
   CDN, no framing by other sites).
 - The GitHub repository has a description and topics.
+- The workflows' actions are pinned by commit, with the version in a
+  comment; Dependabot updates both (Scorecard's pinned-dependencies check).
 - Search and filter operators ([front-end guide](frontend.md#search)):
   `Listing(searchable=[...])` and `?q=` (`search` in GraphQL and MCP) keep
   the records where every word appears, ignoring case, in a searchable field
@@ -551,8 +553,7 @@ leftovers (see Done above). Phase 2 is next.
     and per-pull-request reports.
   - **Linting:** the `D` docstring rules where docstrings are public API (`S`,
     `ASYNC`, `RUF` and `PT` are on).
-  - **Security:** an SBOM with each release; pin the workflows' actions by
-    commit (Scorecard counts it).
+  - **Security:** an SBOM with each release.
   - **Badges** still to come: PyPI version and downloads per package after
     the first release, a coverage service's badge, and the OpenSSF Best
     Practices badge once its criteria are met.

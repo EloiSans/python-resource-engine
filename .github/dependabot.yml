@@ -1,5 +1,6 @@
 # Weekly pull requests for outdated dependencies: the uv lock file and the
-# GitHub Actions the workflows use. CI (tests, types, coverage, audit) checks
+# GitHub Actions the workflows use, pinned by commit with the version in a
+# comment (Dependabot updates both). CI (tests, types, coverage, audit) checks
 # each one.
 version: 2
 updates:
