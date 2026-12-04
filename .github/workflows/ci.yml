@@ -125,6 +125,9 @@ jobs:
     # both test jobs together; the floors only go up (docs/releasing.md#coverage)
     needs: [test, emulators]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # the coverage comment reads the pull request's diff
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
@@ -143,6 +146,30 @@ jobs:
           uv run coverage report --fail-under=93
           --include="packages/resource-engine/*,packages/resource-engine-sqlalchemy/*,packages/resource-engine-fastapi/*"
       - run: uv run coverage html
+      # The pull request comment and the badge (python-coverage-comment-action).
+      # This job only reads: the comment is written to a file here and posted,
+      # like the badge saved on main, by coverage-comment.yml.
+      - name: Coverage comment for the pull request
+        id: coverage_comment
+        if: github.event_name == 'pull_request'
+        uses: py-cov-action/python-coverage-comment-action@281cb0dcb5b15d4773037d51873558fddc5a7df8 # v4.7
+        with:
+          GITHUB_TOKEN: ${{ github.token }}
+          ACTIVITY: process_pr
+          MINIMUM_GREEN: 90
+          MINIMUM_ORANGE: 80
+      - if: steps.coverage_comment.outputs.COMMENT_FILE_WRITTEN == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-coverage-comment-action
+          path: python-coverage-comment-action.txt
+      - name: Combined data for the badge
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-combined
+          path: .coverage
+          include-hidden-files: true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-report

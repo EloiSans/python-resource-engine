@@ -32,7 +32,15 @@ https://cyclonedx.org/bom`.
 branch coverage; the `coverage` job combines them and fails under 90% for
 every package together, or 93% for the core tier. Its summary shows the
 numbers, and the HTML report is an artifact. Raise a floor when coverage goes
-up; never lower it.
+up; never lower it. The same numbers feed
+[python-coverage-comment-action](https://github.com/py-cov-action/python-coverage-comment-action),
+with no outside service or account. On a pull request the job writes a
+comment with the coverage of the changed lines, and the `Coverage comment`
+workflow (`coverage-comment.yml`) posts it, forks included. After each run
+on `main` that workflow saves the badge and an HTML report on the
+`python-coverage-comment-action-data` branch; don't protect that branch. CI
+itself only reads; only that workflow writes, and it never checks out a pull
+request's code.
 
 **Emulator failures:** the emulator job sets `RESOURCE_ENGINE_REQUIRE_EMULATORS=1`.
 A service that didn't start makes the run fail, instead of its tests being

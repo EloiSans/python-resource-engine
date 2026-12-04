@@ -183,6 +183,7 @@ extra_checks = true
 
 [tool.coverage.run]
 branch = true
+relative_files = true # the coverage comment action reads the paths
 source = ["packages", "adapters"]
 omit = ["*/tests/*", "*/ai/skill/examples/*"]
 

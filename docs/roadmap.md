@@ -526,6 +526,9 @@
 - Each release has a CycloneDX SBOM of the package and its locked
   dependencies, as an artifact and a signed attestation
   ([releasing](releasing.md#sbom)).
+- Coverage comments on pull requests and a coverage badge kept on a data
+  branch, from CI's own numbers (python-coverage-comment-action, no outside
+  service).
 - Search and filter operators ([front-end guide](frontend.md#search)):
   `Listing(searchable=[...])` and `?q=` (`search` in GraphQL and MCP) keep
   the records where every word appears, ignoring case, in a searchable field
@@ -560,12 +563,13 @@ leftovers (see Done above). Phase 2 is next.
   show them. Every badge reports something CI checks; no badge for a promise.
   - **Types:** strict everywhere, a package at a time (the core tier,
     GraphQL and MCP are strict; the others are checked at the default level).
-  - **Coverage:** publish it on a coverage service (Codecov) for the badge
-    and per-pull-request reports.
+  - **Coverage:** after the first run on `main`, show the badge from the
+    `python-coverage-comment-action-data` branch instead of the fixed floor
+    badge.
   - **Linting:** docstrings on public methods too (`D102`); adapters
     implementing a port's methods may need a way to inherit its docstrings.
   - **Badges** still to come: PyPI version and downloads per package after
-    the first release, a coverage service's badge, and the OpenSSF Best
+    the first release, the coverage badge, and the OpenSSF Best
     Practices badge once its criteria are met.
 - A first release once the core API is stable.
 
