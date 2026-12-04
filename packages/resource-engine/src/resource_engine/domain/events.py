@@ -1,3 +1,5 @@
+"""Domain events: what happened, raised by the domain and published after commit."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping

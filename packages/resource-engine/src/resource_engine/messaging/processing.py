@@ -56,6 +56,8 @@ PERMANENT_ERRORS: tuple[type[BaseException], ...] = (
 
 
 class Outcome(StrEnum):
+    """What happened to a message: acknowledged, a duplicate, to retry, or dead-lettered."""
+
     ACK = "ack"
     DUPLICATE = "duplicate"
     RETRY = "retry"

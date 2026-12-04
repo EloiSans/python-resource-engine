@@ -21,6 +21,7 @@ class SystemPrincipal(Principal):
 
 
 def system_principal(name: str = "engine") -> SystemPrincipal:
+    """A principal for work the engine does itself (workers, timers, consumers)."""
     return SystemPrincipal(subject=name, issuer="resource-engine", provider="system", service=True)
 
 

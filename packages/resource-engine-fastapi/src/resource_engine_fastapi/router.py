@@ -163,6 +163,7 @@ def _page_model(read: Any, name: str | None = None) -> type[BaseModel]:
 
 
 def registry_of(manager: ResourceManager) -> ResourceRegistry:
+    """The registry the manager serves."""
     return manager.registry
 
 

@@ -53,6 +53,7 @@ def _codes(names: Any) -> str:
 
 
 def render_resource(r: ResourceDoc, audit_resource: str | None = None) -> str:
+    """The Markdown page of one resource."""
     out = [f"# {r.name}", ""]
     out += _text(r.doc, heading="##")
 

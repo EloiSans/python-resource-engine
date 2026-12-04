@@ -103,6 +103,8 @@ class RunRequest:
 
 
 class ActivityLog(Protocol):
+    """Port: where the worker's job runs, run requests and consumer deliveries are recorded."""
+
     async def register_jobs(self, owner: str, jobs: Sequence[JobInfo]) -> None:
         """Replace what ``owner`` runs (called at start, then as a heartbeat)."""
         ...

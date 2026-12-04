@@ -50,6 +50,8 @@ class ScaffoldError(SystemExit):
 
 @dataclass(frozen=True)
 class Field:
+    """A field to scaffold: its name, type and whether it is optional."""
+
     name: str
     type: str
     optional: bool = False
@@ -66,6 +68,8 @@ class Field:
 
 @dataclass(frozen=True)
 class Transition:
+    """A transition to scaffold."""
+
     event: str
     source: str
     target: str
@@ -73,6 +77,8 @@ class Transition:
 
 @dataclass
 class Result:
+    """What a scaffold wrote, skipped and what to do next."""
+
     written: list[str] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     next_steps: list[str] = field(default_factory=list)
@@ -85,6 +91,7 @@ class Result:
 
 
 def parse_fields(raw: list[str] | None) -> list[Field]:
+    """Fields from ``name:type`` arguments (``name:str?`` for optional ones)."""
     fields = []
     for item in raw or []:
         name, _, kind = item.partition(":")
@@ -106,6 +113,7 @@ def parse_fields(raw: list[str] | None) -> list[Field]:
 def parse_machine(
     states: str | None, transitions: str | None
 ) -> tuple[list[str], list[Transition]]:
+    """States and transitions from the ``--states`` and ``--transitions`` arguments."""
     names = [s.strip() for s in (states or "draft,active,closed").split(",") if s.strip()]
     for name in names:
         _identifier(name, "state")
@@ -142,10 +150,12 @@ def _identifier(name: str, what: str) -> None:
 
 
 def pascal(name: str) -> str:
+    """``snake_case`` as ``PascalCase``."""
     return "".join(part.capitalize() for part in name.split("_") if part)
 
 
 def singular(name: str) -> str:
+    """An English plural made singular (``invoices`` → ``invoice``)."""
     if name.endswith("ies"):
         return name[:-3] + "y"
     if name.endswith("ses"):
@@ -154,6 +164,7 @@ def singular(name: str) -> str:
 
 
 def package_dir(root: Path, package: str) -> Path:
+    """The directory of a dotted package under ``root``."""
     if not re.fullmatch(r"[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)*", package):
         raise ScaffoldError(f"Invalid package {package!r}: use a dotted lowercase name")
     return root.joinpath(*package.split("."))
@@ -192,6 +203,7 @@ def resource(
     force: bool = False,
     dry_run: bool = False,
 ) -> Result:
+    """Write a resource: its entity, schemas, declaration and a test."""
     _identifier(name, "resource")
     entity = entity or pascal(singular(name))
     if not entity.isidentifier() or not entity[0].isupper():
@@ -205,13 +217,13 @@ def resource(
     ctx = _Context(package, name, entity, fields, machine, versioned)
     files = {
         "__init__.py": f'"""{entity} module."""\n',
-        "domain/__init__.py": "",
+        "domain/__init__.py": '"""The domain: entities, rules and the state machine."""\n',
         "domain/entities.py": ctx.entities(),
-        "application/__init__.py": "",
+        "application/__init__.py": '"""Schemas, hooks, actions and the resource declaration."""\n',
         "application/schemas.py": ctx.schemas(),
         "application/hooks.py": ctx.hooks(),
         "application/resource.py": ctx.resource(),
-        "infrastructure/__init__.py": "",
+        "infrastructure/__init__.py": '"""The infrastructure: how the entities are stored."""\n',
         "infrastructure/persistence.py": ctx.persistence(),
         f"tests/test_{name}.py": ctx.tests(),
     }
@@ -265,6 +277,8 @@ class _Context:
         lines.append("    id: int | None = None")
         return _render(
             '''
+"""The $entity entity and its business errors."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass$imports
@@ -273,6 +287,8 @@ from resource_engine.domain import DomainError
 
 
 class ${entity}Error(DomainError):
+    """A $label broke a business rule."""
+
     code = "$code"
 
 
@@ -309,6 +325,8 @@ $fields
         imports = "\n".join(self.imports)
         return _render(
             '''
+"""What the API takes and returns: the create, update and read schemas."""
+
 from __future__ import annotations$imports
 
 from pydantic import BaseModel, ConfigDict
@@ -345,6 +363,8 @@ $read
     def hooks(self) -> str:
         return _render(
             '''
+"""Hooks: the rules that run around the resource's operations."""
+
 from __future__ import annotations
 
 from resource_engine import OperationContext, hook
@@ -372,6 +392,8 @@ def validate(ctx: OperationContext) -> None:
             options.append('    concurrency = Versioned("version")')
         return _render(
             '''
+"""The resource: what the engine exposes, and how."""
+
 from __future__ import annotations
 
 from resource_engine import $engine_imports
@@ -540,6 +562,7 @@ $machine_test
 
 
 def state_machine_source(entity: str, states: list[str], transitions: list[Transition]) -> str:
+    """The source of a state machine class."""
     state_lines = []
     for i, state in enumerate(states):
         flags = []
@@ -552,6 +575,8 @@ def state_machine_source(entity: str, states: list[str], transitions: list[Trans
         )
     return _render(
         '''
+"""The entity's state machine: its states and the transitions between them."""
+
 from __future__ import annotations
 
 from statemachine import State, StateMachine
@@ -595,6 +620,7 @@ def state_machine(
     force: bool = False,
     dry_run: bool = False,
 ) -> Result:
+    """Write a state machine and attach it to the entity's resource."""
     base = _existing(root, package)
     result = Result()
     _write(
@@ -633,6 +659,7 @@ def action(
     collection: bool = False,
     dry_run: bool = False,
 ) -> Result:
+    """Write an action and add it to its resource."""
     if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", class_name):
         raise ScaffoldError(f"Invalid action class name {class_name!r}: use PascalCase")
     base = _existing(root, package)
@@ -645,6 +672,7 @@ def action(
     input_cls = f"{class_name}Input" if fields else None
     result = Result()
     header = (
+        '"""The resource\'s actions."""\n\n'
         "from __future__ import annotations\n\n"
         "from resource_engine import Action, OperationContext\n"
     )
@@ -716,7 +744,10 @@ $fields
         )
         existing = schemas_path.read_text(encoding="utf-8") if schemas_path.exists() else ""
         if not existing:
-            existing = "from __future__ import annotations\n\nfrom pydantic import BaseModel\n"
+            existing = (
+                '"""What the API takes and returns: the create, update and read schemas."""\n\n'
+                "from __future__ import annotations\n\nfrom pydantic import BaseModel\n"
+            )
         extra = [line for f in fields if (line := TYPES[f.type][2]) and line not in existing]
         if extra:
             existing = existing.replace(

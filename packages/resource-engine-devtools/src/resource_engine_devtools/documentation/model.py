@@ -10,6 +10,8 @@ from resource_engine_devtools.documentation.docstrings import DocText
 
 @dataclass
 class FieldDoc:
+    """A field of a schema, as documented."""
+
     name: str
     type: str
     required: bool
@@ -18,6 +20,8 @@ class FieldDoc:
 
 @dataclass
 class SchemaDoc:
+    """A schema of a resource (create, update, read, an action's input...), as documented."""
+
     name: str
     role: str
     fields: list[FieldDoc]
@@ -26,6 +30,8 @@ class SchemaDoc:
 
 @dataclass
 class HookDoc:
+    """A hook of a resource, as documented."""
+
     point: str
     name: str
     qualname: str
@@ -35,6 +41,8 @@ class HookDoc:
 
 @dataclass
 class OperationDoc:
+    """An operation of a resource (CRUD, transition or action), as documented."""
+
     name: str
     kind: str  # crud | transition | action
     method: str
@@ -46,6 +54,8 @@ class OperationDoc:
 
 @dataclass
 class StateDoc:
+    """A state of a state machine, as documented."""
+
     id: str
     name: str
     initial: bool
@@ -55,6 +65,8 @@ class StateDoc:
 
 @dataclass
 class TransitionDoc:
+    """A transition of a state machine, as documented."""
+
     event: str
     source: str
     target: str
@@ -74,6 +86,8 @@ class TimerDoc:
 
 @dataclass
 class StateMachineDoc:
+    """A resource's state machine, as documented."""
+
     name: str
     qualname: str
     state_field: str
@@ -87,6 +101,8 @@ class StateMachineDoc:
 
 @dataclass
 class ActionDoc:
+    """An action of a resource, as documented."""
+
     name: str
     qualname: str
     instance: bool
@@ -131,6 +147,8 @@ class EventDoc:
 
 @dataclass
 class SlotDoc:
+    """A document slot of a resource, as documented."""
+
     name: str
     description: str | None
     content_types: list[str]
@@ -164,6 +182,8 @@ class EmailVariantDoc:
 
 @dataclass
 class EmailTemplateDoc:
+    """An email template, the resources that send it and its locale variants."""
+
     template: str
     used_by: list[str]  # "<resource> <point>"
     variants: list[EmailVariantDoc] = field(default_factory=list)
@@ -202,6 +222,8 @@ class DocumentVariantDoc:
 
 @dataclass
 class DocumentTemplateDoc:
+    """A document template, the resources that render it and its locale variants."""
+
     template: str
     used_by: list[str]  # "<resource> printout <name>" / "<resource> <point>"
     variants: list[DocumentVariantDoc] = field(default_factory=list)
@@ -209,6 +231,8 @@ class DocumentTemplateDoc:
 
 @dataclass
 class ResourceDoc:
+    """Everything documented about one resource."""
+
     name: str
     qualname: str
     module: str
@@ -254,6 +278,8 @@ class ResourceDoc:
 
 @dataclass
 class SystemRoleDoc:
+    """A system role, as documented."""
+
     name: str
     description: str | None
     grants: list[str]
@@ -262,6 +288,8 @@ class SystemRoleDoc:
 
 @dataclass
 class DocumentationModel:
+    """The documentation of a whole application: resources, actions, roles, events and templates."""
+
     resources: list[ResourceDoc]
     engine_version: str
     actions: list[str] = field(default_factory=list)

@@ -33,6 +33,7 @@ URL_VARIABLE = "DATABASE_URL"
 
 
 def database_url(context: Any) -> str:
+    """The database URL for Alembic: ``DATABASE_URL``, else ``sqlalchemy.url`` in alembic.ini."""
     url = os.getenv(URL_VARIABLE) or context.config.get_main_option("sqlalchemy.url")
     if not url:
         raise RuntimeError(f"No database URL: set {URL_VARIABLE} or sqlalchemy.url in alembic.ini")

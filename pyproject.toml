@@ -88,7 +88,10 @@ line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "S", "ASYNC", "RUF", "PT"]
+select = ["E", "F", "I", "UP", "B", "SIM", "S", "ASYNC", "RUF", "PT",
+          # every public module, package, class and function has a docstring
+          # (the project keeps its own docstring layout, so only presence)
+          "D100", "D101", "D103", "D104"]
 ignore = [
     "S101",    # asserts narrow types in the code and are how tests check things
     "RUF012",  # resources are declared with class attributes, lists and dicts included
@@ -101,13 +104,17 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# tests, examples and tooling: test credentials, fixed SQL and local subprocesses
-"**/tests/**" = ["S105", "S106", "S107", "S108", "S310", "S311", "S603", "S607", "S608", "PT011"]
-"tests/**" = ["S105", "S106", "S107", "S108", "S310", "S311", "S603", "S607", "S608", "PT011"]
-"docker/**" = ["S105", "S603", "S607"]
-"examples/**" = ["S105", "S106", "S107"]
-"evals/**" = ["S105", "S106", "S603", "S607"]
-"scripts/**" = ["S603", "S607"]
+# tests, examples and tooling: test credentials, fixed SQL and local subprocesses;
+# docstrings (D1xx) are required in the packages' source only
+"**/tests/**" = ["S105", "S106", "S107", "S108", "S310", "S311", "S603", "S607", "S608", "PT011", "D1"]
+"tests/**" = ["S105", "S106", "S107", "S108", "S310", "S311", "S603", "S607", "S608", "PT011", "D1"]
+"docker/**" = ["S105", "S603", "S607", "D1"]
+"examples/**" = ["S105", "S106", "S107", "D1"]
+"**/ai/skill/examples/**" = ["D1"]
+"evals/**" = ["S105", "S106", "S603", "S607", "D1"]
+"scripts/**" = ["S603", "S607", "D1"]
+"benchmarks/**" = ["D1"]
+"conftest.py" = ["D1"]
 
 [tool.resource-engine]
 registry = "invoices.bootstrap:tenant_registry"

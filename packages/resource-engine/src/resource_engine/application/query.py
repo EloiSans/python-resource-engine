@@ -1,3 +1,5 @@
+"""The queries ``list`` takes and the pages it returns."""
+
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
@@ -33,6 +35,8 @@ class ListQuery:
 
 @dataclass(frozen=True)
 class Page[T]:
+    """One page of a list: its items, how many records match in total, and the paging used."""
+
     items: list[T]
     total: int
     offset: int

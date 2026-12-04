@@ -43,6 +43,8 @@ TEMPLATE_EXTENSIONS = (".html", ".txt", ".xml", ".md")
 
 @dataclass
 class I18nConfig:
+    """Where the application's translations live and which locales it has."""
+
     directory: Path
     source_locale: str = "en"
     locales: list[str] = field(default_factory=list)
@@ -65,6 +67,7 @@ class I18nConfig:
 
 
 def load_config(config: dict[str, Any], root: Path) -> I18nConfig | None:
+    """The ``[tool.resource-engine.i18n]`` settings, if the application has them."""
     section = config.get("i18n")
     if not section:
         return None
@@ -113,6 +116,7 @@ def extract(
 
 
 def write_template(config: I18nConfig, catalog: Catalog) -> Path:
+    """Write the message template (``.pot``) from the extracted catalogue."""
     config.directory.mkdir(parents=True, exist_ok=True)
     with config.pot.open("wb") as handle:
         write_po(handle, catalog, width=100, sort_output=True)
@@ -171,6 +175,8 @@ def compile_catalogues(config: I18nConfig) -> dict[str, Path]:
 
 @dataclass
 class LocaleStatus:
+    """How much of one locale is translated."""
+
     locale: str
     total: int
     translated: int
@@ -190,6 +196,7 @@ class LocaleStatus:
 
 
 def status(config: I18nConfig) -> list[LocaleStatus]:
+    """The translation status of each locale."""
     out = []
     for locale in config.targets:
         path = config.po(locale)

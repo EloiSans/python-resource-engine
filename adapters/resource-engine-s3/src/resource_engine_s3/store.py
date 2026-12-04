@@ -1,3 +1,5 @@
+"""A blob store over S3-compatible storage (AWS S3, Garage, MinIO...)."""
+
 from __future__ import annotations
 
 import contextlib

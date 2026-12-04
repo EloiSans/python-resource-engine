@@ -13,6 +13,8 @@ from resource_engine.application.events import ResourceEvent
 
 @dataclass(frozen=True, kw_only=True)
 class DocumentEvent(ResourceEvent):
+    """Base of the events about a record's documents."""
+
     document_id: str
     slot: str
 
@@ -28,14 +30,20 @@ class DocumentAttached(DocumentEvent):
 
 @dataclass(frozen=True, kw_only=True)
 class DocumentDetached(DocumentEvent):
+    """A document was removed from a record."""
+
     pass
 
 
 @dataclass(frozen=True, kw_only=True)
 class DocumentProcessed(DocumentEvent):
+    """A document passed every processor and can be downloaded."""
+
     pass
 
 
 @dataclass(frozen=True, kw_only=True)
 class DocumentRejected(DocumentEvent):
+    """A processor refused a document; ``error`` says why."""
+
     error: str

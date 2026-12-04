@@ -295,6 +295,7 @@ def dump_actor(actor: Any) -> Any:
 
 
 def load_actor(data: Any) -> Any:
+    """The actor stored with an export job, back as the principal it was."""
     if isinstance(data, Mapping) and "system" in data:
         from resource_engine.authz.base import system_principal
 

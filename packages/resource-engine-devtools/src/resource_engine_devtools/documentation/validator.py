@@ -11,6 +11,8 @@ from resource_engine_devtools.documentation.model import DocumentationModel
 
 @dataclass(frozen=True)
 class Finding:
+    """A documentation check's result for one target."""
+
     level: str  # "error" | "warning" | "ok"
     code: str
     target: str
@@ -21,6 +23,7 @@ class Finding:
 
 
 def validate(model: DocumentationModel) -> list[Finding]:
+    """Check the documentation model for missing descriptions and docstrings."""
     findings: list[Finding] = []
 
     def check(ok: bool, level: str, code: str, target: str, message: str) -> None:

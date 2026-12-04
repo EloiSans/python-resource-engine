@@ -16,6 +16,8 @@ log = logging.getLogger("resource_engine.messaging")
 
 @dataclass
 class ConsumerStats:
+    """Counts of what a consumer did with the messages it received."""
+
     received: int = 0
     acked: int = 0
     duplicates: int = 0

@@ -43,6 +43,8 @@ DEFAULT_PREFIX = "resource_engine_activity"
 
 @dataclass(frozen=True)
 class ActivityTables:
+    """The tables of the activity log."""
+
     deliveries: Table
     job_runs: Table
     job_requests: Table
@@ -53,6 +55,7 @@ class ActivityTables:
 
 
 def activity_tables(metadata: MetaData, prefix: str = DEFAULT_PREFIX) -> ActivityTables:
+    """The activity log's tables (deliveries, job runs, run requests, workers) in ``metadata``."""
     deliveries = Table(
         f"{prefix}_deliveries",
         metadata,

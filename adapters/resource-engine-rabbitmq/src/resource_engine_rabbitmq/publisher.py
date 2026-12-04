@@ -1,3 +1,5 @@
+"""Publishes event envelopes to a RabbitMQ exchange."""
+
 from __future__ import annotations
 
 import asyncio

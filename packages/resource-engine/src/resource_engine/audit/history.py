@@ -55,6 +55,8 @@ def history_resource(audit: Any) -> str | None:
 
 
 def require_history_resource(manager: Any, definition: Any) -> str:
+    """The audit resource to read a record's history from; refuses resources without a state
+    machine."""
     if definition.state_field is None or definition.machine is None:
         raise HistoryNotAvailable(
             f"{definition.name} has no state machine, so it has no transition history",
@@ -86,6 +88,7 @@ async def read_history(
     tenant: Any = None,
     machine: str | None = None,
 ) -> list[StateChange]:
+    """A record's state changes, oldest first, from the audit trail."""
     filters: dict[str, Any] = {
         "resource": definition.name,
         "entity_id": str(entity_id),
@@ -130,6 +133,7 @@ async def read_history(
 
 
 def changes_from(entries: Sequence[Any], state_field: str) -> list[StateChange]:
+    """The state changes recorded in audit entries, skipping masked values and other operations."""
     changes: list[StateChange] = []
     for entry in entries:
         if entry.operation not in STATE_OPERATIONS:

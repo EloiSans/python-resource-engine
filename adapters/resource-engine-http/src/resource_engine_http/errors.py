@@ -21,6 +21,7 @@ def check_response(response: httpx.Response, *, service: str, operation: str) ->
 
 
 def transport_failed(exc: httpx.HTTPError, *, service: str, operation: str) -> RemoteCallFailed:
+    """The error for a remote service that could not be reached (``RemoteCallFailed``)."""
     return RemoteCallFailed(
         f"{service} {operation} could not be reached: {type(exc).__name__}: {exc}",
         service=service,

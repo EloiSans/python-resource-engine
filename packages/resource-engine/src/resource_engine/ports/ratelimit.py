@@ -30,6 +30,8 @@ class Decision:
 
 
 class RateLimiter(Protocol):
+    """Port: decides whether a caller may make one more request."""
+
     async def caller(self, actor: Any) -> Decision | None:
         """One request of an authenticated caller (HTTP, each MCP tool call)."""
         ...

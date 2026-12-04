@@ -11,6 +11,8 @@ from typing import Any, Protocol
 
 
 class Cache(Protocol):
+    """Port: a key-value cache with expiry."""
+
     async def get(self, key: str) -> Any | None:
         """The value, or ``None`` when missing or expired."""
         ...

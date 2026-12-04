@@ -11,6 +11,8 @@ if TYPE_CHECKING:
 
 
 class AuditSink(Protocol):
+    """Port: where audit entries are stored."""
+
     async def record(self, entries: Sequence[AuditEntry], *, uow: UnitOfWork | None = None) -> None:
         """Store ``entries``.
 

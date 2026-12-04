@@ -18,10 +18,13 @@ MASKED = {"changed": True}
 
 
 def jsonable(value: Any) -> Any:
+    """``value`` as JSON-ready data; what JSON can't hold becomes text."""
     return to_jsonable_python(value, fallback=str)
 
 
 def actor_id(actor: Any) -> str | None:
+    """The id audit entries record for an actor (``system:<name>`` for the engine's own
+    principals)."""
     from resource_engine.authz.base import SystemPrincipal
 
     if isinstance(actor, SystemPrincipal):
@@ -30,6 +33,8 @@ def actor_id(actor: Any) -> str | None:
 
 
 def action_of(ctx: OperationContext) -> str:
+    """The audited action of an operation: ``create``, ``transition:<event>``,
+    ``attach:<slot>``..."""
     if ctx.operation == "transition":
         return f"transition:{ctx.transition}"
     if ctx.operation == "action":
@@ -40,6 +45,7 @@ def action_of(ctx: OperationContext) -> str:
 
 
 def masked_fields(ctx: OperationContext) -> frozenset[str]:
+    """Fields recorded as changed without their values: restricted and excluded ones."""
     return frozenset(ctx.resource.restricted_fields) | frozenset(ctx.resource.audit_exclude)
 
 
@@ -54,6 +60,8 @@ def _mask_values(values: dict[str, Any], masked: frozenset[str]) -> dict[str, An
 
 
 def changes_of(ctx: OperationContext, masked: frozenset[str]) -> dict[str, Any]:
+    """The changes an operation made, field by field, with masked fields' values left out."""
+
     def entry(name: str, **values: Any) -> Any:
         return MASKED if name in masked else {k: jsonable(v) for k, v in values.items()}
 
@@ -87,6 +95,8 @@ def changes_of(ctx: OperationContext, masked: frozenset[str]) -> dict[str, Any]:
 
 
 def details_of(ctx: OperationContext, masked: frozenset[str]) -> dict[str, Any]:
+    """Extra facts about an operation for its audit entry: a transition's or action's input,
+    documents."""
     details: dict[str, Any] = {}
     if ctx.operation in ("transition", "action") and ctx.data is not None:
         details["input"] = _mask_values(_plain(ctx.data), masked)
@@ -115,6 +125,7 @@ def entry_for(
     action: str | None = None,
     details: dict[str, Any] | None = None,
 ) -> AuditEntry:
+    """The audit entry for an operation."""
     masked = masked_fields(ctx)
     ok = outcome == "ok"
     tenant_field = ctx.resource.tenant_field

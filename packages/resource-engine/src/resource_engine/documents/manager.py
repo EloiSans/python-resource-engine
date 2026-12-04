@@ -63,6 +63,8 @@ LIVE = ("pending", "processing", "available", "rejected")
 
 
 class AttachInput(BaseModel):
+    """What the client sends to start an upload: the file's name, type and size."""
+
     filename: str = Field(min_length=1, max_length=1000)
     content_type: str = Field(min_length=3, max_length=255)
     size: int | None = Field(default=None, ge=0)

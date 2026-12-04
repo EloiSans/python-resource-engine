@@ -114,6 +114,7 @@ class ApiKeyRead(BaseModel):
 
 
 def hash_secret(secret: str) -> str:
+    """The SHA-256 of an API key's secret, which is all that is stored."""
     return hashlib.sha256(secret.encode()).hexdigest()
 
 

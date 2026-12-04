@@ -170,7 +170,9 @@ def hook(
     target = _ResourceFile(base, package, resource)
     path = base / "application/hooks.py"
     source = _read(
-        path, "from __future__ import annotations\n\nfrom resource_engine import OperationContext\n"
+        path,
+        '"""Hooks: the rules that run around the resource\'s operations."""\n\n'
+        "from __future__ import annotations\n\nfrom resource_engine import OperationContext\n",
     )
     if edit.defines(source, function):
         raise ScaffoldError(f"{path} already defines {function}")
@@ -265,6 +267,7 @@ def event(
     path = base / "domain/events.py"
     source = _read(
         path,
+        '"""The module\'s domain events."""\n\n'
         "from __future__ import annotations\n\nfrom dataclasses import dataclass\n\n"
         "from resource_engine.domain import DomainEvent\n",
     )

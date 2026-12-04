@@ -59,6 +59,8 @@ class Retention:
 
 @dataclass
 class AuditJanitorStats:
+    """What one run of the audit janitor did."""
+
     sealed: int = 0  # entries sealed in this run
     seals: int = 0  # seals created
     purged: int = 0  # entries deleted

@@ -53,4 +53,6 @@ class IdempotencyStore(Protocol):
 
 @runtime_checkable
 class SupportsIdempotency(Protocol):
+    """A unit of work that stores idempotency records."""
+
     def idempotency(self) -> IdempotencyStore: ...

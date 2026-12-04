@@ -14,6 +14,8 @@ from typing import Protocol
 
 @dataclass(frozen=True)
 class Attachment:
+    """A file attached to an email."""
+
     filename: str
     content_type: str
     content: bytes = field(repr=False)

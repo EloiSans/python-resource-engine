@@ -21,6 +21,8 @@ logger = logging.getLogger("resource_engine.messaging.janitor")
 
 @dataclass
 class MessagingJanitorStats:
+    """How many inbox, outbox and activity records one janitor run deleted."""
+
     inbox: int = 0
     outbox: int = 0
     activity: int = 0

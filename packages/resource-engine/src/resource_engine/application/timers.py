@@ -81,6 +81,7 @@ def normalize_timers(
     transition_schemas: Mapping[str, Any],
     known_fields: set[str],
 ) -> tuple[TimerDefinition, ...]:
+    """Validate a resource's timers against its machines and fields, and give each its defaults."""
     out: list[TimerDefinition] = []
     if not timers:
         return ()

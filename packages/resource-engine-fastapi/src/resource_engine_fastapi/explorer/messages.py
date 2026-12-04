@@ -33,6 +33,7 @@ def _record(record: Any) -> dict[str, Any]:
 
 
 def build_messages_router(inspector: Any, *, actor_dependency: Any) -> APIRouter:
+    """The explorer's message views: the outbox and the inbox."""
     router = APIRouter(tags=["explorer"])
 
     @router.get("/outbox", summary="Messages not sent yet")

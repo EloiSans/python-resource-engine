@@ -1,3 +1,6 @@
+"""In-memory adapters for tests: store, repositories, outbox, inbox, idempotency and units of
+work."""
+
 from __future__ import annotations
 
 import asyncio
@@ -104,6 +107,8 @@ def _now() -> datetime:
 
 
 class InMemoryRepository[E]:
+    """A repository over a table of the in-memory store, with row conditions and versions."""
+
     supports_conditions = True
     supports_versions = True
 
@@ -200,6 +205,8 @@ def _check_committed(
 
 
 class InMemoryOutbox:
+    """The in-memory store's outbox."""
+
     def __init__(self, table: dict[str, dict[str, Any]]) -> None:
         self._table = table
 
@@ -265,6 +272,8 @@ class InMemoryOutbox:
 
 
 class InMemoryInbox:
+    """The in-memory store's inbox of processed message ids."""
+
     def __init__(self, table: dict[tuple[str, str], datetime]) -> None:
         self._table = table
 
@@ -289,6 +298,8 @@ class IdempotencyConflict(RuntimeError):
 
 
 class InMemoryIdempotency:
+    """The in-memory store's idempotency records."""
+
     def __init__(self, table: dict[tuple[str, str], Any], new: set[tuple[str, str]]) -> None:
         self._table = table
         self._new = new
@@ -351,6 +362,9 @@ class InMemoryViewRepository:
 
 
 class InMemoryUnitOfWork:
+    """A unit of work over the in-memory store: writes are applied on commit, with version
+    checks."""
+
     def __init__(self, store: InMemoryStore) -> None:
         self._store = store
         self._working: dict[str, dict[Any, Any]] | None = None

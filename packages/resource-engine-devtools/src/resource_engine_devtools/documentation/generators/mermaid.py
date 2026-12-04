@@ -1,3 +1,5 @@
+"""State machines as Mermaid diagrams."""
+
 from __future__ import annotations
 
 from resource_engine_devtools.documentation.model import StateMachineDoc

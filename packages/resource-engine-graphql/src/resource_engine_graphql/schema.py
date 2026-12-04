@@ -80,15 +80,18 @@ def _field_deprecation(info: Any) -> str | None:
 
 
 def camel(name: str) -> str:
+    """``snake_case`` as ``camelCase``."""
     head, *rest = [p for p in name.split("_") if p] or [name]
     return head + "".join(p[:1].upper() + p[1:] for p in rest)
 
 
 def pascal(name: str) -> str:
+    """``snake_case`` as ``PascalCase``."""
     return "".join(p[:1].upper() + p[1:] for p in name.split("_") if p)
 
 
 def singular(name: str) -> str:
+    """An English plural made singular, for type and field names (``invoices`` → ``invoice``)."""
     if name.endswith("ies"):
         return name[:-3] + "y"
     if name.endswith(("ses", "xes")):

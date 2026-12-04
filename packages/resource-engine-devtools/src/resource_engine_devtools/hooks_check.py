@@ -63,6 +63,8 @@ _STDLIB = (Path(sysconfig.get_paths()["stdlib"]).resolve(),)
 
 
 def check_hooks(registry: ResourceRegistry) -> list[Violation]:
+    """RE-C002 and RE-C003: external effects inside the transaction, and after-commit hooks that
+    write."""
     violations: list[Violation] = []
     for definition in registry:
         for key, hooks in definition.hooks.items():

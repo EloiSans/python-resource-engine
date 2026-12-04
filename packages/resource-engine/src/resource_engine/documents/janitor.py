@@ -17,6 +17,8 @@ from resource_engine.documents.manager import aware
 
 @dataclass
 class JanitorStats:
+    """What one run of the documents janitor did."""
+
     expired: int = 0
     purged: int = 0
     orphans: int = 0

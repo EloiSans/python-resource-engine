@@ -13,6 +13,8 @@ from typing import Any, Protocol
 
 
 class TemplateRenderer(Protocol):
+    """Port: renders named templates per locale (emails, documents)."""
+
     def render(self, name: str, context: Mapping[str, Any], *, locale: str | None = None) -> str:
         """The template for the most specific locale that has it (``ca-ES``,
         then ``ca``, then the default). Raises ``TemplateNotFound`` (RE-E120)

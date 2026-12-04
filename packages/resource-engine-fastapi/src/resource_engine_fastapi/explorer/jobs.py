@@ -54,6 +54,7 @@ def _request(request: Any) -> dict[str, Any]:
 def build_jobs_router(
     manager: Any, activity: Any, *, actor_dependency: Any, open: bool = False
 ) -> APIRouter:
+    """The explorer's jobs: schedules, recent runs, run requests and a record's timers."""
     router = APIRouter(tags=["explorer"])
 
     async def known_jobs() -> dict[str, dict[str, Any]]:

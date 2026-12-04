@@ -57,6 +57,7 @@ def build_events_router(
     open: bool = False,
     keepalive: float = 15.0,
 ) -> APIRouter:
+    """The explorer's live events: a server-sent event stream and each message's deliveries."""
     router = APIRouter(prefix="/events", tags=["explorer"])
     live = LiveEvents(manager, hub)
 

@@ -38,6 +38,7 @@ _HINT_LENGTH = (
 
 
 def check_declarations(registry: ResourceRegistry) -> list[Violation]:
+    """RE-C008: resource declarations that hold behaviour or grew too long."""
     violations: list[Violation] = []
     seen: set[tuple[str, int]] = set()
     for definition in registry:

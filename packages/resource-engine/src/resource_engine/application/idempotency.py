@@ -66,12 +66,15 @@ def pending_for(ctx: OperationContext) -> _Request | None:
 
 
 def scope_of(actor: Any) -> str:
+    """The idempotency scope of a caller: its actor id, or ``anonymous``."""
     from resource_engine.audit.recorder import actor_id
 
     return actor_id(actor) or "anonymous"
 
 
 def fingerprint(operation: str, resource: str, arguments: dict[str, Any]) -> str:
+    """SHA-256 of an operation's arguments, to tell a retry from a different request with the same
+    key."""
     from resource_engine.audit.recorder import jsonable
 
     payload = {"operation": operation, "resource": resource, "arguments": arguments}
@@ -111,6 +114,7 @@ def encode(ctx: OperationContext, result: Any) -> dict[str, Any]:
 
 
 def decode(definition: Any, operation: str, action: str | None, stored: Mapping[str, Any]) -> Any:
+    """The stored result of an operation, as the caller would have received it the first time."""
     from resource_engine.authz.fields import mask
 
     kind = stored.get("kind")

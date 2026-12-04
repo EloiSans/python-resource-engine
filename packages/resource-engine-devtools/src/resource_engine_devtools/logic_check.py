@@ -38,6 +38,7 @@ WRITES = ("add", "update", "delete")
 
 
 def check_logic(registry: ResourceRegistry) -> list[Violation]:
+    """RE-C009: hooks or actions that write another resource's records directly."""
     violations: list[Violation] = []
     seen: set[tuple[str, int]] = set()
     for definition in registry:

@@ -52,6 +52,8 @@ class PdfConverter(Protocol):
 
 @dataclass(frozen=True)
 class GeneratedDocument:
+    """A generated document: its bytes, media type and file extension."""
+
     content: bytes
     content_type: str
     extension: str

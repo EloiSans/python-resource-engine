@@ -21,6 +21,8 @@ FORBIDDEN_IN_DOMAIN = (
 
 @dataclass(frozen=True)
 class Violation:
+    """A problem a check found, at a file and line, with its RE-C code."""
+
     code: str
     path: str
     line: int
@@ -42,6 +44,7 @@ def _imports(tree: ast.AST) -> list[tuple[str, int]]:
 
 
 def check_domain_imports(root: Path) -> list[Violation]:
+    """RE-C001: ``domain/`` modules that import infrastructure packages."""
     violations: list[Violation] = []
     for path in sorted(root.rglob("*.py")):
         if "domain" not in path.relative_to(root).parts[:-1] or ".venv" in path.parts:

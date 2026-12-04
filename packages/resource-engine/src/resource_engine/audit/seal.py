@@ -53,6 +53,7 @@ def canonical(entry: AuditEntry) -> bytes:
 
 
 def entries_digest(entries: list[AuditEntry]) -> str:
+    """SHA-256 over the canonical form of a run of audit entries."""
     digest = hashlib.sha256()
     for entry in entries:
         digest.update(canonical(entry))
@@ -68,6 +69,7 @@ def seal_hash(
     last_at: datetime,
     digest: str,
 ) -> str:
+    """The hash of one seal, chained to the previous seal's hash."""
     material = {
         "sequence": sequence,
         "previous": previous,
@@ -102,6 +104,8 @@ class AuditProblem:
 
 @dataclass
 class AuditVerification:
+    """What verifying the audit seals found: counts and the problems, if any."""
+
     seals: int = 0
     entries: int = 0
     purged_seals: int = 0

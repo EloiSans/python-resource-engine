@@ -42,6 +42,7 @@ class ContractItem:
 
 
 def contract_envelope(n: int = 0, **overrides: Any) -> EventEnvelope:
+    """An event envelope for the contract tests, numbered ``n``."""
     data: dict[str, Any] = {
         "type": "ContractEvent",
         "payload": {"n": n, "amount": "12.50", "text": "àèï €"},
@@ -148,6 +149,8 @@ class UnitOfWorkContract:
 
 
 class RepositoryContract(UnitOfWorkContract):
+    """Contract of a repository: create, read, list, update and delete through a unit of work."""
+
     async def _seed(self, factory: Callable[[], Any]) -> list[ContractItem]:
         async with factory() as uow:
             repo = uow.repository(CONTRACT_RESOURCE)
@@ -442,6 +445,9 @@ class ReadOnlyRepositoryContract:
 
 
 class OutboxContract:
+    """Contract of a transactional outbox: events added in a unit of work are kept, read in order
+    and marked published."""
+
     @pytest.fixture
     def contract_uow_factory(self) -> Callable[[], Any]:
         raise NotImplementedError("Provide a unit of work factory whose units have outbox()")
@@ -582,6 +588,9 @@ class MessagePublisherContract:
 
 
 class InboxContract:
+    """Contract of an inbox: which message ids a consumer already processed, written in its unit
+    of work."""
+
     @pytest.fixture
     def contract_uow_factory(self) -> Callable[[], Any]:
         raise NotImplementedError("Provide a unit of work factory whose units have inbox()")

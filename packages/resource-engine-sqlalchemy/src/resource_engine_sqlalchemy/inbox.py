@@ -27,6 +27,9 @@ def inbox_table(metadata: MetaData, name: str = DEFAULT_TABLE) -> Table:
 
 
 class SqlAlchemyInbox:
+    """The inbox in a SQL table: processed message ids per consumer, in the unit of work's
+    session."""
+
     def __init__(self, session: AsyncSession, table: Table) -> None:
         self.session = session
         self.table = table

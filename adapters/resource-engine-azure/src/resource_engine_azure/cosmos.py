@@ -167,6 +167,8 @@ def _clean(item: Mapping[str, Any]) -> dict[str, Any]:
 
 
 class CosmosRepository(DocumentRepository):
+    """A repository over an Azure Cosmos DB container, with row conditions and versions."""
+
     supports_conditions = True
     supports_versions = True
 
@@ -240,6 +242,8 @@ class CosmosRepository(DocumentRepository):
 
 
 class CosmosUnitOfWork(DocumentUnitOfWork):
+    """A unit of work over Cosmos DB: its writes commit together per partition key."""
+
     transaction_scope = "partition"
     max_writes = None  # per partition: 100, checked per batch
 

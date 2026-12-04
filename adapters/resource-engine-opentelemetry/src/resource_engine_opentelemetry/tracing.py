@@ -32,6 +32,8 @@ KINDS = {
 
 
 class OtelSpan:
+    """An OpenTelemetry span behind the engine's span port."""
+
     def __init__(self, span: trace.Span) -> None:
         self.span = span
 

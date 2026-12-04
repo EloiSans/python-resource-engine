@@ -18,6 +18,8 @@ from resource_engine.ports.activity import (
 
 
 class InMemoryActivityLog:
+    """An activity log in memory, for tests."""
+
     def __init__(self) -> None:
         self.delivered: list[DeliveryRecord] = []
         self.runs: list[JobRunRecord] = []

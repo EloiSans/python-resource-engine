@@ -1,3 +1,5 @@
+"""Errors of business rules, raised by domain code."""
+
 from __future__ import annotations
 
 

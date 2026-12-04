@@ -48,7 +48,7 @@ def _ruff_clean(project) -> None:
 
 def test_every_part_is_declared_and_the_module_stays_clean(project, capsys):
     (project / "scafparts").mkdir()
-    (project / "scafparts/__init__.py").write_text("")
+    (project / "scafparts/__init__.py").write_text('"""A test project."""\n')
     assert main([
         "scaffold", "resource", "customers", "--package", "scafparts.customers",
         "--root", str(project), "--field", "name:str",

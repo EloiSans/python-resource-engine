@@ -1,3 +1,5 @@
+"""Publishes event envelopes to Azure Service Bus."""
+
 from __future__ import annotations
 
 from collections.abc import Sequence

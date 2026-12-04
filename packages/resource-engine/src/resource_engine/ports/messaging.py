@@ -23,6 +23,8 @@ class MessagePublisher(Protocol):
 
 @dataclass(frozen=True)
 class OutboxRecord:
+    """An event waiting in the outbox, with its delivery attempts."""
+
     envelope: EventEnvelope
     attempts: int = 0
     last_error: str | None = None

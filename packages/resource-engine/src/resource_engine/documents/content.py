@@ -10,6 +10,8 @@ from resource_engine.ports.storage import Content
 
 
 async def iter_chunks(content: Content, chunk_size: int = 1024 * 1024) -> AsyncIterator[bytes]:
+    """Content as chunks of at most ``chunk_size`` bytes, whether it came as bytes or as a
+    stream."""
     if isinstance(content, bytes | bytearray | memoryview):
         data = bytes(content)
         for start in range(0, len(data), chunk_size):
@@ -50,4 +52,5 @@ class Measured:
 
 
 async def read_all(stream: AsyncIterable[bytes]) -> bytes:
+    """A whole stream, as bytes."""
     return b"".join([chunk async for chunk in stream])

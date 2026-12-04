@@ -50,6 +50,8 @@ class DocumentProcessor(Protocol):
 
 
 class DocumentPipeline:
+    """Runs the processors on attached documents, as a consumer of ``DocumentAttached``."""
+
     def __init__(self, documents: Any, processors: Sequence[DocumentProcessor]) -> None:
         self.documents = documents
         self.processors = list(processors)

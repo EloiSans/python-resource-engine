@@ -15,6 +15,8 @@ from resource_engine.tracing import NOOP_SPAN
 
 @dataclass
 class RecordedSpan:
+    """A span a recording tracer kept, to check in tests."""
+
     name: str
     kind: str
     trace_id: str

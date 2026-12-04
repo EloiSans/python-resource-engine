@@ -122,6 +122,8 @@ class Write:
 
 
 def version_conflict(write: Write, current: Any = None) -> VersionConflict:
+    """The conflict to raise when a conditional write lost (a record already existed, or its version
+    changed)."""
     if write.create:
         return VersionConflict(
             f"{write.resource} {write.key!r} already exists",

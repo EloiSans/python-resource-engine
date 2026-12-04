@@ -1,3 +1,5 @@
+"""Publishes event envelopes to an Amazon SQS queue."""
+
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
@@ -12,6 +14,7 @@ type GroupKey = Callable[[EventEnvelope], str]
 
 
 def default_group(envelope: EventEnvelope) -> str:
+    """The message group of an envelope in FIFO queues: its key, else its resource."""
     return envelope.key or envelope.resource or "default"
 
 

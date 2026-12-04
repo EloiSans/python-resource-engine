@@ -1,3 +1,5 @@
+"""Publishes event envelopes to an Amazon SNS topic."""
+
 from __future__ import annotations
 
 from collections.abc import Sequence

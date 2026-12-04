@@ -36,6 +36,8 @@ MAX_OUTPUT = 200_000
 
 @dataclass(frozen=True)
 class DevTool:
+    """A development tool the MCP server offers."""
+
     name: str
     title: str
     description: str

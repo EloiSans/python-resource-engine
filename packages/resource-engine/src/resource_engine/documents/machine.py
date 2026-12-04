@@ -1,3 +1,5 @@
+"""The state machine of documents."""
+
 from __future__ import annotations
 
 from statemachine import State, StateMachine

@@ -1,3 +1,5 @@
+"""Port: publishes domain events after commit."""
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -17,5 +19,7 @@ class EventPublisher(Protocol):
 
 
 class NullEventPublisher:
+    """A publisher that drops every event, for applications that publish none."""
+
     async def publish(self, events: Sequence[DomainEvent]) -> None:
         return None

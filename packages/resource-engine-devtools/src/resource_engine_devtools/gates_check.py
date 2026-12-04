@@ -45,6 +45,7 @@ def load_policies(spec: str | Iterable[str]) -> list[Mapping[str, Any]]:
 def check_gates(
     registry: ResourceRegistry, authz: Any, policies: list[Mapping[str, Any]]
 ) -> list[Violation]:
+    """RE-C004: enabled operations that only a catch-all system role can perform."""
     catalog = Catalog.from_registry(registry)
     roles = list(getattr(authz, "system_roles", ()) or ())
     catch_all = {r.name for r in roles if "*" in r.grants}
@@ -95,6 +96,7 @@ def check_gates(
 
 
 def load_error(exc: ResourceEngineError) -> Violation:
+    """RE-C005: a refused declaration, reported at the line of the application's code."""
     path, line = _user_frame(exc)
     return Violation(
         code="RE-C005",

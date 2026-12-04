@@ -42,6 +42,7 @@ _ENGINE_EVENT_MODULES = (
 
 
 def check_events(registry: ResourceRegistry) -> list[Violation]:
+    """RE-C006: domain events recorded by hooks or actions that the resource doesn't declare."""
     violations: list[Violation] = []
     for definition in registry:
         if definition.resource_cls.__module__.startswith("resource_engine."):

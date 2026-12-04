@@ -43,6 +43,8 @@ class Machine:
 
 @dataclass(frozen=True)
 class StateInfo:
+    """A state of a resource's state machine."""
+
     id: str
     name: str
     value: Any
@@ -52,6 +54,8 @@ class StateInfo:
 
 @dataclass(frozen=True)
 class TransitionInfo:
+    """A transition of a resource's state machine: the event and the states it moves between."""
+
     event: str
     source: str
     target: str
@@ -59,6 +63,8 @@ class TransitionInfo:
 
 @dataclass(frozen=True)
 class MachineInfo:
+    """A state machine's states and transitions, read once from the machine class."""
+
     states: tuple[StateInfo, ...]
     transitions: tuple[TransitionInfo, ...]
 

@@ -31,6 +31,8 @@ _PARSER = GoogleParser(
 
 @dataclass
 class DocText:
+    """A docstring split into its summary, description and named sections."""
+
     summary: str | None = None
     description: str | None = None
     sections: dict[str, str] = field(default_factory=dict)
@@ -46,6 +48,7 @@ class DocText:
 
 
 def parse_doc(obj_or_text: Any) -> DocText:
+    """The parts of an object's own docstring (or of a text)."""
     text = obj_or_text if isinstance(obj_or_text, str) else _own_doc(obj_or_text)
     if not text:
         return DocText()

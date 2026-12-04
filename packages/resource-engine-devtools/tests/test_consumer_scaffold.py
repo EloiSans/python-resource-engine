@@ -156,8 +156,8 @@ def test_consumer_of_a_resource_engine_app(project, capsys):
     assert main(args) == 0
     out = capsys.readouterr().out
     assert "scafbill.billing.consumers.invoice_events:build_router" in out
-    (project / "scafbill" / "__init__.py").write_text("")
-    (project / "scafbill" / "billing" / "__init__.py").write_text("")
+    (project / "scafbill" / "__init__.py").write_text('"""A test project."""\n')
+    (project / "scafbill" / "billing" / "__init__.py").write_text('"""A test project."""\n')
     base = project / "scafbill" / "billing"
     assert (base / "tests" / "contracts" / "invoice_events.asyncapi.json").is_file()
     module = importlib.import_module("scafbill.billing.consumers.invoice_events")
@@ -181,8 +181,8 @@ def test_consumer_of_another_provider(project, capsys):
     result = consumer(
         project, "scafpay.ledger", "payments", source, type_prefix="com.acme.payments."
     )
-    (project / "scafpay" / "__init__.py").write_text("")
-    (project / "scafpay" / "ledger" / "__init__.py").write_text("")
+    (project / "scafpay" / "__init__.py").write_text('"""A test project."""\n')
+    (project / "scafpay" / "ledger" / "__init__.py").write_text('"""A test project."""\n')
     assert any("decoder" in step and "RefundIssued" in step for step in result.next_steps)
     module = importlib.import_module("scafpay.ledger.consumers.payments")
     router = module.build_router()
@@ -255,8 +255,8 @@ def test_bad_input(project):
 def _payments_router(project):
     source = _write_doc(project / "payments.json", PAYMENTS)
     consumer(project, "scafpay.ledger", "payments", source, type_prefix="com.acme.payments.")
-    (project / "scafpay" / "__init__.py").write_text("")
-    (project / "scafpay" / "ledger" / "__init__.py").write_text("")
+    (project / "scafpay" / "__init__.py").write_text('"""A test project."""\n')
+    (project / "scafpay" / "ledger" / "__init__.py").write_text('"""A test project."""\n')
     return importlib.import_module("scafpay.ledger.consumers.payments").build_router()
 
 

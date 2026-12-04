@@ -1,3 +1,5 @@
+"""Reads a registry into the documentation model."""
+
 from __future__ import annotations
 
 import dataclasses

@@ -35,6 +35,8 @@ def split(value: Any) -> frozenset[str]:
 
 
 def default_principal(provider: str) -> ClaimsMapper:
+    """The default mapping of a verified token's claims to a principal."""
+
     def mapper(claims: Claims) -> Principal:
         return Principal(
             subject=str(claims["sub"]),

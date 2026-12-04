@@ -75,11 +75,15 @@ def external_effect[F: Callable[..., Any]](fn: F) -> F:
 
 
 def has_external_effect(fn: Callable[..., Any]) -> bool:
+    """Whether ``fn`` was marked as having an effect outside the transaction
+    (``external_effect``)."""
     return bool(getattr(fn, _EXTERNAL_EFFECT_ATTR, False))
 
 
 @dataclass(frozen=True)
 class HookKey:
+    """Where a hook runs: a hook point and, for transitions and actions, which one."""
+
     point: HookPoint
     qualifier: str | None = None
 

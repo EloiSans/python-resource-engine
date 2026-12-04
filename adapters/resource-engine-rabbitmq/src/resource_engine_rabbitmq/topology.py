@@ -1,3 +1,5 @@
+"""The exchanges and queues the RabbitMQ adapters declare."""
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -9,6 +11,8 @@ import aio_pika
 
 @dataclass(frozen=True)
 class Topology:
+    """The declared exchange, queue and dead-letter queue."""
+
     exchange: aio_pika.abc.AbstractExchange
     queue: aio_pika.abc.AbstractQueue
     dead_letter_queue: aio_pika.abc.AbstractQueue | None

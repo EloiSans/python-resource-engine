@@ -21,6 +21,7 @@ from resource_engine_devtools.emails import find_email_requests
 def check_templates(
     registry: ResourceRegistry, renderer: Any, *, prefix: str = "email/"
 ) -> list[Violation]:
+    """RE-C007: requested emails whose subject or body template is missing."""
     violations: list[Violation] = []
     seen: set[tuple[str, int]] = set()
     for use in find_email_requests(registry):
@@ -45,6 +46,7 @@ def check_templates(
 
 
 def missing_template(renderer: Any, prefix: str, template: str, locale: str | None) -> str | None:
+    """The first missing template of an email (subject, text or HTML body), if any."""
     base = f"{prefix}{template}"
     subject = f"{base}.subject.txt"
     if not renderer.exists(subject, locale=locale):

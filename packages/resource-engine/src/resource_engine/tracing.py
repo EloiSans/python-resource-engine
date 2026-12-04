@@ -26,6 +26,8 @@ logger = logging.getLogger("resource_engine")
 
 
 class NoopSpan:
+    """A span that records nothing, used when no tracer is installed."""
+
     def set_attribute(self, key: str, value: Any) -> None:
         pass
 
@@ -70,6 +72,7 @@ def set_tracer(tracer: Tracer | None) -> Tracer:
 
 
 def get_tracer() -> Tracer:
+    """The tracer installed with ``set_tracer`` (one that records nothing by default)."""
     return _tracer
 
 

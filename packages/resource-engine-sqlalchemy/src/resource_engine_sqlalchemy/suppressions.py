@@ -14,6 +14,7 @@ DEFAULT_TABLE = "resource_engine_email_suppressions"
 
 
 def suppressions_table(metadata: MetaData, name: str = DEFAULT_TABLE) -> Table:
+    """The table of email addresses that must not be sent to."""
     return Table(
         name,
         metadata,

@@ -61,6 +61,7 @@ def localised(name: str, locale: str | None) -> str:
 
 
 def not_found(name: str, locale: str | None, tried: list[str]) -> TemplateNotFound:
+    """The error for a template missing in every locale tried."""
     return TemplateNotFound(
         f"No template {name!r}" + (f" for locale {locale!r}" if locale else ""),
         details={"name": name, "locale": locale, "tried": tried},

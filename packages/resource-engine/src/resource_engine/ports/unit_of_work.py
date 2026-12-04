@@ -1,3 +1,5 @@
+"""Port: the transaction boundary of an operation."""
+
 from __future__ import annotations
 
 from collections.abc import Callable

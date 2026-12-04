@@ -79,6 +79,7 @@ def to_value(value: Any) -> dict[str, Any]:
 
 
 def from_value(value: Mapping[str, Any]) -> Any:
+    """A Firestore REST value back as a Python value."""
     (kind, data), *_ = value.items()
     if kind == "nullValue":
         return None
@@ -205,6 +206,9 @@ def compile_where(query: ListQuery) -> Any:
 
 
 class FirestoreRepository(DocumentRepository):
+    """A repository over a Firestore collection, with versions and the conditions Firestore can
+    express."""
+
     supports_conditions = True
     supports_versions = True
 
@@ -287,6 +291,8 @@ class FirestoreRepository(DocumentRepository):
 
 
 class FirestoreUnitOfWork(DocumentUnitOfWork):
+    """A unit of work over Firestore: its writes commit together (at most 500)."""
+
     transaction_scope = "unit_of_work"
     max_writes = 500
 

@@ -1,3 +1,5 @@
+"""Publishes event envelopes to Google Cloud Pub/Sub."""
+
 from __future__ import annotations
 
 import asyncio

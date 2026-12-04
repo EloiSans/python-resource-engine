@@ -52,6 +52,7 @@ class EmailUse:
 
 
 def find_email_requests(registry: ResourceRegistry) -> list[EmailUse]:
+    """The emails hooks and actions request (``EmailRequested``), found in their source."""
     uses: list[EmailUse] = []
     for definition in registry:
         if definition.resource_cls.__module__.startswith("resource_engine."):
@@ -97,6 +98,7 @@ def _is_attach(target: Any) -> bool:
 
 
 def find_document_renders(registry: ResourceRegistry) -> list[DocumentUse]:
+    """The documents hooks and actions render, found in their source."""
     uses: list[DocumentUse] = []
     for definition in registry:
         if definition.resource_cls.__module__.startswith("resource_engine."):

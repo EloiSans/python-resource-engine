@@ -19,6 +19,8 @@ class TenantScope:
 
 
 async def is_cross_tenant(actor: Any, authorizer: Any) -> bool:
+    """Whether ``actor`` may work across tenants: the engine itself, or a caller holding a cross-
+    tenant role."""
     from resource_engine.authz.base import SystemPrincipal
     from resource_engine.ports.identity import Principal
 

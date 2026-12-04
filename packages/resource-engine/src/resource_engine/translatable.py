@@ -56,6 +56,8 @@ def localise(value: Any, chain: Iterable[str]) -> Any:
 
 
 def write_locale(default: str | None) -> str:
+    """The locale a write stores translatable fields in: the request's, else the resource's default,
+    else ``en``."""
     return get_locale() or default or "en"
 
 

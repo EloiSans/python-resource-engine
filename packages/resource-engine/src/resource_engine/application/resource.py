@@ -249,6 +249,9 @@ class Resource:
 
 @dataclass(frozen=True)
 class ActionDefinition:
+    """A validated action of a resource: its class, input and output schemas, and whether it runs on
+    a record."""
+
     name: str
     action_cls: type[Action]
     input_schema: type[BaseModel] | None

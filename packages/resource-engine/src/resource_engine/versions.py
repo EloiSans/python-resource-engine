@@ -172,6 +172,7 @@ class EventVersion:
 
 
 def event_version(event_cls: type) -> int:
+    """The schema version of an event class (``schema_version``, 1 by default)."""
     return int(getattr(event_cls, "schema_version", 1))
 
 

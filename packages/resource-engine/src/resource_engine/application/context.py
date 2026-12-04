@@ -1,3 +1,6 @@
+"""The context every operation carries through its hooks: the resource, the actor, the data, the
+entity and what the operation produced."""
+
 from __future__ import annotations
 
 import uuid

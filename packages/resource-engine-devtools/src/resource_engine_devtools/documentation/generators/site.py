@@ -48,6 +48,9 @@ def labels() -> dict[str, str]:
 
 @dataclass(frozen=True)
 class SiteOptions:
+    """What the HTML site includes beyond the model: API documents, the title and the Mermaid
+    script."""
+
     asyncapi: Mapping[str, Any] | None = None
     title: str | None = None
     mermaid_url: str = MERMAID_URL

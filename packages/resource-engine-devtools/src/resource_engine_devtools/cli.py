@@ -128,6 +128,7 @@ def _describe(registry: ResourceRegistry, name: str | None) -> list[dict[str, An
 
 
 def cmd_inspect(args: argparse.Namespace) -> int:
+    """``resource-engine inspect``: the registered resources, their operations and settings."""
     data = _describe(_registry(args), args.resource)
     lines = []
     for r in data:
@@ -195,6 +196,7 @@ def _asyncapi(args: argparse.Namespace, registry: ResourceRegistry) -> dict[str,
 
 
 def cmd_docs_asyncapi(args: argparse.Namespace) -> int:
+    """``resource-engine docs asyncapi``: write the AsyncAPI document, or check it is up to date."""
     document = _asyncapi(args, _registry(args))
     text = json.dumps(document, indent=2, ensure_ascii=False) + "\n"
     if args.check:
@@ -230,6 +232,7 @@ def cmd_docs_asyncapi(args: argparse.Namespace) -> int:
 
 
 def cmd_docs_openapi(args: argparse.Namespace) -> int:
+    """``resource-engine docs openapi``: write the application's OpenAPI document."""
     from resource_engine_devtools.loader import add_paths
 
     add_paths(find_config(Path.cwd()), Path.cwd())
@@ -314,6 +317,7 @@ def _api_documents() -> dict[str, Any]:
 
 
 def cmd_docs_generate(args: argparse.Namespace) -> int:
+    """``resource-engine docs generate``: the Markdown documentation of the application."""
     from resource_engine_devtools.documentation.generators.api import (
         api_pages,
         documents_section,
@@ -354,6 +358,7 @@ def cmd_docs_generate(args: argparse.Namespace) -> int:
 
 
 def cmd_docs_site(args: argparse.Namespace) -> int:
+    """``resource-engine docs site``: the static HTML documentation site."""
     from resource_engine_devtools.documentation.generators.site import render_site
     from resource_engine_devtools.i18n import iter_docs_locales, po_gettext
 
@@ -385,6 +390,8 @@ def cmd_docs_site(args: argparse.Namespace) -> int:
 
 
 def cmd_docs_validate(args: argparse.Namespace) -> int:
+    """``resource-engine docs validate``: report missing documentation (errors fail with
+    ``--strict``)."""
     findings = validate(introspect(_registry(args), load_authz(Path.cwd())))
     errors = [f for f in findings if f.level == "error"]
     warnings = [f for f in findings if f.level == "warning"]
@@ -404,6 +411,8 @@ def cmd_docs_validate(args: argparse.Namespace) -> int:
 
 
 def cmd_ai_context(args: argparse.Namespace) -> int:
+    """``resource-engine ai context``: the compact description of the application for AI
+    assistants."""
     content = render_ai_context(introspect(_registry(args), load_authz(Path.cwd())))
     if not args.out:
         print(content, end="")
@@ -434,6 +443,8 @@ def _project_context(args: argparse.Namespace) -> str | None:
 
 
 def cmd_ai_install(args: argparse.Namespace) -> int:
+    """``resource-engine ai install``: install the skill, context and MCP configuration for
+    assistants."""
     from resource_engine_devtools.ai import installer
 
     targets = installer.parse_targets(args.target)
@@ -457,6 +468,7 @@ def cmd_ai_install(args: argparse.Namespace) -> int:
 
 
 def cmd_ai_sync(args: argparse.Namespace) -> int:
+    """``resource-engine ai sync``: report or refresh installed AI files that drifted."""
     from resource_engine_devtools.ai import installer
 
     root = Path(args.root)
@@ -484,6 +496,7 @@ def cmd_ai_sync(args: argparse.Namespace) -> int:
 
 
 def cmd_db_init(args: argparse.Namespace) -> int:
+    """``resource-engine db init``: create the application's and the engine's tables."""
     from resource_engine_devtools import db
 
     config = find_config(Path.cwd())
@@ -547,6 +560,8 @@ def _scaffold_part(args: argparse.Namespace, root: Path, fields: list[Any]) -> A
 
 
 def cmd_scaffold(args: argparse.Namespace) -> int:
+    """``resource-engine scaffold``: write a resource, a state machine, an action or another
+    part."""
     from resource_engine_devtools import scaffold
 
     root = Path(args.root) if args.root else _default_root()
@@ -618,6 +633,7 @@ def cmd_scaffold(args: argparse.Namespace) -> int:
 
 
 def cmd_mcp(args: argparse.Namespace) -> int:
+    """``resource-engine mcp``: serve the development tools over MCP (stdio)."""
     try:
         import mcp  # noqa: F401
     except ImportError:
@@ -642,6 +658,7 @@ def _default_root() -> Path:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
+    """``resource-engine check``: the architecture and declaration checks (RE-C001 to RE-C009)."""
     violations = []
     for raw in args.paths or ["."]:
         violations += check_domain_imports(Path(raw))
@@ -687,6 +704,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_i18n(args: argparse.Namespace) -> int:
+    """``resource-engine i18n``: extract, update, compile and report the translations."""
     from resource_engine_devtools import i18n
 
     config = _i18n_config()
@@ -785,6 +803,7 @@ def cmd_authz(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """The ``resource-engine`` command's argument parser, with every subcommand."""
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true", help="machine-readable output")
     common.add_argument("--app", help="registry as module:attribute (default: pyproject config)")
@@ -1081,6 +1100,7 @@ def _worker(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the ``resource-engine`` command; returns its exit code."""
     args = build_parser().parse_args(argv)
     return args.func(args)
 

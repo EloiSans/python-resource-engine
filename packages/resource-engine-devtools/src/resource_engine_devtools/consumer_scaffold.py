@@ -261,6 +261,7 @@ _SAMPLE_FORMATS = {
 
 
 def snake(name: str) -> str:
+    """A name as a Python ``snake_case`` identifier."""
     text = re.sub(r"[^0-9A-Za-z]+", "_", name)
     text = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", text).strip("_").lower()
     if not text or text[0].isdigit():
@@ -269,6 +270,7 @@ def snake(name: str) -> str:
 
 
 def class_name(name: str) -> str:
+    """A name as a Python class name (``PascalCase``)."""
     parts = re.split(r"[^0-9A-Za-z]+", name)
     text = "".join(p[:1].upper() + p[1:] for p in parts if p)
     if not text or text[0].isdigit():
@@ -490,6 +492,8 @@ def consumer(
     force: bool = False,
     dry_run: bool = False,
 ) -> Result:
+    """Write a consumer for the events an AsyncAPI document describes: payload models and a
+    router."""
     _identifier(name, "consumer")
     document = load_document(document_path)
     found = provider_messages(

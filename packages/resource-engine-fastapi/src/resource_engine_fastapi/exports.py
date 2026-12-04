@@ -25,6 +25,8 @@ _KW = inspect.Parameter.KEYWORD_ONLY
 
 
 class ExportError(BaseModel):
+    """Why a background export failed."""
+
     code: str
     message: str
 
@@ -51,6 +53,7 @@ class ExportJobOut(BaseModel):
 def build_export_router(
     manager: ResourceManager, *, actor_dependency: Any, redirect_downloads: bool = False
 ) -> APIRouter:
+    """The routes that follow background exports and download their files."""
     exports = manager.exports
     assert exports is not None
     router = APIRouter(prefix=f"/{exports.path}", tags=[exports.path])

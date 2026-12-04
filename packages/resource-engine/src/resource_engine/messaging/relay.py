@@ -1,3 +1,5 @@
+"""The outbox relay: publishes the events written to the outbox."""
+
 from __future__ import annotations
 
 import asyncio

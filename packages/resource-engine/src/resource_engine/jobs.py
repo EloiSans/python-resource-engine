@@ -55,6 +55,9 @@ class JobObserver(Protocol):
 
 @dataclass
 class Job:
+    """A job the worker runs every ``every`` seconds; ``single`` ones hold a lease so only one
+    worker runs them."""
+
     name: str
     run: Callable[[], Awaitable[Any]]
     every: float
@@ -65,12 +68,16 @@ class Job:
 
 @dataclass
 class Service:
+    """A long-running service the worker starts and stops with the jobs."""
+
     name: str
     target: Any
 
 
 @dataclass(frozen=True)
 class JobRun:
+    """The result of one run of a job."""
+
     job: str
     outcome: Outcome
     seconds: float
@@ -79,6 +86,7 @@ class JobRun:
 
 
 def default_owner() -> str:
+    """An owner name unique to this process: host, process id and a random part."""
     return f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
 
 

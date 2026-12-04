@@ -48,6 +48,8 @@ def outbox_table(metadata: MetaData, name: str = DEFAULT_TABLE) -> Table:
 
 
 class SqlAlchemyOutbox:
+    """The outbox in a SQL table, written in the unit of work's session."""
+
     def __init__(self, session: AsyncSession, table: Table) -> None:
         self.session = session
         self.table = table

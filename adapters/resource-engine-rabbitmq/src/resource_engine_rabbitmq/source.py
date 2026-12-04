@@ -1,3 +1,5 @@
+"""Receives event envelopes from a RabbitMQ queue."""
+
 from __future__ import annotations
 
 import asyncio

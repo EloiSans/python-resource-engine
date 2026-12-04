@@ -18,6 +18,9 @@ MAX_BODY = 4 * 1024 * 1024  # larger answers pass through without an ETag
 
 
 class ConditionalGetMiddleware:
+    """ASGI middleware that answers ``GET`` and ``HEAD`` with 304 when the ``ETag`` matches ``If-
+    None-Match``."""
+
     def __init__(self, app: Any) -> None:
         self.app = app
 

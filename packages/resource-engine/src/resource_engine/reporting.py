@@ -146,6 +146,7 @@ def set_reporter(*reporters: Any, logging_too: bool = True) -> None:
 
 
 def get_reporters() -> list[Any]:
+    """The error reporters installed."""
     return list(_reporters)
 
 
@@ -209,6 +210,7 @@ async def report_error(
 
 
 def was_reported(error: BaseException) -> bool:
+    """Whether ``error`` was already sent to the reporters."""
     return bool(getattr(error, _MARK, False))
 
 

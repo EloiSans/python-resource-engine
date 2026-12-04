@@ -20,12 +20,15 @@ from pydantic import BaseModel, Field
 
 
 class PublishRequest(BaseModel):
+    """Body of a dry run or a publish: the event type, its version and its payload."""
+
     type: str = Field(description="Event type (InvoiceApproved)")
     version: int | None = Field(default=None, description="Schema version (default: current)")
     payload: dict[str, Any] = Field(default_factory=dict, description="The event's fields")
 
 
 def build_publish_router(publishing: Any, *, actor_dependency: Any) -> APIRouter:
+    """The explorer's publishing routes: the catalogue, a dry run and a publish."""
     router = APIRouter(prefix="/publish", tags=["explorer"])
 
     @router.post("/dry-run", summary="Check an event's payload without publishing it")

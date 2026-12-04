@@ -1,3 +1,5 @@
+"""The engine's errors as HTTP answers: status codes and the error body."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -54,6 +56,7 @@ def authenticate_challenge(reason: str) -> str:
 
 
 def status_for(exc: ResourceEngineError) -> int:
+    """The HTTP status of an engine error (500 for unknown ones)."""
     for cls, status in STATUS_BY_ERROR:
         if isinstance(exc, cls):
             return status

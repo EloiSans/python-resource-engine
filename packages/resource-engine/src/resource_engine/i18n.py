@@ -212,6 +212,7 @@ def set_translations(translations: Translations | None) -> None:
 
 
 def get_translations() -> Translations:
+    """The translations of the current context."""
     return _active
 
 
@@ -221,10 +222,12 @@ def gettext(message: str) -> str:
 
 
 def pgettext(context: str, message: str) -> str:
+    """``message`` translated within ``context``, in the current translations."""
     return _active.pgettext(context, message)
 
 
 def ngettext(singular: str, plural: str, n: int) -> str:
+    """The singular or plural form for ``n``, translated."""
     return _active.ngettext(singular, plural, n)
 
 

@@ -1,3 +1,5 @@
+"""Repositories over SQLAlchemy sessions, with row conditions compiled to SQL."""
+
 from __future__ import annotations
 
 from typing import Any, cast

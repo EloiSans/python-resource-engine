@@ -12,6 +12,8 @@ from sqlalchemy.orm import registry as orm_registry
 
 @dataclass(frozen=True)
 class AuthzTables:
+    """The tables of policies, roles and role assignments."""
+
     policies: Table
     roles: Table
     assignments: Table
@@ -86,6 +88,7 @@ def api_keys_table(metadata: MetaData, name: str = "resource_engine_api_keys") -
 
 
 def map_api_keys(registry: orm_registry, table: Table) -> None:
+    """Map ``ApiKey`` to ``table`` (once per process)."""
     from resource_engine.authz.apikeys import ApiKey
 
     if sa_inspect(ApiKey, raiseerr=False) is None:

@@ -12,6 +12,8 @@ type Content = bytes | AsyncIterable[bytes]
 
 @dataclass(frozen=True)
 class BlobInfo:
+    """What a blob store knows about a stored object."""
+
     key: str
     size: int
     content_type: str | None = None

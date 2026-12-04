@@ -45,8 +45,10 @@ uv run pytest --cov                     # coverage: 90% overall, 93% core
 - **The architecture.** Ports and neutral logic live in the core
   (`resource-engine`); vendor specifics live in adapters, which depend on the
   core and never the other way round. See [architecture](docs/architecture.md).
-- **Documentation.** Public behaviour is documented in `docs/`. Texts people
-  read go through gettext and are translated into Catalan and Spanish
+- **Documentation.** Public behaviour is documented in `docs/`. Every public
+  module, class and function in a package's source has a docstring (ruff's
+  `D100`-`D104`; tests, examples and tooling are exempt). Texts people read go
+  through gettext and are translated into Catalan and Spanish
   ([translations](docs/i18n.md)).
 - **Compatibility.** Follow the rules in [stability](docs/stability.md). A
   breaking change says how to migrate in the package's `CHANGELOG.md`.

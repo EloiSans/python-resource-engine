@@ -1,3 +1,5 @@
+"""The engine's resource for documents attached to records."""
+
 from __future__ import annotations
 
 from resource_engine.application.resource import Resource

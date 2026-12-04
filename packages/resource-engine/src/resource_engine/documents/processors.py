@@ -86,6 +86,7 @@ def detect(head: bytes) -> str | None:
 
 
 async def read_head(content: OpenContent, size: int = 64) -> bytes:
+    """The first ``size`` bytes of a document, to sniff its type."""
     head = b""
     stream = content()
     try:
@@ -138,6 +139,8 @@ class ContentTypeCheck:
 
 @dataclass(frozen=True)
 class ExtractedText:
+    """Text a processor extracted from a document."""
+
     text: str
     pages: int | None = None
     language: str | None = None
@@ -152,6 +155,7 @@ class TextExtractor(Protocol):
 
 
 async def read_all(content: OpenContent, max_bytes: int) -> bytes:
+    """A document's content, refused past ``max_bytes``."""
     data = bytearray()
     async for chunk in content():
         data += chunk

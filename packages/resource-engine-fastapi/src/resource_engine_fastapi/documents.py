@@ -26,12 +26,16 @@ MULTIPART_OVERHEAD = 16 * 1024
 
 
 class UploadRequest(BaseModel):
+    """Body of an upload request: the file's name, type and size."""
+
     filename: str = Field(min_length=1, max_length=1000, description="Original file name")
     content_type: str = Field(min_length=3, max_length=255, description="MIME type")
     size: int | None = Field(default=None, ge=0, description="Size in bytes, if known")
 
 
 class PresignedUpload(BaseModel):
+    """A presigned request the client sends the file with, straight to the store."""
+
     url: str
     method: str
     headers: dict[str, str]
@@ -39,6 +43,8 @@ class PresignedUpload(BaseModel):
 
 
 class UploadTicketOut(BaseModel):
+    """Answer to an upload request: the pending document and where to upload its content."""
+
     document: DocumentRead
     upload: PresignedUpload
 

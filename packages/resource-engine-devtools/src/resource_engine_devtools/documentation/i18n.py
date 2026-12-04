@@ -58,6 +58,7 @@ def generator_locales() -> list[str]:
 
 @contextmanager
 def docs_locale(locale: str | None) -> Iterator[None]:
+    """Render documentation in ``locale`` inside the block."""
     token = _locale.set(locale)
     try:
         yield
@@ -66,6 +67,7 @@ def docs_locale(locale: str | None) -> Iterator[None]:
 
 
 def current() -> str | None:
+    """The locale documentation is being rendered in, if any."""
     return _locale.get()
 
 

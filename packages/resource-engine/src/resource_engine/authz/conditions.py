@@ -53,6 +53,8 @@ type Condition = Any  # JSON value
 
 @dataclass(frozen=True)
 class Problem:
+    """A problem found validating a condition, with where it is."""
+
     path: str
     message: str
 
@@ -64,6 +66,7 @@ class Problem:
 
 
 def is_attr(value: Any) -> bool:
+    """Whether ``value`` is an attribute reference: ``{"attr": "resource.amount"}``."""
     return isinstance(value, Mapping) and set(value) == {"attr"} and isinstance(value["attr"], str)
 
 
@@ -382,6 +385,7 @@ def conjunction(*parts: Condition | bool | None) -> Condition | bool:
 
 
 def disjunction(*parts: Condition | bool) -> Condition | bool:
+    """The OR of the parts, simplified: ``True`` wins, ``False`` and ``None`` drop out."""
     rest = []
     for p in parts:
         if p is True:
@@ -395,6 +399,7 @@ def disjunction(*parts: Condition | bool) -> Condition | bool:
 
 
 def negation(part: Condition | bool) -> Condition | bool:
+    """The NOT of a condition (a boolean is negated directly)."""
     return (not part) if isinstance(part, bool) else {"not": part}
 
 

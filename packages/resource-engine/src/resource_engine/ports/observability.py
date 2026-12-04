@@ -46,4 +46,6 @@ class OperationRun:
 
 
 class OperationObserver(Protocol):
+    """Port: called after each manager operation with what happened and how long it took."""
+
     def __call__(self, run: OperationRun) -> Awaitable[None] | None: ...

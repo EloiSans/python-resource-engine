@@ -129,10 +129,14 @@ class ConfigurationError(ResourceEngineError):
 
 
 class ResourceNotRegistered(ResourceEngineError):
+    """The resource isn't registered (RE-E002)."""
+
     code = "RE-E002"
 
 
 class OperationNotEnabled(ResourceEngineError):
+    """The operation isn't enabled on the resource (RE-E003)."""
+
     code = "RE-E003"
 
 
@@ -180,14 +184,20 @@ class HistoryNotAvailable(ConfigurationError):
 
 
 class ValidationFailed(ResourceEngineError):
+    """The data doesn't match the operation's schema (RE-E101)."""
+
     code = "RE-E101"
 
 
 class EntityNotFound(ResourceEngineError):
+    """No record with that id, or none the caller may see (RE-E102)."""
+
     code = "RE-E102"
 
 
 class InvalidQuery(ResourceEngineError):
+    """A filter, sort field, search or page the resource doesn't allow (RE-E103)."""
+
     code = "RE-E103"
 
 
@@ -260,10 +270,14 @@ class ReferenceInUse(ResourceEngineError):
 
 
 class TransitionNotAllowed(ResourceEngineError):
+    """The record's state doesn't allow the transition (RE-E201)."""
+
     code = "RE-E201"
 
 
 class UnknownTransition(ResourceEngineError):
+    """The state machine has no such transition (RE-E202)."""
+
     code = "RE-E202"
 
 
@@ -271,6 +285,8 @@ class UnknownTransition(ResourceEngineError):
 
 
 class ActionNotFound(ResourceEngineError):
+    """The resource has no such action (RE-E301)."""
+
     code = "RE-E301"
 
 

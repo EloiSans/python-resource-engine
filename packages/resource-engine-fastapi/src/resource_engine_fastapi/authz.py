@@ -20,6 +20,9 @@ class ExplainAs(BaseModel):
 
 
 class ExplainRequest(BaseModel):
+    """Body of ``POST /authz/explain``: the action to explain, the record, and optionally another
+    caller."""
+
     action: str = Field(description="Full action name, e.g. invoices:transition:approve")
     entity_id: Any = Field(default=None, description="Record to evaluate against")
     as_principal: ExplainAs | None = Field(
@@ -28,6 +31,7 @@ class ExplainRequest(BaseModel):
 
 
 def build_authz_router(manager: ResourceManager, *, actor_dependency: Any) -> APIRouter:
+    """The ``/authz`` routes: the catalogue, what the caller may do, and why a decision was made."""
     authz: Any = manager.authorizer  # PolicyAuthorizer or another with roles and a catalogue
     router = APIRouter(prefix="/authz", tags=["authz"])
 

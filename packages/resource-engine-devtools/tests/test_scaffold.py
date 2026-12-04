@@ -50,7 +50,7 @@ def test_generated_module_is_complete_and_clean(project, capsys):
         "--root", str(project), "--input", "percent:Decimal",
     ]) == 0  # fmt: skip
     capsys.readouterr()
-    (project / "scafshop" / "__init__.py").write_text("")
+    (project / "scafshop" / "__init__.py").write_text('"""A test project."""\n')
     base = project / "scafshop" / "orders"
     for name in ("domain/entities.py", "domain/state_machine.py", "application/schemas.py",
                  "application/resource.py", "application/hooks.py", "application/actions.py",

@@ -25,6 +25,8 @@ if typing.TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class AttributeInfo:
+    """An attribute policies can test: its path (``resource.amount``), type and allowed values."""
+
     path: str
     type: str
     enum: list[Any] | None = None
@@ -33,6 +35,8 @@ class AttributeInfo:
 
 @dataclass(frozen=True)
 class ActionInfo:
+    """An action policies can grant, with the input attributes it takes."""
+
     name: str
     resource: str
     kind: str  # crud, transition, action, attach, detach, download, read, write
@@ -100,6 +104,7 @@ def _type_of(annotation: Any) -> tuple[str, list[Any] | None]:
 
 
 def schema_attributes(prefix: str, schema: type[BaseModel] | None) -> list[AttributeInfo]:
+    """The attributes of a Pydantic schema, under ``prefix``."""
     if schema is None:
         return []
     out = []
@@ -111,6 +116,8 @@ def schema_attributes(prefix: str, schema: type[BaseModel] | None) -> list[Attri
 
 @dataclass
 class Catalog:
+    """Every action and attribute of an application, for policy editors and validation."""
+
     actions: dict[str, ActionInfo]
     resource_attributes: dict[str, list[AttributeInfo]]
 

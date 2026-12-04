@@ -53,6 +53,8 @@ class FieldRules(Protocol):
 
 
 class Authorizer(Protocol):
+    """Port: decides whether a principal may do an action, and the row filter for lists."""
+
     async def check(
         self,
         principal: Principal | None,

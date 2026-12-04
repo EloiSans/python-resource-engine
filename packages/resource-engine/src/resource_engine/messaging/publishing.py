@@ -67,6 +67,8 @@ class Problem:
 
 @dataclass(frozen=True)
 class PublishableVersion:
+    """A version of an event that can be published, with its schema and an example payload."""
+
     version: str
     schema: dict[str, Any]
     example: dict[str, Any]
@@ -75,6 +77,8 @@ class PublishableVersion:
 
 @dataclass(frozen=True)
 class PublishableEvent:
+    """An event type that can be published from the explorer, with its versions."""
+
     type: str
     resource: str | None
     summary: str

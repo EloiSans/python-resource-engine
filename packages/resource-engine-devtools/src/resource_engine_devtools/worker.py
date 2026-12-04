@@ -61,6 +61,7 @@ async def _run(args: argparse.Namespace) -> int:
 
 
 def cmd_worker(args: argparse.Namespace) -> int:
+    """``resource-engine worker``: run the application's jobs, consumers and timers."""
     configure_logging(
         format=getattr(args, "log_format", "text"), level=args.log_level, stream=sys.stderr
     )

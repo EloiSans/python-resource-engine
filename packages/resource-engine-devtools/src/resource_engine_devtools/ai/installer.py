@@ -79,6 +79,9 @@ class Plan:
 
 @dataclass
 class Finding:
+    """What syncing found for one installed file: missing, out of date, modified, stale or
+    unlocked."""
+
     path: str
     state: str  # missing | out_of_date | modified | stale | unlocked
     message: str
@@ -88,6 +91,8 @@ class Finding:
 
 
 def parse_targets(raw: str | Sequence[str] | None) -> tuple[str, ...]:
+    """The assistants to install for, from a comma-separated text or a list (all of them by
+    default)."""
     if raw is None:
         return DEFAULT_TARGETS
     items = raw.split(",") if isinstance(raw, str) else list(raw)
@@ -108,6 +113,7 @@ def default_mcp_command(root: Path) -> list[str]:
 
 
 def mcp_entry(command: Sequence[str], *, vscode: bool) -> dict[str, Any]:
+    """The MCP server entry an assistant's configuration needs (VS Code's adds "type": "stdio")."""
     entry: dict[str, Any] = {"command": command[0], "args": list(command[1:])}
     return {"type": "stdio", **entry} if vscode else entry
 
@@ -115,6 +121,7 @@ def mcp_entry(command: Sequence[str], *, vscode: bool) -> dict[str, Any]:
 def plan(
     targets: Sequence[str], context: str | None, mcp_command: Sequence[str] | None = None
 ) -> Plan:
+    """The files to write for targets: the skill, the context file and the MCP configuration."""
     skill_path = CLAUDE_SKILL if "claude" in targets else PLAIN_SKILL
     result = Plan(tuple(targets), skill_path)
     if mcp_command:
@@ -275,6 +282,7 @@ def merge_server(current: str | None, key: str, entry: dict[str, Any], path: Pat
 
 
 def extract_server(current: str | None, key: str) -> dict[str, Any] | None:
+    """The engine's server entry in an MCP configuration file, if it has one."""
     try:
         data = json.loads(current) if current else None
     except ValueError:
@@ -310,6 +318,7 @@ def _entry_hash(entry: dict[str, Any]) -> str:
 
 
 def extract_block(current: str | None) -> str | None:
+    """The block the installer manages inside a shared file (between its markers), if any."""
     if not current:
         return None
     start, end = current.find(BEGIN), current.find(END)
@@ -335,11 +344,13 @@ def _hash(text: str) -> str:
 
 
 def read_lock(root: Path) -> dict[str, Any] | None:
+    """The installer's lock file (what was written, with hashes), if there is one."""
     path = root / LOCK
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
 
 def write_lock(root: Path, data: dict[str, Any]) -> None:
+    """Write the installer's lock file."""
     _write(root / LOCK, json.dumps(data, indent=2, sort_keys=True) + "\n")
 
 
@@ -407,5 +418,6 @@ def check(root: Path, context: str | None) -> tuple[dict[str, Any] | None, list[
 
 
 def summary(findings: Iterable[Finding]) -> str:
+    """Findings as text, one per line."""
     lines = [f"{f.state:<12} {f.path}: {f.message}" for f in findings]
     return "\n".join(lines)

@@ -11,6 +11,8 @@ from resource_engine.ports.identity import Principal
 
 
 class RoleSource(Protocol):
+    """Where a caller's roles come from: the identity provider, the database, both."""
+
     async def roles(self, principal: Principal) -> frozenset[str]: ...
 
 
@@ -75,6 +77,8 @@ class StoredRoleSource:
 
 
 class CombinedRoleSource:
+    """The union of the roles several sources give."""
+
     def __init__(self, *sources: RoleSource) -> None:
         self.sources = sources
 

@@ -49,11 +49,13 @@ log = logging.getLogger("resource_engine.audit")
 
 
 def entry_to_dict(entry: AuditEntry) -> dict[str, Any]:
+    """An audit entry as JSON-ready values."""
     data: dict[str, Any] = jsonable(dataclasses.asdict(entry))
     return data
 
 
 def entry_from_dict(data: dict[str, Any]) -> AuditEntry:
+    """An audit entry back from :func:`entry_to_dict`'s output (unknown keys are ignored)."""
     known = {f.name for f in dataclasses.fields(AuditEntry)}
     values = {k: v for k, v in data.items() if k in known}
     if isinstance(values.get("at"), str):

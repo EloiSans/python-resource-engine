@@ -41,6 +41,9 @@ type TransactionScope = Literal["unit_of_work", "partition", "compensated", "non
 
 @dataclass(frozen=True)
 class Capabilities:
+    """What a store can do: apply row conditions, keep versions, filter and sort which fields, how
+    deep it pages."""
+
     conditions: bool = False
     versions: bool = False
     filterable: frozenset[str] | None = None

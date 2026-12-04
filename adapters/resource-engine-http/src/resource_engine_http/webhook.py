@@ -1,3 +1,5 @@
+"""Publishes event envelopes to an HTTP endpoint (a webhook)."""
+
 from __future__ import annotations
 
 import asyncio

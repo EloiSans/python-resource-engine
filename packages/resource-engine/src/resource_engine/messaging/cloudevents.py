@@ -68,6 +68,7 @@ def to_cloudevent(envelope: EventEnvelope, *, source: str, type_prefix: str = ""
 
 
 def to_cloudevent_json(envelope: EventEnvelope, *, source: str, type_prefix: str = "") -> str:
+    """An envelope as a structured-mode CloudEvent, in compact JSON."""
     return json.dumps(
         to_cloudevent(envelope, source=source, type_prefix=type_prefix),
         ensure_ascii=False,

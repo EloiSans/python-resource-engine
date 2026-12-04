@@ -17939,7 +17939,8 @@
         "required": [
           "action"
         ],
-        "title": "ExplainRequest"
+        "title": "ExplainRequest",
+        "description": "Body of ``POST /authz/explain``: the action to explain, the record, and optionally another\ncaller."
       },
       "ExportError": {
         "properties": {
@@ -17957,7 +17958,8 @@
           "code",
           "message"
         ],
-        "title": "ExportError"
+        "title": "ExportError",
+        "description": "Why a background export failed."
       },
       "ExportJobOut": {
         "properties": {
@@ -18878,7 +18880,8 @@
           "headers",
           "expires_at"
         ],
-        "title": "PresignedUpload"
+        "title": "PresignedUpload",
+        "description": "A presigned request the client sends the file with, straight to the store."
       },
       "RejectInvoice": {
         "properties": {
@@ -19259,7 +19262,8 @@
           "filename",
           "content_type"
         ],
-        "title": "UploadRequest"
+        "title": "UploadRequest",
+        "description": "Body of an upload request: the file's name, type and size."
       },
       "UploadTicketOut": {
         "properties": {
@@ -19275,7 +19279,8 @@
           "document",
           "upload"
         ],
-        "title": "UploadTicketOut"
+        "title": "UploadTicketOut",
+        "description": "Answer to an upload request: the pending document and where to upload its content."
       },
       "ValidationError": {
         "properties": {

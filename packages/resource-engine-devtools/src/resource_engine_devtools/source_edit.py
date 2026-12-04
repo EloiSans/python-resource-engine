@@ -129,6 +129,7 @@ def _after_docstring(tree: ast.Module) -> int:
 
 
 def find_class(tree: ast.Module, predicate: Callable[[ast.ClassDef], bool]) -> ast.ClassDef | None:
+    """The first top-level class that matches ``predicate``."""
     for node in tree.body:
         if isinstance(node, ast.ClassDef) and predicate(node):
             return node
@@ -144,6 +145,7 @@ def _class(source: str, name: str) -> tuple[ast.Module, ast.ClassDef]:
 
 
 def class_attribute(cls: ast.ClassDef, attr: str) -> ast.Assign | ast.AnnAssign | None:
+    """The assignment of a class attribute, if the class body has one."""
     for node in cls.body:
         if isinstance(node, ast.Assign) and any(
             isinstance(t, ast.Name) and t.id == attr for t in node.targets
@@ -159,6 +161,7 @@ def class_attribute(cls: ast.ClassDef, attr: str) -> ast.Assign | ast.AnnAssign 
 
 
 def attribute_value(source: str, class_name: str, attr: str) -> ast.expr | None:
+    """The value assigned to a class attribute, if any."""
     _, cls = _class(source, class_name)
     node = class_attribute(cls, attr)
     return None if node is None else node.value
@@ -294,6 +297,7 @@ def add_to_dict_list(source: str, class_name: str, attr: str, key: str, item: st
 
 
 def dict_keys(node: ast.Dict) -> list[str | None]:
+    """The keys of a dict literal (``None`` where a key isn't a text constant)."""
     return [
         k.value if isinstance(k, ast.Constant) and isinstance(k.value, str) else None
         for k in node.keys
@@ -321,6 +325,7 @@ def list_call_names(node: ast.expr | None, callee: str) -> list[str]:
 
 
 def class_fields(source: str, class_name: str) -> list[str]:
+    """The annotated fields of a class."""
     _, cls = _class(source, class_name)
     return [
         n.target.id
@@ -386,6 +391,7 @@ def add_call_argument(source: str, variable: str, argument: str) -> str:
 
 
 def module_variable(source: str, name: str) -> ast.Assign | ast.AnnAssign | None:
+    """The assignment of a module-level variable, if any."""
     tree = ast.parse(source)
     for node in tree.body:
         if isinstance(node, ast.Assign) and any(
@@ -402,6 +408,7 @@ def module_variable(source: str, name: str) -> ast.Assign | ast.AnnAssign | None
 
 
 def append_to_module_list(source: str, name: str, item: str) -> str:
+    """Add an item to a module-level list literal."""
     node = module_variable(source, name)
     if node is None or not isinstance(node.value, ast.List):
         raise EditError(f"{name} is not a list literal")

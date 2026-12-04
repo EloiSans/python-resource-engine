@@ -1,3 +1,5 @@
+"""The registry of an application's resources."""
+
 from __future__ import annotations
 
 from collections.abc import Iterator

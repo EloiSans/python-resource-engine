@@ -92,10 +92,12 @@ def from_attribute(attribute: Mapping[str, Any]) -> Any:
 
 
 def to_item(document: Mapping[str, Any]) -> dict[str, Any]:
+    """A document as a DynamoDB item (typed attribute values)."""
     return {k: to_attribute(v) for k, v in document.items()}
 
 
 def from_item(item: Mapping[str, Any]) -> dict[str, Any]:
+    """A DynamoDB item back as a plain document."""
     return {k: from_attribute(v) for k, v in item.items()}
 
 
@@ -125,6 +127,8 @@ def _failed(operation: str, exc: Exception) -> RemoteCallFailed:
 
 
 class DynamoDbRepository(DocumentRepository):
+    """A repository over a DynamoDB table, with row conditions and versions."""
+
     supports_conditions = True
     supports_versions = True
 
@@ -202,6 +206,8 @@ class DynamoDbRepository(DocumentRepository):
 
 
 class DynamoDbUnitOfWork(DocumentUnitOfWork):
+    """A unit of work over DynamoDB: its writes commit together in one transaction (at most 100)."""
+
     transaction_scope = "unit_of_work"
     max_writes = 100
 
