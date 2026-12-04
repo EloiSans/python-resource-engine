@@ -811,11 +811,13 @@ class SchemaBuilder:
             self.types["ExportFormat"] = GraphQLEnumType(
                 "ExportFormat", {"CSV": "csv", "XLSX": "xlsx"}, description="Export file format"
             )
-        return self.types["ExportFormat"]
+        formats: GraphQLEnumType = self.types["ExportFormat"]
+        return formats
 
     def export_type(self) -> GraphQLObjectType:
         if "Export" in self.types:
-            return self.types["Export"]
+            export: GraphQLObjectType = self.types["Export"]
+            return export
         exports = self.manager.exports
         assert exports is not None
 

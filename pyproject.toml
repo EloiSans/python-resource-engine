@@ -142,8 +142,9 @@ extend-immutable-calls = [
 ]
 
 [tool.mypy]
-# Every package is type-checked in CI: the core tier (README#three-tiers) in
-# strict mode, the others at the default level until each is cleaned up.
+# Every package is type-checked in CI: the core tier (README#three-tiers),
+# GraphQL and MCP in strict mode, the others at the default level until each
+# is cleaned up.
 python_version = "3.12"
 files = ["packages/*/src", "adapters/*/src"]
 ignore_missing_imports = true
@@ -151,8 +152,15 @@ warn_redundant_casts = true
 warn_unused_configs = true
 
 [[tool.mypy.overrides]]
-# The core tier: mypy's --strict, flag by flag (strict can't be set per module).
-module = ["resource_engine.*", "resource_engine_sqlalchemy.*", "resource_engine_fastapi.*"]
+# The core tier, GraphQL and MCP: mypy's --strict, flag by flag (strict
+# can't be set per module).
+module = [
+    "resource_engine.*",
+    "resource_engine_sqlalchemy.*",
+    "resource_engine_fastapi.*",
+    "resource_engine_graphql.*",
+    "resource_engine_mcp.*",
+]
 disallow_any_generics = true
 disallow_subclassing_any = true
 disallow_untyped_calls = true

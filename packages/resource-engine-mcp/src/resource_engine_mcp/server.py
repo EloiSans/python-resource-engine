@@ -473,7 +473,7 @@ async def _report(exc: BaseException, tool: ResourceTool, actor: Any) -> None:
 
 
 def _export_job(exports: Any, job: Any) -> dict[str, Any]:
-    data = job.to_dict()
+    data: dict[str, Any] = job.to_dict()
     data["content_path"] = f"/{exports.path}/{job.id}/content"
     return data
 

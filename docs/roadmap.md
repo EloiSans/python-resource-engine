@@ -520,6 +520,7 @@
 - mypy checks every package (the others at the default level). It found a
   SOAP dataclass whose `list` field broke `typing.get_type_hints`, and an
   AsyncAPI scaffold that could return an event with no type.
+- GraphQL and MCP are type-checked in strict mode too.
 - Search and filter operators ([front-end guide](frontend.md#search)):
   `Listing(searchable=[...])` and `?q=` (`search` in GraphQL and MCP) keep
   the records where every word appears, ignoring case, in a searchable field
@@ -552,8 +553,8 @@ leftovers (see Done above). Phase 2 is next.
 - An audit by a third party, before 1.0.
 - Trust signals: code-quality standards that are enforced, and badges that
   show them. Every badge reports something CI checks; no badge for a promise.
-  - **Types:** strict everywhere, a package at a time (the core tier is
-    strict, the others are checked at the default level).
+  - **Types:** strict everywhere, a package at a time (the core tier,
+    GraphQL and MCP are strict; the others are checked at the default level).
   - **Coverage:** publish it on a coverage service (Codecov) for the badge
     and per-pull-request reports.
   - **Linting:** the `D` docstring rules where docstrings are public API (`S`,
