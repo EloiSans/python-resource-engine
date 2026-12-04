@@ -523,6 +523,9 @@
 - GraphQL and MCP are type-checked in strict mode too.
 - Every public module, class and function in the packages' source has a
   docstring, enforced by ruff (`D100`-`D104`).
+- Each release has a CycloneDX SBOM of the package and its locked
+  dependencies, as an artifact and a signed attestation
+  ([releasing](releasing.md#sbom)).
 - Search and filter operators ([front-end guide](frontend.md#search)):
   `Listing(searchable=[...])` and `?q=` (`search` in GraphQL and MCP) keep
   the records where every word appears, ignoring case, in a searchable field
@@ -561,7 +564,6 @@ leftovers (see Done above). Phase 2 is next.
     and per-pull-request reports.
   - **Linting:** docstrings on public methods too (`D102`); adapters
     implementing a port's methods may need a way to inherit its docstrings.
-  - **Security:** an SBOM with each release.
   - **Badges** still to come: PyPI version and downloads per package after
     the first release, a coverage service's badge, and the OpenSSF Best
     Practices badge once its criteria are met.

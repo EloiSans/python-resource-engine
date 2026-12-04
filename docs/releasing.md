@@ -21,6 +21,13 @@ pull requests for the lock file and the actions. Releases carry a build
 provenance attestation: `gh attestation verify <wheel> --repo
 EloiSans/python-resource-engine`.
 
+<a id="sbom"></a>**SBOM:** each release also has a CycloneDX SBOM of the
+package and the dependencies `uv.lock` resolves for it, every extra
+included (`uv export --format cyclonedx1.5`). It is the release run's `sbom`
+artifact and a signed attestation on the wheel and sdist: `gh attestation
+verify <wheel> --repo EloiSans/python-resource-engine --predicate-type
+https://cyclonedx.org/bom`.
+
 <a id="coverage"></a>**Coverage:** the 3.13 test job and the emulator job measure
 branch coverage; the `coverage` job combines them and fails under 90% for
 every package together, or 93% for the core tier. Its summary shows the
