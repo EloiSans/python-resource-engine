@@ -230,7 +230,8 @@ $decorator${prefix}def $function(ctx: OperationContext) -> None:
 
 def _hook_decorators(points: list[str]) -> str:
     """``@hook.before("create", "update")`` lines for hook points, as written."""
-    lines, grouped = [], {"before": [], "after": []}
+    lines: list[str] = []
+    grouped: dict[str, list[str]] = {"before": [], "after": []}
     for point in points:
         if point == "after_commit":
             continue
@@ -271,7 +272,7 @@ def event(
         raise ScaffoldError(f"{path} already defines {class_name}")
     source = edit.add_import(source, "dataclasses", "dataclass")
     source = edit.add_import(source, "resource_engine.domain", "DomainEvent")
-    for module, name in sorted({_type_import(f) for f in fields if _type_import(f)}):  # type: ignore[misc]
+    for module, name in sorted({i for f in fields if (i := _type_import(f))}):
         source = edit.add_import(source, module, name)
     entity_id = f"{singular(resource)}_id"
     lines = [f"    {entity_id}: int"] + [

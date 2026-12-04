@@ -87,11 +87,11 @@ def render_site(
             files.update({f"{locale}/{path}": text for path, text in part.items()})
         files["index.html"] = _redirect(list(locales))
         return files
-    locale = locales[0] if locales else None
-    if locale and translate:
-        model = translate_model(model, translate(locale))
-    with docs_locale(locale):
-        return _render_site(model, options, locale=locale, others=())
+    only = locales[0] if locales else None
+    if only and translate:
+        model = translate_model(model, translate(only))
+    with docs_locale(only):
+        return _render_site(model, options, locale=only, others=())
 
 
 def _render_site(
@@ -171,7 +171,9 @@ def render_events(asyncapi: Mapping[str, Any]) -> str:
 
 def _markdown() -> MarkdownIt:
     md = MarkdownIt("commonmark", {"html": False}).enable("table")
-    default_fence = md.renderer.rules.get("fence")
+    # plain functions replace the default rules (markdown-it types them as methods)
+    rules: dict[str, Any] = getattr(md.renderer, "rules")  # noqa: B009
+    default_fence = rules["fence"]
 
     def fence(tokens: Any, idx: int, options: Any, env: Any) -> str:
         token = tokens[idx]
@@ -195,8 +197,8 @@ def _markdown() -> MarkdownIt:
             slug = f"{slug}-{seen[slug]}"
         return f'<{token.tag} id="{slug}">'
 
-    md.renderer.rules["fence"] = fence
-    md.renderer.rules["heading_open"] = heading_open
+    rules["fence"] = fence
+    rules["heading_open"] = heading_open
     return md
 
 

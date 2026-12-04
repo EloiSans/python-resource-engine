@@ -288,14 +288,14 @@ def render_resource(r: ResourceDoc, audit_resource: str | None = None) -> str:
             f"| {t('Email')} | {t('When')} | {t('Recipients')} | {t('Language')} |",
             "|---|---|---|---|",
         ]
-        for e in r.emails:
+        for email in r.emails:
             name = (
-                f"[`{e.template}`](../emails.md#{_slug(e.template)})"
-                if e.template
+                f"[`{email.template}`](../emails.md#{_slug(email.template)})"
+                if email.template
                 else t("_computed at runtime_")
             )
-            when = _point_label(e.point)
-            out.append(f"| {name} | {when} | `{_cell(e.to)}` | {e.locale or '—'} |")
+            when = _point_label(email.point)
+            out.append(f"| {name} | {when} | `{_cell(email.to)}` | {email.locale or '—'} |")
         out += [
             "",
             t(
@@ -313,12 +313,12 @@ def render_resource(r: ResourceDoc, audit_resource: str | None = None) -> str:
             "|---|---|---|---|",
         ]
         for p in r.printouts:
-            link = f"[`{p.template}`](../documents.md#{_slug(p.template)})"
+            doc_link = f"[`{p.template}`](../documents.md#{_slug(p.template)})"
             when = t("on request, as `{name}`", name=p.name)
             formats = ", ".join(p.formats)
-            out.append(f"| {link} | {when} | {formats} | {_cell(p.description) or '—'} |")
+            out.append(f"| {doc_link} | {when} | {formats} | {_cell(p.description) or '—'} |")
         for g in r.generated:
-            link = (
+            doc_link = (
                 f"[`{g.template}`](../documents.md#{_slug(g.template)})"
                 if g.template
                 else t("_computed at runtime_")
@@ -326,7 +326,7 @@ def render_resource(r: ResourceDoc, audit_resource: str | None = None) -> str:
             when = _point_label(g.point)
             if g.slot:
                 when += " " + t("(kept in `{slot}`)", slot=g.slot)
-            out.append(f"| {link} | {when} | {g.format or '—'} | — |")
+            out.append(f"| {doc_link} | {when} | {g.format or '—'} | — |")
         if r.printouts:
             out += [
                 "",
@@ -371,7 +371,7 @@ def _point_label(point: str) -> str:
 def _steps_for(r: ResourceDoc) -> list[tuple[str, str, str | None, str | None]]:
     """``(kind, title, qualifier, input schema)`` of every write operation."""
     titles = {"create": t("Create"), "update": t("Update"), "delete": t("Delete")}
-    out = []
+    out: list[tuple[str, str, str | None, str | None]] = []
     for op in r.operations:
         if op.kind == "crud" and op.name in titles:
             out.append((op.name, f"{titles[op.name]} (`{op.name}`)", None, op.input_schema))

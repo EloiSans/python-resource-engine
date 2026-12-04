@@ -47,7 +47,7 @@ class RabbitMqMessageSource:
         # (including requeues); x-delivery-count only the failed ones (3.x semantics).
         previous = headers.get("x-acquired-count", headers.get("x-delivery-count"))
         if previous is not None:
-            count: int | None = int(previous) + 1
+            count: int | None = int(str(previous)) + 1
         else:
             count = None if message.redelivered else 1
         return try_decode(

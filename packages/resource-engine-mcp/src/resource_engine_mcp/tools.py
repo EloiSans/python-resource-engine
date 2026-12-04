@@ -16,6 +16,7 @@ from typing import Any
 import mcp_types as types
 from pydantic import BaseModel, TypeAdapter
 from resource_engine import ResourceDefinition, ResourceManager, ResourceRegistry
+from resource_engine.application.relations import LinkDefinition
 from resource_engine.errors import ConfigurationError
 
 #: MCP tool names: letters, digits, ``_``, ``-`` and ``.``, at most 128 characters.
@@ -222,7 +223,11 @@ class _Builder:
         parts = [f"{r.name} ({r.target} via {r.field})" for r in d.references.values()]
         parts += [
             f"{n} (a page of {r.owner} "
-            + (f"whose {r.field} is this record" if r.field else f"linked through {r.join}")
+            + (
+                f"linked through {r.join}"
+                if isinstance(r, LinkDefinition)
+                else f"whose {r.field} is this record"
+            )
             + f"; '{n}:25' sets the size)"
             for n, r in reverse.items()
         ]
@@ -295,10 +300,10 @@ class _Builder:
                 "type": ["object", "null"],
                 "description": f"The {ref.target} record (with expand), null when unreadable",
             }
-        for relation, ref in reverse.items():
+        for relation, rel in reverse.items():
             schema["properties"][relation] = {
                 "type": ["object", "null"],
-                "description": f"A page of {ref.owner} (with expand): items, total, limit, "
+                "description": f"A page of {rel.owner} (with expand): items, total, limit, "
                 "has_more; null when they cannot be listed",
             }
         return schema
@@ -461,8 +466,8 @@ class _Builder:
                 )
             )
 
-        for relation, ref in self.manager.reverse.get(d.name, {}).items():
-            tools.append(self._related_tool(relation, ref))
+        for relation, rel in self.manager.reverse.get(d.name, {}).items():
+            tools.append(self._related_tool(relation, rel))
 
         if d.machine is not None and d.expose_transitions:
             tools.extend(self._machine_tools(read_output))

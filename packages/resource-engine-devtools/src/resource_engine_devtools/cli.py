@@ -264,7 +264,7 @@ def cmd_docs_openapi(args: argparse.Namespace) -> int:
     return 0
 
 
-def _templates() -> dict[str, object]:
+def _templates() -> dict[str, Any]:
     """The renderer named in ``[tool.resource-engine] templates``, for the docs."""
     config = find_config(Path.cwd())
     if not config.get("templates"):
@@ -290,19 +290,19 @@ def _docs_locale(args: argparse.Namespace) -> str | None:
     return args.locale or (config.source_locale if config else None)
 
 
-def _api_documents() -> dict[str, object]:
+def _api_documents() -> dict[str, Any]:
     """The application's OpenAPI (``[tool.resource-engine] app``: a FastAPI app or
     a factory) and GraphQL SDL (``graphql``: a ``GraphQLSchema`` or a factory),
     when configured. Building the app runs nothing (no lifespan)."""
     from resource_engine_devtools.loader import load_object
 
     config = find_config(Path.cwd())
-    out: dict[str, object] = {}
+    out: dict[str, Any] = {}
     if config.get("app"):
         app = load_object(str(config["app"]))
         if callable(app) and not hasattr(app, "openapi"):
             app = app()
-        out["openapi"] = app.openapi()  # type: ignore[union-attr]
+        out["openapi"] = app.openapi()
     if config.get("graphql"):
         from graphql import GraphQLSchema, print_schema
 
@@ -493,7 +493,7 @@ def cmd_db_init(args: argparse.Namespace) -> int:
             "No metadata given. Pass --metadata pkg.persistence:metadata or set "
             '[tool.resource-engine] metadata = "pkg.persistence:metadata" in pyproject.toml'
         )
-    sys_path = [str(p) for p in config.get("paths", [])] or ["."]  # type: ignore[union-attr]
+    sys_path = [str(p) for p in config.get("paths", [])] or ["."]
     written = db.init(
         Path.cwd(), str(metadata), directory=args.dir, sys_path=sys_path, force=args.force
     )
@@ -512,7 +512,7 @@ def cmd_db_init(args: argparse.Namespace) -> int:
 PARTS = ("hook", "event", "slot", "reference", "policy")
 
 
-def _scaffold_part(args: argparse.Namespace, root: Path, fields: list) -> object:
+def _scaffold_part(args: argparse.Namespace, root: Path, fields: list[Any]) -> Any:
     from resource_engine_devtools import scaffold_parts as parts
 
     common = {"dry_run": args.dry_run}
@@ -701,7 +701,7 @@ def cmd_i18n(args: argparse.Namespace) -> int:
     if command == "extract":
         project = find_config(Path.cwd())
         root = Path(str(project.get("_root", Path.cwd())))
-        paths = [root / str(p) for p in project.get("paths", ["."])]  # type: ignore[union-attr]
+        paths = [root / str(p) for p in project.get("paths", ["."])]
         model = None
         try:
             registry = _registry(args)

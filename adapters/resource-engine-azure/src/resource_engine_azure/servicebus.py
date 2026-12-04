@@ -36,7 +36,7 @@ class ServiceBusMessagePublisher:
             subject=env.type,
             correlation_id=env.correlation_id,
             session_id=(env.key or "default") if self.sessions else None,
-            application_properties=dict(env.attributes()),
+            application_properties={k: v for k, v in env.attributes().items()},
         )
 
     async def publish(self, messages: Sequence[EventEnvelope]) -> None:

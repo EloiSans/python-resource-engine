@@ -284,6 +284,8 @@ class ResourceMcpServer:
                 filters=_filters(owner, args.pop("filters", None) or {}, self.registry),
             )
             _no_extra(tool, args)
+            if tool.target is None:  # pragma: no cover - related tools always name one
+                raise RuntimeError(f"{tool.name} names no relation")
             page = await m.list_related(
                 tool.resource, entity_id, tool.target, query, expand=expand, **kw
             )

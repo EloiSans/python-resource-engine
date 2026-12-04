@@ -225,9 +225,13 @@ def _unwrap(
         event_type = (props.get("type") or {}).get("const") or name
         if event_type and type_prefix and event_type.startswith(type_prefix):
             event_type = event_type[len(type_prefix) :]
+        if not event_type:
+            return None
         return event_type, dict(resolver.resolve(props["data"])), "cloudevents"
     if "payload" in props and "type" in props:
         event_type = (props.get("type") or {}).get("const") or name
+        if not event_type:
+            return None
         return event_type, dict(resolver.resolve(props["payload"])), "envelope"
     if not name:
         return None

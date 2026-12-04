@@ -121,5 +121,4 @@ def _texts(r: Any) -> list[tuple[str, str]]:
         doc = getattr(schema, "doc", None)
         if doc is not None:
             found += _doc_texts(getattr(schema, "qualname", r.qualname), doc)
-    seen: set[tuple[str, str]] = set()
-    return [x for x in found if x[1] and not (x in seen or seen.add(x))]
+    return list(dict.fromkeys(x for x in found if x[1]))  # without repeats, in order

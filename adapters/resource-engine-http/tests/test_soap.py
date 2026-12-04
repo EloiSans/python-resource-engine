@@ -156,3 +156,11 @@ async def test_unknown_and_unmapped_operations(soap):
     repo = SoapRepository(soap, SoapOperations(to_entity=dict))
     with pytest.raises(OperationNotEnabled):
         await repo.get(1)
+
+
+def test_operations_type_hints_resolve():
+    """The ``list`` field doesn't shadow the builtin in the other fields' types."""
+    import typing
+
+    hints = typing.get_type_hints(SoapOperations)
+    assert "parse_list" in hints and "list" in hints

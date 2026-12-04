@@ -294,7 +294,10 @@ def add_to_dict_list(source: str, class_name: str, attr: str, key: str, item: st
 
 
 def dict_keys(node: ast.Dict) -> list[str | None]:
-    return [k.value if isinstance(k, ast.Constant) else None for k in node.keys]
+    return [
+        k.value if isinstance(k, ast.Constant) and isinstance(k.value, str) else None
+        for k in node.keys
+    ]
 
 
 def list_call_names(node: ast.expr | None, callee: str) -> list[str]:

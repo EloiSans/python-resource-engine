@@ -6,11 +6,17 @@ import importlib
 import sys
 import tomllib
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from resource_engine import ResourceRegistry
 
+if TYPE_CHECKING:
+    from resource_engine.messaging import EventRouter
 
-def find_config(start: Path) -> dict[str, object]:
+
+def find_config(start: Path) -> dict[str, Any]:
+    """``[tool.resource-engine]`` of the nearest ``pyproject.toml``, with its
+    directory as ``_root`` (empty when there is none)."""
     for directory in (start, *start.parents):
         pyproject = directory / "pyproject.toml"
         if pyproject.is_file():
@@ -21,10 +27,10 @@ def find_config(start: Path) -> dict[str, object]:
     return {}
 
 
-def add_paths(config: dict[str, object], cwd: Path) -> None:
+def add_paths(config: dict[str, Any], cwd: Path) -> None:
     """Put ``[tool.resource-engine] paths`` and the working directory on ``sys.path``."""
-    root = Path(config.get("_root", cwd))  # type: ignore[arg-type]
-    for extra in config.get("paths", []):  # type: ignore[union-attr]
+    root = Path(config.get("_root", cwd))
+    for extra in config.get("paths", []):
         path = str((root / str(extra)).resolve())
         if path not in sys.path:
             sys.path.insert(0, path)
@@ -59,7 +65,7 @@ def load_authz(cwd: Path) -> object | None:
     return getattr(importlib.import_module(module_name), attr or "authz")
 
 
-def load_object(spec: str) -> object:
+def load_object(spec: str) -> Any:
     """``module:attribute``."""
     module_name, _, attr = spec.partition(":")
     if not attr:
@@ -67,7 +73,7 @@ def load_object(spec: str) -> object:
     return getattr(importlib.import_module(module_name), attr)
 
 
-def load_consumers(specs: list[str] | None, cwd: Path) -> list[object]:
+def load_consumers(specs: list[str] | None, cwd: Path) -> list[EventRouter]:
     """``EventRouter`` objects from ``specs``, falling back to
     ``[tool.resource-engine] consumers``. An entry may also name a function
     returning a router; it is called without arguments."""
@@ -76,7 +82,7 @@ def load_consumers(specs: list[str] | None, cwd: Path) -> list[object]:
     config = find_config(cwd)
     add_paths(config, cwd)
     routers = []
-    for spec in specs or config.get("consumers", []):  # type: ignore[union-attr]
+    for spec in specs or config.get("consumers", []):
         target = load_object(str(spec))
         if not isinstance(target, EventRouter) and callable(target):
             target = target()

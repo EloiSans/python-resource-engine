@@ -717,11 +717,7 @@ $fields
         existing = schemas_path.read_text(encoding="utf-8") if schemas_path.exists() else ""
         if not existing:
             existing = "from __future__ import annotations\n\nfrom pydantic import BaseModel\n"
-        extra = [
-            TYPES[f.type][2]
-            for f in fields
-            if TYPES[f.type][2] and TYPES[f.type][2] not in existing
-        ]
+        extra = [line for f in fields if (line := TYPES[f.type][2]) and line not in existing]
         if extra:
             existing = existing.replace(
                 "from __future__ import annotations\n",

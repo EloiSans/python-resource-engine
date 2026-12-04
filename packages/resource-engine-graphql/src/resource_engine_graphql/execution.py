@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from graphql import (
+    ExecutionResult,
     FieldNode,
     FragmentSpreadNode,
     GraphQLError,
@@ -471,7 +472,7 @@ class GraphQLAdapter:
         )
         if inspect.isawaitable(stream):
             stream = await stream
-        if not hasattr(stream, "__aiter__"):  # an ExecutionResult with errors
+        if isinstance(stream, ExecutionResult):  # errors before the subscription started
             yield await self._response(stream, actor)
             return
         try:

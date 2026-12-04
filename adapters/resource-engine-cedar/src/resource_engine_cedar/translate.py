@@ -40,7 +40,8 @@ def residual_condition(
     ``context`` supplies known context values when the context was left unknown
     (only ``context.input.*`` stays a condition)."""
     translator = _Translator(resource_type, context)
-    permits, forbids = [], []
+    permits: list[Any] = []
+    forbids: list[Any] = []
     for policy_id, policy in residuals.items():
         try:
             condition = translator.policy(policy)

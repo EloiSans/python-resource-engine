@@ -53,6 +53,7 @@ from graphql import (
 )
 from pydantic import BaseModel, TypeAdapter
 from resource_engine import ListQuery, ResourceDefinition, ResourceManager, ResourceRegistry
+from resource_engine.application.relations import LinkDefinition
 from resource_engine.errors import ConfigurationError, PermissionDenied
 from resource_engine.messaging.envelope import to_jsonable
 
@@ -111,11 +112,19 @@ def _literal_string(node: Any, _variables: Any = None) -> Any:
     return value_from_ast_untyped(node)
 
 
+def _decimal_literal(node: Any, _variables: Any = None) -> Decimal:
+    return _decimal(value_from_ast_untyped(node))
+
+
+def _json_literal(node: Any, _variables: Any = None) -> Any:
+    return value_from_ast_untyped(node)
+
+
 DecimalScalar = GraphQLScalarType(
     "Decimal",
     serialize=lambda v: str(v),
     parse_value=_decimal,
-    parse_literal=lambda node, _v=None: _decimal(value_from_ast_untyped(node)),
+    parse_literal=_decimal_literal,
     description='A decimal number as a string ("120.50"), never a float.',
 )
 DateScalar = GraphQLScalarType(
@@ -139,7 +148,7 @@ JSONScalar = GraphQLScalarType(
     "JSON",
     serialize=to_jsonable,
     parse_value=lambda v: v,
-    parse_literal=lambda node, _v=None: value_from_ast_untyped(node),
+    parse_literal=_json_literal,
     description="Any JSON value.",
 )
 
@@ -357,7 +366,7 @@ class SchemaBuilder:
             change = self._name(f"{r.type.name}Change")
             change_type = GraphQLObjectType(
                 change,
-                lambda r=r, id_type=id_type: {
+                {
                     "event": GraphQLField(
                         GraphQLNonNull(GraphQLString),
                         resolve=_attribute("event"),
@@ -481,9 +490,9 @@ class SchemaBuilder:
                     args=self.list_args(rel.owner, skip=rel.field),
                     resolve=self._reverse(d, relation),
                     description=(
-                        f"The {rel.owner} records whose {rel.field} is this record"
-                        if rel.field
-                        else f"The {rel.owner} linked through {rel.join}"
+                        f"The {rel.owner} linked through {rel.join}"
+                        if isinstance(rel, LinkDefinition)
+                        else f"The {rel.owner} records whose {rel.field} is this record"
                     )
                     + " (null when they cannot be listed)",
                 )

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from resource_engine import ResourceRegistry
+from resource_engine import Resource, ResourceRegistry
 from resource_engine.authz import AuthzConfig, IdpRoleSource, SystemRole
 from resource_engine.explorer import register_explorer
 
@@ -47,7 +47,7 @@ def build_registry(*, tenant_scoped: bool = False) -> ResourceRegistry:
     return registry
 
 
-def _tenant_scoped(resource: type) -> type:
+def _tenant_scoped(resource: type[Resource]) -> type[Resource]:
     return type(
         resource.__name__,
         (resource,),

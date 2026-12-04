@@ -25,7 +25,7 @@ import textwrap
 import types
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 from resource_engine import ResourceRegistry
 from resource_engine.application.hooks import HookPoint, has_external_effect
@@ -165,7 +165,7 @@ def _after_commit(fn: Callable[..., Any], where: str) -> list[Violation]:
     for node in ast.walk(func):
         problem = None
         if isinstance(node, ast.Call) and _is_attr_of(node.func, ctx):
-            problem = _NEEDS_TRANSACTION.get(node.func.attr)  # type: ignore[union-attr]
+            problem = _NEEDS_TRANSACTION.get(node.func.attr)
         elif isinstance(node, ast.Attribute) and _is_attr_of(node, ctx) and node.attr == "uow":
             problem = "uses ctx.uow after the transaction ended"
         elif isinstance(node, ast.Assign | ast.AugAssign | ast.AnnAssign):
@@ -177,7 +177,7 @@ def _after_commit(fn: Callable[..., Any], where: str) -> list[Violation]:
                 Violation(
                     code="RE-C003",
                     path=path,
-                    line=first_line + node.lineno - 1,
+                    line=first_line + getattr(node, "lineno", 1) - 1,
                     message=f"{_name(fn)} ({where}) {problem}",
                     hint="Do this in a hook before commit (after_create, after_update, "
                     "after_transition...), or start a new operation through the manager.",
@@ -186,7 +186,7 @@ def _after_commit(fn: Callable[..., Any], where: str) -> list[Violation]:
     return violations
 
 
-def _is_attr_of(node: ast.AST, name: str) -> bool:
+def _is_attr_of(node: ast.AST, name: str) -> TypeGuard[ast.Attribute]:
     return (
         isinstance(node, ast.Attribute)
         and isinstance(node.value, ast.Name)

@@ -61,7 +61,7 @@ def _field(field: str, op: str | None, value: Any) -> Any:
 
 def _concise(node: Mapping[str, Any]) -> Any:
     """``{"t.a": 1, "t.b": {"in": [..]}}``: an AND of fields (eq by default)."""
-    parts = []
+    parts: list[Any] = []
     for field, spec in node.items():
         if isinstance(spec, Mapping) and spec and all(k in _FIELD_OPS for k in spec):
             parts.extend(_field(field, op, v) for op, v in spec.items())

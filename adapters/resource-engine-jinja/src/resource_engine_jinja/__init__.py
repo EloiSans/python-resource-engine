@@ -91,7 +91,8 @@ class JinjaTemplates:
         ``Translations`` (texts as written when there are none)."""
         tr = self.translations
         locale = locale or self.default_locale
-        (environment or self.environment).install_gettext_callables(  # type: ignore[attr-defined]
+        env: Any = environment or self.environment  # with the i18n extension
+        env.install_gettext_callables(
             gettext=(lambda m: tr.gettext(m, locale)) if tr else (lambda m: m),
             ngettext=(lambda s, p, n: tr.ngettext(s, p, n, locale))
             if tr

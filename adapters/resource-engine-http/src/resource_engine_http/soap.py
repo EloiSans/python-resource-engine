@@ -11,6 +11,7 @@ Like the REST repository, ``SoapRepository`` is not transactional; see
 
 from __future__ import annotations
 
+import builtins
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -148,7 +149,11 @@ class SoapOperations[E]:
     to_entity: Callable[[Any], E]
     get: tuple[str, Callable[[Any], Arguments]] | None = None
     list: tuple[str, Callable[[ListQuery], Arguments]] | None = None
-    parse_list: Callable[[Any], tuple[list[Any], int]] = lambda r: (r["items"], r["total"])
+    # builtins.list: the field above shadows list in the class body
+    parse_list: Callable[[Any], tuple[builtins.list[Any], int]] = lambda r: (
+        r["items"],
+        r["total"],
+    )
     add: tuple[str, Callable[[E], Arguments]] | None = None
     update: tuple[str, Callable[[E], Arguments]] | None = None
     delete: tuple[str, Callable[[E], Arguments]] | None = None
