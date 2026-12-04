@@ -41,7 +41,7 @@ def build_authz_router(manager: ResourceManager, *, actor_dependency: Any) -> AP
     @router.get("/catalog", summary="Actions, attributes and operators for policy editors")
     async def catalog(actor: Any = Depends(actor_dependency)) -> dict[str, Any]:
         await require_reader(actor)
-        data = authz.catalog.to_dict()
+        data: dict[str, Any] = authz.catalog.to_dict()
         data["system_roles"] = [
             {
                 "name": r.name,

@@ -188,7 +188,11 @@ class Mailer:
         return self.templates.render(name, values, locale=locale)
 
     async def send(
-        self, template: str, to: Sequence[str] | str, context=None, **kw: Any
+        self,
+        template: str,
+        to: Sequence[str] | str,
+        context: Mapping[str, Any] | None = None,
+        **kw: Any,
     ) -> str | None:
         """Compose and send now (outside a transaction: a job, a script)."""
         composed = self.compose(template, to, context, **kw)
@@ -391,7 +395,8 @@ def attachment(filename: str, content: bytes, content_type: str | None = None) -
 
 def jsonable_context(context: Mapping[str, Any]) -> dict[str, Any]:
     """``context`` as it reaches the template from an ``EmailRequested``."""
-    return to_jsonable(dict(context))
+    jsonable: dict[str, Any] = to_jsonable(dict(context))
+    return jsonable
 
 
 __all__ = [

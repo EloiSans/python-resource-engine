@@ -515,6 +515,8 @@
 - The GitHub repository has a description and topics.
 - The workflows' actions are pinned by commit, with the version in a
   comment; Dependabot updates both (Scorecard's pinned-dependencies check).
+- mypy's strict mode on the core tier. `traced` now keeps the signatures of
+  the manager methods it wraps, so callers and IDEs see their real types.
 - Search and filter operators ([front-end guide](frontend.md#search)):
   `Listing(searchable=[...])` and `?q=` (`search` in GraphQL and MCP) keep
   the records where every word appears, ignoring case, in a searchable field
@@ -547,8 +549,8 @@ leftovers (see Done above). Phase 2 is next.
 - An audit by a third party, before 1.0.
 - Trust signals: code-quality standards that are enforced, and badges that
   show them. Every badge reports something CI checks; no badge for a promise.
-  - **Types:** mypy's strict mode on the core tier, then the other packages
-    at the default level, then strict everywhere.
+  - **Types:** the other packages at mypy's default level, then strict
+    everywhere (the core tier is strict).
   - **Coverage:** publish it on a coverage service (Codecov) for the badge
     and per-pull-request reports.
   - **Linting:** the `D` docstring rules where docstrings are public API (`S`,

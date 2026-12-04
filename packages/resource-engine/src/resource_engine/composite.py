@@ -80,7 +80,8 @@ class CompensatingRepository:
         return await self.inner.get(entity_id)
 
     async def list(self, query: ListQuery) -> Page[Any]:
-        return await self.inner.list(query)
+        page: Page[Any] = await self.inner.list(query)
+        return page
 
     async def add(self, entity: Any) -> Any:
         stored = await self.inner.add(entity)

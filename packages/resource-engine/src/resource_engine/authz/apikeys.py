@@ -250,7 +250,8 @@ class ApiKeyAuthenticator:
         parsed = parse(token)
         if parsed is None:
             if self.fallback is not None and not token.startswith(PREFIX):
-                return await self.fallback.authenticate(token)
+                principal: Principal = await self.fallback.authenticate(token)
+                return principal
             raise AuthenticationFailed("Invalid API key", reason="invalid")
         key_id, secret = parsed
         async with self.uow_factory() as uow:

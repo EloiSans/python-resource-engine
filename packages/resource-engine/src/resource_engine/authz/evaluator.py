@@ -9,12 +9,12 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from resource_engine.application.query import ListQuery
-from resource_engine.authz.base import (  # noqa: F401  (re-exported)
-    RoleBasedAuthorizer,
-    SystemPrincipal,
-    subject_view,
-    system_principal,
+from resource_engine.authz.base import (  # re-exported: older imports name this module
+    RoleBasedAuthorizer as RoleBasedAuthorizer,
 )
+from resource_engine.authz.base import SystemPrincipal as SystemPrincipal
+from resource_engine.authz.base import subject_view as subject_view
+from resource_engine.authz.base import system_principal as system_principal
 from resource_engine.authz.catalog import FIELD_KINDS, ActionInfo, action_matches
 from resource_engine.authz.conditions import (
     UNKNOWN,

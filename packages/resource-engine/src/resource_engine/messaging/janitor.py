@@ -92,7 +92,7 @@ class MessagingJanitor:
         total = 0
         while True:
             async with self.uow_factory() as uow:
-                deleted = await step(uow)
+                deleted: int = await step(uow)
                 await uow.commit()
             total += deleted
             if deleted < self.batch_size:

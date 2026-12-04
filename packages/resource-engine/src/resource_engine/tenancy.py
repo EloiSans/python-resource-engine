@@ -19,7 +19,7 @@ class TenantScope:
 
 
 async def is_cross_tenant(actor: Any, authorizer: Any) -> bool:
-    from resource_engine.authz.evaluator import SystemPrincipal
+    from resource_engine.authz.base import SystemPrincipal
     from resource_engine.ports.identity import Principal
 
     if isinstance(actor, SystemPrincipal):

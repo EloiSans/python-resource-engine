@@ -155,7 +155,7 @@ class SlidingWindowLimiter:
         return decision
 
     def is_exempt(self, actor: Any) -> bool:
-        from resource_engine.authz.evaluator import SystemPrincipal
+        from resource_engine.authz.base import SystemPrincipal
 
         if isinstance(actor, SystemPrincipal):
             return True

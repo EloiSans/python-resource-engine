@@ -275,7 +275,7 @@ def dump_actor(actor: Any) -> Any:
     a string or a ``Principal`` (roles, tenant and claims as they were when
     the export was requested). Other actor types need ``ExportJobs(dump_actor=,
     load_actor=)``."""
-    from resource_engine.authz.evaluator import SystemPrincipal
+    from resource_engine.authz.base import SystemPrincipal
 
     if actor is None or isinstance(actor, str):
         return actor

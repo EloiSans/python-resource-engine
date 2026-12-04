@@ -581,7 +581,7 @@ class ResourceManager:
         return self.audit is not None and ctx.resource.audited
 
     async def _actor_roles(self, actor: Any) -> list[str]:
-        from resource_engine.authz.evaluator import SystemPrincipal
+        from resource_engine.authz.base import SystemPrincipal
         from resource_engine.ports.identity import Principal
 
         if isinstance(actor, SystemPrincipal) or not isinstance(actor, Principal):

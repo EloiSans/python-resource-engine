@@ -22,7 +22,7 @@ def jsonable(value: Any) -> Any:
 
 
 def actor_id(actor: Any) -> str | None:
-    from resource_engine.authz.evaluator import SystemPrincipal
+    from resource_engine.authz.base import SystemPrincipal
 
     if isinstance(actor, SystemPrincipal):
         return f"system:{actor.subject}"

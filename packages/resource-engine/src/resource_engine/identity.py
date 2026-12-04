@@ -32,7 +32,8 @@ async def authenticate(authenticator: Authenticator, credentials: Credentials) -
     """
     check = getattr(authenticator, "authenticate_request", None)
     if check is not None:
-        return await check(credentials)
+        principal: Principal = await check(credentials)
+        return principal
     if credentials.scheme != "bearer":
         raise AuthenticationFailed(
             "DPoP tokens are not accepted here",

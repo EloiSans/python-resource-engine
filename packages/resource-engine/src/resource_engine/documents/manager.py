@@ -20,7 +20,7 @@ import uuid
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import quote
 
 from pydantic import BaseModel, Field
@@ -190,7 +190,7 @@ class DocumentManager:
 
     async def _get_document(self, document_id: str) -> Document:
         async with self.manager._reading() as uow:
-            doc = await uow.repository(self.resource).get(document_id)
+            doc: Document | None = await uow.repository(self.resource).get(document_id)
             # a detached copy: ORMs expire instances when the unit of work closes
             doc = dataclasses.replace(doc) if doc is not None else None
         if doc is None:
@@ -357,7 +357,7 @@ class DocumentManager:
             await m._before_commit(ctx, uow)
             await uow.commit()
         await m._after_commit(ctx, slot)
-        return ctx.result
+        return cast(DocumentRead, ctx.result)
 
     @traced("request_upload")
     async def request_upload(
@@ -439,7 +439,7 @@ class DocumentManager:
             doc = await self._repo(ctx).get(document_id)
             if doc.status != "pending":
                 ctx.result = DocumentRead.model_validate(doc)  # already confirmed
-                return ctx.result
+                return cast(DocumentRead, ctx.result)
             if (expires := aware(doc.expires_at)) is not None and expires < _now():
                 raise UploadNotVerified(f"The upload of document {document_id!r} has expired")
             head = await self.store.head(doc.storage_key)
@@ -463,7 +463,7 @@ class DocumentManager:
             await m._before_commit(ctx, uow)
             await uow.commit()
         await m._after_commit(ctx, slot_def.name)
-        return ctx.result
+        return cast(DocumentRead, ctx.result)
 
     @traced("detach")
     async def detach(

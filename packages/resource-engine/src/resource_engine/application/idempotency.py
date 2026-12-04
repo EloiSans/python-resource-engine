@@ -191,7 +191,7 @@ def idempotent(operation: str) -> Callable[[Any], Any]:
 
 async def _lookup(manager: Any, request: _Request) -> IdempotencyRecord | None:
     async with manager._reading() as uow:
-        record = await _store(uow).get(request.scope, request.key)
+        record: IdempotencyRecord | None = await _store(uow).get(request.scope, request.key)
     if record is None or (
         record.expires_at is not None and _aware(record.expires_at) <= datetime.now(UTC)
     ):
@@ -262,7 +262,7 @@ class IdempotencyJanitor:
         total = 0
         while True:
             async with self.uow_factory() as uow:
-                deleted = await _store(uow).purge(now, self.batch_size)
+                deleted: int = await _store(uow).purge(now, self.batch_size)
                 await uow.commit()
             total += deleted
             if deleted < self.batch_size:

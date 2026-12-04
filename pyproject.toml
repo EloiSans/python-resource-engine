@@ -142,17 +142,16 @@ extend-immutable-calls = [
 ]
 
 [tool.mypy]
-# The core tier (README#three-tiers) is type-checked in CI; the other packages
-# join as they are cleaned up.
+# The core tier (README#three-tiers) is type-checked in strict mode in CI; the
+# other packages join as they are cleaned up.
 python_version = "3.12"
+strict = true
 files = [
     "packages/resource-engine/src/resource_engine",
     "packages/resource-engine-sqlalchemy/src/resource_engine_sqlalchemy",
     "packages/resource-engine-fastapi/src/resource_engine_fastapi",
 ]
 ignore_missing_imports = true
-warn_unused_ignores = true
-warn_redundant_casts = true
 
 [tool.coverage.run]
 branch = true

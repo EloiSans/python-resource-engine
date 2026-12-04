@@ -71,7 +71,8 @@ class DocumentCodec:
                 for name, adapter in self._fields.items()
             }
         if self._adapter is not None:
-            return self._adapter.dump_python(entity, mode="python")
+            dumped: dict[str, Any] = self._adapter.dump_python(entity, mode="python")
+            return dumped
         return {k: v for k, v in vars(entity).items() if not k.startswith("_")}
 
     def decode(self, document: Mapping[str, Any]) -> Any:

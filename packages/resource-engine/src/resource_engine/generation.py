@@ -62,7 +62,8 @@ def record_context(entity: Any) -> dict[str, Any]:
     if dataclasses.is_dataclass(entity) and not isinstance(entity, type):
         return {f.name: getattr(entity, f.name) for f in dataclasses.fields(entity)}
     if hasattr(entity, "model_dump"):
-        return entity.model_dump()
+        dumped: dict[str, Any] = entity.model_dump()
+        return dumped
     return {k: v for k, v in vars(entity).items() if not k.startswith("_")}
 
 

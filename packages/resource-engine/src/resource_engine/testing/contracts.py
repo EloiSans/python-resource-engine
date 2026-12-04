@@ -13,10 +13,10 @@ Requires ``pytest`` and ``pytest-asyncio`` (``asyncio_mode = "auto"``).
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -24,6 +24,9 @@ from resource_engine.application.query import ListQuery
 from resource_engine.application.settings import Access, Versioned
 from resource_engine.messaging.envelope import EventEnvelope
 from resource_engine.ports.messaging import SupportsInbox, SupportsOutbox
+
+if TYPE_CHECKING:
+    from resource_engine.ports.storage import BlobStore
 
 CONTRACT_RESOURCE = "contract_items"
 
@@ -113,14 +116,18 @@ class UnitOfWorkContract:
         async with factory() as uow:
             require_capability(uow, rollback=True, atomic=atomic)
 
-    async def test_commit_makes_changes_visible(self, contract_uow_factory):
+    async def test_commit_makes_changes_visible(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async with contract_uow_factory() as uow:
             item = await uow.repository(CONTRACT_RESOURCE).add(ContractItem("a", 1))
             await uow.commit()
         async with contract_uow_factory() as uow:
             assert await uow.repository(CONTRACT_RESOURCE).get(item.id) is not None
 
-    async def test_leaving_without_commit_rolls_back(self, contract_uow_factory):
+    async def test_leaving_without_commit_rolls_back(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         await self._transactional(contract_uow_factory)
         async with contract_uow_factory() as uow:
             item = await uow.repository(CONTRACT_RESOURCE).add(ContractItem("a", 1))
@@ -128,7 +135,7 @@ class UnitOfWorkContract:
         async with contract_uow_factory() as uow:
             assert await uow.repository(CONTRACT_RESOURCE).get(item_id) is None
 
-    async def test_exception_rolls_back(self, contract_uow_factory):
+    async def test_exception_rolls_back(self, contract_uow_factory: Callable[[], Any]) -> None:
         await self._transactional(contract_uow_factory)
         item_id = None
         with pytest.raises(RuntimeError):
@@ -151,16 +158,16 @@ class RepositoryContract(UnitOfWorkContract):
             await uow.commit()
         return items
 
-    async def test_add_assigns_distinct_ids(self, contract_uow_factory):
+    async def test_add_assigns_distinct_ids(self, contract_uow_factory: Callable[[], Any]) -> None:
         items = await self._seed(contract_uow_factory)
         ids = [i.id for i in items]
         assert None not in ids and len(set(ids)) == 3
 
-    async def test_get_missing_returns_none(self, contract_uow_factory):
+    async def test_get_missing_returns_none(self, contract_uow_factory: Callable[[], Any]) -> None:
         async with contract_uow_factory() as uow:
             assert await uow.repository(CONTRACT_RESOURCE).get(999_999) is None
 
-    async def test_update_and_delete(self, contract_uow_factory):
+    async def test_update_and_delete(self, contract_uow_factory: Callable[[], Any]) -> None:
         item = (await self._seed(contract_uow_factory))[0]
         async with contract_uow_factory() as uow:
             repo = uow.repository(CONTRACT_RESOURCE)
@@ -177,7 +184,9 @@ class RepositoryContract(UnitOfWorkContract):
         async with contract_uow_factory() as uow:
             assert await uow.repository(CONTRACT_RESOURCE).get(item.id) is None
 
-    async def test_list_filters_orders_and_pages(self, contract_uow_factory):
+    async def test_list_filters_orders_and_pages(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         await self._seed(contract_uow_factory)
         async with contract_uow_factory() as uow:
             repo = uow.repository(CONTRACT_RESOURCE)
@@ -196,7 +205,9 @@ class RepositoryContract(UnitOfWorkContract):
             await uow.commit()
         return items
 
-    async def test_paging_walks_every_record_once(self, contract_uow_factory):
+    async def test_paging_walks_every_record_once(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         """Pages cover every record exactly once, also when the sort has ties
         (``rank``, ``group``) or there is no sort at all: the adapter must make
         the order total (SQL: the primary key last). 120 records, half of them
@@ -242,7 +253,9 @@ class RepositoryContract(UnitOfWorkContract):
         if not walked:
             pytest.skip("the adapter declares " + ", ".join(dict.fromkeys(skipped)))
 
-    async def test_ordering_by_several_fields(self, contract_uow_factory):
+    async def test_ordering_by_several_fields(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         await self._many(contract_uow_factory)
         async with contract_uow_factory() as uow:
             require_capability(uow, order_by=["group", "-rank", "name"])
@@ -251,7 +264,9 @@ class RepositoryContract(UnitOfWorkContract):
             )
             assert [i.name for i in page.items] == ["c", "d", "a", "b", "e"]
 
-    async def test_filters_combine_and_pages_past_the_end_are_empty(self, contract_uow_factory):
+    async def test_filters_combine_and_pages_past_the_end_are_empty(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         await self._many(contract_uow_factory)
         async with contract_uow_factory() as uow:
             require_capability(uow, filters=["group", "rank"], order_by=["name"], offset=10)
@@ -263,7 +278,7 @@ class RepositoryContract(UnitOfWorkContract):
             past = await repo.list(ListQuery(order_by=["name"], offset=10, limit=5))
             assert past.items == [] and past.total == 5
 
-    async def test_values_round_trip(self, contract_uow_factory):
+    async def test_values_round_trip(self, contract_uow_factory: Callable[[], Any]) -> None:
         async with contract_uow_factory() as uow:
             item = await uow.repository(CONTRACT_RESOURCE).add(ContractItem("àèï € 漢字", -7, "ç"))
             await uow.commit()
@@ -271,7 +286,9 @@ class RepositoryContract(UnitOfWorkContract):
             loaded = await uow.repository(CONTRACT_RESOURCE).get(item.id)
             assert (loaded.name, loaded.rank, loaded.group) == ("àèï € 漢字", -7, "ç")
 
-    async def test_a_rolled_back_update_leaves_the_record(self, contract_uow_factory):
+    async def test_a_rolled_back_update_leaves_the_record(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         await self._transactional(contract_uow_factory)
         item = (await self._seed(contract_uow_factory))[0]
         name = item.name
@@ -284,7 +301,9 @@ class RepositoryContract(UnitOfWorkContract):
             stored = await uow.repository(CONTRACT_RESOURCE).get(item.id)
             assert stored is not None and stored.name == name
 
-    async def test_a_rolled_back_delete_keeps_the_record_and_its_id(self, contract_uow_factory):
+    async def test_a_rolled_back_delete_keeps_the_record_and_its_id(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         await self._transactional(contract_uow_factory, atomic=True)
         item = (await self._seed(contract_uow_factory))[0]
         with pytest.raises(RuntimeError):
@@ -295,7 +314,9 @@ class RepositoryContract(UnitOfWorkContract):
         async with contract_uow_factory() as uow:
             assert await uow.repository(CONTRACT_RESOURCE).get(item.id) is not None
 
-    async def test_uncommitted_writes_stay_private(self, contract_uow_factory):
+    async def test_uncommitted_writes_stay_private(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         await self._transactional(contract_uow_factory, atomic=True)
         async with contract_uow_factory() as writer:
             await writer.repository(CONTRACT_RESOURCE).add(ContractItem("draft", 1))
@@ -303,7 +324,9 @@ class RepositoryContract(UnitOfWorkContract):
                 page = await reader.repository(CONTRACT_RESOURCE).list(ListQuery())
                 assert "draft" not in [i.name for i in page.items]
 
-    async def test_concurrent_units_of_work_get_distinct_ids(self, contract_uow_factory):
+    async def test_concurrent_units_of_work_get_distinct_ids(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async def add(n: int) -> Any:
             async with contract_uow_factory() as uow:
                 item = await uow.repository(CONTRACT_RESOURCE).add(ContractItem(f"n{n}", n))
@@ -341,14 +364,16 @@ class ReadOnlyRepositoryContract:
             "Provide a unit of work factory serving CONTRACT_RESOURCE over CONTRACT_ROWS"
         )
 
-    async def test_get_reads_a_record_and_misses_none(self, contract_uow_factory):
+    async def test_get_reads_a_record_and_misses_none(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async with contract_uow_factory() as uow:
             repo = uow.repository(CONTRACT_RESOURCE)
             row = await repo.get(40)
             assert (row.id, row.name, row.rank, row.group) == (40, "àèï € 漢字", 1, "a")
             assert await repo.get(999_999) is None
 
-    async def test_filters_and_counts(self, contract_uow_factory):
+    async def test_filters_and_counts(self, contract_uow_factory: Callable[[], Any]) -> None:
         expected = sorted(r["id"] for r in CONTRACT_ROWS if r["group"] == "a" and r["rank"] == 2)
         async with contract_uow_factory() as uow:
             require_capability(uow, filters=["group", "rank"], order_by=["id"])
@@ -357,7 +382,9 @@ class ReadOnlyRepositoryContract:
             )
             assert [r.id for r in page.items] == expected and page.total == len(expected)
 
-    async def test_ordering_by_several_fields(self, contract_uow_factory):
+    async def test_ordering_by_several_fields(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         expected = [
             r["id"] for r in sorted(CONTRACT_ROWS, key=lambda r: (r["group"], -r["rank"], r["id"]))
         ]
@@ -368,7 +395,9 @@ class ReadOnlyRepositoryContract:
             )
             assert [r.id for r in page.items] == expected
 
-    async def test_paging_walks_every_record_once(self, contract_uow_factory):
+    async def test_paging_walks_every_record_once(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         walked, skipped = 0, []
         for order in ([], ["rank"], ["group"], ["-rank"], ["group", "-rank"]):
             async with contract_uow_factory() as uow:
@@ -387,7 +416,7 @@ class ReadOnlyRepositoryContract:
         if not walked:
             pytest.skip("the adapter declares " + ", ".join(dict.fromkeys(skipped)))
 
-    async def test_icontains_ignores_case(self, contract_uow_factory):
+    async def test_icontains_ignores_case(self, contract_uow_factory: Callable[[], Any]) -> None:
         from resource_engine.errors import ConditionNotSupported
 
         expected = sorted(r["id"] for r in CONTRACT_ROWS if "n0" in r["name"].lower())
@@ -403,7 +432,9 @@ class ReadOnlyRepositoryContract:
             none = {"icontains": [{"attr": "resource.name"}, "%"]}  # not a wildcard
             assert (await repo.list(ListQuery(condition=none))).total == 0
 
-    async def test_pages_past_the_end_are_empty(self, contract_uow_factory):
+    async def test_pages_past_the_end_are_empty(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async with contract_uow_factory() as uow:
             require_capability(uow, offset=100)
             page = await uow.repository(CONTRACT_RESOURCE).list(ListQuery(offset=100, limit=5))
@@ -417,13 +448,18 @@ class OutboxContract:
 
     async def _pending(self, factory: Callable[[], Any], limit: int = 100) -> list[Any]:
         async with factory() as uow:
-            return await uow.outbox().pending(limit)
+            pending: list[Any] = await uow.outbox().pending(limit)
+            return pending
 
-    async def test_unit_of_work_supports_outbox(self, contract_uow_factory):
+    async def test_unit_of_work_supports_outbox(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async with contract_uow_factory() as uow:
             assert isinstance(uow, SupportsOutbox)
 
-    async def test_committed_messages_are_pending_in_order(self, contract_uow_factory):
+    async def test_committed_messages_are_pending_in_order(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         envelopes = [contract_envelope(n) for n in range(5)]
         async with contract_uow_factory() as uow:
             await uow.outbox().add(envelopes[:3])
@@ -436,12 +472,14 @@ class OutboxContract:
             e.id for e in envelopes[:2]
         ]
 
-    async def test_rolled_back_messages_are_discarded(self, contract_uow_factory):
+    async def test_rolled_back_messages_are_discarded(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async with contract_uow_factory() as uow:
             await uow.outbox().add([contract_envelope(1)])
         assert await self._pending(contract_uow_factory) == []
 
-    async def test_mark_published_and_failed(self, contract_uow_factory):
+    async def test_mark_published_and_failed(self, contract_uow_factory: Callable[[], Any]) -> None:
         a, b = contract_envelope(1), contract_envelope(2)
         async with contract_uow_factory() as uow:
             await uow.outbox().add([a, b])
@@ -454,7 +492,9 @@ class OutboxContract:
         assert record.envelope.id == b.id
         assert record.attempts == 1 and record.last_error == "broker down"
 
-    async def test_purge_published_keeps_pending_and_recent(self, contract_uow_factory):
+    async def test_purge_published_keeps_pending_and_recent(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         envelopes = [contract_envelope(n) for n in range(4)]
         async with contract_uow_factory() as uow:
             await uow.outbox().add(envelopes)
@@ -472,7 +512,7 @@ class OutboxContract:
         (record,) = await self._pending(contract_uow_factory)
         assert record.envelope.id == envelopes[3].id
 
-    async def test_inspect_and_requeue(self, contract_uow_factory):
+    async def test_inspect_and_requeue(self, contract_uow_factory: Callable[[], Any]) -> None:
         from resource_engine.ports.messaging import InspectableOutbox
 
         a, b = contract_envelope(1), contract_envelope(2)
@@ -520,19 +560,23 @@ class MessagePublisherContract:
     def receive(self) -> Receive:
         raise NotImplementedError
 
-    async def test_round_trip_preserves_envelope(self, message_publisher, receive):
+    async def test_round_trip_preserves_envelope(
+        self, message_publisher: Any, receive: Any
+    ) -> None:
         sent = contract_envelope(7)
         await message_publisher.publish([sent])
         (got,) = await receive(1)
         assert got == sent
 
-    async def test_batches_larger_than_broker_limits(self, message_publisher, receive):
+    async def test_batches_larger_than_broker_limits(
+        self, message_publisher: Any, receive: Any
+    ) -> None:
         sent = [contract_envelope(n) for n in range(25)]
         await message_publisher.publish(sent)
         got = await receive(25)
         assert sorted(e.id for e in got) == sorted(e.id for e in sent)
 
-    async def test_empty_publish_is_a_no_op(self, message_publisher, receive):
+    async def test_empty_publish_is_a_no_op(self, message_publisher: Any, receive: Any) -> None:
         await message_publisher.publish([])
         await asyncio.sleep(0)
 
@@ -542,27 +586,38 @@ class InboxContract:
     def contract_uow_factory(self) -> Callable[[], Any]:
         raise NotImplementedError("Provide a unit of work factory whose units have inbox()")
 
-    async def _processed(self, factory, consumer: str, ids: list[str]) -> set[str]:
+    async def _processed(
+        self, factory: Callable[[], Any], consumer: str, ids: list[str]
+    ) -> set[str]:
         async with factory() as uow:
-            return await uow.inbox().processed(consumer, ids)
+            processed: set[str] = await uow.inbox().processed(consumer, ids)
+            return processed
 
-    async def test_unit_of_work_supports_inbox(self, contract_uow_factory):
+    async def test_unit_of_work_supports_inbox(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async with contract_uow_factory() as uow:
             assert isinstance(uow, SupportsInbox)
 
-    async def test_marks_are_per_consumer_and_committed(self, contract_uow_factory):
+    async def test_marks_are_per_consumer_and_committed(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async with contract_uow_factory() as uow:
             await uow.inbox().mark_processed("billing", ["m1", "m2"])
             await uow.commit()
         assert await self._processed(contract_uow_factory, "billing", ["m1", "m3"]) == {"m1"}
         assert await self._processed(contract_uow_factory, "audit", ["m1"]) == set()
 
-    async def test_rolled_back_marks_are_discarded(self, contract_uow_factory):
+    async def test_rolled_back_marks_are_discarded(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async with contract_uow_factory() as uow:
             await uow.inbox().mark_processed("billing", ["m9"])
         assert await self._processed(contract_uow_factory, "billing", ["m9"]) == set()
 
-    async def test_purge_deletes_old_marks_in_batches(self, contract_uow_factory):
+    async def test_purge_deletes_old_marks_in_batches(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async with contract_uow_factory() as uow:
             await uow.inbox().mark_processed("billing", ["p1", "p2"])
             await uow.inbox().mark_processed("audit", ["p1"])
@@ -613,7 +668,7 @@ class MessageSourceContract:
     def send(self) -> Send:
         raise NotImplementedError
 
-    async def test_receive_decodes_envelopes(self, message_source, send):
+    async def test_receive_decodes_envelopes(self, message_source: Any, send: Any) -> None:
         sent = [contract_envelope(n) for n in range(3)]
         await send(sent)
         got = await drain(message_source, 3)
@@ -623,13 +678,13 @@ class MessageSourceContract:
         assert all(m.delivery_count in (1, None) for m in got)
         await message_source.ack(got)
 
-    async def test_acked_messages_are_not_redelivered(self, message_source, send):
+    async def test_acked_messages_are_not_redelivered(self, message_source: Any, send: Any) -> None:
         await send([contract_envelope(1)])
         got = await drain(message_source, 1)
         await message_source.ack(got)
         assert await message_source.receive(10, 1.0) == []
 
-    async def test_retried_messages_come_back(self, message_source, send):
+    async def test_retried_messages_come_back(self, message_source: Any, send: Any) -> None:
         sent = contract_envelope(2)
         await send([sent])
         (first,) = await drain(message_source, 1)
@@ -640,7 +695,7 @@ class MessageSourceContract:
             assert again.delivery_count == first.delivery_count + 1
         await message_source.ack([again])
 
-    async def test_empty_receive_returns_within_wait(self, message_source):
+    async def test_empty_receive_returns_within_wait(self, message_source: Any) -> None:
         loop = asyncio.get_running_loop()
         start = loop.time()
         assert await message_source.receive(10, 1.0) == []
@@ -665,7 +720,7 @@ class BlobStoreContract:
     def presigned_client(self) -> Any:
         return None
 
-    async def test_put_head_open_round_trip(self, blob_store):
+    async def test_put_head_open_round_trip(self, blob_store: BlobStore) -> None:
         import hashlib
 
         data = b"%PDF-1.7 " + bytes(range(256)) * 100
@@ -675,22 +730,22 @@ class BlobStoreContract:
         assert head is not None and head.size == len(data)
         assert b"".join([c async for c in blob_store.open("a/b/1")]) == data
 
-    async def test_streamed_put(self, blob_store):
-        async def chunks():
+    async def test_streamed_put(self, blob_store: BlobStore) -> None:
+        async def chunks() -> AsyncIterator[bytes]:
             for n in range(5):
                 yield bytes([n]) * 1000
 
         info = await blob_store.put("streamed", chunks(), content_type="application/octet-stream")
         assert info.size == 5000
 
-    async def test_max_bytes_aborts_without_leaving_an_object(self, blob_store):
+    async def test_max_bytes_aborts_without_leaving_an_object(self, blob_store: BlobStore) -> None:
         from resource_engine.errors import DocumentTooLarge
 
         with pytest.raises(DocumentTooLarge):
             await blob_store.put("big", b"x" * 2000, content_type="text/plain", max_bytes=1000)
         assert await blob_store.head("big") is None
 
-    async def test_missing_and_delete(self, blob_store):
+    async def test_missing_and_delete(self, blob_store: BlobStore) -> None:
         from resource_engine.errors import BlobNotFound
 
         assert await blob_store.head("missing") is None
@@ -701,12 +756,14 @@ class BlobStoreContract:
         await blob_store.delete(["gone", "never-existed"])
         assert await blob_store.head("gone") is None
 
-    async def test_list_by_prefix(self, blob_store):
+    async def test_list_by_prefix(self, blob_store: BlobStore) -> None:
         for key in ("p/1", "p/2", "q/1"):
             await blob_store.put(key, b"x", content_type="text/plain")
         assert sorted([i.key async for i in blob_store.list("p/")]) == ["p/1", "p/2"]
 
-    async def test_presigned_upload_and_download(self, blob_store, presigned_client):
+    async def test_presigned_upload_and_download(
+        self, blob_store: BlobStore, presigned_client: Any
+    ) -> None:
         from datetime import timedelta
 
         from resource_engine.ports.storage import SupportsPresignedUrls
@@ -730,11 +787,13 @@ class ConditionContract(RepositoryContract):
     """Row filters (``ListQuery.condition``) for repositories with
     ``supports_conditions = True``."""
 
-    async def test_supports_conditions(self, contract_uow_factory):
+    async def test_supports_conditions(self, contract_uow_factory: Callable[[], Any]) -> None:
         async with contract_uow_factory() as uow:
             assert getattr(uow.repository(CONTRACT_RESOURCE), "supports_conditions", False)
 
-    async def test_condition_filters_and_counts(self, contract_uow_factory):
+    async def test_condition_filters_and_counts(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         await self._seed(contract_uow_factory)
         cases = [
             ({"eq": [{"attr": "resource.group"}, "a"]}, ["b", "c"]),
@@ -768,7 +827,9 @@ class ConditionContract(RepositoryContract):
             )
             assert [i.name for i in page.items] == ["c"]
 
-    async def test_icontains_ignores_case_and_wildcards(self, contract_uow_factory):
+    async def test_icontains_ignores_case_and_wildcards(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         """``icontains`` (searches): the text, case ignored; ``%``, ``_`` and
         backslashes are themselves, never wildcards. A store that can't do it
         refuses with ``ConditionNotSupported``, and the case is skipped."""
@@ -853,11 +914,13 @@ class VersionContract:
 
     async def _seed(self, factory: Callable[[], Any]) -> ContractVersioned:
         async with factory() as uow:
-            item = await uow.repository(CONTRACT_VERSIONED).add(ContractVersioned("a"))
+            item: ContractVersioned = await uow.repository(CONTRACT_VERSIONED).add(
+                ContractVersioned("a")
+            )
             await uow.commit()
         return item
 
-    async def test_racing_updates_one_wins(self, contract_uow_factory):
+    async def test_racing_updates_one_wins(self, contract_uow_factory: Callable[[], Any]) -> None:
         from resource_engine.errors import VersionConflict
 
         item = await self._seed(contract_uow_factory)
@@ -874,7 +937,7 @@ class VersionContract:
             stored = await uow.repository(CONTRACT_VERSIONED).get(item.id)
             assert stored.name == "mine" and stored.version == 2
 
-    async def test_stale_delete_fails(self, contract_uow_factory):
+    async def test_stale_delete_fails(self, contract_uow_factory: Callable[[], Any]) -> None:
         from resource_engine.errors import VersionConflict
 
         item = await self._seed(contract_uow_factory)
@@ -942,7 +1005,7 @@ class AuthorizerContract:
         """Called after each seeded record (e.g. write relationship tuples)."""
 
     @pytest.fixture
-    async def contract_manager(self, contract_engine):
+    async def contract_manager(self, contract_engine: Any) -> Any:
         from pydantic import BaseModel, ConfigDict
 
         from resource_engine.application.manager import ResourceManager
@@ -994,7 +1057,9 @@ class AuthorizerContract:
             docs[name] = doc
         return docs
 
-    async def test_owners_get_their_records_only(self, contract_manager, contract_engine):
+    async def test_owners_get_their_records_only(
+        self, contract_manager: Any, contract_engine: Any
+    ) -> None:
         from resource_engine.errors import EntityNotFound
 
         docs = await self._seed(contract_manager, contract_engine)
@@ -1012,7 +1077,9 @@ class AuthorizerContract:
             await authz.check(people["ann"], f"{CONTRACT_DOCS}:update", resource=record)
         ).allowed is False
 
-    async def test_list_is_filtered_like_single_checks(self, contract_manager, contract_engine):
+    async def test_list_is_filtered_like_single_checks(
+        self, contract_manager: Any, contract_engine: Any
+    ) -> None:
         await self._seed(contract_manager, contract_engine)
         people = contract_principals()
         for name in ("ann", "bob"):
@@ -1021,7 +1088,7 @@ class AuthorizerContract:
             assert page.total == 1
         assert (await contract_manager.list(CONTRACT_DOCS, actor=people["eve"])).total == 0
 
-    async def test_create_needs_the_role(self, contract_manager):
+    async def test_create_needs_the_role(self, contract_manager: Any) -> None:
         from resource_engine.errors import PermissionDenied
 
         people = contract_principals()
@@ -1034,7 +1101,9 @@ class AuthorizerContract:
                 CONTRACT_DOCS, {"title": "t", "owner": people["eve"].id}, actor=people["eve"]
             )
 
-    async def test_restricted_field_needs_the_role(self, contract_manager, contract_engine):
+    async def test_restricted_field_needs_the_role(
+        self, contract_manager: Any, contract_engine: Any
+    ) -> None:
         docs = await self._seed(contract_manager, contract_engine)
         people = contract_principals()
         ann = await contract_manager.get(CONTRACT_DOCS, docs["ann"].id, actor=people["ann"])
@@ -1044,7 +1113,9 @@ class AuthorizerContract:
 
         assert hidden_fields(bob) == {"secret"}
 
-    async def test_anonymous_and_system_callers(self, contract_manager, contract_engine):
+    async def test_anonymous_and_system_callers(
+        self, contract_manager: Any, contract_engine: Any
+    ) -> None:
         from resource_engine.authz.base import system_principal
         from resource_engine.errors import AuthenticationFailed
 
@@ -1065,14 +1136,14 @@ class LockContract:
     def lock_provider(self) -> Any:
         raise NotImplementedError("Provide the LockProvider under test")
 
-    async def test_one_owner_at_a_time(self, lock_provider):
+    async def test_one_owner_at_a_time(self, lock_provider: Any) -> None:
         ttl = timedelta(minutes=1)
         assert await lock_provider.acquire("job", "a", ttl)
         assert not await lock_provider.acquire("job", "b", ttl)
         assert await lock_provider.acquire("job", "a", ttl)  # renew
         assert await lock_provider.acquire("other", "b", ttl)
 
-    async def test_release_frees_only_for_the_owner(self, lock_provider):
+    async def test_release_frees_only_for_the_owner(self, lock_provider: Any) -> None:
         ttl = timedelta(minutes=1)
         assert await lock_provider.acquire("job", "a", ttl)
         await lock_provider.release("job", "b")
@@ -1080,12 +1151,12 @@ class LockContract:
         await lock_provider.release("job", "a")
         assert await lock_provider.acquire("job", "b", ttl)
 
-    async def test_expired_lease_can_be_taken(self, lock_provider):
+    async def test_expired_lease_can_be_taken(self, lock_provider: Any) -> None:
         assert await lock_provider.acquire("job", "a", timedelta(milliseconds=50))
         await asyncio.sleep(0.1)
         assert await lock_provider.acquire("job", "b", timedelta(minutes=1))
 
-    async def test_racing_owners_one_wins(self, lock_provider):
+    async def test_racing_owners_one_wins(self, lock_provider: Any) -> None:
         ttl = timedelta(minutes=1)
         results = await asyncio.gather(
             *(lock_provider.acquire("race", f"w{i}", ttl) for i in range(5))
@@ -1116,7 +1187,9 @@ class IdempotencyContract:
         async with factory() as uow:
             return await uow.idempotency().get("user:ana", key)
 
-    async def test_committed_records_come_back(self, contract_uow_factory):
+    async def test_committed_records_come_back(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async with contract_uow_factory() as uow:
             await uow.idempotency().put(self.record())
             await uow.commit()
@@ -1125,12 +1198,16 @@ class IdempotencyContract:
         assert found.result == {"kind": "model", "data": {"id": 1, "amount": "1.50"}}
         assert await self._get(contract_uow_factory, "other") is None
 
-    async def test_rolled_back_records_are_discarded(self, contract_uow_factory):
+    async def test_rolled_back_records_are_discarded(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async with contract_uow_factory() as uow:
             await uow.idempotency().put(self.record())
         assert await self._get(contract_uow_factory) is None
 
-    async def test_a_second_commit_of_the_same_key_fails(self, contract_uow_factory):
+    async def test_a_second_commit_of_the_same_key_fails(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async with contract_uow_factory() as first, contract_uow_factory() as second:
             await first.idempotency().put(self.record())
             await first.commit()
@@ -1139,7 +1216,9 @@ class IdempotencyContract:
                 await second.commit()
         assert (await self._get(contract_uow_factory)).fingerprint == "f" * 64
 
-    async def test_an_expired_record_is_replaced(self, contract_uow_factory):
+    async def test_an_expired_record_is_replaced(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async with contract_uow_factory() as uow:
             await uow.idempotency().put(self.record(ttl=timedelta(seconds=-1)))
             await uow.commit()
@@ -1148,7 +1227,9 @@ class IdempotencyContract:
             await uow.commit()
         assert (await self._get(contract_uow_factory)).fingerprint == "e" * 64
 
-    async def test_purge_deletes_expired_records(self, contract_uow_factory):
+    async def test_purge_deletes_expired_records(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
         async with contract_uow_factory() as uow:
             for n in range(3):
                 await uow.idempotency().put(self.record(f"old{n}", ttl=timedelta(seconds=-1)))
@@ -1168,7 +1249,7 @@ class ActivityLogContract:
     def activity_log(self) -> Any:
         raise NotImplementedError("Provide an ActivityLog")
 
-    async def test_deliveries_by_message_oldest_first(self, activity_log):
+    async def test_deliveries_by_message_oldest_first(self, activity_log: Any) -> None:
         from resource_engine.ports.activity import DeliveryRecord
 
         now = datetime.now(UTC)
@@ -1187,7 +1268,7 @@ class ActivityLogContract:
         assert found[1].at == now and found[1].seconds == 0.25
         assert await activity_log.deliveries("missing") == []
 
-    async def test_purge_deletes_old_records_in_batches(self, activity_log):
+    async def test_purge_deletes_old_records_in_batches(self, activity_log: Any) -> None:
         from resource_engine.ports.activity import DeliveryRecord
 
         now = datetime.now(UTC)
@@ -1201,7 +1282,7 @@ class ActivityLogContract:
         assert await activity_log.purge(before, 10) == 1
         assert len(await activity_log.deliveries("new")) == 1
 
-    async def test_workers_register_their_jobs(self, activity_log):
+    async def test_workers_register_their_jobs(self, activity_log: Any) -> None:
         from resource_engine.ports.activity import JobInfo
 
         await activity_log.register_jobs("w1", [JobInfo("outbox", 1.0), JobInfo("timers", 60.0)])
@@ -1212,7 +1293,7 @@ class ActivityLogContract:
         assert workers["w1"].jobs == (JobInfo("outbox", 2.0),)
         assert workers["w2"].jobs[0].single and workers["w2"].jobs[0].ttl == 120.0
 
-    async def test_job_runs_newest_first(self, activity_log):
+    async def test_job_runs_newest_first(self, activity_log: Any) -> None:
         from resource_engine.ports.activity import JobRunRecord
 
         now = datetime.now(UTC)
@@ -1228,7 +1309,7 @@ class ActivityLogContract:
         assert len(await activity_log.job_runs()) == 3
         assert len(await activity_log.job_runs(limit=1)) == 1
 
-    async def test_run_requests_are_claimed_once(self, activity_log):
+    async def test_run_requests_are_claimed_once(self, activity_log: Any) -> None:
         request = await activity_log.request_run("timers", "oidc:ana")
         other = await activity_log.request_run("reports", "oidc:ana")
         assert (await activity_log.run_request(request.id)).status == "pending"
@@ -1243,7 +1324,7 @@ class ActivityLogContract:
         assert (await activity_log.run_request(other.id)).status == "pending"
         assert await activity_log.run_request("missing") is None
 
-    async def test_purge_covers_runs_requests_and_workers(self, activity_log):
+    async def test_purge_covers_runs_requests_and_workers(self, activity_log: Any) -> None:
         from resource_engine.ports.activity import JobInfo, JobRunRecord
 
         old = datetime.now(UTC) - timedelta(days=10)
@@ -1258,7 +1339,7 @@ class ActivityLogContract:
         assert await activity_log.run_request(pending.id) is not None  # never purged unfinished
         assert await activity_log.workers() == []
 
-    async def test_dead_letters_newest_first(self, activity_log):
+    async def test_dead_letters_newest_first(self, activity_log: Any) -> None:
         from resource_engine.ports.activity import DeliveryRecord
 
         now = datetime.now(UTC)

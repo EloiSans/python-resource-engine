@@ -40,4 +40,5 @@ def hidden_fields(model: Any) -> frozenset[str]:
     private = getattr(model, "__pydantic_private__", None)
     if not isinstance(private, dict):
         return frozenset()
-    return private.get(_MARK, frozenset())
+    marked: frozenset[str] = private.get(_MARK, frozenset())
+    return marked

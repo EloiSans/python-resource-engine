@@ -257,13 +257,13 @@ def _compare(op: str, a: Any, b: Any) -> bool:
     except ValueError:
         return False
     if op == "eq":
-        return a == b
+        return bool(a == b)
     if op == "ne":
-        return a != b
+        return bool(a != b)
     if a is None or b is None:
         return False
     try:
-        return {"lt": a < b, "le": a <= b, "gt": a > b, "ge": a >= b}[op]
+        return bool({"lt": a < b, "le": a <= b, "gt": a > b, "ge": a >= b}[op])
     except TypeError:
         return False
 
@@ -309,14 +309,14 @@ def evaluate(node: Condition, env: Env) -> Tristate:
         return inner if inner is UNKNOWN else not inner
     if op == "exists":
         value = env.resolve(args["attr"])
-        return value if value is UNKNOWN else value is not None
+        return UNKNOWN if value is UNKNOWN else value is not None
 
     def value_of(operand: Any) -> Any:
         return env.resolve(operand["attr"]) if is_attr(operand) else operand
 
     a, b = value_of(args[0]), value_of(args[1])
     if a is UNKNOWN or b is UNKNOWN:
-        return UNKNOWN
+        return _Unknown.UNKNOWN  # (mypy reads the narrowed name as Any)
     if op in COMPARISONS:
         return _compare(op, a, b)
     if op == "in":

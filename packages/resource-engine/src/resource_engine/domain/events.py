@@ -41,7 +41,7 @@ class DomainEvent:
 def event_doc(event_cls: type) -> str | None:
     """The event class's own docstring; ``None`` for the signature that
     ``@dataclass`` writes when there is none."""
-    doc = event_cls.__dict__.get("__doc__")
+    doc: str | None = event_cls.__dict__.get("__doc__")
     if not doc or doc.startswith(f"{event_cls.__name__}("):
         return None
     return doc

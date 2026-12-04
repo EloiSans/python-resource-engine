@@ -9,6 +9,7 @@ With an authorizer, the manager checks ``<resource>:attach|detach|download:<slot
 and the owner's visibility.
 """
 
+from collections.abc import AsyncIterator
 from datetime import datetime
 from typing import Any, Literal
 
@@ -42,7 +43,7 @@ class UploadTicketOut(BaseModel):
     upload: PresignedUpload
 
 
-async def _chunks(file: UploadFile):
+async def _chunks(file: UploadFile) -> AsyncIterator[bytes]:
     while chunk := await file.read(CHUNK):
         yield chunk
 

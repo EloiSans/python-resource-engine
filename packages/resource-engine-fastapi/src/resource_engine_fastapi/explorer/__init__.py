@@ -429,9 +429,10 @@ def mount_explorer(
     app.include_router(ui_router)
     if root:  # /explorer → /explorer/
 
-        @app.get(root, include_in_schema=False)
         async def redirect() -> Response:
             return Response(status_code=307, headers={"Location": f"{root}/"})
+
+        app.add_api_route(root, redirect, methods=["GET"], include_in_schema=False)
 
 
 __all__ = [

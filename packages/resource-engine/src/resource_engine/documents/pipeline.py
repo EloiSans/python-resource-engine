@@ -69,7 +69,8 @@ class DocumentPipeline:
         store = self.documents.store
 
         def content() -> AsyncIterator[bytes]:
-            return store.open(doc.storage_key)
+            stream: AsyncIterator[bytes] = store.open(doc.storage_key)
+            return stream
 
         metadata: dict[str, Any] = {}
         derived: list[NewDocument] = []

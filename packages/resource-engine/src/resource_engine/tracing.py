@@ -16,7 +16,7 @@ import logging
 import time
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, TypeVar, cast
 
 from resource_engine.logs import bind_log_context, error_type
 from resource_engine.ports.observability import OperationRun
@@ -77,17 +77,21 @@ def _resource_name(manager: Any, resource: Any) -> str:
     if isinstance(resource, str):
         return resource
     try:
-        return manager.registry.get(resource).name
+        name: str = manager.registry.get(resource).name
+        return name
     except Exception:
         return str(resource)
 
 
-def traced(operation: str, *, resource: str | None = None) -> Callable[[Any], Any]:
+_Method = TypeVar("_Method", bound=Callable[..., Any])
+
+
+def traced(operation: str, *, resource: str | None = None) -> Callable[[_Method], _Method]:
     """Wrap a manager method in a span named ``"<resource> <operation>"``, a log
     context and a call to the manager's operation observers. The resource is
     the method's first argument unless given."""
 
-    def decorate(fn: Any) -> Any:
+    def decorate(fn: _Method) -> _Method:
         @functools.wraps(fn)
         async def wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
             manager = getattr(self, "manager", self)
@@ -126,7 +130,7 @@ def traced(operation: str, *, resource: str | None = None) -> Callable[[Any], An
                             ),
                         )
 
-        return wrapper
+        return cast("_Method", wrapper)  # same signature: the method's own
 
     return decorate
 
