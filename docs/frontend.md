@@ -64,8 +64,9 @@ GET /invoices?offset=40&limit=20&order_by=-issue_date,id&status=draft&customer_r
   (`customer_record.country=ES`). The OpenAPI document lists exactly which
   parameters each list accepts.
 - **Filter operators:** `<field>[<op>]` compares a filterable field:
-  `ne`, `lt`, `lte`, `gt`, `gte`, and `in` / `nin` with comma-separated
-  values (`amount[gte]=100&status[in]=draft,pending&issue_date[lt]=2026-01-01`).
+  `ne`, and `in` / `nin` with comma-separated values, on every field;
+  `lt`, `lte`, `gt` and `gte` on numbers, dates and times; booleans take
+  only `ne` (`amount[gte]=100&status[in]=draft,pending&issue_date[lt]=2026-01-01`).
   Values are converted to the field's type; one that doesn't convert is a
   `RE-E103`. Related filters stay equalities.
 - **Visibility:** users see only the records they may see. Row permissions

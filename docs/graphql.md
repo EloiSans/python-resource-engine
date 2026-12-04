@@ -88,7 +88,7 @@ type Mutation {
 
   Each filterable field also gets its [operators](frontend.md#lists):
   `amountGte`, `amountLt`, `statusNe`, `statusIn: [String!]`, and so on
-  (booleans get only `Ne`).
+  (comparisons only on numbers, dates and times; booleans get only `Ne`).
 - **Search:** resources with searchable fields take `search`, with the same
   rules as REST's `q` ([search](frontend.md#search)):
 

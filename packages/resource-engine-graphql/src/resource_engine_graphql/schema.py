@@ -582,17 +582,14 @@ class SchemaBuilder:
 
     def _operator_fields(self, field: str, annotation: Any) -> dict[str, GraphQLInputField]:
         """``amountGte``, ``statusIn: [...]``: the filter operators of one
-        filterable field, passed to the manager as ``amount[gte]``. Booleans
-        only take ``ne``."""
-        from resource_engine.application.searching import FILTER_OPERATORS
+        filterable field, passed to the manager as ``amount[gte]``. The
+        comparisons are for ordered types; booleans only take ``ne``."""
+        from resource_engine.application.searching import operators_for
 
-        boolean = annotation is bool or annotation == (bool | None)
         scalar = self.graphql_type(annotation, input=True, hint=field)
         inner = getattr(scalar, "of_type", scalar)
         fields: dict[str, GraphQLInputField] = {}
-        for op in FILTER_OPERATORS:
-            if boolean and op != "ne":
-                continue
+        for op in operators_for(annotation):
             kind = GraphQLList(GraphQLNonNull(inner)) if op in ("in", "nin") else inner
             fields[camel(f"{field}_{op}")] = GraphQLInputField(kind, out_name=f"{field}[{op}]")
         return fields

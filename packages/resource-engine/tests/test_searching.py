@@ -127,6 +127,7 @@ async def test_filter_operators_convert_values_to_the_field_type():
         ({"amount[like]": "1"}, "Unknown filter operator"),
         ({"name[ne]": "x"}, "not filterable"),
         ({"city[in]": []}, "at least one value"),
+        ({"city[gte]": "M"}, "doesn't take 'gte'"),  # comparisons are for ordered types
     ],
 )
 async def test_bad_operators_are_refused(filters, message):
@@ -192,6 +193,15 @@ def test_searchable_fields_are_checked(searchable, message):
     )
     with pytest.raises(ConfigurationError, match=message):
         bad.definition()
+
+
+def test_operators_follow_the_type():
+    from resource_engine.application.searching import operators_for
+
+    assert operators_for(Decimal) == operators_for(date | None) == operators_for(int)
+    assert "gte" in operators_for(date | None)
+    assert operators_for(str) == operators_for(str | None) == ("ne", "in", "nin")
+    assert operators_for(bool | None) == ("ne",)
 
 
 def test_helpers():

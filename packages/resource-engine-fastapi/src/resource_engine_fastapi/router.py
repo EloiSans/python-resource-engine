@@ -70,16 +70,13 @@ def _query_filters(kw: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _operator_params(fld: str, annotation: Any) -> list[inspect.Parameter]:
-    """``amount[gte]``-style query parameters for one filterable field: ``ne``
-    for every type, the comparisons for ordered ones, ``in`` and ``nin`` as
+    """``amount[gte]``-style query parameters for one filterable field: the
+    comparisons for ordered types, ``ne``, and ``in`` and ``nin`` as
     comma-separated values."""
-    from resource_engine.application.searching import FILTER_OPERATORS
+    from resource_engine.application.searching import operators_for
 
-    boolean = annotation is bool or annotation == (bool | None)
     params = []
-    for op in FILTER_OPERATORS:
-        if boolean and op != "ne":
-            continue
+    for op in operators_for(annotation):
         listed = op in ("in", "nin")
         params.append(
             _param(

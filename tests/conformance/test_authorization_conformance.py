@@ -54,7 +54,7 @@ CALLS: list[Call] = [
     Call("list", "tasks", search="task"),
     Call("list", "projects", filters={"status[ne]": "draft"}),
     Call("list", "projects", filters={"status[in]": ["draft", "active"]}),
-    Call("list", "projects", filters={"name[gte]": "M"}),
+    Call("list", "projects", filters={"status[nin]": ["closed"]}),
     # hidden field: filters, sorting, related filters
     Call("list", "projects", filters={"budget": SECRET_BUDGETS[1]}),
     Call("list", "projects", order_by=("-budget",)),

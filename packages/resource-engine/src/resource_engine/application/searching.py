@@ -2,7 +2,9 @@
 
 - **Filter operators:** a filter key may carry an operator, ``amount[gte]``:
   ``ne``, ``lt``, ``lte``, ``gt``, ``gte``, ``in`` and ``nin`` (``in`` and
-  ``nin`` take a list, or a comma-separated text). A key without one is
+  ``nin`` take a list, or a comma-separated text). The comparisons are for
+  ordered types (numbers, dates, times); text and other fields take ``ne``,
+  ``in`` and ``nin``, and booleans only ``ne``. A key without one is
   equality, as before. Only the resource's own ``filterable`` fields take
   operators; related filters (``customer.country``) stay equalities.
 - **Search:** ``ListQuery(search="ana sants")`` keeps the records where every
@@ -17,7 +19,11 @@ compiler: SQL, in memory, the query engines, the document stores that can.
 from __future__ import annotations
 
 import re
+import types
+import typing
 from collections.abc import Mapping
+from datetime import date, datetime, time
+from decimal import Decimal
 from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
@@ -34,6 +40,12 @@ FILTER_OPERATORS = {
     "in": "in",
     "nin": "nin",
 }
+#: Types the comparisons (``lt``, ``lte``, ``gt``, ``gte``) apply to.
+ORDERED = (int, float, Decimal, date, datetime, time)
+#: The operators of every other field, and of booleans.
+UNORDERED_OPERATORS = ("ne", "in", "nin")
+BOOLEAN_OPERATORS = ("ne",)
+
 #: The most words a search takes, and the longest word.
 MAX_WORDS = 8
 MAX_WORD = 100
@@ -45,6 +57,19 @@ def split_operator(key: str) -> tuple[str, str | None]:
     """``"amount[gte]"`` → ``("amount", "gte")``; ``"amount"`` → ``("amount", None)``."""
     match = _KEY.match(key)
     return (match["field"], match["op"]) if match else (key, None)
+
+
+def operators_for(annotation: Any) -> tuple[str, ...]:
+    """The filter operators a field of this type takes."""
+    args = typing.get_args(annotation)
+    if typing.get_origin(annotation) in (typing.Union, types.UnionType):
+        inner = [a for a in args if a is not type(None)]
+        annotation = inner[0] if len(inner) == 1 else Any
+    if annotation is bool:
+        return BOOLEAN_OPERATORS
+    if isinstance(annotation, type) and issubclass(annotation, ORDERED):
+        return tuple(FILTER_OPERATORS)
+    return UNORDERED_OPERATORS
 
 
 def operator_filters(
@@ -66,6 +91,14 @@ def operator_filters(
             raise InvalidQuery(
                 f"Unknown filter operator {op!r} in {key!r}",
                 hint=f"Use one of: {', '.join(FILTER_OPERATORS)}.",
+                doc="docs/frontend.md#lists",
+            )
+        field = read.model_fields.get(name) if read is not None else None
+        if field is not None and op not in operators_for(field.annotation):
+            raise InvalidQuery(
+                f"{name} doesn't take {op!r}",
+                hint=f"{name} takes: {', '.join(operators_for(field.annotation))}; "
+                "comparisons are for numbers, dates and times.",
                 doc="docs/frontend.md#lists",
             )
         converted = _convert(resource, key, name, op, value, read)

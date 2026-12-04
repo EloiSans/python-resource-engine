@@ -121,15 +121,12 @@ class _Schema:
 
 
 def _operator_filters(filters: _Schema, field: str, annotation: Any) -> None:
-    """``amount[gte]``-style keys for one filterable field: ``ne`` for every
-    type, the comparisons and ``in``/``nin`` (a list) for the others."""
-    from resource_engine.application.searching import FILTER_OPERATORS
+    """``amount[gte]``-style keys for one filterable field: the comparisons
+    for ordered types, ``ne``, and ``in``/``nin`` (a list)."""
+    from resource_engine.application.searching import operators_for
 
-    boolean = annotation is bool or annotation == (bool | None)
     value = filters.type(annotation)
-    for op in FILTER_OPERATORS:
-        if boolean and op != "ne":
-            continue
+    for op in operators_for(annotation):
         listed = op in ("in", "nin")
         filters.add(
             f"{field}[{op}]",
