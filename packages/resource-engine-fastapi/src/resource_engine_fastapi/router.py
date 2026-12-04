@@ -51,6 +51,50 @@ def _param(name: str, annotation: Any, default: Any) -> inspect.Parameter:
     return inspect.Parameter(name, _KW, annotation=annotation, default=default)
 
 
+def _query_filters(kw: Mapping[str, Any]) -> dict[str, Any]:
+    """The manager's filters from a list endpoint's parameters: equalities,
+    ``<relation>.<field>`` and ``<field>[<op>]``."""
+    filters: dict[str, Any] = {}
+    for k, v in kw.items():
+        if v is None:
+            continue
+        if k.startswith("filter__"):
+            filters[k.removeprefix("filter__")] = v
+        elif k.startswith("related__"):
+            relation, _, fld = k.removeprefix("related__").partition("__")
+            filters[f"{relation}.{fld}"] = v
+        elif k.startswith("op__"):
+            fld, _, op = k.removeprefix("op__").rpartition("__")
+            filters[f"{fld}[{op}]"] = v
+    return filters
+
+
+def _operator_params(fld: str, annotation: Any) -> list[inspect.Parameter]:
+    """``amount[gte]``-style query parameters for one filterable field: ``ne``
+    for every type, the comparisons for ordered ones, ``in`` and ``nin`` as
+    comma-separated values."""
+    from resource_engine.application.searching import FILTER_OPERATORS
+
+    boolean = annotation is bool or annotation == (bool | None)
+    params = []
+    for op in FILTER_OPERATORS:
+        if boolean and op != "ne":
+            continue
+        listed = op in ("in", "nin")
+        params.append(
+            _param(
+                f"op__{fld}__{op}",
+                (str if listed else annotation) | None,
+                Query(
+                    None,
+                    alias=f"{fld}[{op}]",
+                    description=f"{fld} {op}" + (" (comma-separated values)" if listed else ""),
+                ),
+            )
+        )
+    return params
+
+
 def _endpoint(
     fn: Callable[..., Any], params: list[inspect.Parameter], name: str
 ) -> Callable[..., Any]:
@@ -270,6 +314,21 @@ def build_resource_router(
             filter_params.append(
                 _param(f"filter__{fld}", annotation | None, Query(None, alias=fld))  # type: ignore[operator]
             )
+            filter_params += _operator_params(fld, annotation)
+        if definition.searchable:
+            filter_params.append(
+                _param(
+                    "search",
+                    str | None,
+                    Query(
+                        None,
+                        alias="q",
+                        max_length=1000,
+                        description="Words that must all appear, ignoring case, in one of "
+                        f"{', '.join(definition.searchable)}",
+                    ),
+                )
+            )
         for ref in definition.references.values():
             target = registry_of(manager).get(ref.target)
             target_read = target.schemas.get("read")
@@ -289,20 +348,13 @@ def build_resource_router(
 
         async def list_endpoint(**kw: Any) -> Any:
             order = kw.pop("order_by")
-            filters = {
-                k.removeprefix("filter__"): v
-                for k, v in kw.items()
-                if k.startswith("filter__") and v is not None
-            }
-            for k, v in kw.items():
-                if k.startswith("related__") and v is not None:
-                    relation, _, fld = k.removeprefix("related__").partition("__")
-                    filters[f"{relation}.{fld}"] = v
+            filters = _query_filters(kw)
             query = ListQuery(
                 offset=kw.pop("offset"),
                 limit=kw.pop("limit"),
                 order_by=[o for o in (order or "").split(",") if o],
                 filters=filters,
+                search=kw.get("search"),
             )
             page = await manager.list(
                 name,
@@ -358,18 +410,10 @@ def build_resource_router(
         )
 
         def export_query(kw: Mapping[str, Any]) -> ListQuery:
-            filters = {
-                k.removeprefix("filter__"): v
-                for k, v in kw.items()
-                if k.startswith("filter__") and v is not None
-            }
-            for k, v in kw.items():
-                if k.startswith("related__") and v is not None:
-                    relation, _, fld = k.removeprefix("related__").partition("__")
-                    filters[f"{relation}.{fld}"] = v
             return ListQuery(
                 order_by=[o for o in (kw.get("order_by") or "").split(",") if o],
-                filters=filters,
+                filters=_query_filters(kw),
+                search=kw.get("search"),
             )
 
         async def export_endpoint(**kw: Any) -> Any:

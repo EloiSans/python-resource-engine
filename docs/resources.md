@@ -69,7 +69,7 @@ its defaults.
 
 | Attribute | Value | What it does |
 |---|---|---|
-| `listing` | `Listing(filterable=, sortable=, max_page_size=100)` | Fields `list` may filter and sort by, and the largest page ([front-end guide](frontend.md)). |
+| `listing` | `Listing(filterable=, sortable=, max_page_size=100, searchable=)` | Fields `list` may filter (with [operators](frontend.md#lists)), sort and [search](frontend.md#search) by, and the largest page. Searchable fields are text fields of the read schema, not translatable. |
 | `access` | `Access(tenant_field=, restricted_fields=, wildcards=True)` | Confines every operation to the caller's tenant ([tenancy](tenancy.md)); fields that need an explicit grant; `wildcards=False` keeps wildcard grants away from a sensitive resource ([permissions](permissions.md)). |
 | `concurrency` | `Versioned("version", required=False)` | Optimistic concurrency: writes check the version the client saw ([concurrency](concurrency.md)). |
 | `caching` | `Cached(ttl=, control=)` | Records the manager's cache keeps, and the `Cache-Control` of `GET` answers ([caching](caching.md)). |

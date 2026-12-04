@@ -47,9 +47,18 @@ CALLS: list[Call] = [
     Call("list", "projects", filters={"status": "active"}),
     Call("list", "projects", filters={"name": "Plans"}),
     Call("list", "projects", order_by=("-name",)),
+    # search and filter operators
+    Call("list", "projects", search="LAUN"),
+    Call("list", "projects", search="pl ans"),
+    Call("list", "projects", search="%"),
+    Call("list", "tasks", search="task"),
+    Call("list", "projects", filters={"status[ne]": "draft"}),
+    Call("list", "projects", filters={"status[in]": ["draft", "active"]}),
+    Call("list", "projects", filters={"name[gte]": "M"}),
     # hidden field: filters, sorting, related filters
     Call("list", "projects", filters={"budget": SECRET_BUDGETS[1]}),
     Call("list", "projects", order_by=("-budget",)),
+    Call("list", "projects", filters={"budget[gte]": SECRET_BUDGETS[1]}),
     Call("list", "tasks", filters={"project.budget": SECRET_BUDGETS[1]}),
     Call("list", "tasks", filters={"project.status": "draft"}),
     # relations
@@ -147,6 +156,8 @@ async def test_hidden_values_never_reach_a_caller(caller):
     [
         Call("list", "projects", filters={"budget": SECRET_BUDGETS[1]}),
         Call("list", "projects", order_by=("budget",)),
+        Call("list", "projects", filters={"budget[gte]": SECRET_BUDGETS[1]}),
+        Call("list", "projects", filters={"budget[in]": list(SECRET_BUDGETS)}),
         Call("list", "tasks", filters={"project.budget": SECRET_BUDGETS[1]}),
     ],
     ids=str,

@@ -69,6 +69,7 @@ from resource_engine.errors import (
     InvalidQuery,
     OperationNotEnabled,
     PermissionDenied,
+    QueryNotSupported,
     ReferenceInUse,
     ReferenceNotFound,
     TenantMismatch,
@@ -765,7 +766,11 @@ class ResourceManager:
         """Filtering or sorting by hidden fields would reveal them (RE-E707)."""
         if rules is None:
             return
-        used = set(query.filters) | {o.lstrip("-") for o in query.order_by}
+        from resource_engine.application.searching import split_operator
+
+        used = {split_operator(f)[0] for f in query.filters} | {
+            o.lstrip("-") for o in query.order_by
+        }
         blocked = sorted(used & rules.decide().blocked)
         if blocked:
             error = FieldNotReadable(
@@ -774,6 +779,43 @@ class ResourceManager:
             )
             await self._audit_denied(ctx, "list", error)
             raise error
+
+    def _searched(self, ctx: OperationContext, query: ListQuery, rules: Any) -> ListQuery:
+        """Operator filters and the search as part of the query's condition. A
+        searched field the caller may not read is left out of their search."""
+        from resource_engine.application.searching import (
+            operator_filters,
+            search_condition,
+            search_words,
+        )
+        from resource_engine.authz.conditions import conjunction
+
+        resource = ctx.resource
+        plain, operators = operator_filters(
+            resource.name, query.filters, resource.schemas.get("read")
+        )
+        words = search_words(query.search)
+        if operators is None and not words:
+            return dataclasses.replace(query, search=None)
+        if not getattr(ctx.repository(), "supports_conditions", False):
+            raise QueryNotSupported(
+                f"The store of {resource.name!r} can't apply filter operators or a search",
+                hint="Use equality filters, or a store that applies conditions "
+                "(SQL, in memory, the query engines).",
+                doc="docs/frontend.md#lists",
+            )
+        hidden = rules.decide().blocked if rules is not None else frozenset()
+        searched = (
+            search_condition([f for f in resource.searchable if f not in hidden], words)
+            if words
+            else None
+        )
+        return dataclasses.replace(
+            query,
+            filters=plain,
+            search=None,
+            condition=conjunction(query.condition, operators, searched),
+        )
 
     def _joined(self) -> Transaction | None:
         tx = current_transaction.get()
@@ -917,8 +959,10 @@ class ResourceManager:
         definition = self.registry.get(resource)
         self._require(definition, "list")
         query = query or ListQuery()
+        from resource_engine.application.searching import split_operator
+
         own, related = split_filters(query.filters)
-        bad_filters = [f for f in own if f not in definition.filterable]
+        bad_filters = [f for f in own if split_operator(f)[0] not in definition.filterable]
         for name, fields in related.items():
             ref = definition.references.get(name)
             target = self.registry.get(ref.target) if ref is not None else None
@@ -944,6 +988,12 @@ class ResourceManager:
                     f"Filterable: {[*definition.filterable, *related_names]}; "
                     f"sortable: {list(definition.sortable)}"
                 ),
+            )
+        if query.search and not definition.searchable:
+            raise InvalidQuery(
+                f"{definition.name} can't be searched",
+                hint="Declare Listing(searchable=[...]) on the resource.",
+                doc="docs/frontend.md#search",
             )
         self._check_expand(definition, expand)
         too_many = query.limit > definition.max_page_size and not _unbounded
@@ -980,6 +1030,7 @@ class ResourceManager:
                 scoped = await self._related_scope(ctx, scoped, related)
             if scoped is None:
                 return Page([], 0, query.offset, query.limit)
+            scoped = self._searched(ctx, scoped, rules)
             if definition.translatable:
                 from resource_engine.translatable import locale_chain
 
@@ -1006,6 +1057,7 @@ class ResourceManager:
                     }.items()
                 },
                 "order_by": list(query.order_by),
+                **({"search": query.search} if query.search else {}),
                 "offset": query.offset,
                 "returned": len(result.items),
                 "total": result.total,

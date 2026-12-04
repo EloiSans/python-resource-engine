@@ -85,6 +85,16 @@ type Mutation {
   ```graphql
   invoices(filter: {status: "draft", customerRecord: {country: "ES"}}) { total }
   ```
+
+  Each filterable field also gets its [operators](frontend.md#lists):
+  `amountGte`, `amountLt`, `statusNe`, `statusIn: [String!]`, and so on
+  (booleans get only `Ne`).
+- **Search:** resources with searchable fields take `search`, with the same
+  rules as REST's `q` ([search](frontend.md#search)):
+
+  ```graphql
+  customers(search: "ana sants", filter: {country: "ES"}) { total items { name } }
+  ```
 - **Tenants:** tenant-scoped resources take `tenant` on queries and mutations,
   for cross-tenant callers only.
 - **Exports:** with a blob store, `exportInvoices(format, orderBy, filter)`

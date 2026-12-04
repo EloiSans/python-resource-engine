@@ -113,6 +113,9 @@ class CosmosCompiler(Compiler):
             if op == "exists":
                 column, _ = self._operand(args)
                 return f"(IS_DEFINED({column}) AND NOT IS_NULL({column}))"
+            if op == "icontains" and isinstance(args[1], str):  # the text, case ignored
+                column, _ = self._operand(args[0])
+                return f"CONTAINS({column}, {self._value(args[1])}, true)"
         return super().condition(node).replace("1 = 1", "true").replace("1 = 0", "false")
 
 

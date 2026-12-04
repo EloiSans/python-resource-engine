@@ -171,6 +171,13 @@ def compile_condition(node: Any, entity_cls: Any) -> Any:
         return not_(clause) if op == "nin" else clause
     if op == "contains":
         raise ConditionNotSupported("'contains' on record attributes is not supported in SQL")
+    if op == "icontains":
+        if not isinstance(right, str):
+            raise ConditionNotSupported("'icontains' needs literal text in SQL")
+        from resource_engine.application.searching import like_pattern
+
+        # ILIKE in PostgreSQL, lower() LIKE lower() elsewhere; % and _ escaped
+        return operand(left).ilike(like_pattern(right), escape="\\")
     a, b = operand(left), operand(right)
     if op == "eq":
         return a.is_(None) if right is None else a == b

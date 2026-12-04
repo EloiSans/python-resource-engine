@@ -5,6 +5,7 @@ Small on purpose, but with every rule that could leak through an interface:
 - ``projects``: tenant-scoped (``org``), a restricted field (``budget``) that
   is also filterable and sortable, a state machine, an instance action and a
   deny policy on one transition;
+  The project's name is searchable;
 - ``tasks``: tenant-scoped, a reference to a project (``project``) and the
   reverse relation projects get (``tasks``).
 
@@ -130,7 +131,11 @@ class ProjectResource(Resource):
     operation_docs = {op: f"{op} projects" for op in CRUD}
     state_machine = ProjectFlow
     actions = [AddSuffix]
-    listing = Listing(filterable=["status", "budget", "name"], sortable=["id", "budget", "name"])
+    listing = Listing(
+        filterable=["status", "budget", "name"],
+        sortable=["id", "budget", "name"],
+        searchable=["name"],
+    )
     access = Access(tenant_field="org", restricted_fields=["budget"])
     concurrency = Versioned("version")
     caching = Cached(ttl=60)  # records read by id are cached: rules still apply per caller
@@ -144,7 +149,9 @@ class TaskResource(Resource):
     operations = CRUD
     operation_docs = {op: f"{op} tasks" for op in CRUD}
     references = {"project_id": Reference("projects", name="project", related_name="tasks")}
-    listing = Listing(filterable=["project_id", "title"], sortable=["id", "title"])
+    listing = Listing(
+        filterable=["project_id", "title"], sortable=["id", "title"], searchable=["title"]
+    )
     access = Access(tenant_field="org")
 
 

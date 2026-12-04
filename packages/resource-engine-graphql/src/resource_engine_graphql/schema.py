@@ -564,6 +564,8 @@ class SchemaBuilder:
             fields[camel(f)] = GraphQLInputField(
                 self.graphql_type(annotation, input=True, hint=f), out_name=f
             )
+            if related:
+                fields.update(self._operator_fields(f, annotation))
         if related:
             for ref in d.references.values():
                 if ref.target in self.resources:
@@ -577,6 +579,23 @@ class SchemaBuilder:
         self.types[name] = gql
         self.filters[key] = gql
         return gql
+
+    def _operator_fields(self, field: str, annotation: Any) -> dict[str, GraphQLInputField]:
+        """``amountGte``, ``statusIn: [...]``: the filter operators of one
+        filterable field, passed to the manager as ``amount[gte]``. Booleans
+        only take ``ne``."""
+        from resource_engine.application.searching import FILTER_OPERATORS
+
+        boolean = annotation is bool or annotation == (bool | None)
+        scalar = self.graphql_type(annotation, input=True, hint=field)
+        inner = getattr(scalar, "of_type", scalar)
+        fields: dict[str, GraphQLInputField] = {}
+        for op in FILTER_OPERATORS:
+            if boolean and op != "ne":
+                continue
+            kind = GraphQLList(GraphQLNonNull(inner)) if op in ("in", "nin") else inner
+            fields[camel(f"{field}_{op}")] = GraphQLInputField(kind, out_name=f"{field}[{op}]")
+        return fields
 
     def list_args(self, resource: str, *, skip: str | None = None) -> dict[str, GraphQLArgument]:
         d = self.resources[resource].definition
@@ -593,6 +612,12 @@ class SchemaBuilder:
         filter_type = self.filter_type(resource)
         if filter_type is not None:
             args["filter"] = GraphQLArgument(filter_type)
+        if d.searchable:
+            args["search"] = GraphQLArgument(
+                GraphQLString,
+                description="Words that must all appear, ignoring case, in one of "
+                f"{', '.join(camel(f) for f in d.searchable)}",
+            )
         if d.tenant_field:
             args["tenant"] = GraphQLArgument(GraphQLString)
         return args
@@ -875,6 +900,7 @@ class SchemaBuilder:
             limit=kw.get("limit") or 50,
             order_by=order,
             filters=filters,
+            search=kw.get("search"),
         )
 
     def _id(self, resource: str, value: Any) -> Any:

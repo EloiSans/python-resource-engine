@@ -63,11 +63,38 @@ GET /invoices?offset=40&limit=20&order_by=-issue_date,id&status=draft&customer_r
   (`status=draft`). `<relation>.<field>` filters by a related record
   (`customer_record.country=ES`). The OpenAPI document lists exactly which
   parameters each list accepts.
+- **Filter operators:** `<field>[<op>]` compares a filterable field:
+  `ne`, `lt`, `lte`, `gt`, `gte`, and `in` / `nin` with comma-separated
+  values (`amount[gte]=100&status[in]=draft,pending&issue_date[lt]=2026-01-01`).
+  Values are converted to the field's type; one that doesn't convert is a
+  `RE-E103`. Related filters stay equalities.
 - **Visibility:** users see only the records they may see. Row permissions
   and tenancy are applied by the backend, so `total` is already their count.
   Never filter for permissions on the client.
 - **Errors:** an unknown filter, sort field or relation is a 400 with code
   `RE-E103`.
+
+### Search
+
+```http
+GET /customers?q=ana%20sants&country=ES
+```
+
+On a resource with `Listing(searchable=["name", "email"])`, `q` keeps the
+records where **every word** appears, ignoring case, in at least one of
+those fields: `ana sants` finds "Ana Puig, Sants" and "Mariana Sants". It
+combines with the filters and paging, and `total` counts the matches.
+
+- `%` and `_` are plain characters: `q=50%` finds "50% off", not everything.
+- Fields the caller can't read (restricted, without the grant) are left out
+  of their search, so a search never reveals a hidden value.
+- At most 8 words of 100 characters; a blank `q` is no search.
+- A resource without searchable fields refuses `q` (`RE-E103`), and so does a
+  store that can't apply row conditions (some document stores, such as
+  Firestore).
+- It is a substring match (`LIKE '%word%'`), fine for thousands to a few
+  million rows. Full-text search behind its own port is on the
+  [roadmap](roadmap.md).
 
 ## Related records
 

@@ -31,8 +31,11 @@ from typing import Any
 
 COMPARISONS = ("eq", "ne", "lt", "le", "gt", "ge")
 MEMBERSHIP = ("in", "nin", "contains")
+#: Text: ``icontains`` is true when the text on the left holds the one on the
+#: right, ignoring case (searches use it).
+TEXT = ("icontains",)
 LOGICAL = ("and", "or", "not")
-OPERATORS = (*COMPARISONS, *MEMBERSHIP, "exists", *LOGICAL)
+OPERATORS = (*COMPARISONS, *MEMBERSHIP, *TEXT, "exists", *LOGICAL)
 NAMESPACES = ("subject", "resource", "input", "context")
 
 
@@ -182,6 +185,8 @@ def validate(
                 problems.append(Problem(f"{here}[1]", f"'{op}' needs a list on the right"))
             elif op == "contains" and left not in ("list", "any"):
                 problems.append(Problem(f"{here}[0]", "'contains' needs a list on the left"))
+            elif op == "icontains" and not {left, right} <= {"string", "any"}:
+                problems.append(Problem(here, "'icontains' needs text on both sides"))
             elif op in COMPARISONS and not _compatible(left, right):
                 problems.append(Problem(here, f"cannot compare {left} with {right}"))
             elif op in ("lt", "le", "gt", "ge") and not {left, right} <= _ORDERED:
@@ -318,6 +323,8 @@ def evaluate(node: Condition, env: Env) -> Tristate:
         return _member(a, b)
     if op == "nin":
         return not _member(a, b)
+    if op == "icontains":
+        return isinstance(a, str) and isinstance(b, str) and b.casefold() in a.casefold()
     return _member(b, a)  # contains
 
 

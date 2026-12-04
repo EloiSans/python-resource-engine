@@ -26,7 +26,7 @@ and a `doc` link. Read the hint first.
 | RE-E007 | `TransactionDoomed` | 500 | An operation failed inside `manager.transaction()` |
 | RE-E101 | `ValidationFailed` | 422 | Input does not match the schema (`details`: Pydantic errors) |
 | RE-E102 | `EntityNotFound` | 404 | No record with that id (or not visible) |
-| RE-E103 | `InvalidQuery`, `QueryNotSupported` | 400 | Filter or order field not in `Listing(filterable=)` / `sortable`; `QueryNotSupported`: the store has no index for it (NoSQL capability flags) |
+| RE-E103 | `InvalidQuery`, `QueryNotSupported` | 400 | Filter or order field not in `Listing(filterable=)` / `sortable`, an unknown filter operator or a value of the wrong type, a search on a resource without `searchable` fields; `QueryNotSupported`: the store has no index for it (NoSQL capability flags) or can't apply operators or a search |
 | RE-E105 | `VersionConflict` | 409 | Stale version: reload and retry |
 | RE-E106 | `VersionRequired` | 428 | `Versioned(required=True)`: send `If-Match` / `expected_version` |
 | RE-E107 | `IdempotencyKeyReused` | 422 | The idempotency key was used for a different request |

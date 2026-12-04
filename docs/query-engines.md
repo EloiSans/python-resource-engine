@@ -71,6 +71,9 @@ The store writes every statement itself. Nothing a caller sends becomes SQL text
   also accepts only letters, digits, `_` and `.`, quoted per dialect.
 - **Operators** come from the condition language, and paging values are
   integers.
+- **Search words** are `LIKE` parameters too, lower-cased, with `%`, `_` and
+  `\` escaped (`ESCAPE '\'` on Trino and Athena; BigQuery's `LIKE` escapes
+  with a backslash by default), so a search for `50%` matches the text "50%".
 - Anything refused is refused before a query runs, so no scan is billed for it.
 
 The tests run the attacks (quotes, comments, `UNION`, statement breaks, a

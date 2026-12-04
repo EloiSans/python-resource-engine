@@ -18,8 +18,8 @@ Every registered resource gets one tool per enabled operation:
 
 | Tool | Manager call | Arguments | Annotations |
 |---|---|---|---|
-| `<resource>_list` | `list` | `offset`, `limit`, `order_by`, `filters` | read-only |
-| `<resource>_export` | [export](exports.md#graphql-and-mcp) | `format`, `order_by`, `filters` | read-only |
+| `<resource>_list` | `list` | `offset`, `limit`, `order_by`, `filters`, `search` | read-only |
+| `<resource>_export` | [export](exports.md#graphql-and-mcp) | `format`, `order_by`, `filters`, `search` | read-only |
 | `<resource>_export_status` | `exports.get` (with a blob store) | `export_id` | read-only |
 | `<resource>_get` | `get` | `id` | read-only |
 | `<resource>_create` | `create` | `data` | |
@@ -41,7 +41,10 @@ resource (`ResourceManager(audit=True)`; see [audit](audit.md#history)).
   set (see [tenancy](tenancy.md)).
 - **Input schemas** come from the resource's Pydantic schemas: `data` is the
   create, update, transition or action schema, and `filters` lists the
-  `filterable` fields with their types.
+  `filterable` fields with their types, and their operators as
+  `"amount[gte]"` or `"status[in]": [...]` ([lists](frontend.md#lists)).
+  `search` appears on resources with searchable fields
+  ([search](frontend.md#search)).
 - **Output schemas** come from the read schema. None of their fields is
   required, because field-level permissions may hide some of them.
 - **Descriptions** come from the functional docstrings: `operation_docs`, the

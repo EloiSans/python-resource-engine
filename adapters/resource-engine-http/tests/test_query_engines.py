@@ -220,7 +220,7 @@ async def test_hostile_values_against_a_real_trino():
             model = Sale
             schemas = {"read": SaleRead}
             operations = ["list", "get"]
-            listing = Listing(filterable=["region"], sortable=["amount"])
+            listing = Listing(filterable=["region"], sortable=["amount"], searchable=["region"])
             access = Access(tenant_field="org")
 
         registry = ResourceRegistry()
@@ -235,6 +235,12 @@ async def test_hostile_values_against_a_real_trino():
                     "sales", ListQuery(filters={"region": value}), actor=actor
                 )
                 assert page.total == 0 and page.items == [], value
+                searched = await manager.list("sales", ListQuery(search=value), actor=actor)
+                assert searched.total == 0, value
+        acme = Principal(subject="a", issuer="i", tenant="acme")
+        for words, ids in (("o'br", [2]), ("EU", [1]), ("%", []), ("_", []), ("e%", [])):
+            page = await manager.list("sales", ListQuery(search=words), actor=acme)
+            assert [s.id for s in page.items] == ids, words  # wildcards are characters
         quoted = await manager.list(
             "sales", ListQuery(filters={"region": "O'Brien"}),
             actor=Principal(subject="a", issuer="i", tenant="acme"),

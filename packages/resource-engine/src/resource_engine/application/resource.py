@@ -306,6 +306,8 @@ class ResourceDefinition:
     audited: bool = True
     audit_reads: bool = False
     audit_exclude: tuple[str, ...] = ()
+    #: Text fields ``search`` looks in.
+    searchable: tuple[str, ...] = ()
     #: Fields holding one text per language, and their default language.
     translatable: tuple[str, ...] = ()
     default_locale: str | None = None
@@ -464,6 +466,19 @@ class ResourceDefinition:
                 )
 
         read_fields = schemas["read"].model_fields if "read" in schemas else {}
+        for fld in listing.searchable:
+            annotation = read_fields[fld].annotation if fld in read_fields else None
+            if annotation is None or not _is_text(annotation):
+                raise ConfigurationError(
+                    f"{owner}: searchable field {fld!r} must be a text field of the read schema",
+                    doc="docs/resources.md#settings",
+                )
+            if fld in translatable.fields:
+                raise ConfigurationError(
+                    f"{owner}: searchable field {fld!r} is translatable; search looks in "
+                    "plain text fields",
+                    doc="docs/resources.md#settings",
+                )
         for attr in ("filterable", "sortable"):
             for fld in getattr(listing, attr):
                 if read_fields and fld not in read_fields:
@@ -632,7 +647,20 @@ class ResourceDefinition:
             audit_exclude=tuple(audit.exclude) if audit else (),
             translatable=tuple(translatable.fields),
             default_locale=translatable.default_locale,
+            searchable=tuple(listing.searchable),
         )
+
+
+def _is_text(annotation: Any) -> bool:
+    """``str``, or ``str | None``."""
+    import types
+    import typing
+
+    if annotation is str:
+        return True
+    args = typing.get_args(annotation)
+    is_union = typing.get_origin(annotation) in (typing.Union, types.UnionType)
+    return is_union and str in args and all(a in (str, type(None)) for a in args)
 
 
 def _shapes(owner: str, resource_cls: type[Resource]) -> tuple[Internal, Translatable]:

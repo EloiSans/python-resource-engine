@@ -513,6 +513,13 @@
   explorer has its own strict content security policy (no inline scripts, no
   CDN, no framing by other sites).
 - The GitHub repository has a description and topics.
+- Search and filter operators ([front-end guide](frontend.md#search)):
+  `Listing(searchable=[...])` and `?q=` (`search` in GraphQL and MCP) keep
+  the records where every word appears, ignoring case, in a searchable field
+  the caller may read. Filters take operators (`amount[gte]=100`,
+  `status[in]=draft,pending`). Both become conditions (a new `icontains`),
+  so SQL, memory, query engines, Cosmos and DynamoDB apply them; `LIKE`
+  wildcards are escaped. Firestore refuses them. Exports keep them.
 
 ## Next
 
@@ -553,28 +560,11 @@ leftovers (see Done above). Phase 2 is next.
 
 ### Later
 
-#### Search and filter operators (after phase 1)
+#### Full-text search
 
-New functionality, so it waits until the core is proven; it is the first
-thing front ends ask for.
-
-- **Search:** `Listing(searchable=["name", "email"])` and `?q=ana sants`
-  (`search` in GraphQL and MCP, a box in the explorer): every word appears,
-  case-insensitively, in at least one searchable field, combined with the
-  other filters. The manager turns it into the condition language (a new
-  `icontains` operator), so every store with row filters runs it through its
-  compiler (SQL `ILIKE` / `lower() LIKE`, in memory, query engines, Cosmos);
-  stores that can't declare it and get RE-E103.
-- **Hidden fields:** a caller without the grant never matches on a restricted
-  field; those fields leave that caller's search. A conformance case pins it.
-- **Wildcards:** `%` and `_` in the text are escaped in `LIKE`; the injection
-  tests cover it.
-- **Filter operators** in the same piece: ranges and lists
-  (`?amount[gte]=100`, `?issued[lt]=2026-01-01`, `?status[in]=draft,pending`)
-  over the same compilers, capability checks and hidden-field rules.
-- **Later still:** full-text search (PostgreSQL `tsvector`, OpenSearch,
-  Meilisearch) behind a `SearchEngine` port, for tables where `%word%` scans
-  are too slow.
+`%word%` search scans the table. For large tables: full-text search
+(PostgreSQL `tsvector`, OpenSearch, Meilisearch) behind a `SearchEngine`
+port, used by `q` when the resource declares one.
 
 #### Phase 3: differentiation
 

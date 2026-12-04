@@ -102,6 +102,7 @@ async def iter_rows(
             limit=page_size,
             order_by=list(query.order_by),
             filters=dict(query.filters),
+            search=query.search,
         )
         page = await manager.list(resource, page_query, actor=actor, tenant=tenant)
         if offset == 0 and page.total > max_rows:
@@ -339,6 +340,7 @@ class ExportJob:
     format: ExportFormat
     filters: dict[str, Any] = field(default_factory=dict)
     order_by: list[str] = field(default_factory=list)
+    search: str | None = None
     tenant: str | None = None
     requested_by: str | None = None
     actor: Any = None
@@ -376,6 +378,7 @@ class ExportJob:
         data.update(
             filters=self.filters,
             order_by=self.order_by,
+            search=self.search,
             tenant=self.tenant,
             requested_by=self.requested_by,
             actor=self.actor,
@@ -392,6 +395,7 @@ class ExportJob:
             format=data["format"],
             filters=data.get("filters") or {},
             order_by=list(data.get("order_by") or ()),
+            search=data.get("search"),
             tenant=data.get("tenant"),
             requested_by=data.get("requested_by"),
             actor=data.get("actor"),
@@ -499,7 +503,11 @@ class ExportJobs:
             raise InvalidQuery(f"Unknown export format {format!r}; use csv or xlsx")
         query = query or ListQuery()
         probe = ListQuery(
-            offset=0, limit=1, order_by=list(query.order_by), filters=dict(query.filters)
+            offset=0,
+            limit=1,
+            order_by=list(query.order_by),
+            filters=dict(query.filters),
+            search=query.search,
         )
         page = await self.manager.list(resource, probe, actor=actor, tenant=tenant)
         if page.total > self.max_rows:
@@ -514,6 +522,7 @@ class ExportJobs:
             format=format,
             filters=json.loads(json.dumps(dict(query.filters), default=str)),
             order_by=list(query.order_by),
+            search=query.search,
             tenant=tenant,
             requested_by=_actor_label(actor),
             actor=self.dump_actor(actor),
@@ -609,7 +618,7 @@ class ExportJobs:
         job.status, job.started_at = "running", _now()
         await self._save(job)
         actor = self.load_actor(job.actor)
-        query = ListQuery(order_by=list(job.order_by), filters=dict(job.filters))
+        query = ListQuery(order_by=list(job.order_by), filters=dict(job.filters), search=job.search)
         names = columns_of(self.manager, job.resource)
         rows = iter_rows(
             self.manager,

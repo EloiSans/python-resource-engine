@@ -79,7 +79,7 @@ defined in that module are collected). Targets are the hook points without
 | `machines` | `{}` | Several named machines: `{"delivery": Machine(Cls, field="delivery_status")}` |
 | `transition_schemas` | `{}` | Input schema per transition event |
 | `actions` | `()` | `Action` subclasses |
-| `listing` | `Listing()` | `Listing(filterable=, sortable=, max_page_size=100)`: fields accepted by `list` filters and `order_by`, and the page bound |
+| `listing` | `Listing()` | `Listing(filterable=, sortable=, max_page_size=100, searchable=)`: fields accepted by `list` filters (also `field[gte]`, `field[in]`, ...) and `order_by`, the page bound, and the text fields `search` (`?q=`) looks in |
 | `documents` | `()` | `DocumentSlot(...)` declarations |
 | `access` | `Access()` | `Access(tenant_field=, restricted_fields=, wildcards=True)`: confine every operation to the caller's tenant; fields that need an explicit `<resource>:read|write:<field>` grant; `wildcards=False` for sensitive resources |
 | `concurrency` | `None` | `Versioned("version", required=False)`: optimistic concurrency (ETag / If-Match, RE-E105) |

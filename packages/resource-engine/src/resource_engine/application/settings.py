@@ -28,11 +28,14 @@ class Listing:
         filterable: Fields accepted as filters (``?status=draft``).
         sortable: Fields accepted in ``sort`` (``-amount``).
         max_page_size: Upper bound for a page.
+        searchable: Text fields ``search`` looks in (``?q=ana``): a record
+            matches when every word appears, ignoring case, in one of them.
     """
 
     filterable: Sequence[str] = ()
     sortable: Sequence[str] = ()
     max_page_size: int = 100
+    searchable: Sequence[str] = ()
 
 
 @dataclass(frozen=True)

@@ -387,6 +387,22 @@ class ReadOnlyRepositoryContract:
         if not walked:
             pytest.skip("the adapter declares " + ", ".join(dict.fromkeys(skipped)))
 
+    async def test_icontains_ignores_case(self, contract_uow_factory):
+        from resource_engine.errors import ConditionNotSupported
+
+        expected = sorted(r["id"] for r in CONTRACT_ROWS if "n0" in r["name"].lower())
+        async with contract_uow_factory() as uow:
+            repo = uow.repository(CONTRACT_RESOURCE)
+            for word in ("N0", "n0"):
+                condition = {"icontains": [{"attr": "resource.name"}, word]}
+                try:
+                    page = await repo.list(ListQuery(condition=condition, limit=50))
+                except ConditionNotSupported as exc:
+                    pytest.skip(f"the adapter refuses icontains: {exc}")
+                assert sorted(r.id for r in page.items) == expected and page.total == 9
+            none = {"icontains": [{"attr": "resource.name"}, "%"]}  # not a wildcard
+            assert (await repo.list(ListQuery(condition=none))).total == 0
+
     async def test_pages_past_the_end_are_empty(self, contract_uow_factory):
         async with contract_uow_factory() as uow:
             require_capability(uow, offset=100)
@@ -751,6 +767,39 @@ class ConditionContract(RepositoryContract):
                 ListQuery(filters={"group": "a"}, condition={"gt": [{"attr": "resource.rank"}, 2]})
             )
             assert [i.name for i in page.items] == ["c"]
+
+    async def test_icontains_ignores_case_and_wildcards(self, contract_uow_factory):
+        """``icontains`` (searches): the text, case ignored; ``%``, ``_`` and
+        backslashes are themselves, never wildcards. A store that can't do it
+        refuses with ``ConditionNotSupported``, and the case is skipped."""
+        from resource_engine.errors import ConditionNotSupported
+
+        async with contract_uow_factory() as uow:
+            repo = uow.repository(CONTRACT_RESOURCE)
+            for name in ("Mariana", "ANA puig", "50% off", "a_b", "x\\y", "plain"):
+                await repo.add(ContractItem(name, 1))
+            await uow.commit()
+
+        def text(word: str) -> Any:
+            return {"icontains": [{"attr": "resource.name"}, word]}
+
+        cases = [
+            (text("ana"), ["ANA puig", "Mariana"]),
+            (text("%"), ["50% off"]),
+            (text("_"), ["a_b"]),
+            (text("\\"), ["x\\y"]),
+            (text("zz"), []),
+            ({"and": [text("an"), text("PUIG")]}, ["ANA puig"]),
+        ]
+        async with contract_uow_factory() as uow:
+            repo = uow.repository(CONTRACT_RESOURCE)
+            for condition, names in cases:
+                try:
+                    page = await repo.list(ListQuery(order_by=["name"], condition=condition))
+                except ConditionNotSupported as exc:
+                    pytest.skip(f"the adapter refuses icontains: {exc}")
+                assert sorted(i.name for i in page.items) == sorted(names), condition
+                assert page.total == len(names)
 
 
 CONTRACT_VERSIONED = "contract_versioned"

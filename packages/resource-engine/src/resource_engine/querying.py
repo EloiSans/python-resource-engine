@@ -61,6 +61,9 @@ class Dialect:
     quote: str = '"'
     paging: Literal["offset_limit", "limit_offset"] = "offset_limit"
     array_contains: str = "contains({column}, {value})"
+    #: Case-insensitive "holds this text"; ``value`` is a ``%...%`` pattern,
+    #: lowercased, with ``%``, ``_`` and ``\\`` escaped by a backslash.
+    text_contains: str = "LOWER({column}) LIKE {value} ESCAPE '\\'"
 
     def identifier(self, name: str) -> str:
         if not all(part.replace("_", "").isalnum() for part in name.split(".")):
@@ -78,7 +81,11 @@ class Dialect:
 TRINO = Dialect("trino")
 #: Google BigQuery (GoogleSQL).
 BIGQUERY = Dialect(
-    "bigquery", quote="`", paging="limit_offset", array_contains="{value} IN UNNEST({column})"
+    "bigquery",
+    quote="`",
+    paging="limit_offset",
+    array_contains="{value} IN UNNEST({column})",
+    text_contains="LOWER({column}) LIKE {value}",  # a backslash escapes by default
 )
 
 _COMPARISONS = {"eq": "=", "ne": "<>", "lt": "<", "le": "<=", "gt": ">", "ge": ">="}
@@ -142,6 +149,15 @@ class Compiler:
             collection, item = args
             column, _ = self._operand(collection)
             return self.dialect.array_contains.format(column=column, value=self._value(item))
+        if op == "icontains":
+            text_field, text = args
+            if not isinstance(text, str):
+                raise ConditionNotSupported("'icontains' needs literal text")
+            from resource_engine.application.searching import like_pattern
+
+            column, _ = self._operand(text_field)
+            pattern = self._value(like_pattern(text.lower()))
+            return self.dialect.text_contains.format(column=column, value=pattern)
         raise ConditionNotSupported(f"Unsupported operator {op!r} for a query engine")
 
     def where(self, query: ListQuery) -> str:

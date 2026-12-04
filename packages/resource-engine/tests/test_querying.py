@@ -122,13 +122,24 @@ async def test_hostile_values_are_parameters_never_sql(dialect, value):
                 {"eq": [{"attr": "resource.region"}, value]},
                 {"in": [{"attr": "resource.region"}, [value, "EU"]]},
                 {"contains": [{"attr": "resource.tags"}, value]},
+                {"icontains": [{"attr": "resource.region"}, value]},
             ]},
         )
     )  # fmt: skip
     await repo.get(value)
     for sql, params in engine.calls:
+        sql = sql.replace(" ESCAPE '\\'", "")  # the one literal: LIKE's escape character
         assert value not in sql and "'" not in sql, sql  # the SQL holds no literal at all
         assert value in params
+
+
+@pytest.mark.parametrize("dialect", [TRINO, BIGQUERY], ids=lambda d: d.name)
+def test_search_words_are_escaped_like_patterns(dialect):
+    compiler = Compiler(dialect)
+    where = compiler.condition({"icontains": [{"attr": "resource.region"}, "50%_O'B\\x"]})
+    q = dialect.quote
+    assert where.startswith(f"LOWER({q}region{q}) LIKE ?")
+    assert compiler.params == ["%50\\%\\_o'b\\\\x%"]  # lower case, wildcards escaped
 
 
 @pytest.mark.parametrize(
@@ -141,6 +152,7 @@ async def test_hostile_values_are_parameters_never_sql(dialect, value):
         ListQuery(condition={"eq": [{"attr": "resource.a b"}, "x"]}),
         ListQuery(condition={"eq": [{"attr": "subject.id"}, "x"]}),
         ListQuery(condition={"raw": "1=1"}),
+        ListQuery(condition={"icontains": [{"attr": "resource.region"}, {"attr": "resource.x"}]}),
         ListQuery(filters={"amount": float("nan")}),
         ListQuery(filters={"amount": float("inf")}),
     ],
@@ -152,6 +164,7 @@ async def test_hostile_values_are_parameters_never_sql(dialect, value):
         "attr with space",
         "subject",
         "unknown operator",
+        "icontains on a column",
         "nan",
         "infinity",
     ],

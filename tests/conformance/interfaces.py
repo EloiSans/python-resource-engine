@@ -45,6 +45,7 @@ class Call:
     filters: dict[str, Any] = field(default_factory=dict)
     order_by: tuple[str, ...] = ()
     expand: tuple[str, ...] = ()
+    search: str | None = None
 
     def __str__(self) -> str:
         parts = [self.op, self.resource]
@@ -53,7 +54,8 @@ class Call:
         if self.name:
             parts.append(self.name)
         for label, value in (("filters", self.filters), ("order", self.order_by),
-                             ("expand", self.expand), ("data", self.data)):  # fmt: skip
+                             ("expand", self.expand), ("search", self.search),
+                             ("data", self.data)):  # fmt: skip
             if value:
                 parts.append(f"{label}={value}")
         return " ".join(parts)
@@ -101,7 +103,9 @@ class Core:
         m, kw = self.m, {"actor": actor}
         try:
             if call.op == "list":
-                query = ListQuery(filters=call.filters, order_by=list(call.order_by))
+                query = ListQuery(
+                    filters=call.filters, order_by=list(call.order_by), search=call.search
+                )
                 page = await m.list(call.resource, query, expand=call.expand, **kw)
                 value: Any = {"total": page.total, "items": list(page.items)}
             elif call.op == "related":
@@ -158,7 +162,11 @@ class Rest:
         token = _token(actor)
         headers = {"Authorization": f"Bearer {token}"} if token else {}
         base = f"/{call.resource}"
-        params: dict[str, Any] = {**call.filters}
+        params: dict[str, Any] = {
+            k: ",".join(map(str, v)) if isinstance(v, list) else v for k, v in call.filters.items()
+        }
+        if call.search is not None:
+            params["q"] = call.search
         if call.order_by:
             params["order_by"] = ",".join(call.order_by)
         if call.expand:
@@ -266,6 +274,8 @@ class GraphQL:
                 args.append(f"filter: {self._filter(call.filters)}")
             if call.order_by:
                 args.append(f"orderBy: {_literal(list(call.order_by))}")
+            if call.search is not None:
+                args.append(f"search: {_literal(call.search)}")
             head = f"{_camel(call.resource)}({', '.join(args)})" if args else _camel(call.resource)
             return "query", head, f"{{ total items {{ {one} }} }}"
         if call.op == "get":
@@ -298,6 +308,7 @@ class GraphQL:
         nested: dict[str, Any] = {}
         for key, value in filters.items():
             relation, _, fld = key.partition(".")
+            key = re.sub(r"\[(\w+)\]$", r"_\1", key)  # budget[gte] -> budgetGte
             if fld:
                 nested.setdefault(relation, {})[fld] = value
             else:
@@ -347,6 +358,8 @@ class Mcp:
             args["filters"] = call.filters
         if call.order_by:
             args["order_by"] = list(call.order_by)
+        if call.search is not None:
+            args["search"] = call.search
         if call.expand:
             args["expand"] = list(call.expand)
         result = await self.server.call(tool, args, actor=actor)

@@ -120,6 +120,23 @@ class _Schema:
         return root
 
 
+def _operator_filters(filters: _Schema, field: str, annotation: Any) -> None:
+    """``amount[gte]``-style keys for one filterable field: ``ne`` for every
+    type, the comparisons and ``in``/``nin`` (a list) for the others."""
+    from resource_engine.application.searching import FILTER_OPERATORS
+
+    boolean = annotation is bool or annotation == (bool | None)
+    value = filters.type(annotation)
+    for op in FILTER_OPERATORS:
+        if boolean and op != "ne":
+            continue
+        listed = op in ("in", "nin")
+        filters.add(
+            f"{field}[{op}]",
+            {"type": "array", "items": value, "minItems": 1} if listed else dict(value),
+        )
+
+
 def _output(model: type[BaseModel] | None) -> tuple[dict[str, Any] | None, bool]:
     """A read model's schema as a tool output schema, and whether results are
     wrapped in ``{"result": ...}`` (non-object schemas). Fields are not
@@ -317,6 +334,7 @@ class _Builder:
                 for field_name in d.filterable:
                     annotation = self.read.model_fields[field_name].annotation if self.read else str
                     filters.add(field_name, filters.type(annotation))
+                    _operator_filters(filters, field_name, annotation)
                 for ref in d.references.values():
                     target = self.manager.registry.get(ref.target)
                     target_read = target.schemas.get("read")
@@ -336,8 +354,19 @@ class _Builder:
                         "type": "object",
                         "properties": filters.properties,
                         "additionalProperties": False,
-                        "description": "Equality filters; '<relation>.<field>' filters "
+                        "description": "Equality filters; '<field>[<op>]' compares "
+                        "(ne, lt, lte, gt, gte, in, nin); '<relation>.<field>' filters "
                         "by the related record",
+                    },
+                )
+            if d.searchable:
+                schema.add(
+                    "search",
+                    {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "description": "Words that must all appear, ignoring case, in one of "
+                        f"{', '.join(d.searchable)}",
                     },
                 )
             self._expand(schema)
@@ -475,7 +504,7 @@ class _Builder:
             "format",
             {"type": "string", "enum": ["csv", "xlsx"], "default": "csv"},
         )
-        for name in ("order_by", "filters", "tenant"):
+        for name in ("order_by", "filters", "search", "tenant"):
             if name in list_schema.properties:
                 schema.add(name, list_schema.properties[name])
         background = self.manager.exports is not None

@@ -7,8 +7,11 @@ from typing import Any
 
 @dataclass(frozen=True)
 class ListQuery:
-    """Paging, equality filters and ordering for ``list`` operations.
+    """Paging, filters, search and ordering for ``list`` operations.
 
+    ``filters`` keys are field names (equality) or carry an operator,
+    ``amount[gte]`` (see ``resource_engine.application.searching``).
+    ``search`` keeps records holding every word in a searchable field.
     ``order_by`` items are field names; prefix with ``-`` for descending order.
     ``condition`` is a row filter in the policy condition language over
     ``resource.*`` (set by the engine for row-level permissions). Repositories that
@@ -21,6 +24,7 @@ class ListQuery:
     filters: Mapping[str, Any] = field(default_factory=dict)
     order_by: Sequence[str] = ()
     condition: Any = None
+    search: str | None = None
     #: Translatable fields of the resource, and the languages to compare and
     #: sort them in (set by the engine; see ``resource_engine.translatable``).
     translatable: frozenset[str] = frozenset()

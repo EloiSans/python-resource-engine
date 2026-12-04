@@ -300,6 +300,7 @@ class ResourceMcpServer:
                 limit=args.pop("limit", 50),
                 order_by=list(args.pop("order_by", None) or ()),
                 filters=filters,
+                search=args.pop("search", None),
             )
             _no_extra(tool, args)
             page = await m.list(tool.resource, query, expand=expand, **kw)
@@ -313,6 +314,7 @@ class ResourceMcpServer:
             query = ListQuery(
                 order_by=list(args.pop("order_by", None) or ()),
                 filters=_filters(definition, args.pop("filters", None) or {}, self.registry),
+                search=args.pop("search", None),
             )
             fmt = args.pop("format", "csv")
             _no_extra(tool, args)
