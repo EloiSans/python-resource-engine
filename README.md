@@ -139,7 +139,7 @@
 | packages/resource-engine/src/resource\_engine/authz/apikeys.py                                           |      154 |        1 |       36 |        3 |     98% |136, 159-\>158, 280-\>285 |
 | packages/resource-engine/src/resource\_engine/authz/catalog.py                                           |      152 |        3 |       74 |        4 |     97% |78, 88-\>103, 92, 259 |
 | packages/resource-engine/src/resource\_engine/authz/conditions.py                                        |      276 |       45 |      158 |       21 |     82% |76, 85-98, 110, 119-121, 149-150, 156-157, 169-170, 174, 176-179, 182-183, 191, 193, 197, 222, 229, 231, 238, 240, 242, 244, 263-264, 273-274, 280, 372 |
-| packages/resource-engine/src/resource\_engine/authz/config.py                                            |       32 |        2 |        6 |        2 |     89% |    70, 73 |
+| packages/resource-engine/src/resource\_engine/authz/config.py                                            |       32 |        2 |        6 |        2 |     89% |    72, 75 |
 | packages/resource-engine/src/resource\_engine/authz/evaluator.py                                         |      215 |        3 |       90 |        3 |     98% |104-105, 187, 265-\>279, 280-\>293 |
 | packages/resource-engine/src/resource\_engine/authz/external.py                                          |      136 |        8 |       60 |        7 |     91% |56, 61, 63, 65, 67, 208-209, 229 |
 | packages/resource-engine/src/resource\_engine/authz/fields.py                                            |       27 |        2 |        8 |        2 |     89% |    23, 27 |
