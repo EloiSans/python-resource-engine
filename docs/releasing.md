@@ -63,6 +63,16 @@ skipped. Locally, emulator tests still skip when a service is down.
    git push origin resource-engine-opa/v0.2.0
    ```
 
+   Releasing several packages, push each tag with its own `git push`. GitHub
+   starts no workflow when one push carries more than three tags, so a single
+   push of four tags releases nothing:
+
+   ```bash
+   for tag in resource-engine/v0.2.0 resource-engine-fastapi/v0.2.0; do
+     git tag "$tag" && git push origin "refs/tags/$tag"
+   done
+   ```
+
 `.github/workflows/release.yml` then:
 
 1. runs the whole CI;
