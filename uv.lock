@@ -3412,7 +3412,7 @@ wheels = [
 
 [[package]]
 name = "resource-engine"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "packages/resource-engine" }
 dependencies = [
     { name = "pydantic" },
@@ -3863,7 +3863,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-sqlalchemy"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "packages/resource-engine-sqlalchemy" }
 dependencies = [
     { name = "resource-engine" },

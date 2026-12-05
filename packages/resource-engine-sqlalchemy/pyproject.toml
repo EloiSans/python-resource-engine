@@ -1,6 +1,6 @@
 [project]
 name = "resource-engine-sqlalchemy"
-version = "0.1.1"
+version = "0.1.2"
 description = "SQLAlchemy persistence adapter (repositories and unit of work) for Resource Engine."
 readme = "README.md"
 requires-python = ">=3.12"
