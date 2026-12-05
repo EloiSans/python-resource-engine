@@ -1,8 +1,10 @@
 name: Documentation site
 
-# The example application's functional documentation (resource-engine docs site),
-# with its openapi.json and asyncapi.json, published to GitHub Pages on every
-# push to main. Needs Settings → Pages → Source: "GitHub Actions".
+# Published to GitHub Pages on every push to main:
+# - at the root, the project's guides and API reference (Sphinx, docs/conf.py);
+# - under example/, the example application's functional documentation
+#   (resource-engine docs site), with its openapi.json and asyncapi.json.
+# Needs Settings → Pages → Source: "GitHub Actions".
 
 on:
   push:
@@ -29,9 +31,11 @@ jobs:
       - run: uv sync --locked
       - name: The documentation is complete
         run: uv run resource-engine docs validate --strict
-      - name: Build the site from the example (pyproject [tool.resource-engine])
+      - name: The guides and the API reference
+        run: uv run --group docs sphinx-build -W --keep-going -b html docs site
+      - name: The example's site, under example/ (pyproject [tool.resource-engine])
         run: >-
-          uv run resource-engine docs site --out site
+          uv run resource-engine docs site --out site/example
           --title "Resource Engine · exemple de factures"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

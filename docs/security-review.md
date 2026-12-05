@@ -3,7 +3,7 @@
 A review of identity, permissions, tenancy and the explorer, done in December
 2026 by reading the code against a checklist and testing what it found. It
 is an internal review, not an audit by a third party. Report problems as
-[SECURITY.md](../SECURITY.md) says.
+[SECURITY.md](https://github.com/EloiSans/python-resource-engine/blob/main/SECURITY.md) says.
 
 ## Scope and method
 

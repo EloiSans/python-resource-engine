@@ -35,7 +35,7 @@ all = [
 
 [project.urls]
 Homepage = "https://github.com/EloiSans/python-resource-engine"
-Documentation = "https://github.com/EloiSans/python-resource-engine/tree/main/docs"
+Documentation = "https://eloisans.github.io/python-resource-engine/"
 Source = "https://github.com/EloiSans/python-resource-engine/tree/main/adapters/resource-engine-azure"
 Issues = "https://github.com/EloiSans/python-resource-engine/issues"
 Changelog = "https://github.com/EloiSans/python-resource-engine/blob/main/adapters/resource-engine-azure/CHANGELOG.md"

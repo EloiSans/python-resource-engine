@@ -104,7 +104,7 @@ class EventPublishing:
 
     Args:
         manager: The ``ResourceManager``: its registry, authorizer, outbox and audit.
-        consumers: ``EventRouter``s whose payload models a dry run checks too.
+        consumers: ``EventRouter`` instances whose payload models a dry run checks too.
         allow_publish: Publishing for real (a dry run is always possible).
         open: Without an authorizer, allow it anyway (local development only).
     """

@@ -39,6 +39,9 @@ jobs:
           git diff --exit-code -- examples/invoices/docs
       - name: The documentation site builds
         run: uv run resource-engine docs site --out site
+      - name: The guides and the API reference build, with no warning
+        if: matrix.python == '3.13'
+        run: uv run --group docs sphinx-build -W --keep-going -q -b html docs _build/docs
       - name: Tests (with coverage on 3.13)
         run: |
           if [ "${{ matrix.python }}" = "3.13" ]; then

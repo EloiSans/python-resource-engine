@@ -51,13 +51,15 @@ class SystemRole:
 
 @dataclass(frozen=True)
 class AuthzConfig:
-    """Args:
-    system_roles: Roles defined in code.
-    role_source: Where principals' roles come from (deployment choice):
-        ``IdpRoleSource``, ``StoredRoleSource`` or ``CombinedRoleSource``.
-    bootstrap: Identity-provider roles that always grant a role (e.g.
-        ``{"platform-admin": "admin"}``), so administrators cannot lock
-        themselves out.
+    """The application's permission setup: its roles and where they come from.
+
+    Args:
+        system_roles: Roles defined in code.
+        role_source: Where principals' roles come from (deployment choice):
+            ``IdpRoleSource``, ``StoredRoleSource`` or ``CombinedRoleSource``.
+        bootstrap: Identity-provider roles that always grant a role (e.g.
+            ``{"platform-admin": "admin"}``), so administrators cannot lock
+            themselves out.
     """
 
     system_roles: Sequence[SystemRole] = (SystemRole.admin(), SystemRole.viewer())

@@ -23,7 +23,7 @@ class Action:
     actions), runs ``before_action`` / ``after_action`` hooks, commits and publishes
     events. ``execute`` may be sync or async.
 
-    Class attributes:
+    Attributes:
         name: Public name (defaults to the snake_case class name).
         input_schema: Pydantic model for the input, or ``None``.
         output_schema: Pydantic model for the result. If ``None`` the resource's

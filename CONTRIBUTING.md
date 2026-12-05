@@ -47,9 +47,12 @@ uv run pytest --cov                     # coverage: 90% overall, 93% core
   core and never the other way round. See [architecture](docs/architecture.md).
 - **Documentation.** Public behaviour is documented in `docs/`. Every public
   module, class, method and function in a package's source has a docstring
-  (ruff's `D100`-`D104`; tests, examples and tooling are exempt). A class
-  implementing a port subclasses it and marks those methods `@override`, so
-  they keep the port's docstring ([ports](docs/architecture.md#ports)). Texts people read go
+  (ruff's `D100`-`D104`; tests, examples and tooling are exempt). The guides and
+  the API reference build into the documentation site with
+  `uv run --group docs sphinx-build -W --keep-going docs _build/docs`; CI
+  fails on any warning, such as a broken link or a docstring Sphinx can't
+  read. A class implementing a port subclasses it and marks those methods
+  `@override`, so they keep the port's docstring ([ports](docs/architecture.md#ports)). Texts people read go
   through gettext and are translated into Catalan and Spanish
   ([translations](docs/i18n.md)).
 - **Compatibility.** Follow the rules in [stability](docs/stability.md). A

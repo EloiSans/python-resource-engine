@@ -22,7 +22,7 @@ dependencies = ["resource-engine>=0.1.0.dev0,<0.2", "aiobotocore>=2.13"]
 
 [project.urls]
 Homepage = "https://github.com/EloiSans/python-resource-engine"
-Documentation = "https://github.com/EloiSans/python-resource-engine/tree/main/docs"
+Documentation = "https://eloisans.github.io/python-resource-engine/"
 Source = "https://github.com/EloiSans/python-resource-engine/tree/main/adapters/resource-engine-s3"
 Issues = "https://github.com/EloiSans/python-resource-engine/issues"
 Changelog = "https://github.com/EloiSans/python-resource-engine/blob/main/adapters/resource-engine-s3/CHANGELOG.md"

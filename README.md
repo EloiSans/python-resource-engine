@@ -24,7 +24,9 @@ providers and policy engines are adapters you can swap.
 
 **Start here:** the [five-minute quickstart](docs/quickstart.md) runs one
 resource over HTTP from a single file, with nothing else to install. The
-[invoices example](docs/example-app.md) shows the whole picture.
+[invoices example](docs/example-app.md) shows the whole picture. The
+[documentation site](https://eloisans.github.io/python-resource-engine/) has
+every guide and the API reference.
 
 > Status: `0.1.0`, the first release of the core tier (`resource-engine`,
 > `-sqlalchemy`, `-fastapi`, `-devtools`). The other packages are not released
@@ -235,6 +237,11 @@ uv run uvicorn invoices.app:app --app-dir examples --reload   # then open /docs 
 ```
 
 ## Documentation
+
+The guides below and the API reference are published together at
+<https://eloisans.github.io/python-resource-engine/>, with the invoices
+example's generated site under
+[`/example/`](https://eloisans.github.io/python-resource-engine/example/).
 
 - [Proposal (v3)](docs/proposal-v3.md) — goals and design principles (Catalan).
 - [Architecture](docs/architecture.md) — layers, packages and repository strategy.

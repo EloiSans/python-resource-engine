@@ -47,7 +47,7 @@ What counts as the public API:
 - **Engine tables:** a change is listed in [migrations](migrations.md#when-the-engines-schema-changes),
   and autogenerate writes it. New columns are nullable or have a default, so
   the migration works on tables that hold data.
-- **Python versions:** see the [README](../README.md#requirements).
+- **Python versions:** see the [README](https://github.com/EloiSans/python-resource-engine#requirements).
 
 Deprecations show up as Python `DeprecationWarning`s, in the changelog, and
 where the engine has a channel for it (`Deprecation` headers, OpenAPI,

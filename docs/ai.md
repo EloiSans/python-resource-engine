@@ -152,7 +152,7 @@ resource-engine ai sync --check
 
 ## Does it help?
 
-[`evals/`](../evals/README.md) runs reference tasks with an agent, with and
+[`evals/`](https://github.com/EloiSans/python-resource-engine#readme) runs reference tasks with an agent, with and
 without the skill, and scores each result four ways: `check`,
 `docs validate --strict`, the project's tests, and hidden tests.
 

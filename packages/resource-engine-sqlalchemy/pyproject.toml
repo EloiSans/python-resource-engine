@@ -25,7 +25,7 @@ alembic = ["alembic>=1.13", "alembic-postgresql-enum>=1.8"]
 
 [project.urls]
 Homepage = "https://github.com/EloiSans/python-resource-engine"
-Documentation = "https://github.com/EloiSans/python-resource-engine/tree/main/docs"
+Documentation = "https://eloisans.github.io/python-resource-engine/"
 Source = "https://github.com/EloiSans/python-resource-engine/tree/main/packages/resource-engine-sqlalchemy"
 Issues = "https://github.com/EloiSans/python-resource-engine/issues"
 Changelog = "https://github.com/EloiSans/python-resource-engine/blob/main/packages/resource-engine-sqlalchemy/CHANGELOG.md"

@@ -72,6 +72,13 @@ dev = [
     "mypy>=2.4.1",
     "pytest-cov>=7.1.0",
 ]
+# The documentation site (docs/conf.py): uv run --group docs sphinx-build -W docs _build/docs
+docs = [
+    "sphinx>=8.2",  # 9.2 needs Python 3.13
+    "furo>=2025.12.19",
+    "myst-parser>=5.2",
+    "sphinxcontrib-mermaid>=1.0",
+]
 # CI and release tools, run from the lock (pinned by hash): uv run --only-group release
 release = [
     "pip-audit>=2.9",
