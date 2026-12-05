@@ -65,7 +65,11 @@ engine sets the state, version and tenant fields, so they can't be in the
 ## Settings
 
 Settings that belong together come as one value. Leave a group out to keep
-its defaults.
+its defaults. The attribute names the concern and the value says what you
+declare about it, so each line reads as a sentence: `concurrency =
+Versioned()`, `caching = Cached(ttl=60)`, `extends = Subtype(...)`. Where the
+two are the same word (`listing = Listing()`), it's because no better word
+describes the value.
 
 | Attribute | Value | What it does |
 |---|---|---|

@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
-First release (0.1.0.dev0 is a development version, not on PyPI yet).
+## 0.1.0 (2026-12-05)
+
+First release.
 
 - `resource-engine` CLI: inspect, check (architecture and hook/effect lints), docs and AsyncAPI, AI skill and context (`ai install`, `ai sync`), scaffold (modules and every part of one, consumers), worker, development MCP server (`[mcp]`)

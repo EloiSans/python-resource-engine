@@ -61,16 +61,18 @@ AsyncAPI, GraphQL) to the application's clients too.
 | **supported** | Released; covered by the contract or conformance suites that apply; part of the example application or its tests; breaking changes follow the rules above. |
 | **production-tested** | Supported, and running in at least one production deployment whose maintainers have reported it. |
 
-**Today everything is experimental:** there is no release yet. The table shows
-which parts are closest to "supported", by what checks them.
+**The core tier is supported** since its first release, `0.1.0`
+(`resource-engine`, `resource-engine-sqlalchemy`, `resource-engine-fastapi`
+and `resource-engine-devtools`). Everything else is experimental until its
+package is released. The table shows what checks each part.
 
 | Part | Tier | Level | What checks it |
 |---|---|---|---|
-| `Resource`, lifecycle, transactions, state machines | core | experimental | Lifecycle contract tests, failure injection (`tests/failures`) |
-| Permissions and tenancy | core | experimental | Authorization conformance suite over REST, GraphQL, MCP, SQL and a policy engine |
-| SQLAlchemy adapter | core | experimental | Repository, condition, outbox, inbox and idempotency contracts on SQLite and PostgreSQL; migrations upgraded with data |
-| FastAPI adapter | core | experimental | Conformance suite, example app tests, quickstart test |
-| Events, outbox, consumers | core | experimental | Outbox and inbox contracts, exactly-once tests, failure injection |
+| `Resource`, lifecycle, transactions, state machines | core | supported | Lifecycle contract tests, failure injection (`tests/failures`) |
+| Permissions and tenancy | core | supported | Authorization conformance suite over REST, GraphQL, MCP, SQL and a policy engine |
+| SQLAlchemy adapter | core | supported | Repository, condition, outbox, inbox and idempotency contracts on SQLite and PostgreSQL; migrations upgraded with data |
+| FastAPI adapter | core | supported | Conformance suite, example app tests, quickstart test |
+| Events, outbox, consumers | core | supported | Outbox and inbox contracts, exactly-once tests, failure injection |
 | Documentation, AsyncAPI, AI skill, `check` | differentiation | experimental | Generated docs checked in CI; skill evaluations (`evals/`) |
 | MCP server | differentiation | experimental | Conformance suite |
 | GraphQL | integration | experimental | Conformance suite |

@@ -25,9 +25,11 @@ providers and policy engines are adapters you can swap.
 resource over HTTP from a single file, with nothing else to install. The
 [invoices example](docs/example-app.md) shows the whole picture.
 
-> Status: early development (`0.1.0.dev0`), no release yet. The public API may
-> change; see [stability](docs/stability.md) for the rules and what each part
-> was tested against.
+> Status: `0.1.0`, the first release of the core tier (`resource-engine`,
+> `-sqlalchemy`, `-fastapi`, `-devtools`). The other packages are not released
+> yet. Before 1.0 the public API can change in a minor release; see
+> [stability](docs/stability.md) for the rules and what each part was tested
+> against.
 
 ## When to use it, and when not
 

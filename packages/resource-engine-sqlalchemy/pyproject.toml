@@ -1,6 +1,6 @@
 [project]
 name = "resource-engine-sqlalchemy"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "SQLAlchemy persistence adapter (repositories and unit of work) for Resource Engine."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -18,7 +18,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Typing :: Typed",
 ]
-dependencies = ["resource-engine>=0.1.0.dev0,<0.2", "sqlalchemy[asyncio]>=2.0"]
+dependencies = ["resource-engine>=0.1.0,<0.2", "sqlalchemy[asyncio]>=2.0"]
 
 [project.optional-dependencies]
 alembic = ["alembic>=1.13", "alembic-postgresql-enum>=1.8"]
