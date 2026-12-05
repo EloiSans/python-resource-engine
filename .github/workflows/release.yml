@@ -58,11 +58,13 @@ jobs:
           sbom-path: sbom/${{ steps.target.outputs.name }}-${{ steps.target.outputs.version }}.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: dist
+          # "release-" names: the CI run above, in this same workflow run,
+          # uploads a "dist" of every package
+          name: release-dist
           path: dist/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: sbom
+          name: release-sbom
           path: sbom/
       - name: Provenance as a release asset (the DSSE envelope, SLSA's .intoto.jsonl)
         env:
@@ -75,7 +77,7 @@ jobs:
           jq -c '.dsseEnvelope' "$BUNDLE" > "provenance/$PACKAGE-$VERSION.intoto.jsonl"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: provenance
+          name: release-provenance
           path: provenance/
 
   publish:
@@ -89,8 +91,18 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: dist
+          name: release-dist
           path: dist/
+      - name: Only the tagged package's wheel and sdist are uploaded
+        env:
+          PACKAGE: ${{ needs.build.outputs.name }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          stem="${PACKAGE//-/_}-$VERSION"
+          ls dist
+          test "$(ls dist | wc -l)" -eq 2
+          test -f "dist/$stem.tar.gz"
+          test -f "dist/$stem-py3-none-any.whl"
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
   github-release:
@@ -103,6 +115,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: release-*
           path: assets/
           merge-multiple: true
       - name: Create the release

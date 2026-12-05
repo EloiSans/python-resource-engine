@@ -26,7 +26,7 @@ EloiSans/python-resource-engine`.
 
 <a id="sbom"></a>**SBOM:** each release also has a CycloneDX SBOM of the
 package and the dependencies `uv.lock` resolves for it, every extra
-included (`uv export --format cyclonedx1.5`). It is the release run's `sbom`
+included (`uv export --format cyclonedx1.5`). It is the release run's `release-sbom`
 artifact and a signed attestation on the wheel and sdist: `gh attestation
 verify <wheel> --repo EloiSans/python-resource-engine --predicate-type
 https://cyclonedx.org/bom`.
@@ -91,13 +91,21 @@ before its first release:
 **On GitHub**, create the environment `pypi` (Settings → Environments). Add
 yourself as a required reviewer if every release should wait for an approval.
 
+PyPI keeps one pending publisher with these settings at a time. Add the next
+package's only after the previous one is published: its pending publisher
+then becomes a normal one, attached to that project.
+
 Until a package has a publisher, its release fails at the last step: nothing
-is uploaded, and the built files stay attached to the run.
+is uploaded, and the built files stay attached to the run. Add the publisher,
+then "Re-run failed jobs" on that run.
+
+The publish job uploads only the tagged package's wheel and sdist, and fails
+if the release artifact holds anything else.
 
 ## Versions between packages
 
 Packages depend on each other with ranges, such as
-`resource-engine>=0.1.0.dev0,<0.2`. While the core is 0.x, a minor version can
+`resource-engine>=0.1.0,<0.2`. While the core is 0.x, a minor version can
 break adapters. So when the core moves to 0.2, bump the ranges of every
 package that works with it in the same change, and release them after the
 core. `scripts/test_packages.py` checks that every dependency between our
