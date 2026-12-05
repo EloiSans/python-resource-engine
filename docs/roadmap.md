@@ -520,7 +520,8 @@
 - mypy checks every package (the others at the default level). It found a
   SOAP dataclass whose `list` field broke `typing.get_type_hints`, and an
   AsyncAPI scaffold that could return an event with no type.
-- GraphQL and MCP are type-checked in strict mode too.
+- GraphQL and MCP are type-checked in strict mode too, and so are the
+  adapters. Calls into zeep, which has no type hints, are allowed.
 - Every public module, class and function in the packages' source has a
   docstring, enforced by ruff (`D100`-`D104`).
 - Public methods have docstrings too (`D102`). Classes implementing a port
@@ -564,8 +565,8 @@ leftovers (see Done above). Phase 2 is next.
 - An audit by a third party, before 1.0.
 - Trust signals: code-quality standards that are enforced, and badges that
   show them. Every badge reports something CI checks; no badge for a promise.
-  - **Types:** strict everywhere, a package at a time (the core tier,
-    GraphQL and MCP are strict; the others are checked at the default level).
+  - **Types:** strict everywhere. Only devtools is left; it is checked at
+    the default level.
   - **Badges** still to come: PyPI version and downloads per package after
     the first release, and the OpenSSF Best Practices badge once its
     criteria are met.

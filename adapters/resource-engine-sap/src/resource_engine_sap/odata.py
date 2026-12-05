@@ -235,7 +235,8 @@ class ODataEndpoint[E](RestEndpoint[E]):
 
         def to_entity(data: Json) -> E:
             values = {reverse[k]: read_value(v) for k, v in data.items() if k in reverse}
-            return codec.decode(values)
+            entity: E = codec.decode(values)
+            return entity
 
         def to_payload(entity: E) -> Json:
             document = codec.encode(entity)

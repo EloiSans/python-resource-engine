@@ -103,7 +103,7 @@ def _entity_attributes(model: type) -> dict[str, Any]:
     ``X | None`` are optional: ``None`` values are left out of the request, so
     policies test them with ``has``."""
     if hasattr(model, "model_fields"):
-        hints = {n: f.annotation for n, f in model.model_fields.items()}  # type: ignore[attr-defined]
+        hints = {n: f.annotation for n, f in model.model_fields.items()}
     elif dataclasses.is_dataclass(model):
         resolved = typing.get_type_hints(model)
         hints = {f.name: resolved.get(f.name, f.type) for f in dataclasses.fields(model)}

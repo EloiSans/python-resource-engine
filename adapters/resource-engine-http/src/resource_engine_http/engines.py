@@ -322,7 +322,8 @@ class BigQueryEngine(QueryEngine):
                 status=response.status_code,
                 body=message,
             )
-        return response.json()
+        result: dict[str, Any] = response.json()
+        return result
 
 
 __all__ = ["BigQueryEngine", "TrinoEngine", "trino_literal"]

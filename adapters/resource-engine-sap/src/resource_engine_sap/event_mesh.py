@@ -34,7 +34,8 @@ def httprest_credentials(service_key: Mapping[str, Any]) -> Mapping[str, Any]:
     """The ``messaging`` entry of a service key whose protocol is ``httprest``."""
     for entry in service_key.get("messaging", []):
         if "httprest" in entry.get("protocol", []):
-            return entry
+            credentials: Mapping[str, Any] = entry
+            return credentials
     raise ValueError("The service key has no 'httprest' messaging entry")
 
 

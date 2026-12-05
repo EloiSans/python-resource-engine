@@ -179,7 +179,7 @@ class SoapRepository[E](Repository[E]):
         self.max_offset = operations.max_offset
 
     def _op(self, kind: str) -> tuple[str, Callable[[Any], Arguments]]:
-        op = getattr(self.ops, kind)
+        op: tuple[str, Callable[[Any], Arguments]] | None = getattr(self.ops, kind)
         if op is None:
             raise OperationNotEnabled(
                 f"SOAP repository over {self.service.name!r} has no {kind!r} operation",

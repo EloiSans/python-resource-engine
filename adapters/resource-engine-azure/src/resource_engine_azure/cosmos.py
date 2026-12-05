@@ -275,7 +275,7 @@ class CosmosUnitOfWork(DocumentUnitOfWork):
 
     def item(self, write: Write) -> dict[str, Any]:
         """The Cosmos DB document ``write`` stores."""
-        document = to_json(write.document or {})
+        document: dict[str, Any] = to_json(write.document or {})
         document["id"] = str(write.key)
         return document
 

@@ -95,7 +95,8 @@ class SesEmailSender(EmailSender):
             raise RemoteCallFailed(
                 f"SES unreachable: {exc}", service="ses", operation="send_email"
             ) from exc
-        return response.get("MessageId")
+        message_id: str | None = response.get("MessageId")
+        return message_id
 
 
 def parse_ses(payload: Mapping[str, Any]) -> list[EmailEvent]:

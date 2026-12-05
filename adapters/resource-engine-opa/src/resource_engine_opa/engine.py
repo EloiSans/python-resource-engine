@@ -74,7 +74,8 @@ class OpaEngine(PolicyEngine):
             doc["resource"] = request.resource
         if request.input is not ...:
             doc["input"] = request.input
-        return encode(doc)
+        encoded: dict[str, Any] = encode(doc)
+        return encoded
 
     async def _post(self, endpoint: str, body: dict[str, Any], **headers: str) -> dict[str, Any]:
         url = f"{self.url}/v1/{endpoint}/{self.path}"

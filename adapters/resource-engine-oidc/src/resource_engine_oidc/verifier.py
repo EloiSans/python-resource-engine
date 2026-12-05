@@ -160,7 +160,8 @@ class OidcAuthenticator(Authenticator):
         url = f"{self.issuer.rstrip('/')}/.well-known/openid-configuration"
         response = await self.http.get(url)
         response.raise_for_status()
-        return response.json()["jwks_uri"]
+        jwks_uri: str = response.json()["jwks_uri"]
+        return jwks_uri
 
     @override
     async def authenticate(self, token: str) -> Principal:

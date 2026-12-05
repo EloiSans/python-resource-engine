@@ -100,7 +100,7 @@ class RestEndpoint[E]:
             return model(**{k: v for k, v in data.items() if k in names})
 
         def to_payload(entity: E) -> Json:
-            data = dataclasses.asdict(entity)  # type: ignore[call-overload]
+            data: Json = dataclasses.asdict(entity)  # type: ignore[call-overload]
             if data.get(id_field) is None:
                 data.pop(id_field, None)
             return data

@@ -152,24 +152,42 @@ extend-immutable-calls = [
 ]
 
 [tool.mypy]
-# Every package is type-checked in CI: the core tier (README#three-tiers),
-# GraphQL and MCP in strict mode, the others at the default level until each
-# is cleaned up.
+# Every package is type-checked in CI, in strict mode except devtools (checked
+# at the default level until it is cleaned up).
 python_version = "3.12"
 files = ["packages/*/src", "adapters/*/src"]
 ignore_missing_imports = true
 warn_redundant_casts = true
 warn_unused_configs = true
+# zeep (SOAP) has no type hints; calling it from typed code is expected
+untyped_calls_exclude = ["zeep"]
 
 [[tool.mypy.overrides]]
-# The core tier, GraphQL and MCP: mypy's --strict, flag by flag (strict
-# can't be set per module).
+# Every package but devtools: mypy's --strict, flag by flag (strict can't be
+# set per module).
 module = [
     "resource_engine.*",
     "resource_engine_sqlalchemy.*",
     "resource_engine_fastapi.*",
     "resource_engine_graphql.*",
     "resource_engine_mcp.*",
+    "resource_engine_aws.*",
+    "resource_engine_azure.*",
+    "resource_engine_cedar.*",
+    "resource_engine_clamav.*",
+    "resource_engine_gcp.*",
+    "resource_engine_http.*",
+    "resource_engine_jinja.*",
+    "resource_engine_oidc.*",
+    "resource_engine_opa.*",
+    "resource_engine_openfga.*",
+    "resource_engine_opentelemetry.*",
+    "resource_engine_rabbitmq.*",
+    "resource_engine_redis.*",
+    "resource_engine_s3.*",
+    "resource_engine_sap.*",
+    "resource_engine_sentry.*",
+    "resource_engine_smtp.*",
 ]
 disallow_any_generics = true
 disallow_subclassing_any = true

@@ -82,7 +82,8 @@ class SmtpEmailSender(EmailSender):
             raise _unreachable(f"{exc.code} {exc.message}", exc) from exc
         except (aiosmtplib.SMTPException, OSError, TimeoutError) as exc:
             raise _unreachable(str(exc) or type(exc).__name__, exc) from exc
-        return mime["Message-ID"]
+        message_id: str | None = mime["Message-ID"]
+        return message_id
 
 
 def _address(value: str) -> str:

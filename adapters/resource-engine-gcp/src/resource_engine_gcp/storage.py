@@ -55,7 +55,8 @@ def gcs_token(scopes: Sequence[str] = ("https://www.googleapis.com/auth/devstora
         if not credentials.valid:
             request = google.auth.transport.requests.Request()
             await asyncio.to_thread(credentials.refresh, request)
-        return credentials.token
+        token: str | None = credentials.token
+        return token
 
     return token
 

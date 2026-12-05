@@ -187,7 +187,8 @@ class IntrospectionAuthenticator(Authenticator):
         if self.cache is None:
             return None
         try:
-            return await self.cache.get(key)
+            claims: Claims | None = await self.cache.get(key)
+            return claims
         except Exception:
             return None
 

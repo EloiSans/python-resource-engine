@@ -125,7 +125,8 @@ class CedarEngine(PolicyEngine):
             context["input"] = request.input or {}
         if self._declared is not None:
             context = _only(context, self._declared.get(("context", request.action)))
-        return encode(context)
+        encoded: dict[str, Any] = encode(context)
+        return encoded
 
     def _attrs(self, kind: str, values: Mapping[str, Any]) -> dict[str, Any]:
         if self._declared is None:

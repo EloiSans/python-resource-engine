@@ -150,7 +150,8 @@ class PostmarkEmailSender(EmailSender):
             rejected=self._rejected,
             recipients=message.recipients,
         )
-        return response.json().get("MessageID")
+        message_id: str | None = response.json().get("MessageID")
+        return message_id
 
 
 def parse_postmark(payload: Mapping[str, Any]) -> list[EmailEvent]:
@@ -244,7 +245,8 @@ class SendGridEmailSender(EmailSender):
             rejected=lambda r: r.status_code == 400,
             recipients=message.recipients,
         )
-        return response.headers.get("X-Message-Id")
+        message_id: str | None = response.headers.get("X-Message-Id")
+        return message_id
 
 
 def parse_sendgrid(payload: Sequence[Mapping[str, Any]]) -> list[EmailEvent]:
