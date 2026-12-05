@@ -75,7 +75,7 @@ async def test_every_write_replays(manager, publisher):
     other = await manager.create("invoices", {"customer": "B", "amount": "100"})
     for _ in range(2):
         discounted = await manager.run_action(
-            "invoices", "recalculate_totals", other.id, {"percent": "10"}, idempotency_key="a"
+            "invoices", other.id, "recalculate_totals", {"percent": "10"}, idempotency_key="a"
         )
     assert discounted.amount == 90  # applied once, not twice
     for _ in range(2):

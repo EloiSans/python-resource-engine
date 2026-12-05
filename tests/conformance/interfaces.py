@@ -124,7 +124,7 @@ class Core:
             elif call.op == "transition":
                 value = await m.transition(call.resource, call.id, call.name, call.data, **kw)
             elif call.op == "action":
-                value = await m.run_action(call.resource, call.name, call.id, call.data, **kw)
+                value = await m.run_action(call.resource, call.id, call.name, call.data, **kw)
             else:  # pragma: no cover - a mistake in the suite
                 raise AssertionError(call.op)
         except Exception as exc:

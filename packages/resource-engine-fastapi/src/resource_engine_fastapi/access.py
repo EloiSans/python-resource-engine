@@ -17,6 +17,7 @@ import uuid
 from typing import Any
 
 from resource_engine.logs import bind_log_context
+from starlette.applications import Starlette
 
 logger = logging.getLogger("resource_engine.access")
 
@@ -97,6 +98,13 @@ class AccessLogMiddleware:
         )
 
 
-def install_access_log(app: Any, **options: Any) -> None:
-    """Add ``AccessLogMiddleware`` to a FastAPI or Starlette ``app``."""
-    app.add_middleware(AccessLogMiddleware, **options)
+def install_access_log(
+    app: Starlette,
+    *,
+    header: str = "x-request-id",
+    skip: tuple[str, ...] = ("/health", "/healthz", "/ready"),
+    level: int = logging.INFO,
+) -> None:
+    """Add ``AccessLogMiddleware`` to a FastAPI or Starlette ``app``, with its
+    options (see ``AccessLogMiddleware``)."""
+    app.add_middleware(AccessLogMiddleware, header=header, skip=skip, level=level)

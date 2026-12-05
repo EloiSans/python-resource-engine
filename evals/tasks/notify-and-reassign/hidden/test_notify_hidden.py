@@ -97,9 +97,9 @@ async def test_agents_reassign(setup):
     ticket = await manager.create("tickets", {"customer_id": 1, "subject": "Mail"}, actor=AGENT)
     assert ticket.assignee is None
     ticket = await manager.run_action(
-        "tickets", "reassign", ticket.id, {"assignee": "joan"}, actor=AGENT
+        "tickets", ticket.id, "reassign", {"assignee": "joan"}, actor=AGENT
     )
     assert ticket.assignee == "joan"
     assert (await manager.get("tickets", ticket.id, actor=AGENT)).assignee == "joan"
     with pytest.raises(ValidationFailed):
-        await manager.run_action("tickets", "reassign", ticket.id, {"assignee": ""}, actor=AGENT)
+        await manager.run_action("tickets", ticket.id, "reassign", {"assignee": ""}, actor=AGENT)

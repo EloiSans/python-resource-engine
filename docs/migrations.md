@@ -30,7 +30,9 @@ map_engine(mapper_registry, engine)
 | `locks` | `resource_engine_locks` | `JobRunner` jobs with `single=True` |
 | `idempotency` | `resource_engine_idempotency` | Idempotency keys on writes ([idempotency](idempotency.md)) |
 
-- **Custom names:** pass `names={"outbox": "billing_outbox", "authz": "billing_authz_"}`.
+- **Custom names:** pass `names={"outbox": "billing_outbox", "authz": "billing_authz"}`.
+  `authz` and `activity` take a prefix: `billing_authz` names the tables
+  `billing_authz_policies`, `billing_authz_roles`…
 - **Wiring:** pass `engine.outbox` and `engine.inbox` to `unit_of_work_factory`.
 - **The naming convention** gives every primary key, index and constraint a
   stable name, such as `pk_resource_engine_outbox`. A later migration can only

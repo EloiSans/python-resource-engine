@@ -231,7 +231,7 @@ suppressions = SqlAlchemySuppressionList(
 )  # engine_tables(suppressions=True)
 mailer = Mailer(sender, templates, from_address=..., suppressions=suppressions)
 mount_email_events(
-    app, "/webhooks/postmark", parse_postmark, EmailEventHandler(suppressions), token=SECRET
+    app, parse_postmark, EmailEventHandler(suppressions), token=SECRET, path="/webhooks/postmark"
 )
 ```
 

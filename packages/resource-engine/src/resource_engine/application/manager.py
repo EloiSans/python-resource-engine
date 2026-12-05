@@ -85,8 +85,10 @@ from resource_engine.logs import log_context, update_log_context
 from resource_engine.messaging.delivery import AfterCommitDelivery, EventDelivery
 from resource_engine.ports.audit import AuditSink
 from resource_engine.ports.authz import Authorizer
+from resource_engine.ports.cache import Cache
 from resource_engine.ports.event_publisher import EventPublisher, NullEventPublisher
 from resource_engine.ports.observability import OperationObserver
+from resource_engine.ports.ratelimit import RateLimiter
 from resource_engine.ports.storage import BlobStore
 from resource_engine.ports.unit_of_work import UnitOfWork, UnitOfWorkFactory
 from resource_engine.reporting import report_error
@@ -94,6 +96,7 @@ from resource_engine.tracing import get_tracer, traced
 
 if TYPE_CHECKING:
     from resource_engine.documents.manager import DocumentManager
+    from resource_engine.generation import DocumentGenerator
 
 #: Related records a filter like ``customer.country`` may match (docs/relationships.md).
 MAX_RELATED_MATCHES = 1000
@@ -129,9 +132,9 @@ class ResourceManager:
         audit_failures: bool = False,
         idempotency_ttl: timedelta = DEFAULT_TTL,
         observers: Sequence[OperationObserver] = (),
-        rate_limiter: Any = None,
-        cache: Any = None,
-        generator: Any = None,
+        rate_limiter: RateLimiter | None = None,
+        cache: Cache | None = None,
+        generator: DocumentGenerator | None = None,
     ) -> None:
         self.registry = registry
         from resource_engine.generation import check_printouts
@@ -1869,8 +1872,8 @@ class ResourceManager:
     async def run_action(
         self,
         resource: ResourceRef,
+        entity_id: Any,
         action: str,
-        entity_id: Any = None,
         data: Any = None,
         *,
         actor: Any = None,
@@ -1878,8 +1881,8 @@ class ResourceManager:
         expected_version: int | None = None,
         idempotency_key: str | None = None,
     ) -> Any:
-        """Run ``action`` on the record ``entity_id`` (or on the collection, without one); returns
-        the action's response."""
+        """Run ``action`` on the record ``entity_id`` (``None`` for a collection action); returns
+        the action's response. The arguments come in the order of ``transition``."""
         definition = self.registry.get(resource)
         action_def = definition.actions.get(action)
         if action_def is None:

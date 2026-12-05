@@ -734,8 +734,8 @@ def build_resource_router(
             async def action_endpoint(**kw: Any) -> Any:
                 result = await manager.run_action(
                     name,
-                    action_name,
                     kw.get("entity_id"),
+                    action_name,
                     kw.get("payload"),
                     actor=kw["actor"],
                     tenant=kw.get("tenant"),

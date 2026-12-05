@@ -51,10 +51,10 @@ def audit_seal_table(metadata: MetaData, name: str = "resource_engine_audit_seal
     )
 
 
-def map_audit(registry: orm_registry, table: Table, seals: Table | None = None) -> None:
+def map_audit(mapper_registry: orm_registry, table: Table, seals: Table | None = None) -> None:
     """Map ``AuditEntry``, and ``AuditSeal`` when ``seals`` is given (once per
     process; later calls are ignored)."""
     if sa_inspect(AuditEntry, raiseerr=False) is None:
-        registry.map_imperatively(AuditEntry, table)
+        mapper_registry.map_imperatively(AuditEntry, table)
     if seals is not None and sa_inspect(AuditSeal, raiseerr=False) is None:
-        registry.map_imperatively(AuditSeal, seals)
+        mapper_registry.map_imperatively(AuditSeal, seals)

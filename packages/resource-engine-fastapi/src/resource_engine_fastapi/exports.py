@@ -17,6 +17,7 @@ from fastapi.responses import RedirectResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from resource_engine import ResourceDefinition, ResourceManager
 from resource_engine.documents import content_disposition
+from resource_engine.errors import ConfigurationError
 from resource_engine.generation import CONTENT_TYPES
 from resource_engine.i18n import get_locale
 from resource_engine.ports.storage import SupportsPresignedUrls
@@ -104,8 +105,16 @@ def build_export_router(
 
 
 def _printout_endpoint(manager: ResourceManager, resource: str, name: str) -> Any:
+    # the manager refuses printouts without a generator (check_printouts)
+    generator = manager.generator
+    if generator is None:
+        raise ConfigurationError(
+            f"{resource} has printouts but the manager has no generator",
+            hint="Pass ResourceManager(..., generator=DocumentGenerator(...)).",
+        )
+
     async def endpoint(**kw: Any) -> Response:
-        document, filename = await manager.generator.printout(
+        document, filename = await generator.printout(
             manager,
             resource,
             kw["entity_id"],

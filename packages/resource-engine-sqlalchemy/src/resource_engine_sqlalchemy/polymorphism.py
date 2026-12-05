@@ -25,6 +25,7 @@ from typing import Any
 from resource_engine import ResourceRegistry
 from resource_engine.errors import ConfigurationError
 from sqlalchemy import Column, ForeignKey, Table
+from sqlalchemy.orm import registry as orm_registry
 
 
 def extension_table(name: str, base: Table, *columns: Any, id_column: str = "id") -> Table:
@@ -39,7 +40,10 @@ def extension_table(name: str, base: Table, *columns: Any, id_column: str = "id"
 
 
 def map_family(
-    mapper_registry: Any, registry: ResourceRegistry, base: str, tables: Mapping[str, Table]
+    mapper_registry: orm_registry,
+    registry: ResourceRegistry,
+    base: str,
+    tables: Mapping[str, Table],
 ) -> None:
     """Map a base resource and its registered subtypes (joined-table inheritance)."""
     definition = registry.get(base)

@@ -21,16 +21,19 @@ from resource_engine.errors import ConfigurationError
 from resource_engine.integration import Measure
 from sqlalchemy import and_, case, cast, func, select
 from sqlalchemy import inspect as sa_inspect
+from sqlalchemy.orm import registry as orm_registry
 
 
-def map_view(mapper_registry: Any, model: type, selectable: Any, *, primary_key: str) -> None:
+def map_view(
+    mapper_registry: orm_registry, model: type, selectable: Any, *, primary_key: str
+) -> None:
     """Map a view's model onto ``selectable`` (a subquery), keyed by ``primary_key``."""
     if not hasattr(selectable, "c"):
         selectable = selectable.subquery()
     mapper_registry.map_imperatively(model, selectable, primary_key=[selectable.c[primary_key]])
 
 
-def map_views(mapper_registry: Any, registry: ResourceRegistry) -> None:
+def map_views(mapper_registry: orm_registry, registry: ResourceRegistry) -> None:
     """Map every registered ``Aggregate`` view (its source must be mapped)."""
     for d in registry:
         if isinstance(d.view, Aggregate) and not _mapped(d.model):

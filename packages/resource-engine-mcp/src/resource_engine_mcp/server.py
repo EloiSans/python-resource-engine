@@ -390,8 +390,8 @@ class ResourceMcpServer:
             result = _dump(
                 await m.run_action(
                     tool.resource,
-                    tool.target,
                     entity_id,
+                    tool.target,
                     data,
                     expected_version=version,
                     idempotency_key=key,

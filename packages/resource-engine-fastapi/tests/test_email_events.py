@@ -18,7 +18,7 @@ def parse(payload):
 async def test_webhook():
     suppressions = InMemorySuppressionList()
     app = FastAPI()
-    mount_email_events(app, "/hooks/mail", parse, EmailEventHandler(suppressions), token="s3")
+    mount_email_events(app, parse, EmailEventHandler(suppressions), token="s3", path="/hooks/mail")
     api = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://api")
     assert (await api.post("/hooks/mail", json={"email": "a@x.com"})).status_code == 401
     wrong = await api.post("/hooks/mail?token=nope", json={"email": "a@x.com"})

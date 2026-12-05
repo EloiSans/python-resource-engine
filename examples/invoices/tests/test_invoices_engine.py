@@ -138,7 +138,7 @@ async def test_list_filters_ordering_and_paging(manager):
 
 async def test_action_runs_in_transaction_and_emits_events(manager, publisher):
     inv = await manager.create("invoices", {"customer": "ACME", "amount": "200"})
-    result = await manager.run_action("invoices", "recalculate_totals", inv.id, {"percent": "15"})
+    result = await manager.run_action("invoices", inv.id, "recalculate_totals", {"percent": "15"})
     assert result.amount == Decimal("170.00")
     assert publisher.names()[-2:] == ["InvoiceTotalsRecalculated", "ActionExecuted"]
 
@@ -232,9 +232,9 @@ async def attach_signed(manager, invoice_id):
 
 async def test_render_summary_replaces_the_previous_summary(manager):
     inv = await manager.create("invoices", {"customer": "ACME", "amount": "10"})
-    await manager.run_action("invoices", "render_summary", inv.id)
+    await manager.run_action("invoices", inv.id, "render_summary")
     await manager.update("invoices", inv.id, {"customer": "ACME SL"})
-    await manager.run_action("invoices", "render_summary", inv.id)
+    await manager.run_action("invoices", inv.id, "render_summary")
     (summary,) = await manager.documents.list("invoices", inv.id, "summary")
     _, stream = await manager.documents.open(summary.id)
     text = b"".join([c async for c in stream]).decode()

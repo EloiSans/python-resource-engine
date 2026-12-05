@@ -19,11 +19,11 @@ class AuthzTables:
     assignments: Table
 
 
-def authz_tables(metadata: MetaData, prefix: str = "resource_engine_authz_") -> AuthzTables:
+def authz_tables(metadata: MetaData, prefix: str = "resource_engine_authz") -> AuthzTables:
     """Declare the permission tables on your metadata (create them with migrations)."""
     return AuthzTables(
         policies=Table(
-            f"{prefix}policies",
+            f"{prefix}_policies",
             metadata,
             Column("id", String(32), primary_key=True),
             Column("name", String(200), nullable=False),
@@ -39,14 +39,14 @@ def authz_tables(metadata: MetaData, prefix: str = "resource_engine_authz_") -> 
             Column("updated_by", String(200)),
         ),
         roles=Table(
-            f"{prefix}roles",
+            f"{prefix}_roles",
             metadata,
             Column("name", String(100), primary_key=True),
             Column("description", Text),
             Column("created_at", DateTime(timezone=True)),
         ),
         assignments=Table(
-            f"{prefix}role_assignments",
+            f"{prefix}_role_assignments",
             metadata,
             Column("id", String(32), primary_key=True),
             Column("role", String(100), nullable=False, index=True),
@@ -58,7 +58,7 @@ def authz_tables(metadata: MetaData, prefix: str = "resource_engine_authz_") -> 
     )
 
 
-def map_authz(registry: orm_registry, tables: AuthzTables) -> None:
+def map_authz(mapper_registry: orm_registry, tables: AuthzTables) -> None:
     """Map the permission entities (once per process; later calls are ignored)."""
     for entity, table in (
         (Policy, tables.policies),
@@ -66,7 +66,7 @@ def map_authz(registry: orm_registry, tables: AuthzTables) -> None:
         (RoleAssignment, tables.assignments),
     ):
         if sa_inspect(entity, raiseerr=False) is None:
-            registry.map_imperatively(entity, table)
+            mapper_registry.map_imperatively(entity, table)
 
 
 def api_keys_table(metadata: MetaData, name: str = "resource_engine_api_keys") -> Table:
@@ -87,9 +87,9 @@ def api_keys_table(metadata: MetaData, name: str = "resource_engine_api_keys") -
     )
 
 
-def map_api_keys(registry: orm_registry, table: Table) -> None:
+def map_api_keys(mapper_registry: orm_registry, table: Table) -> None:
     """Map ``ApiKey`` to ``table`` (once per process)."""
     from resource_engine.authz import ApiKey
 
     if sa_inspect(ApiKey, raiseerr=False) is None:
-        registry.map_imperatively(ApiKey, table)
+        mapper_registry.map_imperatively(ApiKey, table)

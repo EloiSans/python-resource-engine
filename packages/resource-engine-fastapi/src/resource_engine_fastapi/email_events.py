@@ -6,7 +6,7 @@ from resource_engine_fastapi import mount_email_events
 from resource_engine_http import parse_postmark
 
 mount_email_events(
-    app, "/webhooks/postmark", parse_postmark, EmailEventHandler(suppressions), token=SECRET
+    app, parse_postmark, EmailEventHandler(suppressions), token=SECRET, path="/webhooks/postmark"
 )
 ```
 
@@ -21,10 +21,12 @@ from __future__ import annotations
 
 import base64
 import hmac
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
-from fastapi import Request, Response
+from fastapi import FastAPI, Request, Response
+from resource_engine.email import EmailEventHandler
+from resource_engine.ports.email import EmailEvent
 
 
 def _token_of(request: Request) -> str | None:
@@ -42,14 +44,17 @@ def _token_of(request: Request) -> str | None:
 
 
 def mount_email_events(
-    app: Any,
-    path: str,
-    parser: Callable[[Any], list[Any]],
-    handler: Any,
+    app: FastAPI,
+    parser: Callable[[Any], Sequence[EmailEvent]],
+    handler: EmailEventHandler,
     *,
     token: str | None,
+    path: str = "/webhooks/email",
 ) -> None:
     """``POST path``: ``parser(json)`` → ``EmailEvent``s → ``handler.handle``.
+
+    ``path``: one per provider when several send events
+    (``/webhooks/postmark``, ``/webhooks/ses``).
 
     ``token``: the shared secret the provider sends (query ``token``, a bearer
     token, or the Basic password). ``None`` accepts anyone: only behind a

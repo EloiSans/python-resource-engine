@@ -43,14 +43,21 @@ import json
 from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import HTMLResponse, Response
 
 from resource_engine_fastapi.explorer import data, labels
 from resource_engine_fastapi.explorer.data import console_data
 from resource_engine_fastapi.explorer.labels import locales
+
+if TYPE_CHECKING:
+    from resource_engine import ResourceManager
+    from resource_engine.messaging import EventHub, EventPublishing
+    from resource_engine.ports.activity import ActivityLog
+
+    from resource_engine_fastapi.router import ActorDependency
 
 #: The explorer page holds the caller's token: only its own scripts and
 #: styles run (no inline code, no CDN), and other sites can't frame it.
@@ -291,16 +298,16 @@ def _page(title: str, locale: str | None, root: str) -> str:
 
 
 def mount_explorer(
-    app: Any,
-    manager: Any,
+    app: FastAPI,
+    manager: ResourceManager,
     *,
     path: str = "/explorer",
     api_prefix: str = "/_explorer",
-    actor_dependency: Any = _no_actor,
-    events: Any = None,
-    activity: Any = None,
+    actor_dependency: ActorDependency = _no_actor,
+    events: EventHub | None = None,
+    activity: ActivityLog | None = None,
     jobs: bool = False,
-    publish: Any = None,
+    publish: EventPublishing | None = None,
     oidc: OidcSignIn | None = None,
     outbox: bool = False,
     open: bool = False,

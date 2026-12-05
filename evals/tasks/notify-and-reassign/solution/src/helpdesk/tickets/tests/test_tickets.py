@@ -68,5 +68,5 @@ async def test_resolving_emails_the_customer(manager):
 
 async def test_reassign(manager):
     created = await manager.create("tickets", {"customer_id": 1, "subject": "Sample"})
-    ticket = await manager.run_action("tickets", "reassign", created.id, {"assignee": "joan"})
+    ticket = await manager.run_action("tickets", created.id, "reassign", {"assignee": "joan"})
     assert ticket.assignee == "joan"

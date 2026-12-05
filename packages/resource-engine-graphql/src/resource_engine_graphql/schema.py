@@ -1020,7 +1020,7 @@ class SchemaBuilder:
                     resource, entity_id, target, data, expected_version=version, **options
                 )
             return await m.run_action(
-                resource, target, entity_id, data, expected_version=version, **options
+                resource, entity_id, target, data, expected_version=version, **options
             )
 
         return resolve

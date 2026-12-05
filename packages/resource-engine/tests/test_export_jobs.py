@@ -267,7 +267,7 @@ async def test_a_printout_renders_the_record_as_the_caller(manager):
 
 
 async def test_requested_emails_attach_the_documents_they_name(manager):
-    await manager.run_action("bills", "print", 1, actor=SYSTEM)
+    await manager.run_action("bills", 1, "print", actor=SYSTEM)
     [event] = [e for e in manager.delivery.publisher.events if isinstance(e, EmailRequested)]
     envelope = EventEnvelope(
         type="EmailRequested",

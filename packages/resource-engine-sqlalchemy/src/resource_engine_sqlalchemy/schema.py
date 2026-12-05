@@ -118,7 +118,8 @@ def engine_tables(
         suppressions: Email addresses not to send to (``SqlAlchemySuppressionList``).
         activity: What the worker did, for the explorer (``SqlAlchemyActivityLog``;
             ``names`` takes a prefix).
-        names: Custom table names, by the same keys (``authz`` takes a prefix).
+        names: Custom table names, by the same keys. ``authz`` and ``activity``
+            take a prefix instead, without the trailing ``_``.
     """
     if seals and not audit:
         raise ValueError("seals=True needs audit=True: seals cover audit entries")
@@ -142,14 +143,14 @@ def engine_tables(
     )
 
 
-def map_engine(registry: orm_registry, tables: EngineTables) -> None:
+def map_engine(mapper_registry: orm_registry, tables: EngineTables) -> None:
     """Map the engine's entities onto the tables that need it (audit, seals,
     authz, documents). Safe to call more than once."""
     if tables.audit is not None:
-        map_audit(registry, tables.audit, tables.seals)
+        map_audit(mapper_registry, tables.audit, tables.seals)
     if tables.authz is not None:
-        map_authz(registry, tables.authz)
+        map_authz(mapper_registry, tables.authz)
     if tables.documents is not None:
-        map_documents(registry, tables.documents)
+        map_documents(mapper_registry, tables.documents)
     if tables.api_keys is not None:
-        map_api_keys(registry, tables.api_keys)
+        map_api_keys(mapper_registry, tables.api_keys)

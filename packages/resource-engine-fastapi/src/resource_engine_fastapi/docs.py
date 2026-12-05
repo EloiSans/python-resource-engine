@@ -21,6 +21,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from starlette.applications import Starlette
 from starlette.staticfiles import StaticFiles
 from starlette.types import Receive, Scope, Send
 
@@ -56,7 +57,7 @@ class _DocsFiles(StaticFiles):
 
 
 def mount_docs(
-    app: Any, directory: str | Path, *, path: str = "/documentation", csp: str | None = CSP
+    app: Starlette, directory: str | Path, *, path: str = "/documentation", csp: str | None = CSP
 ) -> None:
     """Serve the site in ``directory`` at ``path`` (``/documentation/``).
 

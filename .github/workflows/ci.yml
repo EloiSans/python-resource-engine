@@ -25,7 +25,7 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - name: Types (the core tier)
+      - name: Types (strict, every package)
         run: uv run mypy
       - run: uv run resource-engine check examples packages adapters evals
       - run: uv run resource-engine docs validate --strict

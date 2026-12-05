@@ -35,8 +35,8 @@ def documents_table(metadata: MetaData, name: str = DEFAULT_TABLE) -> Table:
     )
 
 
-def map_documents(registry: orm_registry, table: Table) -> None:
+def map_documents(mapper_registry: orm_registry, table: Table) -> None:
     """Map ``Document`` onto ``table`` (once per process; later calls are ignored)."""
     if sa_inspect(Document, raiseerr=False) is not None:
         return
-    registry.map_imperatively(Document, table)
+    mapper_registry.map_imperatively(Document, table)

@@ -28,6 +28,7 @@ from resource_engine.cache import InMemoryCache
 from resource_engine.generation import DocumentGenerator
 from resource_engine.i18n import set_translations
 from resource_engine.messaging import EventHub, EventPublishing, OutboxDelivery
+from resource_engine.ports.cache import Cache
 from resource_engine.ports.identity import Authenticator
 from resource_engine.ports.storage import BlobStore
 from resource_engine.processes import ProcessRunner
@@ -95,7 +96,7 @@ def rate_limiter() -> RateLimiter:
     )
 
 
-def record_cache() -> Any:
+def record_cache() -> Cache:
     """The manager's record cache: Valkey/Redis when ``REDIS_URL`` is set
     (shared, signed with ``CACHE_SECRET``), otherwise this process's memory."""
     url = os.getenv("REDIS_URL")

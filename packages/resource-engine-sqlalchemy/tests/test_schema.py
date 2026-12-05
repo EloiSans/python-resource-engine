@@ -27,7 +27,7 @@ def test_every_table_with_custom_names():
         authz=True,
         documents=True,
         locks=True,
-        names={"outbox": "billing_outbox", "authz": "billing_authz_"},
+        names={"outbox": "billing_outbox", "authz": "billing_authz"},
     )
     assert len(tables.all()) == 9
     assert "billing_outbox" in metadata.tables

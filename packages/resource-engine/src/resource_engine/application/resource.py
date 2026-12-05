@@ -41,12 +41,14 @@ from resource_engine.application.settings import (
 from resource_engine.application.slots import DocumentSlot
 from resource_engine.application.state_machines import Machine, MachineRunner
 from resource_engine.application.timers import Timer, TimerDefinition, normalize_timers
-from resource_engine.application.views import check_view
+from resource_engine.application.views import Aggregate, check_view
 from resource_engine.domain.events import DomainEvent
 from resource_engine.errors import ConfigurationError, StateFieldExposed
 
 if TYPE_CHECKING:
     from resource_engine.application.context import OperationContext
+    from resource_engine.generation import Printout
+    from resource_engine.versions import ApiVersion, Deprecation
 
 CRUD_OPERATIONS = ("list", "get", "create", "update", "delete")
 #: Every CRUD operation: ``operations = CRUD``.
@@ -163,7 +165,7 @@ class Resource:
     internal: ClassVar[Internal | Sequence[str]] = Internal()
     discriminator: ClassVar[str | None] = None
     extends: ClassVar[type[Resource] | Subtype | None] = None
-    view: ClassVar[Any] = None
+    view: ClassVar[Aggregate | bool | None] = None
     caching: ClassVar[Cached] = Cached()
     #: Fields holding one text per language (``{locale: text}``), read and
     #: written in the request's language (``resource_engine.translatable``);
@@ -171,13 +173,13 @@ class Resource:
     translatable: ClassVar[Sequence[str] | Translatable] = ()
     #: Older API versions still served, by name (``"v1"``), each with its
     #: schemas and converters (``resource_engine.versions.ApiVersion``).
-    api_versions: ClassVar[Mapping[str, Any]] = {}
+    api_versions: ClassVar[Mapping[str, ApiVersion]] = {}
     #: The whole resource is on its way out (``resource_engine.versions.Deprecation``).
-    deprecation: ClassVar[Any] = None
+    deprecation: ClassVar[Deprecation | None] = None
     #: Documents rendered from a record on request and downloaded without
     #: being stored, by name (``resource_engine.generation.Printout``):
     #: ``GET /invoices/7/printouts/invoice?format=pdf``.
-    printouts: ClassVar[Mapping[str, Any]] = {}
+    printouts: ClassVar[Mapping[str, Printout]] = {}
 
     # --- Mapping between schemas and entities. Override when needed. ---
 
@@ -301,7 +303,7 @@ class ResourceDefinition:
     machines: Mapping[str, MachineRunner] = field(default_factory=dict, repr=False, compare=False)
     discriminator: str | None = None
     identity: str | None = None
-    view: Any = None
+    view: Aggregate | bool | None = None
     cache_ttl: float | None = None
     cache_control: str | None = None
     #: Wildcard grants (``*:list``) match this resource's actions.

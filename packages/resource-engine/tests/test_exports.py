@@ -164,7 +164,7 @@ async def test_limits(manager):
 
 
 async def test_generated_documents_attach_to_the_record(manager):
-    await manager.run_action("bills", "print", 1, {"format": "html"}, actor=SYSTEM)
+    await manager.run_action("bills", 1, "print", {"format": "html"}, actor=SYSTEM)
     docs = await manager.documents.list("bills", 1, "printed", actor=SYSTEM)
     [doc] = docs
     assert doc.filename == "bill-1.html" and doc.content_type == "text/html"
@@ -172,7 +172,7 @@ async def test_generated_documents_attach_to_the_record(manager):
     body = b"".join([chunk async for chunk in stream])
     assert body == b"<h1>bills 1</h1><p>ACME: 10.50</p>"
     with pytest.raises(ConfigurationError):  # PDF needs a converter
-        await manager.run_action("bills", "print", 1, {"format": "pdf"}, actor=SYSTEM)
+        await manager.run_action("bills", 1, "print", {"format": "pdf"}, actor=SYSTEM)
     with pytest.raises(TemplateNotFound):
         await generator.generate("missing", {}, format="html")
 

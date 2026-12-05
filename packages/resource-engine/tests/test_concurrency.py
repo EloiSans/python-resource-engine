@@ -90,7 +90,7 @@ async def test_every_write_checks_and_bumps_once():
     assert doc.version == 1
     doc = await manager.update("docs", doc.id, {"title": "b"}, expected_version=1)
     assert doc.version == 2
-    doc = await manager.run_action("docs", "rename", doc.id, {"title": "c"}, expected_version=2)
+    doc = await manager.run_action("docs", doc.id, "rename", {"title": "c"}, expected_version=2)
     assert doc.version == 3 and doc.title == "c"
     doc = await manager.transition("docs", doc.id, "finish", expected_version=3)
     assert doc.version == 4 and doc.status == "done"
@@ -107,7 +107,7 @@ async def test_stale_writes_are_refused_and_audited():
         manager.update("docs", doc.id, {"title": "x"}, expected_version=1),
         manager.update("docs", doc.id, {"title": "x", "version": 1}),  # body field
         manager.transition("docs", doc.id, "finish", expected_version=1),
-        manager.run_action("docs", "rename", doc.id, {"title": "x"}, expected_version=1),
+        manager.run_action("docs", doc.id, "rename", {"title": "x"}, expected_version=1),
         manager.delete("docs", doc.id, expected_version=1),
     ):
         with pytest.raises(VersionConflict) as caught:
