@@ -72,6 +72,11 @@ dev = [
     "mypy>=2.4.1",
     "pytest-cov>=7.1.0",
 ]
+# CI and release tools, run from the lock (pinned by hash): uv run --only-group release
+release = [
+    "pip-audit>=2.9",
+    "twine>=6.1",
+]
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib --ignore-glob=*/ai/skill/examples/* --ignore=evals/fixture --ignore=evals/tasks"

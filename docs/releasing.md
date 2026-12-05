@@ -15,6 +15,9 @@ identity to PyPI with OIDC, so no API token is stored anywhere.
 | `emulators` | The compose stack (AWS Emulator, Pub/Sub, Garage, RabbitMQ, Keycloak, OPA, OpenFGA, PostgreSQL), then `pytest -m emulator` |
 
 **Security:** the `audit` job runs `pip-audit` on every locked dependency.
+CI's own tools (`pip-audit`, `twine`) come from the lock too, by hash: the
+`release` dependency group, run with `uv run --only-group release`. Actions
+are pinned by commit and the emulator image built here by digest.
 CodeQL (`codeql.yml`) and the OpenSSF Scorecard (`scorecard.yml`) run on
 pushes and weekly, and report to the Security tab. Dependabot opens weekly
 pull requests for the lock file and the actions. Releases carry a build
@@ -66,7 +69,10 @@ skipped. Locally, emulator tests still skip when a service is down.
 2. resolves the tag with `scripts/release_target.py`, which fails if the tag's
    version differs from `pyproject.toml`;
 3. builds only that package and checks it;
-4. publishes it from the `pypi` environment.
+4. publishes it from the `pypi` environment;
+5. creates a GitHub release for the tag with the wheel, the sdist, the SBOM
+   and the signed provenance: the Sigstore bundle (`.sigstore.json`) and its
+   DSSE envelope (`.intoto.jsonl`, the SLSA convention).
 
 Tags are `<distribution>/v<version>`, one per package and version.
 
