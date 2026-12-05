@@ -1,6 +1,6 @@
 [project]
 name = "resource-engine"
-version = "0.1.0"
+version = "0.1.1"
 description = "Declarative resource engine for business backends: resources, lifecycle hooks, state machines, ports."
 readme = "README.md"
 requires-python = ">=3.12"

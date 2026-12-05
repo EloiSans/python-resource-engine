@@ -28,8 +28,8 @@ resource over HTTP from a single file, with nothing else to install. The
 [documentation site](https://eloisans.github.io/python-resource-engine/) has
 every guide and the API reference.
 
-> Status: `0.1.0`, the first release of the core tier (`resource-engine`,
-> `-sqlalchemy`, `-fastapi`, `-devtools`). The other packages are not released
+> Status: `0.1.1`. The core tier (`resource-engine`, `-sqlalchemy`,
+> `-fastapi`, `-devtools`) was first released as `0.1.0`. The other packages are not released
 > yet. Before 1.0 the public API can change in a minor release; see
 > [stability](docs/stability.md) for the rules and what each part was tested
 > against.

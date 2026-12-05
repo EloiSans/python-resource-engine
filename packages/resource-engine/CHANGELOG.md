@@ -6,6 +6,14 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.1.1 (2026-12-05)
+
+Documentation only: no change to the code's behaviour.
+
+- The README describes the framework, with an example that runs, and links to the [documentation site](https://eloisans.github.io/python-resource-engine/)
+- The Documentation link points to the documentation site
+- Docstrings fixed so the API reference renders them (`Action`, `AuthzConfig`, `EventPublishing`)
+
 ## 0.1.0 (2026-12-05)
 
 First release.

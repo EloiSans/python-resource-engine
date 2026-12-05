@@ -6,6 +6,13 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.1.1 (2026-12-05)
+
+Documentation only: no change to the code's behaviour.
+
+- The README describes the adapter and the routes it serves, and links to the [documentation site](https://eloisans.github.io/python-resource-engine/)
+- The Documentation link points to the documentation site
+
 ## 0.1.0 (2026-12-05)
 
 First release.
