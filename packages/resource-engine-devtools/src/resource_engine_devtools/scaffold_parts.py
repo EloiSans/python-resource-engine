@@ -303,8 +303,10 @@ $fields
     result.next_steps = [
         f"Record it where it happens (an action or a hook): ctx.record_event({class_name}("
         f"{entity_id}=ctx.entity.id, ...))",
-        "It is published after the commit with the engine's events and listed in the "
-        "AsyncAPI document (resource-engine docs asyncapi)",
+        (
+            "It is published after the commit with the engine's events and listed in the "
+            "AsyncAPI document (resource-engine docs asyncapi)"
+        ),
         "Replace the TODO docstring: the generated docs and AsyncAPI show it",
     ]
     return result
@@ -368,9 +370,11 @@ def slot(
     result = Result()
     target.write(result, dry_run=dry_run)
     result.next_steps = [
-        "Give the manager a blob store: ResourceManager(..., blob_store=S3BlobStore(...)) "
-        "(InMemoryBlobStore in tests, the module's own included), and register the "
-        "documents resource (registry.register_documents())",
+        (
+            "Give the manager a blob store: ResourceManager(..., blob_store=S3BlobStore(...)) "
+            "(InMemoryBlobStore in tests, the module's own included), and register the "
+            "documents resource (registry.register_documents())"
+        ),
         f"Grant it: {resource}:attach:{name}, {resource}:detach:{name}, "
         f"{resource}:download:{name} in a seed policy or a system role",
         f"HTTP: POST /{resource}/{{id}}/documents/{name}, GET /{resource}/{{id}}/documents",
@@ -599,10 +603,14 @@ def policy(
     _save(path, source, result, dry_run=dry_run)
     result.next_steps = [
         f'Point check at the seed: [tool.resource-engine] policies = "{package}.authz:{variable}"',
-        "Create the seed at start-up (manager.create('authz_policies', policy) for the ones "
-        "missing), as the example's bootstrap does",
-        "Narrow it with a condition when the role should only see some records "
-        '("condition": {"eq": [{"attr": "resource.status"}, "draft"]})',
+        (
+            "Create the seed at start-up (manager.create('authz_policies', policy) for the ones "
+            "missing), as the example's bootstrap does"
+        ),
+        (
+            "Narrow it with a condition when the role should only see some records "
+            '("condition": {"eq": [{"attr": "resource.status"}, "draft"]})'
+        ),
     ]
     return result
 

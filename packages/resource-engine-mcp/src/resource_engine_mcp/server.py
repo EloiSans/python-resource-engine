@@ -188,10 +188,12 @@ class ResourceMcpServer:
     def _instructions(self) -> str:
         names = sorted({t.resource for t in self.tools.values()})
         lines = [
-            "Tools for the application's business records. Each call runs with your "
-            "permissions and is audited. Read a record (`<resource>_get`) and its "
-            "allowed transitions before changing it; send `idempotency_key` on writes "
-            "you may retry.",
+            (
+                "Tools for the application's business records. Each call runs with your "
+                "permissions and is audited. Read a record (`<resource>_get`) and its "
+                "allowed transitions before changing it; send `idempotency_key` on writes "
+                "you may retry."
+            ),
             "",
             "Resources:",
         ]

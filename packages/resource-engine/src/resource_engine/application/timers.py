@@ -20,7 +20,6 @@ any transition. See docs/timers.md.
 from __future__ import annotations
 
 import dataclasses
-import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -32,7 +31,6 @@ if TYPE_CHECKING:
     from resource_engine.application.manager import ResourceManager
     from resource_engine.application.resource import ResourceDefinition
 
-logger = logging.getLogger("resource_engine.timers")
 DOC = "docs/timers.md"
 
 

@@ -150,7 +150,7 @@ async def serve_websocket(
                 await close(4400, f"Unknown message type {kind!r}")
                 return
     except WebSocketDisconnect:
-        pass
+        pass  # the client left: the finally below cancels its subscriptions
     finally:
         for task in list(tasks.values()):
             task.cancel()

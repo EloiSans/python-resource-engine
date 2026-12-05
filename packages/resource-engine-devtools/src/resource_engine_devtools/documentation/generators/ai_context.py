@@ -99,17 +99,21 @@ def render_ai_context(model: DocumentationModel) -> str:
         out += [
             "",
             "## Tenancy",
-            "- resources with tenant_field are confined to Principal.tenant (other tenants' "
-            "records are 404); no tenant -> RE-E708, another tenant -> RE-E709; admin and "
-            "system_principal act across tenants and pass tenant= to create",
+            (
+                "- resources with tenant_field are confined to Principal.tenant (other tenants' "
+                "records are 404); no tenant -> RE-E708, another tenant -> RE-E709; admin and "
+                "system_principal act across tenants and pass tenant= to create"
+            ),
         ]
     if any(r.version_field for r in model.resources):
         out += [
             "",
             "## Concurrency",
-            "- resources with version_field: responses carry ETag; update/transition/action/"
-            "delete take expected_version= (HTTP If-Match) and a stale one fails with RE-E105 "
-            "(409); require_version makes it mandatory (RE-E106, 428); create starts at 1",
+            (
+                "- resources with version_field: responses carry ETag; update/transition/action/"
+                "delete take expected_version= (HTTP If-Match) and a stale one fails with RE-E105 "
+                "(409); require_version makes it mandatory (RE-E106, 428); create starts at 1"
+            ),
         ]
     if model.audit_resource:
         out += [

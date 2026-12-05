@@ -8,9 +8,9 @@ import types
 import typing
 from typing import Any
 
-import resource_engine
 from pydantic import BaseModel
 from resource_engine import ResourceDefinition, ResourceRegistry
+from resource_engine import __version__ as engine_version
 from resource_engine.integration import event_doc, has_external_effect
 
 from resource_engine_devtools.documentation.docstrings import DocText, parse_doc
@@ -388,7 +388,7 @@ def introspect(
     documents = _documents(registry, by_name, templates, document_prefix)
     return DocumentationModel(
         resources=resources,
-        engine_version=resource_engine.__version__,
+        engine_version=engine_version,
         actions=documented,
         audit_resource="audit_log" if "audit_log" in registry else None,
         system_roles=roles,

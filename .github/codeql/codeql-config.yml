@@ -1,0 +1,34 @@
+# CodeQL runs the security-and-quality suite (.github/workflows/codeql.yml).
+# What it leaves out, and why:
+
+paths-ignore:
+  # Tests: pytest idioms read as quality problems (fixtures overriding the
+  # contract suites' fixtures, asserts that call the code under test, code
+  # after a `with pytest.raises` block), and test code isn't shipped.
+  - "**/tests/**"
+  - "tests/**"
+  # Alembic's revision files: their module variables are read by Alembic.
+  - "**/migrations/versions/**"
+  # The AI skill's evaluation tasks: copies of an example app.
+  - "evals/**"
+
+query-filters:
+  # `...` as the body of a port's methods, after their docstring. Ruff's B018
+  # (useless expression) checks for real ones and knows this idiom.
+  - exclude:
+      id: py/ineffectual-statement
+  # Names used only in annotations count as unused here. Ruff's F401 checks
+  # unused imports, annotations included.
+  - exclude:
+      id: py/unused-import
+  # PEP 695 `type` aliases listed in __all__ count as undefined here. Ruff's
+  # F822 checks __all__.
+  - exclude:
+      id: py/undefined-export
+  # Imports between the core's modules form cycles, which Python resolves:
+  # every submodule is first imported through its package's __init__, in one
+  # order, and mypy and the tests import them all.
+  - exclude:
+      id: py/cyclic-import
+  - exclude:
+      id: py/unsafe-cyclic-import

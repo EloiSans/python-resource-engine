@@ -125,7 +125,7 @@ def _json_literal(node: Any, _variables: Any = None) -> Any:
 
 DecimalScalar = GraphQLScalarType(
     "Decimal",
-    serialize=lambda v: str(v),
+    serialize=str,
     parse_value=_decimal,
     parse_literal=_decimal_literal,
     description='A decimal number as a string ("120.50"), never a float.',

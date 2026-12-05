@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Hashable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -25,8 +24,6 @@ from graphql import (
 from resource_engine import DomainError, ResourceEngineError, ResourceManager, ResourceRegistry
 
 from resource_engine_graphql.schema import SchemaBuilder
-
-logger = logging.getLogger("resource_engine.graphql")
 
 DEFAULT_MAX_DEPTH = 10
 

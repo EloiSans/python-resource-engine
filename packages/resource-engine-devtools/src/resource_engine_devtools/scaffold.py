@@ -638,8 +638,10 @@ def state_machine(
     result.next_steps = [
         f"On the resource: from {package}.domain.state_machine import {entity}StateMachine; "
         f"state_machine = {entity}StateMachine",
-        "Add `status: str | None = None` to the entity, `status: str` to the read schema and a "
-        "status column to the table; never put it in the create or update schema",
+        (
+            "Add `status: str | None = None` to the entity, `status: str` to the read schema and a "
+            "status column to the table; never put it in the create or update schema"
+        ),
         "Grant the transitions: "
         + ", ".join(
             f"<resource>:transition:{e}" for e in dict.fromkeys(t.event for t in transitions)

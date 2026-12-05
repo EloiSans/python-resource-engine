@@ -295,7 +295,7 @@ class Mailer:
         same ``Message-ID``.
         """
         router = EventRouter(ignore_unknown=True, name=name, description="Sends requested emails")
-        router.register(EmailRequested, lambda envelope: self.handle(envelope))
+        router.register(EmailRequested, self.handle)
         return router
 
 

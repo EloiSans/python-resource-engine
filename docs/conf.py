@@ -71,7 +71,6 @@ intersphinx_mapping = {
 html_theme = "furo"
 html_title = f"Resource Engine {release}"
 html_baseurl = "https://eloisans.github.io/python-resource-engine/"
-html_static_path: list[str] = []
 html_theme_options = {
     "source_repository": REPO,
     "source_branch": "main",

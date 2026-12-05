@@ -121,7 +121,7 @@ class AuditForwarder:
         router = EventRouter(
             ignore_unknown=True, name=name, description="Ships audit entries to other systems"
         )
-        router.register(AUDIT_EVENT, lambda envelope: self.handle(envelope))
+        router.register(AUDIT_EVENT, self.handle)
         return router
 
 

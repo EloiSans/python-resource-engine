@@ -37,7 +37,6 @@
   function build() {
   var rows = [];  // {element, text, group}
 
-  function verbOf(method) { return method.toLowerCase(); }
 
   // A collapsible row: the verb, its path, a summary; the body is built when
   // it first opens.
