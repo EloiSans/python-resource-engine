@@ -12,8 +12,10 @@ fixed, we publish an advisory, crediting you unless you'd rather not be.
 
 ## What is supported
 
-There is no release yet. Until 1.0, fixes go into the latest minor release of
-each package; see [stability](docs/stability.md).
+The latest minor release of each published package: today `0.1.x` of
+`resource-engine`, `resource-engine-sqlalchemy`, `resource-engine-fastapi` and
+`resource-engine-devtools`. Until 1.0, fixes go only into the latest minor
+release; see [stability](docs/stability.md).
 
 ## What we treat as a vulnerability
 

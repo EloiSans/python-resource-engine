@@ -1,6 +1,10 @@
 # Roadmap
 
-## Done (0.1.0.dev0)
+## Done
+
+The core tier (`resource-engine`, `-sqlalchemy`, `-fastapi`, `-devtools`)
+was released as 0.1.0 on 5 December 2026; the other packages are still
+`0.1.0.dev0`.
 
 - Declarative `Resource`, validated at registration; `ResourceRegistry`.
 - `ResourceManager` with the [lifecycle contract](lifecycle.md): CRUD, transitions,
@@ -542,6 +546,28 @@
   `status[in]=draft,pending`). Both become conditions (a new `icontains`),
   so SQL, memory, query engines, Cosmos and DynamoDB apply them; `LIKE`
   wildcards are escaped. Firestore refuses them. Exports keep them.
+- CI's own tools (`pip-audit`, `twine`) come from the lock by hash, the
+  emulator image is pinned by digest, and each GitHub release carries the
+  signed provenance (Scorecard's pinned-dependencies and signed-releases
+  checks).
+- The public API is defined ([stability](stability.md#public-api)): every
+  public module lists its names in `__all__`, the docs import only those,
+  and the packages built on the core reach its internals only through
+  `resource_engine.integration`. A test keeps all three true.
+- A review of the core API before its first release: `run_action` takes the
+  record id before the action, like `transition`; `authz_tables` takes its
+  prefix like `activity_tables`; the `map_*` helpers call the ORM registry
+  `mapper_registry`; the public entry points (`mount_explorer`,
+  `mount_email_events`, `install_access_log`, the manager's limiter, cache
+  and generator, `Resource.view` and its versions) are typed. The
+  declaration names keep their pattern, now written down: the attribute
+  names the concern, the value what is declared about it.
+- First release, 0.1.0, of the core tier, published from CI with PyPI's
+  trusted publishing. Each GitHub release has the wheel, the sdist, the SBOM
+  and the signed provenance. The release workflow keeps its files apart
+  from CI's and uploads only the tagged package; package READMEs link to
+  GitHub, so their links work on PyPI. The core tier is supported
+  ([stability](stability.md#maturity-levels)).
 
 ## Next
 
@@ -560,17 +586,17 @@ integration until phase 4, and nothing already built is removed.
 #### Phase 1: validate the core
 
 Done: the tiers, where logic belongs and the authorization conformance
-leftovers (see Done above). Phase 2 is next.
+leftovers (see Done above).
 
 #### Phase 2: prove production readiness
 
 - An audit by a third party, before 1.0.
 - Trust signals: code-quality standards that are enforced, and badges that
   show them. Every badge reports something CI checks; no badge for a promise.
-  - **Badges** still to come: PyPI version and downloads per package after
-    the first release, and the OpenSSF Best Practices badge once its
-    criteria are met.
-- A first release once the core API is stable.
+  - **Badges** still to come: downloads per package, once PyPI has a few
+    weeks of data, and the OpenSSF Best Practices badge once its criteria
+    are met.
+- Done: the first release of the core tier (0.1.0) and its PyPI badge.
 
 ### Later
 
