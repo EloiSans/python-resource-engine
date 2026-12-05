@@ -7,14 +7,12 @@ app stops.
 
 ## Install
 
-Until the first release on PyPI, install the two packages from GitHub, with
-`uvicorn` to run the app:
+Install the core and the FastAPI adapter from PyPI, with `uvicorn` to run
+the app:
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
-pip install uvicorn \
-  "resource-engine @ git+https://github.com/EloiSans/python-resource-engine#subdirectory=packages/resource-engine" \
-  "resource-engine-fastapi @ git+https://github.com/EloiSans/python-resource-engine#subdirectory=packages/resource-engine-fastapi"
+pip install resource-engine resource-engine-fastapi uvicorn
 ```
 
 ## The app
