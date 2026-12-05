@@ -51,3 +51,9 @@ class RateLimiter(Protocol):
     async def action(self, actor: Any, action: str) -> None:
         """The manager is about to run ``action`` (``invoices:create``) for ``actor``."""
         ...
+
+
+__all__ = [
+    "Decision",
+    "RateLimiter",
+]

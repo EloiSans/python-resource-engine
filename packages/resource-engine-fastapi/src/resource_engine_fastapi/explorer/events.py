@@ -25,7 +25,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import TypeAdapter
 from resource_engine.errors import PermissionDenied
 from resource_engine.explorer import EVENTS_READ, allowed, require
-from resource_engine.messaging.live import LiveEvent, LiveEvents
+from resource_engine.messaging import LiveEvent, LiveEvents
 
 
 def _frame(event: LiveEvent) -> str:
@@ -34,7 +34,7 @@ def _frame(event: LiveEvent) -> str:
         envelope.pop("payload", None)
     record = event.record
     if record is not None:
-        from resource_engine.application.relations import dump_read
+        from resource_engine.integration import dump_read
 
         record = dump_read(record)
     data = {

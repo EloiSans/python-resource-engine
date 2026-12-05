@@ -9,8 +9,8 @@ from typing import Literal, override
 import httpx
 from resource_engine.calls import outgoing_call
 from resource_engine.errors import PublishFailed
-from resource_engine.messaging import EventEnvelope
-from resource_engine.messaging.cloudevents import CONTENT_TYPE, to_cloudevent_json
+from resource_engine.messaging import CLOUDEVENTS_CONTENT_TYPE as CONTENT_TYPE
+from resource_engine.messaging import EventEnvelope, to_cloudevent_json
 from resource_engine.ports.messaging import MessagePublisher
 
 type WebhookFormat = Literal["envelope", "cloudevents"]

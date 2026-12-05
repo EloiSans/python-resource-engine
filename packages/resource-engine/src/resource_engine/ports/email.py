@@ -107,3 +107,12 @@ class SuppressionList(Protocol):
     async def release(self, address: str) -> None:
         """Send to it again (the user fixed their mailbox, asked to resubscribe)."""
         ...
+
+
+__all__ = [
+    "Attachment",
+    "EmailEvent",
+    "EmailMessage",
+    "EmailSender",
+    "SuppressionList",
+]

@@ -60,3 +60,10 @@ class SupportsIdempotency(Protocol):
     def idempotency(self) -> IdempotencyStore:
         """The idempotency store, in this unit of work's transaction."""
         ...
+
+
+__all__ = [
+    "IdempotencyRecord",
+    "IdempotencyStore",
+    "SupportsIdempotency",
+]

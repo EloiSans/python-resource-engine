@@ -26,9 +26,9 @@ from typing import Any, override
 from urllib.parse import quote
 
 import httpx
-from resource_engine.documents.content import Measured
-from resource_engine.documents.model import content_disposition
+from resource_engine.documents import content_disposition
 from resource_engine.errors import BlobNotFound, StorageFailed
+from resource_engine.integration import Measured
 from resource_engine.ports.storage import (
     BlobInfo,
     BlobStore,

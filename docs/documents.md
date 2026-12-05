@@ -176,7 +176,7 @@ Redeliveries are harmless: documents no longer `processing` are skipped.
 Ready-made processors for untrusted uploads:
 
 ```python
-from resource_engine.documents.processors import ContentTypeCheck, TextExtraction
+from resource_engine.documents import ContentTypeCheck, TextExtraction
 from resource_engine_clamav import ClamAvScanner
 from resource_engine_http import TikaTextExtractor
 

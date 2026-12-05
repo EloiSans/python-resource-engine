@@ -222,7 +222,7 @@ state at that moment: two quick changes can both show the second state.
 
 ```python
 from resource_engine.messaging import EventHub, FanoutPublisher, OutboxRelay
-from resource_engine.messaging.delivery import TransportEventPublisher
+from resource_engine.messaging import TransportEventPublisher
 
 hub = EventHub()
 

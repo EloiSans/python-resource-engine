@@ -24,8 +24,7 @@ from typing import Any, override
 import httpx
 from resource_engine.calls import outgoing_call
 from resource_engine.errors import PublishFailed
-from resource_engine.messaging import EventEnvelope
-from resource_engine.messaging.cloudevents import to_cloudevent
+from resource_engine.messaging import EventEnvelope, to_cloudevent
 from resource_engine.ports.messaging import MessagePublisher
 
 MAX_BYTES = 1_000_000

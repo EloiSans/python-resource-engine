@@ -29,6 +29,13 @@ provider's other services don't, or when it is released or maintained apart.
 A protocol package never carries a provider's name: S3 storage works the same
 on MinIO and R2, so it lives in `resource-engine-s3`, not in `aws`.
 
+An adapter imports the core only through its
+[public modules](stability.md#public-api): the ports, the first-level modules,
+and `resource_engine.integration` for what adapters need from the engine's
+internals (serializing a read, the filter operators of a field, translating a
+permission condition). That way an adapter released against one core version
+keeps working with its patch releases.
+
 ## Messaging — `MessagePublisher`
 
 | Adapter | Package / extra | Class | FIFO / ordering | Tested against | Status |

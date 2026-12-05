@@ -118,9 +118,9 @@ def _plain(value: Any) -> Any:
 
 
 def _trace_id() -> str | None:
-    from resource_engine.logs import _trace_ids
+    from resource_engine.integration import trace_ids
 
-    return _trace_ids()[0]
+    return trace_ids()[0]
 
 
 __all__ = ["SentryReporter"]

@@ -59,3 +59,10 @@ async def resolve_tenant(actor: Any, authorizer: Any, requested: str | None) -> 
             doc="docs/tenancy.md",
         )
     return TenantScope(own, False)
+
+
+__all__ = [
+    "TenantScope",
+    "is_cross_tenant",
+    "resolve_tenant",
+]

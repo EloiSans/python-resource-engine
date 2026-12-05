@@ -39,7 +39,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, override
 
-from resource_engine.application.query import ListQuery
+from resource_engine import ListQuery
 from resource_engine.errors import ConditionNotSupported, RemoteCallFailed
 from resource_engine.nosql import (
     DocumentCodec,

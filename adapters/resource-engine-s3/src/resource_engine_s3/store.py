@@ -8,9 +8,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, override
 
 from botocore.exceptions import BotoCoreError, ClientError
-from resource_engine.documents.content import Measured
-from resource_engine.documents.model import content_disposition
+from resource_engine.documents import content_disposition
 from resource_engine.errors import BlobNotFound, StorageFailed
+from resource_engine.integration import Measured
 from resource_engine.ports.storage import (
     BlobInfo,
     BlobStore,

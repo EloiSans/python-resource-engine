@@ -269,7 +269,7 @@ row lets an authorized person write it and send it the way the application
 sends its own:
 
 ```python
-from resource_engine.messaging.publishing import EventPublishing
+from resource_engine.messaging import EventPublishing
 
 publishing = EventPublishing(manager, consumers=[billing_router], allow_publish=settings.publish)
 mount_explorer(app, manager, ..., publish=publishing)

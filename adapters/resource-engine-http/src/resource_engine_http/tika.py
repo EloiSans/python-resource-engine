@@ -3,7 +3,7 @@ e-mail, HTML, images (OCR, with Tesseract in the Tika image) and hundreds of
 other formats.
 
 ```python
-from resource_engine.documents.processors import TextExtraction
+from resource_engine.documents import TextExtraction
 from resource_engine_http import TikaTextExtractor
 
 TextExtraction(TikaTextExtractor(http, "http://tika:9998"), slot="texts")
@@ -21,7 +21,7 @@ from collections.abc import Callable, Iterable
 from typing import Any, override
 
 import httpx
-from resource_engine.documents.processors import ExtractedText, TextExtractor
+from resource_engine.documents import ExtractedText, TextExtractor
 from resource_engine.errors import RemoteCallFailed
 
 DEFAULT_TYPES = (

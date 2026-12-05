@@ -102,3 +102,11 @@ class RequestAuthenticator(Authenticator, Protocol):
         """The caller, once the token and the request's proof of possession (DPoP, mTLS) are
         verified."""
         ...
+
+
+__all__ = [
+    "Authenticator",
+    "Credentials",
+    "Principal",
+    "RequestAuthenticator",
+]

@@ -609,7 +609,7 @@ def policy(
 
 def _actions(root: Path, target: _ResourceFile, *, read_only: bool) -> list[str]:
     from resource_engine import ResourceRegistry
-    from resource_engine.authz.catalog import Catalog
+    from resource_engine.authz import Catalog
 
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))

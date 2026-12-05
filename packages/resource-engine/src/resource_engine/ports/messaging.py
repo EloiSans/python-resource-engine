@@ -179,3 +179,19 @@ class MessageObserver(Protocol):
     ) -> Awaitable[None] | None:
         """Observe one processed message."""
         ...
+
+
+__all__ = [
+    "InboxStore",
+    "InspectableOutbox",
+    "MessageHandler",
+    "MessageObserver",
+    "MessagePublisher",
+    "MessageSource",
+    "OutboxRecord",
+    "OutboxStore",
+    "ReceivedMessage",
+    "SupportsDeadLetter",
+    "SupportsInbox",
+    "SupportsOutbox",
+]

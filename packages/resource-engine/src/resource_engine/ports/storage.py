@@ -82,3 +82,12 @@ class SupportsPresignedUrls(Protocol):
         """A URL that downloads ``key`` directly, valid for ``expires``, saved as ``download_name``
         when given."""
         ...
+
+
+__all__ = [
+    "BlobInfo",
+    "BlobStore",
+    "Content",
+    "PresignedRequest",
+    "SupportsPresignedUrls",
+]

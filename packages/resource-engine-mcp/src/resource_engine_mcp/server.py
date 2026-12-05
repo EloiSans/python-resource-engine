@@ -34,8 +34,8 @@ from resource_engine import (
     ResourceManager,
     ResourceRegistry,
 )
-from resource_engine.application.relations import dump_read
 from resource_engine.errors import ValidationFailed
+from resource_engine.integration import dump_read
 from resource_engine.ports.identity import Authenticator
 
 from resource_engine_mcp.tools import ResourceTool, build_tools

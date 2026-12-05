@@ -44,7 +44,7 @@ from typing import Any, Literal, override
 from uuid import UUID
 
 import httpx
-from resource_engine.application.query import ListQuery, Page
+from resource_engine import ListQuery, Page
 from resource_engine.errors import ConditionNotSupported, VersionConflict
 from resource_engine.nosql import DocumentCodec, field_of
 from resource_engine_http.rest import RemoteUnitOfWork, RestEndpoint, RestRepository

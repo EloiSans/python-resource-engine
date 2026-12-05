@@ -22,8 +22,7 @@ from collections.abc import Sequence
 from typing import Any, Literal, override
 
 import httpx
-from resource_engine.audit.export import entry_to_dict
-from resource_engine.audit.model import AuditEntry
+from resource_engine.audit import AuditEntry, entry_to_dict
 from resource_engine.calls import outgoing_call
 from resource_engine.errors import MessageRejected
 from resource_engine.ports.audit import AuditExporter

@@ -38,3 +38,9 @@ class UnitOfWork(Protocol):
 
 
 type UnitOfWorkFactory = Callable[[], UnitOfWork]
+
+
+__all__ = [
+    "UnitOfWork",
+    "UnitOfWorkFactory",
+]

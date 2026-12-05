@@ -16,8 +16,8 @@ from typing import Any
 import mcp_types as types
 from pydantic import BaseModel, TypeAdapter
 from resource_engine import ResourceDefinition, ResourceManager, ResourceRegistry
-from resource_engine.application.relations import LinkDefinition
 from resource_engine.errors import ConfigurationError
+from resource_engine.integration import LinkDefinition
 
 #: MCP tool names: letters, digits, ``_``, ``-`` and ``.``, at most 128 characters.
 TOOL_NAME = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
@@ -126,7 +126,7 @@ class _Schema:
 def _operator_filters(filters: _Schema, field: str, annotation: Any) -> None:
     """``amount[gte]``-style keys for one filterable field: the comparisons
     for ordered types, ``ne``, and ``in``/``nin`` (a list)."""
-    from resource_engine.application.searching import operators_for
+    from resource_engine.integration import operators_for
 
     value = filters.type(annotation)
     for op in operators_for(annotation):
@@ -634,7 +634,7 @@ class _Builder:
         )
 
         if self.manager.has_history and d.audited:
-            from resource_engine.audit.history import StateChange
+            from resource_engine.audit import StateChange
 
             schema = _Schema()
             self._id(schema)

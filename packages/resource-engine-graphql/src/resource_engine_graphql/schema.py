@@ -53,9 +53,9 @@ from graphql import (
 )
 from pydantic import BaseModel, TypeAdapter
 from resource_engine import ListQuery, ResourceDefinition, ResourceManager, ResourceRegistry
-from resource_engine.application.relations import LinkDefinition
 from resource_engine.errors import ConfigurationError, PermissionDenied
-from resource_engine.messaging.envelope import to_jsonable
+from resource_engine.integration import LinkDefinition
+from resource_engine.messaging import to_jsonable
 
 DOC = "docs/graphql.md"
 
@@ -411,7 +411,7 @@ class SchemaBuilder:
 
     def _subscribe(self, resource: str) -> Callable[..., Any]:
         from resource_engine.errors import PermissionDenied
-        from resource_engine.messaging.live import LiveEvents
+        from resource_engine.messaging import LiveEvents
 
         async def subscribe(_root: Any, info: Any, **kw: Any) -> Any:
             c = self._ctx(info)
@@ -539,7 +539,7 @@ class SchemaBuilder:
 
     def history_type(self) -> Any:
         """The type of a state change in a record's history."""
-        from resource_engine.audit.history import StateChange
+        from resource_engine.audit import StateChange
 
         return self.model_type(StateChange, input=False)
 
@@ -601,7 +601,7 @@ class SchemaBuilder:
         """``amountGte``, ``statusIn: [...]``: the filter operators of one
         filterable field, passed to the manager as ``amount[gte]``. The
         comparisons are for ordered types; booleans only take ``ne``."""
-        from resource_engine.application.searching import operators_for
+        from resource_engine.integration import operators_for
 
         scalar = self.graphql_type(annotation, input=True, hint=field)
         inner = getattr(scalar, "of_type", scalar)

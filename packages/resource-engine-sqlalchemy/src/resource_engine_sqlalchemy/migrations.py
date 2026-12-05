@@ -93,3 +93,12 @@ def _run_sync(connection: Connection, context: Any, metadata: MetaData) -> None:
     )
     with context.begin_transaction():
         context.run_migrations()
+
+
+__all__ = [
+    "URL_VARIABLE",
+    "context_options",
+    "database_url",
+    "enable_postgresql_enums",
+    "run_migrations",
+]

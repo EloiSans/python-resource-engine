@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from openfga_sdk.client.models import ClientTuple
 
 if TYPE_CHECKING:
-    from resource_engine.application.context import OperationContext
+    from resource_engine import OperationContext
 
     from resource_engine_openfga.engine import OpenFgaEngine
 

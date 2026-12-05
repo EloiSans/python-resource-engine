@@ -8,8 +8,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from resource_engine import ResourceRegistry
-from resource_engine.application.hooks import HookPoint
+from resource_engine import HookPoint, ResourceRegistry
 
 from resource_engine_devtools.check import check_domain_imports
 from resource_engine_devtools.documentation import introspect, validate
@@ -43,7 +42,7 @@ def _optional_registry(args: argparse.Namespace) -> ResourceRegistry | None:
 
 
 def _describe(registry: ResourceRegistry, name: str | None) -> list[dict[str, Any]]:
-    from resource_engine.authz.catalog import Catalog
+    from resource_engine.authz import Catalog
 
     out = []
     for d in registry:
@@ -172,7 +171,7 @@ def cmd_inspect(args: argparse.Namespace) -> int:
 
 def _asyncapi(args: argparse.Namespace, registry: ResourceRegistry) -> dict[str, Any]:
     """The AsyncAPI document with ``[tool.resource-engine.asyncapi]`` options."""
-    from resource_engine.messaging.asyncapi import asyncapi_document
+    from resource_engine.messaging import asyncapi_document
 
     from resource_engine_devtools.loader import load_consumers
 

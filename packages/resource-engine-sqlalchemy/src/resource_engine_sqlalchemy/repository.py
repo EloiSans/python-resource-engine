@@ -182,7 +182,7 @@ def compile_condition(node: Any, entity_cls: Any) -> Any:
     if op == "icontains":
         if not isinstance(right, str):
             raise ConditionNotSupported("'icontains' needs literal text in SQL")
-        from resource_engine.application.searching import like_pattern
+        from resource_engine.integration import like_pattern
 
         # ILIKE in PostgreSQL, lower() LIKE lower() elsewhere; % and _ escaped
         return operand(left).ilike(like_pattern(right), escape="\\")

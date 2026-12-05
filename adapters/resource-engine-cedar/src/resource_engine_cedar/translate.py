@@ -16,8 +16,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from resource_engine.authz.conditions import conjunction, disjunction, negation
 from resource_engine.errors import ConditionNotSupported
+from resource_engine.integration import conjunction, disjunction, negation
 
 _COMPARE = {"==": "eq", "<": "lt", "<=": "le", ">": "gt", ">=": "ge", "!=": "ne"}
 _METHODS = {
@@ -154,7 +154,7 @@ class _Translator:
     def compare(self, op: str, left: Any, right: Any) -> Any:
         a, b = self.value(left), self.value(right)
         if not isinstance(a, _Attr) and not isinstance(b, _Attr):
-            from resource_engine.authz.conditions import Env, evaluate
+            from resource_engine.authz import Env, evaluate
 
             return evaluate({op: [a, b]}, Env()) is True
         return {op: [self.operand(a), self.operand(b)]}

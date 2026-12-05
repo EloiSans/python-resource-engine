@@ -27,8 +27,8 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, TypeGuard
 
-from resource_engine import ResourceRegistry
-from resource_engine.application.hooks import HookPoint, has_external_effect
+from resource_engine import HookPoint, ResourceRegistry
+from resource_engine.integration import has_external_effect
 
 from resource_engine_devtools.check import Violation
 

@@ -12,8 +12,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from resource_engine.authz.conditions import conjunction, disjunction, negation
 from resource_engine.errors import ConditionNotSupported
+from resource_engine.integration import conjunction, disjunction, negation
 
 _FIELD_OPS = {
     "eq": "eq",

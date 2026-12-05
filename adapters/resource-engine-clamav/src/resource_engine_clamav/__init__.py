@@ -27,7 +27,7 @@ import struct
 from collections.abc import AsyncIterator, Callable
 from typing import Any, override
 
-from resource_engine.documents.pipeline import DocumentProcessor
+from resource_engine.documents import DocumentProcessor
 from resource_engine.errors import RemoteCallFailed
 
 __all__ = ["ClamAvScanner"]
@@ -119,7 +119,7 @@ class ClamAvScanner(DocumentProcessor):
 
     @override
     async def process(self, document: Any, content: Callable[[], AsyncIterator[bytes]]) -> Any:
-        from resource_engine.documents.pipeline import ProcessingResult
+        from resource_engine.documents import ProcessingResult
 
         signature = await self.scan(content())
         if signature is not None:

@@ -8,8 +8,7 @@ from typing import Any
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from resource_engine import ResourceRegistry
-from resource_engine.messaging import EventRouter
-from resource_engine.messaging.asyncapi import asyncapi_document
+from resource_engine.messaging import EventRouter, asyncapi_document
 
 
 def mount_asyncapi(

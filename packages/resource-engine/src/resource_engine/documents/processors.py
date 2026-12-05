@@ -1,8 +1,7 @@
 """Reference document processors for the processing pipeline.
 
 ```python
-from resource_engine.documents.pipeline import DocumentPipeline
-from resource_engine.documents.processors import ContentTypeCheck, TextExtraction
+from resource_engine.documents import ContentTypeCheck, DocumentPipeline, TextExtraction
 from resource_engine_clamav import ClamAvScanner
 from resource_engine_http import TikaTextExtractor
 

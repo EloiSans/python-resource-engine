@@ -34,3 +34,9 @@ class AuditExporter(Protocol):
     async def export(self, entries: Sequence[AuditEntry]) -> None:
         """Send ``entries`` to the other system; raise to have them retried."""
         ...
+
+
+__all__ = [
+    "AuditExporter",
+    "AuditSink",
+]

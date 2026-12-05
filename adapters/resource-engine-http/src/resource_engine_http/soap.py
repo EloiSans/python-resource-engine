@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from typing import Any, override
 
 import httpx
-from resource_engine.application.query import ListQuery, Page
+from resource_engine import ListQuery, Page
 from resource_engine.calls import outgoing_call
 from resource_engine.errors import OperationNotEnabled, RemoteCallFailed
 

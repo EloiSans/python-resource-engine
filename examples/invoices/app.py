@@ -27,8 +27,7 @@ from resource_engine.authz import ApiKeyAuthenticator, PolicyAuthorizer, system_
 from resource_engine.cache import InMemoryCache
 from resource_engine.generation import DocumentGenerator
 from resource_engine.i18n import set_translations
-from resource_engine.messaging import EventHub, OutboxDelivery
-from resource_engine.messaging.publishing import EventPublishing
+from resource_engine.messaging import EventHub, EventPublishing, OutboxDelivery
 from resource_engine.ports.identity import Authenticator
 from resource_engine.ports.storage import BlobStore
 from resource_engine.processes import ProcessRunner

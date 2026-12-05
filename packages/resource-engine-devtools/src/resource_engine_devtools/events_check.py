@@ -19,8 +19,7 @@ import types
 from collections.abc import Callable, Iterator
 from typing import Any
 
-from resource_engine import ResourceDefinition, ResourceRegistry
-from resource_engine.application.events import ResourceEvent
+from resource_engine import ResourceDefinition, ResourceEvent, ResourceRegistry
 from resource_engine.domain import DomainEvent
 
 from resource_engine_devtools.check import Violation

@@ -18,9 +18,9 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import JSONResponse
-from resource_engine.application.timers import pending_timers
 from resource_engine.errors import EntityNotFound
 from resource_engine.explorer import JOBS_READ, JOBS_RUN, require
+from resource_engine.integration import pending_timers
 
 
 def _iso(value: Any) -> str | None:
@@ -123,7 +123,7 @@ def build_jobs_router(
                 f"No worker runs a job named {name!r}",
                 hint="GET /jobs lists the jobs the running workers registered.",
             )
-        from resource_engine.audit.recorder import actor_id
+        from resource_engine.integration import actor_id
 
         who = actor if isinstance(actor, str) else actor_id(actor)
         request = await activity.request_run(name, who)

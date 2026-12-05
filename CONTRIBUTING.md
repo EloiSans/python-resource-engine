@@ -53,7 +53,11 @@ uv run pytest --cov                     # coverage: 90% overall, 93% core
   through gettext and are translated into Catalan and Spanish
   ([translations](docs/i18n.md)).
 - **Compatibility.** Follow the rules in [stability](docs/stability.md). A
-  breaking change says how to migrate in the package's `CHANGELOG.md`.
+  breaking change says how to migrate in the package's `CHANGELOG.md`. A
+  public module lists its names in `__all__`; the docs and the other
+  packages import only those ([public API](docs/stability.md#public-api)). A
+  package that needs an engine internal gets it from
+  `resource_engine.integration`, added there.
 - **Changelog.** Add a line under "Unreleased" in the `CHANGELOG.md` of each
   package you changed.
 

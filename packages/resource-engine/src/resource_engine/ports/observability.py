@@ -51,3 +51,10 @@ class OperationObserver(Protocol):
     def __call__(self, run: OperationRun) -> Awaitable[None] | None:
         """Observe one finished operation."""
         ...
+
+
+__all__ = [
+    "OperationObserver",
+    "OperationOutcome",
+    "OperationRun",
+]

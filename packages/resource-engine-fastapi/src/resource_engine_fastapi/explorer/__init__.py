@@ -121,22 +121,9 @@ def _no_actor() -> None:
 
 def event_types(registry: Any) -> list[dict[str, Any]]:
     """Event types the application publishes, with their schema versions."""
-    from resource_engine.application import events as lifecycle
-    from resource_engine.application.events import ResourceEvent
-    from resource_engine.documents import events as documents
-    from resource_engine.documents.events import DocumentEvent
-    from resource_engine.domain.events import DomainEvent
+    from resource_engine.integration import engine_events
 
-    found: dict[str, Any] = {}
-    for module in (lifecycle, documents):
-        for value in vars(module).values():
-            if (
-                isinstance(value, type)
-                and issubclass(value, DomainEvent)
-                and value not in (DomainEvent, ResourceEvent, DocumentEvent)
-                and value.__module__ == module.__name__
-            ):
-                found[value.__name__] = value
+    found: dict[str, Any] = dict(engine_events())
     for event in registry.event_types():
         found[event.__name__] = event
     out = []
@@ -154,7 +141,7 @@ def _first_line(text: str | None) -> str:
 def event_channels(registry: Any) -> dict[str, list[dict[str, Any]]]:
     """The event types each resource publishes (its AsyncAPI channel): the
     explorer's SUB rows. Only resources whose records can be read."""
-    from resource_engine.messaging.asyncapi import asyncapi_document
+    from resource_engine.messaging import asyncapi_document
 
     document = asyncapi_document(registry)
     messages = document.get("components", {}).get("messages", {})
@@ -364,7 +351,7 @@ def mount_explorer(
             build_jobs_router(manager, activity, actor_dependency=actor_dependency, open=open)
         )
     if outbox:
-        from resource_engine.messaging.inspection import MessagingInspector
+        from resource_engine.messaging import MessagingInspector
 
         from resource_engine_fastapi.explorer.messages import build_messages_router
 

@@ -34,7 +34,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, override
 
-from resource_engine.application.query import ListQuery, Page
+from resource_engine import ListQuery, Page
 from resource_engine.errors import QueryNotSupported, RemoteCallFailed
 from resource_engine.nosql import (
     DocumentCodec,

@@ -9,12 +9,12 @@ from typing import TYPE_CHECKING, Any, override
 
 from openfga_sdk.client import ClientConfiguration, OpenFgaClient
 from openfga_sdk.client.models import ClientCheckRequest, ClientListObjectsRequest, ClientTuple
-from resource_engine.authz.catalog import action_matches
+from resource_engine.authz import action_matches
 from resource_engine.errors import ConditionNotSupported, RemoteCallFailed
 from resource_engine.ports.authz import AuthzRequest, PolicyEngine
 
 if TYPE_CHECKING:
-    from resource_engine.application.registry import ResourceRegistry
+    from resource_engine import ResourceRegistry
 
 
 def _cel_value(value: Any) -> Any:

@@ -33,3 +33,9 @@ class AtomicCache(Cache, Protocol):
     async def add(self, key: str, value: Any, ttl: float) -> bool:
         """Store ``value`` unless ``key`` is present; ``True`` when stored."""
         ...
+
+
+__all__ = [
+    "AtomicCache",
+    "Cache",
+]

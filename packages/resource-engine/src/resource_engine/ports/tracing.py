@@ -52,3 +52,10 @@ class Tracer(Protocol):
         """The current trace context as a carrier (W3C ``traceparent`` and
         ``tracestate``); empty when there is no span."""
         ...
+
+
+__all__ = [
+    "Span",
+    "SpanKind",
+    "Tracer",
+]

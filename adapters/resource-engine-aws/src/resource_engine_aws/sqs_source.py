@@ -7,8 +7,7 @@ from collections.abc import Sequence
 from typing import Any, override
 
 from resource_engine.errors import UndecodableMessage
-from resource_engine.messaging import EventEnvelope, try_decode
-from resource_engine.messaging.inbound import envelope_from_json
+from resource_engine.messaging import EventEnvelope, envelope_from_json, try_decode
 from resource_engine.ports.messaging import MessageSource, ReceivedMessage
 
 #: SQS limits for ReceiveMessage and visibility timeouts.

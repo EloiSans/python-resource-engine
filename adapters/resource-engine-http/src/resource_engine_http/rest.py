@@ -20,7 +20,7 @@ from types import TracebackType
 from typing import Any, Literal, Self, override
 
 import httpx
-from resource_engine.application.query import ListQuery, Page
+from resource_engine import ListQuery, Page
 from resource_engine.calls import outgoing_call
 from resource_engine.ports.repository import Repository
 from resource_engine.ports.unit_of_work import UnitOfWork

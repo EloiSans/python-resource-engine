@@ -1,7 +1,7 @@
 """AsyncAPI 3.0 document for the events an application publishes and consumes.
 
 ```python
-from resource_engine.messaging.asyncapi import asyncapi_document
+from resource_engine.messaging import asyncapi_document
 
 document = asyncapi_document(
     registry,

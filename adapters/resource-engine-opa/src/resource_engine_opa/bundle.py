@@ -44,7 +44,7 @@ ROOT = "resource_engine"
 
 def catalog_data(registry: Any, authz: Any = None) -> dict[str, Any]:
     """The catalogue as JSON data for policies."""
-    from resource_engine.authz.catalog import Catalog
+    from resource_engine.authz import Catalog
 
     catalog = Catalog.from_registry(registry)
     actions = {

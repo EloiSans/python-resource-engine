@@ -46,3 +46,9 @@ class PreviewableTemplates(TemplateRenderer, Protocol):
         locale); ``None`` is the unlocalised template only. Raises
         ``TemplateNotFound`` when there is none."""
         ...
+
+
+__all__ = [
+    "PreviewableTemplates",
+    "TemplateRenderer",
+]

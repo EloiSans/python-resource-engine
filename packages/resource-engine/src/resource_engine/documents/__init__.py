@@ -30,9 +30,18 @@ from resource_engine.documents.pipeline import (
     DocumentProcessor,
     ProcessingResult,
 )
+from resource_engine.documents.processors import (
+    BuiltinTextExtractor,
+    ContentTypeCheck,
+    ExtractedText,
+    TextExtraction,
+    TextExtractor,
+)
 from resource_engine.documents.resource import DocumentResource
 
 __all__ = [
+    "BuiltinTextExtractor",
+    "ContentTypeCheck",
     "ContextDocuments",
     "Document",
     "DocumentAttached",
@@ -48,9 +57,12 @@ __all__ = [
     "DocumentResource",
     "DocumentSlot",
     "DocumentStateMachine",
+    "ExtractedText",
     "JanitorStats",
     "NewDocument",
     "ProcessingResult",
+    "TextExtraction",
+    "TextExtractor",
     "UploadTicket",
     "content_disposition",
     "safe_filename",

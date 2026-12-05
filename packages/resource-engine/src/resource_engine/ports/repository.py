@@ -49,3 +49,8 @@ class Repository[E](Protocol):
     async def delete(self, entity: E) -> None:
         """Remove the entity."""
         ...
+
+
+__all__ = [
+    "Repository",
+]

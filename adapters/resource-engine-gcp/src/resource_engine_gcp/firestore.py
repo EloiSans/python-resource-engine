@@ -35,7 +35,7 @@ from typing import Any, override
 from urllib.parse import quote
 
 import httpx
-from resource_engine.application.query import ListQuery
+from resource_engine import ListQuery
 from resource_engine.errors import ConditionNotSupported, RemoteCallFailed
 from resource_engine.nosql import (
     DocumentCodec,

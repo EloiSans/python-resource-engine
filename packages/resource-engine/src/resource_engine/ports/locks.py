@@ -21,3 +21,8 @@ class LockProvider(Protocol):
     async def release(self, name: str, owner: str) -> None:
         """Give the lease up. Does nothing when ``owner`` does not hold it."""
         ...
+
+
+__all__ = [
+    "LockProvider",
+]

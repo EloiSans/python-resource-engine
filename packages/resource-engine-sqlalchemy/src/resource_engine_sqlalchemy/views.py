@@ -16,9 +16,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from resource_engine import ResourceRegistry
-from resource_engine.application.views import Aggregate, Measure
+from resource_engine import Aggregate, ResourceRegistry
 from resource_engine.errors import ConfigurationError
+from resource_engine.integration import Measure
 from sqlalchemy import and_, case, cast, func, select
 from sqlalchemy import inspect as sa_inspect
 

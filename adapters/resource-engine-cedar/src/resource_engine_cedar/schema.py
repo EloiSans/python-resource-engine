@@ -146,7 +146,7 @@ def cedar_schema(
     namespace: str = "",
 ) -> dict[str, Any]:
     """The Cedar schema (JSON format) of the application's resources and actions."""
-    from resource_engine.authz.catalog import Catalog
+    from resource_engine.authz import Catalog
 
     names = dict(entity_types or {})
 

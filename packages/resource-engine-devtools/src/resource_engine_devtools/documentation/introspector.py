@@ -11,8 +11,7 @@ from typing import Any
 import resource_engine
 from pydantic import BaseModel
 from resource_engine import ResourceDefinition, ResourceRegistry
-from resource_engine.application.hooks import has_external_effect
-from resource_engine.domain.events import event_doc
+from resource_engine.integration import event_doc, has_external_effect
 
 from resource_engine_devtools.documentation.docstrings import DocText, parse_doc
 from resource_engine_devtools.documentation.model import (
@@ -329,8 +328,8 @@ def introspect(
     """``authz``: an ``AuthzConfig`` to document system roles (permission matrix).
     ``templates``: the application's ``TemplateRenderer``, to show the emails
     and the documents generated from templates."""
-    from resource_engine.authz.catalog import FIELD_KINDS, Catalog
-    from resource_engine.authz.evaluator import names_field
+    from resource_engine.authz import Catalog
+    from resource_engine.integration import FIELD_KINDS, names_field
 
     catalog = Catalog.from_registry(registry)
     # open fields follow their record: only restricted ones are worth a row
@@ -549,7 +548,7 @@ def _variants(templates: Any, base: str) -> list[EmailVariantDoc]:
 
 
 def _view_doc(view: Any) -> dict[str, Any]:
-    from resource_engine.application.views import Aggregate
+    from resource_engine import Aggregate
 
     if view is None:
         return {}

@@ -120,3 +120,13 @@ class PolicyEngine(Protocol):
         over the unknown namespaces. Raise ``ConditionNotSupported`` when the
         engine's residual cannot be expressed."""
         ...
+
+
+__all__ = [
+    "Authorizer",
+    "AuthzRequest",
+    "Decision",
+    "FieldAccess",
+    "FieldRules",
+    "PolicyEngine",
+]

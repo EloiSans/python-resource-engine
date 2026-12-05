@@ -26,9 +26,8 @@ from fastapi import (
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, create_model
 from resource_engine import ListQuery, ResourceDefinition, ResourceManager, ResourceRegistry
-from resource_engine.application.manager import EXPAND_PAGE_SIZE
-from resource_engine.application.relations import dump_read, needs_dump
 from resource_engine.errors import InvalidQuery
+from resource_engine.integration import EXPAND_PAGE_SIZE, dump_read, needs_dump
 from resource_engine.versions import ApiVersion, Deprecation
 
 from resource_engine_fastapi.documents import (
@@ -73,7 +72,7 @@ def _operator_params(fld: str, annotation: Any) -> list[inspect.Parameter]:
     """``amount[gte]``-style query parameters for one filterable field: the
     comparisons for ordered types, ``ne``, and ``in`` and ``nin`` as
     comma-separated values."""
-    from resource_engine.application.searching import operators_for
+    from resource_engine.integration import operators_for
 
     params = []
     for op in operators_for(annotation):
@@ -670,7 +669,7 @@ def build_resource_router(
             summary="Transitions allowed from the current state",
         )
         if manager.has_history and definition.audited:
-            from resource_engine.audit.history import StateChange
+            from resource_engine.audit import StateChange
 
             several = len(definition.machines) > 1
             machine_params = (

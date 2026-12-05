@@ -1,7 +1,8 @@
 """Resource Engine: declarative resources for business backends.
 
-Public API. Import from here rather than from submodules; submodule layout may
-change before 1.0.
+Import from here, or from the public modules docs/stability.md lists (the
+first-level ones, such as ``resource_engine.messaging``). Deeper modules, and
+``resource_engine.application``, are internal and can change in any release.
 """
 
 from resource_engine.application.actions import Action

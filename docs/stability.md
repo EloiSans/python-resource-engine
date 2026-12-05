@@ -16,11 +16,27 @@ Before 1.0 the rules are tighter than SemVer requires for `0.x`:
 
 What counts as the public API:
 
-- **Python:** the names a package exports from its top-level module
-  (`from resource_engine import Resource`, `from resource_engine_fastapi
-  import mount_resources`) and the documented ports. Submodules and names with
-  a leading underscore can change in any release. The `testing.contracts` of
-  each package are public: adapters rely on them.
+- <a id="public-api"></a>**Python:** the names listed in the `__all__` of a
+  public module. The public modules are:
+  - each package's top-level module (`from resource_engine import Resource`,
+    `from resource_engine_fastapi import mount_resources`);
+  - the core's first-level modules and subpackages (`resource_engine.errors`,
+    `resource_engine.messaging`, `resource_engine.authz`…), except
+    `resource_engine.application`, which holds the manager's internals;
+  - every `resource_engine.ports.*` module, and `resource_engine.testing.contracts`,
+    which adapters' tests rely on;
+  - `resource_engine.integration`: what the packages built on the engine
+    (interfaces, stores, tools) need from its internals, such as serializing a
+    read or translating a permission condition. Applications don't need it;
+    an adapter of your own should use it rather than reach deeper;
+  - in the other packages: `resource_engine_fastapi.explorer`,
+    `resource_engine_sqlalchemy.migrations`, `resource_engine_sqlalchemy.migration_checks`,
+    `resource_engine_sap.advanced_event_mesh` and `resource_engine_devtools.contracts`.
+
+  Anything else (deeper modules, names not in `__all__`, names with a leading
+  underscore) can change in any release. The documentation only imports
+  public names, and a test (`scripts/test_public_api.py`) keeps it that way,
+  along with the packages' own imports of the core.
 - **Declarations:** what a `Resource` accepts. A setting that moves is refused
   at registration, with the form to use instead (as the grouped settings did).
 - **Error codes:** an `RE-*` code keeps its meaning and is never reused. New

@@ -1381,3 +1381,36 @@ class ActivityLogContract:
         found = await activity_log.dead_letters()
         assert [(d.message_id, d.error) for d in found] == [("m1", "RE-E406: no"), ("m3", None)]
         assert len(await activity_log.dead_letters(limit=1)) == 1
+
+
+__all__ = [
+    "CONTRACT_DOCS",
+    "CONTRACT_RESOURCE",
+    "CONTRACT_ROWS",
+    "CONTRACT_VERSIONED",
+    "ActivityLogContract",
+    "AuthorizerContract",
+    "BlobStoreContract",
+    "ConditionContract",
+    "ContractDoc",
+    "ContractItem",
+    "ContractVersioned",
+    "IdempotencyContract",
+    "InboxContract",
+    "LockContract",
+    "MessagePublisherContract",
+    "MessageSourceContract",
+    "OutboxContract",
+    "ReadOnlyRepositoryContract",
+    "Receive",
+    "RepositoryContract",
+    "Send",
+    "UnitOfWorkContract",
+    "VersionContract",
+    "contract_envelope",
+    "contract_principals",
+    "contract_registry",
+    "drain",
+    "missing_capabilities",
+    "require_capability",
+]

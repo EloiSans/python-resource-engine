@@ -89,7 +89,7 @@ def api_keys_table(metadata: MetaData, name: str = "resource_engine_api_keys") -
 
 def map_api_keys(registry: orm_registry, table: Table) -> None:
     """Map ``ApiKey`` to ``table`` (once per process)."""
-    from resource_engine.authz.apikeys import ApiKey
+    from resource_engine.authz import ApiKey
 
     if sa_inspect(ApiKey, raiseerr=False) is None:
         registry.map_imperatively(ApiKey, table)

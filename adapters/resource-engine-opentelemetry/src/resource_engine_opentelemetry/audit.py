@@ -23,7 +23,7 @@ from collections.abc import Sequence
 from typing import Any, override
 
 from opentelemetry._logs import LogRecord, SeverityNumber, get_logger_provider
-from resource_engine.audit.model import AuditEntry
+from resource_engine.audit import AuditEntry
 from resource_engine.ports.audit import AuditExporter
 
 EVENT_NAME = "resource_engine.audit"

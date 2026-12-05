@@ -6,6 +6,7 @@ from resource_engine.audit.export import (
     LoggingAuditExporter,
     OutboxAuditSink,
     SyslogAuditExporter,
+    entry_to_dict,
 )
 from resource_engine.audit.history import StateChange
 from resource_engine.audit.janitor import AuditJanitor, AuditJanitorStats, Retention
@@ -35,4 +36,5 @@ __all__ = [
     "Retention",
     "StateChange",
     "SyslogAuditExporter",
+    "entry_to_dict",
 ]

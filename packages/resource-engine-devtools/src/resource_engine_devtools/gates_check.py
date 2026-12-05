@@ -23,8 +23,9 @@ from pathlib import Path
 from typing import Any
 
 from resource_engine import ResourceRegistry
-from resource_engine.authz.catalog import FIELD_KINDS, Catalog, action_matches
+from resource_engine.authz import Catalog, action_matches
 from resource_engine.errors import ResourceEngineError
+from resource_engine.integration import FIELD_KINDS
 
 from resource_engine_devtools.check import Violation
 

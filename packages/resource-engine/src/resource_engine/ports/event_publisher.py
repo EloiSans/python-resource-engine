@@ -26,3 +26,9 @@ class NullEventPublisher(EventPublisher):
     @override
     async def publish(self, events: Sequence[DomainEvent]) -> None:
         return None
+
+
+__all__ = [
+    "EventPublisher",
+    "NullEventPublisher",
+]
