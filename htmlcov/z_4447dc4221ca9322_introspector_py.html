@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_4447dc4221ca9322_model_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-12-05 21:56 +0000
+            created at 2026-12-05 23:00 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -92,9 +92,9 @@
     <p class="run"><span class="n"><a id="t8" href="#t8">8</a></span><span class="t"><span class="key">import</span> <span class="nam">typing</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t9" href="#t9">9</a></span><span class="t"><span class="key">from</span> <span class="nam">typing</span> <span class="key">import</span> <span class="nam">Any</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t10" href="#t10">10</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t11" href="#t11">11</a></span><span class="t"><span class="key">import</span> <span class="nam">resource_engine</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t12" href="#t12">12</a></span><span class="t"><span class="key">from</span> <span class="nam">pydantic</span> <span class="key">import</span> <span class="nam">BaseModel</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t13" href="#t13">13</a></span><span class="t"><span class="key">from</span> <span class="nam">resource_engine</span> <span class="key">import</span> <span class="nam">ResourceDefinition</span><span class="op">,</span> <span class="nam">ResourceRegistry</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t11" href="#t11">11</a></span><span class="t"><span class="key">from</span> <span class="nam">pydantic</span> <span class="key">import</span> <span class="nam">BaseModel</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t12" href="#t12">12</a></span><span class="t"><span class="key">from</span> <span class="nam">resource_engine</span> <span class="key">import</span> <span class="nam">ResourceDefinition</span><span class="op">,</span> <span class="nam">ResourceRegistry</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t13" href="#t13">13</a></span><span class="t"><span class="key">from</span> <span class="nam">resource_engine</span> <span class="key">import</span> <span class="nam">__version__</span> <span class="key">as</span> <span class="nam">engine_version</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t14" href="#t14">14</a></span><span class="t"><span class="key">from</span> <span class="nam">resource_engine</span><span class="op">.</span><span class="nam">integration</span> <span class="key">import</span> <span class="nam">event_doc</span><span class="op">,</span> <span class="nam">has_external_effect</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t15" href="#t15">15</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t16" href="#t16">16</a></span><span class="t"><span class="key">from</span> <span class="nam">resource_engine_devtools</span><span class="op">.</span><span class="nam">documentation</span><span class="op">.</span><span class="nam">docstrings</span> <span class="key">import</span> <span class="nam">DocText</span><span class="op">,</span> <span class="nam">parse_doc</span>&nbsp;</span><span class="r"></span></p>
@@ -472,7 +472,7 @@
     <p class="run"><span class="n"><a id="t388" href="#t388">388</a></span><span class="t">    <span class="nam">documents</span> <span class="op">=</span> <span class="nam">_documents</span><span class="op">(</span><span class="nam">registry</span><span class="op">,</span> <span class="nam">by_name</span><span class="op">,</span> <span class="nam">templates</span><span class="op">,</span> <span class="nam">document_prefix</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t389" href="#t389">389</a></span><span class="t">    <span class="key">return</span> <span class="nam">DocumentationModel</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t390" href="#t390">390</a></span><span class="t">        <span class="nam">resources</span><span class="op">=</span><span class="nam">resources</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run run2"><span class="n"><a id="t391" href="#t391">391</a></span><span class="t">        <span class="nam">engine_version</span><span class="op">=</span><span class="nam">resource_engine</span><span class="op">.</span><span class="nam">__version__</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t391" href="#t391">391</a></span><span class="t">        <span class="nam">engine_version</span><span class="op">=</span><span class="nam">engine_version</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t392" href="#t392">392</a></span><span class="t">        <span class="nam">actions</span><span class="op">=</span><span class="nam">documented</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t393" href="#t393">393</a></span><span class="t">        <span class="nam">audit_resource</span><span class="op">=</span><span class="str">&quot;audit_log&quot;</span> <span class="key">if</span> <span class="str">&quot;audit_log&quot;</span> <span class="key">in</span> <span class="nam">registry</span> <span class="key">else</span> <span class="key">None</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t394" href="#t394">394</a></span><span class="t">        <span class="nam">system_roles</span><span class="op">=</span><span class="nam">roles</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -654,7 +654,7 @@
             <a class="nav" href="z_4447dc4221ca9322_model_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-12-05 21:56 +0000
+            created at 2026-12-05 23:00 +0000
         </p>
     </div>
 </footer>
