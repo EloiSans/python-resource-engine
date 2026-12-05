@@ -6,7 +6,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from resource_engine import ResourceRegistry
 from resource_engine.application.hooks import HookPoint
@@ -19,6 +19,9 @@ from resource_engine_devtools.documentation.generators import (
     render_markdown,
 )
 from resource_engine_devtools.loader import find_config, load_authz, load_registry
+
+if TYPE_CHECKING:
+    from resource_engine_devtools.i18n import I18nConfig
 
 
 def _emit(args: argparse.Namespace, data: Any, text: str) -> None:
@@ -173,7 +176,7 @@ def _asyncapi(args: argparse.Namespace, registry: ResourceRegistry) -> dict[str,
 
     from resource_engine_devtools.loader import load_consumers
 
-    options = dict(find_config(Path.cwd()).get("asyncapi") or {})  # type: ignore[call-overload]
+    options = dict(find_config(Path.cwd()).get("asyncapi") or {})
     allowed = {
         "title",
         "version",
@@ -192,7 +195,7 @@ def _asyncapi(args: argparse.Namespace, registry: ResourceRegistry) -> dict[str,
             f"(allowed: {', '.join(sorted(allowed))})"
         )
     consumers = load_consumers(getattr(args, "consumer", None), Path.cwd())
-    return asyncapi_document(registry, consumers=consumers, **options)  # type: ignore[arg-type]
+    return asyncapi_document(registry, consumers=consumers, **options)
 
 
 def cmd_docs_asyncapi(args: argparse.Namespace) -> int:
@@ -248,7 +251,7 @@ def cmd_docs_openapi(args: argparse.Namespace) -> int:
     if args.check:
         from resource_engine_devtools.contracts import openapi_breaking_changes
 
-        problems = openapi_breaking_changes(Path(args.check), document)  # type: ignore[arg-type]
+        problems = openapi_breaking_changes(Path(args.check), document)
         current = json.loads(Path(args.check).read_text(encoding="utf-8")) == document
         report = "\n".join(f"BREAKING {p}" for p in problems) or (
             "Same as the published document."
@@ -280,7 +283,7 @@ def _templates() -> dict[str, Any]:
     }
 
 
-def _i18n_config():  # type: ignore[no-untyped-def]
+def _i18n_config() -> I18nConfig | None:
     from resource_engine_devtools.i18n import load_config
 
     config = find_config(Path.cwd())
@@ -312,7 +315,7 @@ def _api_documents() -> dict[str, Any]:
         schema = load_object(str(config["graphql"]))
         if not isinstance(schema, GraphQLSchema) and callable(schema):
             schema = schema()
-        out["graphql"] = print_schema(schema)  # type: ignore[arg-type]
+        out["graphql"] = print_schema(schema)
     return out
 
 
@@ -338,7 +341,7 @@ def cmd_docs_generate(args: argparse.Namespace) -> int:
             files = {"documentation.json": render_json(model)}
         else:
             files = render_markdown(model)
-        pages, documents = api_pages(asyncapi, **_api_documents())  # type: ignore[arg-type]
+        pages, documents = api_pages(asyncapi, **_api_documents())
         section = documents_section(documents)
     if args.format != "json":
         files.update(pages)
@@ -374,7 +377,7 @@ def cmd_docs_site(args: argparse.Namespace) -> int:
         mermaid_url=args.mermaid_url,
         locales=locales or None,
         translate=(lambda locale: po_gettext(config, locale)) if config else None,
-        **_api_documents(),  # type: ignore[arg-type]
+        **_api_documents(),
     )
     out = Path(args.out)
     for rel, content in files.items():
@@ -653,7 +656,7 @@ def _default_root() -> Path:
     config = find_config(Path.cwd())
     paths = config.get("paths") or []
     if paths:
-        return Path(str(config["_root"])) / str(paths[0])  # type: ignore[index]
+        return Path(str(config["_root"])) / str(paths[0])
     return Path.cwd()
 
 
@@ -1102,7 +1105,8 @@ def _worker(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     """Run the ``resource-engine`` command; returns its exit code."""
     args = build_parser().parse_args(argv)
-    return args.func(args)
+    code: int = args.func(args)
+    return code
 
 
 if __name__ == "__main__":

@@ -499,7 +499,8 @@ def _document_variants(templates: Any, base: str) -> list[DocumentVariantDoc]:
 
     def show(name: str, locale: str | None) -> str | None:
         try:
-            return templates.preview(name, locale=locale)
+            preview: str = templates.preview(name, locale=locale)
+            return preview
         except TemplateNotFound:
             return None
         except TemplateFailed as exc:
@@ -529,7 +530,8 @@ def _variants(templates: Any, base: str) -> list[EmailVariantDoc]:
 
     def show(name: str, locale: str | None) -> str | None:
         try:
-            return templates.preview(name, locale=locale)
+            preview: str = templates.preview(name, locale=locale)
+            return preview
         except TemplateNotFound:
             return None
         except TemplateFailed as exc:

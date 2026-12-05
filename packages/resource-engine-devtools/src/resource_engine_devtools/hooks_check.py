@@ -200,9 +200,7 @@ def _changes_entity(target: ast.AST, ctx: str) -> bool:
     return (
         isinstance(target, ast.Attribute | ast.Subscript)
         and _is_attr_of(target.value, ctx)
-        and (
-            target.value.attr == "entity"  # type: ignore[attr-defined]
-        )
+        and (target.value.attr == "entity")
     )
 
 

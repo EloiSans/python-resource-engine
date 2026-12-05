@@ -189,7 +189,8 @@ def _markdown() -> MarkdownIt:
                 f'loading="lazy" title="HTML" srcdoc="{html.escape(token.content, quote=True)}">'
                 "</iframe>\n"
             )
-        return default_fence(tokens, idx, options, env)
+        rendered: str = default_fence(tokens, idx, options, env)
+        return rendered
 
     def heading_open(tokens: Any, idx: int, options: Any, env: Any) -> str:
         token = tokens[idx]
@@ -244,9 +245,13 @@ def _describe(schema: Mapping[str, Any]) -> str:
     return ""
 
 
-def _navigation(model: DocumentationModel, pages: set[str]) -> list[tuple]:
+# a page (href, label, None) or a group ("", label, [(href, label, summary)])
+type NavItem = tuple[str, str, list[tuple[str, str, str]] | None]
+
+
+def _navigation(model: DocumentationModel, pages: set[str]) -> list[NavItem]:
     LABELS = labels()
-    items: list[tuple] = [("index.html", LABELS["home"], None)]
+    items: list[NavItem] = [("index.html", LABELS["home"], None)]
     for page, label in (
         ("state-machines.md", "machines"),
         ("emails.md", "emails"),
@@ -265,7 +270,7 @@ def _page(
     title: str,
     heading: str,
     body: str,
-    nav: list[tuple],
+    nav: list[NavItem],
     current: str,
     root: str,
     mermaid_url: str,

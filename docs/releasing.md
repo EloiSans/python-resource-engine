@@ -10,7 +10,7 @@ identity to PyPI with OIDC, so no API token is stored anywhere.
 
 | Job | Runs |
 |---|---|
-| `test (3.12, 3.13, 3.14)` | ruff, mypy (every package; strict on all but devtools), `resource-engine check`, `docs validate --strict`, the example docs regenerated with no diff, `pytest -m "not emulator"` |
+| `test (3.12, 3.13, 3.14)` | ruff, mypy (strict, every package), `resource-engine check`, `docs validate --strict`, the example docs regenerated with no diff, `pytest -m "not emulator"` |
 | `build` | Every wheel and sdist, then `twine check --strict` (licence, README, URLs) |
 | `emulators` | The compose stack (AWS Emulator, Pub/Sub, Garage, RabbitMQ, Keycloak, OPA, OpenFGA, PostgreSQL), then `pytest -m emulator` |
 

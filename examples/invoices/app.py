@@ -17,7 +17,8 @@ otherwise to an in-memory store (lost on restart; for trying things out only)::
 from __future__ import annotations
 
 import os
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
@@ -29,6 +30,7 @@ from resource_engine.i18n import set_translations
 from resource_engine.messaging import EventHub, OutboxDelivery
 from resource_engine.messaging.publishing import EventPublishing
 from resource_engine.ports.identity import Authenticator
+from resource_engine.ports.storage import BlobStore
 from resource_engine.processes import ProcessRunner
 from resource_engine.ratelimit import (
     InMemoryRateLimitStore,
@@ -46,7 +48,12 @@ from resource_engine_fastapi import (
 )
 from resource_engine_fastapi.explorer import OidcSignIn
 from resource_engine_sqlalchemy import SqlAlchemyActivityLog, unit_of_work_factory
-from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
 from invoices.authz import seed
 from invoices.bootstrap import authz, tenant_registry
@@ -102,7 +109,7 @@ def record_cache() -> Any:
 
 
 def build_manager(
-    session_factory: async_sessionmaker,
+    session_factory: async_sessionmaker[AsyncSession],
     *,
     blob_store: Any,
     limiter: RateLimiter | None = None,
@@ -134,7 +141,7 @@ def build_manager(
     )
 
 
-def activity_log(session_factory: async_sessionmaker) -> SqlAlchemyActivityLog:
+def activity_log(session_factory: async_sessionmaker[AsyncSession]) -> SqlAlchemyActivityLog:
     """What the worker did (jobs, runs, consumers' deliveries), shared with the
     explorer."""
     return SqlAlchemyActivityLog(session_factory, engine_tables.activity)
@@ -152,7 +159,7 @@ def create_app(
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         async with engine.begin() as conn:
             await conn.run_sync(metadata.create_all)
         await seed(manager, system_principal("invoices-seed"))  # roles and policies
@@ -162,7 +169,7 @@ def create_app(
     blob_store, open_store = _blob_store()
 
     @asynccontextmanager
-    async def lifespan_with_store(app: FastAPI):
+    async def lifespan_with_store(app: FastAPI) -> AsyncIterator[None]:
         async with open_store(), lifespan(app):
             yield
 
@@ -211,7 +218,7 @@ def create_app(
     return app
 
 
-def _blob_store():
+def _blob_store() -> tuple[BlobStore, Callable[[], AbstractAsyncContextManager[None]]]:
     """The store, and a context manager that connects it for the app's lifetime."""
     endpoint = os.getenv("S3_ENDPOINT")
     if not endpoint:
@@ -227,7 +234,7 @@ def _blob_store():
     store = S3BlobStore(None, os.getenv("S3_BUCKET", "resource-engine"))
 
     @asynccontextmanager
-    async def connect():
+    async def connect() -> AsyncIterator[None]:
         options = s3_client_options(
             endpoint, region=os.getenv("S3_REGION", "garage"), path_style=True
         )

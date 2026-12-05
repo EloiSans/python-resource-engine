@@ -23,7 +23,7 @@ def load_runner(spec: str | None, cwd: Path) -> Any:
     returning one. Defaults to ``[tool.resource-engine] worker``."""
     config = find_config(cwd)
     add_paths(config, cwd)
-    spec = spec or config.get("worker")  # type: ignore[assignment]
+    spec = spec or config.get("worker")
     if not spec:
         raise SystemExit(
             "No worker given. Pass --runner module:attribute or set "

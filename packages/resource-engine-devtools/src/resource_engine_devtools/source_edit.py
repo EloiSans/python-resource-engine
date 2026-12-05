@@ -73,12 +73,12 @@ def add_import(source: str, module: str, name: str) -> str:
             lines[anchor.lineno - 1 : anchor.lineno - 1] = [line]
         else:
             anchor = max(same, key=lambda n: n.end_lineno or 0)
-            lines[anchor.end_lineno : anchor.end_lineno] = [line]  # type: ignore[misc]
+            lines[anchor.end_lineno : anchor.end_lineno] = [line]
         return _join(lines)
     earlier = [n for n in imports if _section(_module(n)) < section]
     if earlier:
         anchor = max(earlier, key=lambda n: n.end_lineno or 0)
-        lines[anchor.end_lineno : anchor.end_lineno] = ["\n", line]  # type: ignore[misc]
+        lines[anchor.end_lineno : anchor.end_lineno] = ["\n", line]
     else:
         anchor = min(imports, key=lambda n: n.lineno)
         lines[anchor.lineno - 1 : anchor.lineno - 1] = [line, "\n"]
@@ -174,7 +174,7 @@ def _last_attribute(cls: ast.ClassDef) -> ast.stmt:
 
 def _insert_after(source: str, node: ast.stmt, text: str) -> str:
     lines = _lines(source)
-    lines[node.end_lineno : node.end_lineno] = [text]  # type: ignore[misc]
+    lines[node.end_lineno : node.end_lineno] = [text]
     return _join(lines)
 
 
@@ -355,7 +355,7 @@ def add_field(
         lines[anchor.lineno - 1 : anchor.lineno - 1] = [text]
         return _join(lines)
     last = fields[-1] if fields else _last_attribute(cls)
-    lines[last.end_lineno : last.end_lineno] = [text]  # type: ignore[misc]
+    lines[last.end_lineno : last.end_lineno] = [text]
     return _join(lines)
 
 

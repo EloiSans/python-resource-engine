@@ -387,7 +387,8 @@ def _success(operation: Mapping[str, Any]) -> Mapping[str, Any] | None:
     responses = operation.get("responses") or {}
     for code in sorted(responses):
         if str(code).startswith("2"):
-            return responses[code]
+            success: Mapping[str, Any] = responses[code]
+            return success
     return None
 
 
@@ -403,7 +404,8 @@ def openapi_breaking_changes(
     def load(document: Mapping[str, Any] | str | Path) -> Mapping[str, Any]:
         if isinstance(document, Mapping):
             return document
-        return json.loads(Path(document).read_text(encoding="utf-8"))
+        loaded: Mapping[str, Any] = json.loads(Path(document).read_text(encoding="utf-8"))
+        return loaded
 
     old_doc, new_doc = load(old), load(new)
     old_resolver, new_resolver = _Resolver(old_doc), _Resolver(new_doc)

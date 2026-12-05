@@ -478,7 +478,7 @@ def _lifecycle(r: ResourceDoc) -> list[str]:
 
 def _hook_label(h: Any) -> str:
     """The hook in a diagram: the start of what it does."""
-    summary = (h.doc.summary or h.name).rstrip(".")
+    summary: str = (h.doc.summary or h.name).rstrip(".")
     return summary if len(summary) <= 40 else summary[:39].rstrip() + "…"
 
 

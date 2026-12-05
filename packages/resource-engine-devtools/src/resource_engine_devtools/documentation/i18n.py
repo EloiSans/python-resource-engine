@@ -77,7 +77,7 @@ def t(message: str, **values: Any) -> str:
     text = message
     if locale:
         for candidate in locale_candidates(locale)[:-1]:
-            found = _catalogue(candidate).get(message)  # type: ignore[arg-type]
+            found = _catalogue(candidate).get(message)
             if found:
                 text = found
                 break

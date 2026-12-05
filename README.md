@@ -5,7 +5,7 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/EloiSans/python-resource-engine/badge)](https://scorecard.dev/viewer/?uri=github.com/EloiSans/python-resource-engine)
 [![Python 3.12 | 3.13 | 3.14](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-blue)](#requirements)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/EloiSans/python-resource-engine/python-coverage-comment-action-data/endpoint.json)](https://github.com/EloiSans/python-resource-engine/tree/python-coverage-comment-action-data)
-[![Types: mypy](https://img.shields.io/badge/types-mypy%20(strict%20core)-blue)](https://github.com/EloiSans/python-resource-engine/actions/workflows/ci.yml)
+[![Types: mypy](https://img.shields.io/badge/types-mypy%20(strict)-blue)](https://github.com/EloiSans/python-resource-engine/actions/workflows/ci.yml)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue)](LICENSE)
 

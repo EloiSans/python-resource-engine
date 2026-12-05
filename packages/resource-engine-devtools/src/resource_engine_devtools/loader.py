@@ -42,7 +42,7 @@ def load_registry(spec: str | None, cwd: Path) -> ResourceRegistry:
     """Load ``module:attribute``, falling back to ``[tool.resource-engine] registry``."""
     config = find_config(cwd)
     add_paths(config, cwd)
-    spec = spec or config.get("registry")  # type: ignore[assignment]
+    spec = spec or config.get("registry")
     if not spec:
         raise SystemExit(
             "No registry given. Pass --app module:attribute or set "
@@ -62,7 +62,8 @@ def load_authz(cwd: Path) -> object | None:
     if not spec:
         return None
     module_name, _, attr = str(spec).partition(":")
-    return getattr(importlib.import_module(module_name), attr or "authz")
+    authz: object = getattr(importlib.import_module(module_name), attr or "authz")
+    return authz
 
 
 def load_object(spec: str) -> Any:
