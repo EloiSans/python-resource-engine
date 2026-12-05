@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_908137d4bef02c02_tools_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-12-05 13:49 +0000
+            created at 2026-12-05 15:47 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -118,8 +118,8 @@
     <p class="run run2"><span class="n"><a id="t34" href="#t34">34</a></span><span class="t">    <span class="nam">ResourceManager</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t35" href="#t35">35</a></span><span class="t">    <span class="nam">ResourceRegistry</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t36" href="#t36">36</a></span><span class="t"><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t37" href="#t37">37</a></span><span class="t"><span class="key">from</span> <span class="nam">resource_engine</span><span class="op">.</span><span class="nam">application</span><span class="op">.</span><span class="nam">relations</span> <span class="key">import</span> <span class="nam">dump_read</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t38" href="#t38">38</a></span><span class="t"><span class="key">from</span> <span class="nam">resource_engine</span><span class="op">.</span><span class="nam">errors</span> <span class="key">import</span> <span class="nam">ValidationFailed</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t37" href="#t37">37</a></span><span class="t"><span class="key">from</span> <span class="nam">resource_engine</span><span class="op">.</span><span class="nam">errors</span> <span class="key">import</span> <span class="nam">ValidationFailed</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t38" href="#t38">38</a></span><span class="t"><span class="key">from</span> <span class="nam">resource_engine</span><span class="op">.</span><span class="nam">integration</span> <span class="key">import</span> <span class="nam">dump_read</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t39" href="#t39">39</a></span><span class="t"><span class="key">from</span> <span class="nam">resource_engine</span><span class="op">.</span><span class="nam">ports</span><span class="op">.</span><span class="nam">identity</span> <span class="key">import</span> <span class="nam">Authenticator</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t40" href="#t40">40</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t41" href="#t41">41</a></span><span class="t"><span class="key">from</span> <span class="nam">resource_engine_mcp</span><span class="op">.</span><span class="nam">tools</span> <span class="key">import</span> <span class="nam">ResourceTool</span><span class="op">,</span> <span class="nam">build_tools</span>&nbsp;</span><span class="r"></span></p>
@@ -474,8 +474,8 @@
     <p class="run"><span class="n"><a id="t390" href="#t390">390</a></span><span class="t">            <span class="nam">result</span> <span class="op">=</span> <span class="nam">_dump</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t391" href="#t391">391</a></span><span class="t">                <span class="key">await</span> <span class="nam">m</span><span class="op">.</span><span class="nam">run_action</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t392" href="#t392">392</a></span><span class="t">                    <span class="nam">tool</span><span class="op">.</span><span class="nam">resource</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run run2"><span class="n"><a id="t393" href="#t393">393</a></span><span class="t">                    <span class="nam">tool</span><span class="op">.</span><span class="nam">target</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run run2"><span class="n"><a id="t394" href="#t394">394</a></span><span class="t">                    <span class="nam">entity_id</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t393" href="#t393">393</a></span><span class="t">                    <span class="nam">entity_id</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t394" href="#t394">394</a></span><span class="t">                    <span class="nam">tool</span><span class="op">.</span><span class="nam">target</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t395" href="#t395">395</a></span><span class="t">                    <span class="nam">data</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t396" href="#t396">396</a></span><span class="t">                    <span class="nam">expected_version</span><span class="op">=</span><span class="nam">version</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t397" href="#t397">397</a></span><span class="t">                    <span class="nam">idempotency_key</span><span class="op">=</span><span class="nam">key</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -616,7 +616,7 @@
             <a class="nav" href="z_908137d4bef02c02_tools_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-12-05 13:49 +0000
+            created at 2026-12-05 15:47 +0000
         </p>
     </div>
 </footer>
