@@ -42,6 +42,7 @@ class BatchLoader:
         self.queue: list[Hashable] = []
 
     def load(self, key: Hashable) -> asyncio.Future[Any]:
+        """A future for ``key``'s value, fetched with the other keys of this tick."""
         future = self.cache.get(key)
         if future is not None:
             return future
@@ -77,6 +78,7 @@ class GraphQLContext:
     loaders: dict[str, BatchLoader] = field(default_factory=dict)
 
     def loader(self, resource: str) -> BatchLoader:
+        """The batch loader of ``resource``'s records, created on first use."""
         if resource not in self.loaders:
 
             async def fetch(ids: list[Any]) -> Mapping[Any, Any]:
@@ -181,6 +183,7 @@ class RequestError(Exception):
         self.code = code
 
     def to_response(self) -> dict[str, Any]:
+        """The error as a GraphQL response body."""
         return {"errors": [{"message": self.message, "extensions": {"code": self.code}}]}
 
 
@@ -288,11 +291,14 @@ class PersistedQueries:
 
     @staticmethod
     def hash(query: str) -> str:
+        """The sha256 of ``query``, as APQ identifies it."""
         import hashlib
 
         return hashlib.sha256(query.encode()).hexdigest()
 
     def resolve(self, query: str | None, extensions: Mapping[str, Any] | None) -> str:
+        """The query to run: sent, or found by its hash. Raises ``RequestError`` when not found or
+        not allowed."""
         persisted = (extensions or {}).get("persistedQuery")
         if not isinstance(persisted, Mapping):
             if self.allow_only:
@@ -401,6 +407,7 @@ class GraphQLAdapter:
         return document
 
     def is_subscription(self, document: Any, operation_name: str | None = None) -> bool:
+        """Whether the operation in ``document`` is a subscription."""
         from graphql import get_operation_ast
 
         operation = get_operation_ast(document, operation_name)

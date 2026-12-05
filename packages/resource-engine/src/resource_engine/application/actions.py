@@ -39,7 +39,10 @@ class Action:
 
     @classmethod
     def action_name(cls) -> str:
+        """The action's name: ``name``, or the class name in snake case."""
         return cls.name or _snake(cls.__name__)
 
     def execute(self, ctx: OperationContext) -> Any:  # pragma: no cover - abstract
+        """Run the action. ``ctx.entity`` is the record (``None`` for collection actions); the
+        return value is the response."""
         raise NotImplementedError

@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, override
 
 from resource_engine.authz.catalog import action_matches
 from resource_engine.authz.conditions import Env, disjunction, partial
-from resource_engine.ports.authz import AuthzRequest
+from resource_engine.ports.authz import AuthzRequest, PolicyEngine
 
 
-class ConditionEngine:
+class ConditionEngine(PolicyEngine):
     """Rules as ``{action pattern: condition}`` in the engine-neutral condition
     language (``True`` allows unconditionally). Deny by default; several
     matching rules are OR-ed. Records the requests it answers in ``requests``.
@@ -20,6 +20,7 @@ class ConditionEngine:
         self.rules = dict(rules)
         self.requests: list[AuthzRequest] = []
 
+    @override
     async def evaluate(self, request: AuthzRequest) -> Any:
         self.requests.append(request)
         if request.subject is None:

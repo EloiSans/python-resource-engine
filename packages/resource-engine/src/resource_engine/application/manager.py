@@ -956,6 +956,8 @@ class ResourceManager:
         _condition: Any = None,
         _unbounded: bool = False,
     ) -> Page[Any]:
+        """One page of ``resource``'s records matching ``query`` that ``actor`` may see, with
+        ``expand`` relations embedded."""
         definition = self.registry.get(resource)
         self._require(definition, "list")
         query = query or ListQuery()
@@ -1075,6 +1077,8 @@ class ResourceManager:
         tenant: str | None = None,
         expand: Sequence[str] = (),
     ) -> Any:
+        """The record ``entity_id`` of ``resource``, if ``actor`` may see it. Raises
+        ``EntityNotFound`` otherwise."""
         definition = self.registry.get(resource)
         self._require(definition, "get")
         self._check_expand(definition, expand)
@@ -1572,6 +1576,8 @@ class ResourceManager:
         tenant: str | None = None,
         idempotency_key: str | None = None,
     ) -> Any:
+        """Validate ``data``, run the create hooks and store a new record; returns its read
+        model."""
         definition = self.registry.get(resource)
         self._require(definition, "create")
         ctx = self._context(definition, "create", actor=actor, raw_input=data, tenant=tenant)
@@ -1617,6 +1623,8 @@ class ResourceManager:
         expected_version: int | None = None,
         idempotency_key: str | None = None,
     ) -> Any:
+        """Apply ``data`` to the record ``entity_id`` (checking ``expected_version`` when given);
+        returns its read model."""
         definition = self.registry.get(resource)
         self._require(definition, "update")
         ctx = self._context(
@@ -1669,6 +1677,7 @@ class ResourceManager:
         expected_version: int | None = None,
         idempotency_key: str | None = None,
     ) -> None:
+        """Delete the record ``entity_id`` (checking ``expected_version`` when given)."""
         definition = self.registry.get(resource)
         self._require(definition, "delete")
         ctx = self._context(
@@ -1723,6 +1732,8 @@ class ResourceManager:
         expected_version: int | None = None,
         idempotency_key: str | None = None,
     ) -> Any:
+        """Fire ``event`` on the record's state machine, with ``data`` as the payload; returns its
+        read model."""
         definition = self.registry.get(resource)
         if definition.machine is None:
             raise UnknownTransition(
@@ -1793,6 +1804,7 @@ class ResourceManager:
     async def allowed_transitions(
         self, resource: ResourceRef, entity_id: Any, *, actor: Any = None, tenant: str | None = None
     ) -> builtins.list[str]:
+        """The events of the record's state machine that ``actor`` may fire now."""
         definition = self.registry.get(resource)
         if definition.machine is None:
             return []
@@ -1866,6 +1878,8 @@ class ResourceManager:
         expected_version: int | None = None,
         idempotency_key: str | None = None,
     ) -> Any:
+        """Run ``action`` on the record ``entity_id`` (or on the collection, without one); returns
+        the action's response."""
         definition = self.registry.get(resource)
         action_def = definition.actions.get(action)
         if action_def is None:

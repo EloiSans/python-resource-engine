@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, override
 
 from resource_engine.errors import UndecodableMessage
 from resource_engine.messaging import EventEnvelope, try_decode
 from resource_engine.messaging.inbound import envelope_from_json
-from resource_engine.ports.messaging import ReceivedMessage
+from resource_engine.ports.messaging import MessageSource, ReceivedMessage
 
 #: SQS limits for ReceiveMessage and visibility timeouts.
 MAX_RECEIVE = 10
@@ -31,7 +31,7 @@ def decode_sqs_body(body: str, *, type_prefix: str = "") -> EventEnvelope:
     return envelope_from_json(data, type_prefix=type_prefix)
 
 
-class SqsMessageSource:
+class SqsMessageSource(MessageSource):
     """``MessageSource`` reading an SQS queue (standard or FIFO).
 
     Args:
@@ -59,6 +59,7 @@ class SqsMessageSource:
             message_id=raw.get("MessageId"),
         )
 
+    @override
     async def receive(self, max_messages: int, wait_seconds: float) -> list[ReceivedMessage]:
         response = await self.client.receive_message(
             QueueUrl=self.queue_url,
@@ -83,9 +84,11 @@ class SqsMessageSource:
                     f"{failed.get('Code')}: {failed.get('Message')}"
                 )
 
+    @override
     async def ack(self, messages: Sequence[ReceivedMessage]) -> None:
         await self._batched("delete_message_batch", messages)
 
+    @override
     async def retry(self, messages: Sequence[ReceivedMessage], delay_seconds: float) -> None:
         timeout = int(min(max(delay_seconds, 0), MAX_VISIBILITY_SECONDS))
         await self._batched("change_message_visibility_batch", messages, VisibilityTimeout=timeout)

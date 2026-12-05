@@ -23,17 +23,23 @@ import base64
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, override
 
 from azure.core.exceptions import AzureError, ResourceNotFoundError
 from azure.storage.blob import BlobSasPermissions, ContentSettings, generate_blob_sas
 from resource_engine.documents.content import Measured
 from resource_engine.documents.model import content_disposition
 from resource_engine.errors import BlobNotFound, StorageFailed
-from resource_engine.ports.storage import BlobInfo, Content, PresignedRequest
+from resource_engine.ports.storage import (
+    BlobInfo,
+    BlobStore,
+    Content,
+    PresignedRequest,
+    SupportsPresignedUrls,
+)
 
 
-class AzureBlobStore:
+class AzureBlobStore(BlobStore, SupportsPresignedUrls):
     """``BlobStore`` and ``SupportsPresignedUrls`` over an async ``ContainerClient``.
 
     Args:
@@ -67,6 +73,7 @@ class AzureBlobStore:
             details={"operation": operation, "container": self.container.container_name},
         )
 
+    @override
     async def put(
         self, key: str, content: Content, *, content_type: str, max_bytes: int | None = None
     ) -> BlobInfo:
@@ -104,6 +111,7 @@ class AzureBlobStore:
             sha256=measured.sha256,
         )
 
+    @override
     async def open(self, key: str) -> AsyncIterator[bytes]:
         blob = self.container.get_blob_client(self._key(key))
         try:
@@ -115,6 +123,7 @@ class AzureBlobStore:
         async for chunk in stream.chunks():
             yield chunk
 
+    @override
     async def head(self, key: str) -> BlobInfo | None:
         blob = self.container.get_blob_client(self._key(key))
         try:
@@ -132,6 +141,7 @@ class AzureBlobStore:
             sha256=(props.metadata or {}).get("sha256"),
         )
 
+    @override
     async def delete(self, keys: Sequence[str]) -> None:
         for key in keys:
             try:
@@ -141,6 +151,7 @@ class AzureBlobStore:
             except AzureError as exc:
                 raise self._failed("delete", exc) from exc
 
+    @override
     async def list(self, prefix: str = "") -> AsyncIterator[BlobInfo]:
         try:
             async for item in self.container.list_blobs(name_starts_with=self._key(prefix)):
@@ -176,6 +187,7 @@ class AzureBlobStore:
         )
         return f"{blob.url}?{token}"
 
+    @override
     async def presign_put(
         self, key: str, *, content_type: str, expires: timedelta
     ) -> PresignedRequest:
@@ -183,6 +195,7 @@ class AzureBlobStore:
         headers = {"x-ms-blob-type": "BlockBlob", "Content-Type": content_type}
         return PresignedRequest(url, "PUT", datetime.now(UTC) + expires, headers)
 
+    @override
     async def presign_get(
         self, key: str, *, expires: timedelta, download_name: str | None = None
     ) -> PresignedRequest:

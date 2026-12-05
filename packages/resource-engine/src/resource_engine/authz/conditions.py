@@ -59,6 +59,7 @@ class Problem:
     message: str
 
     def to_dict(self) -> dict[str, str]:
+        """The problem as JSON-ready data."""
         return {"path": self.path, "message": self.message}
 
 
@@ -210,6 +211,8 @@ class Env:
         self.namespaces = namespaces
 
     def resolve(self, name: str) -> Any:
+        """The value of an attribute such as ``resource.owner``; ``UNKNOWN`` when its namespace is
+        not known yet."""
         namespace, _, rest = name.partition(".")
         if namespace not in self.namespaces:
             return UNKNOWN

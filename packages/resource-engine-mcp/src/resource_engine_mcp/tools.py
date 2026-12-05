@@ -59,9 +59,11 @@ class ResourceTool:
 
     @property
     def read_only(self) -> bool:
+        """Whether the tool only reads."""
         return self.operation in READ_OPERATIONS
 
     def to_mcp(self) -> types.Tool:
+        """The tool as MCP declares it: name, description, schemas and hints."""
         return types.Tool(
             name=self.name,
             title=self.title,

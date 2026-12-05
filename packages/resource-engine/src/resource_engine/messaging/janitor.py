@@ -69,6 +69,8 @@ class MessagingJanitor:
         self.activity_retention = activity_retention
 
     async def run_once(self, now: datetime | None = None) -> MessagingJanitorStats:
+        """Delete the inbox marks, outbox records and activity past their retention; returns the
+        counts."""
         now = now or datetime.now(UTC)
         stats = MessagingJanitorStats()
         if self.inbox_retention is not None:
@@ -103,6 +105,7 @@ class MessagingJanitor:
     async def run_forever(
         self, *, interval: float = 3600.0, stop: asyncio.Event | None = None
     ) -> None:
+        """Run every ``interval`` seconds until ``stop`` is set; failures are logged."""
         stop = stop or asyncio.Event()
         while not stop.is_set():
             try:

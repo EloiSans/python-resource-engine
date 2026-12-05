@@ -8,7 +8,7 @@ and user properties.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Literal
+from typing import Literal, override
 from urllib.parse import quote
 
 import httpx
@@ -87,10 +87,12 @@ class AdvancedEventMeshPublisher(WebhookMessagePublisher):
         self.time_to_live_ms = time_to_live_ms
         self.partition_key = partition_key
 
+    @override
     def url_for(self, env: EventEnvelope) -> str:
         topic = self.topic(env) if callable(self.topic) else self.topic
         return "/TOPIC/" + quote(topic, safe="/")
 
+    @override
     def headers_for(self, env: EventEnvelope) -> dict[str, str]:
         headers = {
             "Solace-Message-ID": _solace_string(env.id),

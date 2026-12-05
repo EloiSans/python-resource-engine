@@ -40,9 +40,11 @@ class DocText:
 
     @property
     def present(self) -> bool:
+        """Whether the docstring has a summary."""
         return bool(self.summary)
 
     def list_section(self, key: str) -> list[str]:
+        """The items of section ``key``, one per line, without bullets."""
         raw = self.sections.get(key, "")
         return [line.strip().lstrip("-*").strip() for line in raw.splitlines() if line.strip()]
 

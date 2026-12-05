@@ -33,11 +33,11 @@ import re
 import zipfile
 from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Protocol, override
 from xml.etree import ElementTree
 
 from resource_engine.documents.model import DocumentRead, NewDocument
-from resource_engine.documents.pipeline import OpenContent, ProcessingResult
+from resource_engine.documents.pipeline import DocumentProcessor, OpenContent, ProcessingResult
 
 # ------------------------------------------------------------ content types
 
@@ -101,7 +101,7 @@ async def read_head(content: OpenContent, size: int = 64) -> bytes:
     return head[:size]
 
 
-class ContentTypeCheck:
+class ContentTypeCheck(DocumentProcessor):
     """Rejects documents whose bytes don't match their declared type.
 
     Args:
@@ -115,9 +115,11 @@ class ContentTypeCheck:
     def __init__(self, *, allow_unknown: bool = True) -> None:
         self.allow_unknown = allow_unknown
 
+    @override
     def accepts(self, document: DocumentRead) -> bool:
         return True
 
+    @override
     async def process(self, document: DocumentRead, content: OpenContent) -> ProcessingResult:
         declared = document.content_type.split(";")[0].strip().lower()
         detected = detect(await read_head(content))
@@ -149,9 +151,13 @@ class ExtractedText:
 class TextExtractor(Protocol):
     """Turns a document's content into text (``None``: not a type it reads)."""
 
-    def handles(self, content_type: str) -> bool: ...
+    def handles(self, content_type: str) -> bool:
+        """Whether this extractor reads ``content_type``."""
+        ...
 
-    async def extract(self, content: OpenContent, content_type: str) -> ExtractedText | None: ...
+    async def extract(self, content: OpenContent, content_type: str) -> ExtractedText | None:
+        """The text of ``content``, or ``None`` when it has none."""
+        ...
 
 
 async def read_all(content: OpenContent, max_bytes: int) -> bytes:
@@ -194,7 +200,7 @@ def _docx_text(data: bytes, max_bytes: int) -> str:
     return "\n".join(paragraphs)
 
 
-class BuiltinTextExtractor:
+class BuiltinTextExtractor(TextExtractor):
     """Plain text, CSV, JSON, XML and Word (``.docx``), with no dependencies.
 
     Args:
@@ -205,10 +211,12 @@ class BuiltinTextExtractor:
     def __init__(self, *, max_bytes: int = 20 * 1024 * 1024) -> None:
         self.max_bytes = max_bytes
 
+    @override
     def handles(self, content_type: str) -> bool:
         kind = content_type.split(";")[0].strip().lower()
         return kind.startswith(_TEXT_TYPES) or kind == _DOCX
 
+    @override
     async def extract(self, content: OpenContent, content_type: str) -> ExtractedText | None:
         try:
             data = await read_all(content, self.max_bytes)
@@ -229,7 +237,7 @@ class BuiltinTextExtractor:
         return None  # pragma: no cover - latin-1 decodes anything
 
 
-class TextExtraction:
+class TextExtraction(DocumentProcessor):
     """Extracts each document's text: a derived ``text/plain`` document in
     ``slot`` (when given) and ``characters``, ``pages``, ``language`` as metadata.
 
@@ -257,6 +265,7 @@ class TextExtraction:
     def _extractor(self, content_type: str) -> TextExtractor | None:
         return next((e for e in self.extractors if e.handles(content_type)), None)
 
+    @override
     def accepts(self, document: DocumentRead) -> bool:
         if self.slot is not None and document.slot == self.slot:
             return False  # never extract the extracted text again
@@ -264,6 +273,7 @@ class TextExtraction:
             return self._accepts(document)
         return self._extractor(document.content_type) is not None
 
+    @override
     async def process(self, document: DocumentRead, content: OpenContent) -> ProcessingResult:
         extractor = self._extractor(document.content_type)
         if extractor is None:

@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, override
 
 import httpx
 from resource_engine.errors import ConditionNotSupported, RemoteCallFailed
-from resource_engine.ports.authz import AuthzRequest
+from resource_engine.ports.authz import AuthzRequest, PolicyEngine
 
 from resource_engine_opa.ucast import ucast_condition
 
@@ -29,7 +29,7 @@ def encode(value: Any) -> Any:
     return value
 
 
-class OpaEngine:
+class OpaEngine(PolicyEngine):
     """``PolicyEngine`` over OPA's REST API.
 
     Args:
@@ -63,6 +63,7 @@ class OpaEngine:
         self.headers = dict(headers or {})
 
     def input_document(self, request: AuthzRequest) -> dict[str, Any]:
+        """The OPA ``input`` for ``request``."""
         doc: dict[str, Any] = {
             "subject": request.subject,
             "action": request.action,
@@ -102,6 +103,7 @@ class OpaEngine:
             )
         return _json(response)
 
+    @override
     async def evaluate(self, request: AuthzRequest) -> Any:
         body: dict[str, Any] = {"input": self.input_document(request)}
         if not request.unknowns:

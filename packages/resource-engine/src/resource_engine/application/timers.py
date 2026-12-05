@@ -202,6 +202,7 @@ class TimerJob:
         self.clock = clock or (lambda: datetime.now(UTC))
 
     def timers(self) -> list[tuple[ResourceDefinition, TimerDefinition]]:
+        """Every timer of the registered resources, with its resource."""
         return [
             (d, t)
             for d in self.manager.registry
@@ -210,6 +211,7 @@ class TimerJob:
         ]
 
     async def run_once(self) -> TimerRun:
+        """Fire the transitions whose timers are due; returns what ran."""
         from resource_engine.application.query import ListQuery
 
         now = self.clock()
@@ -261,6 +263,7 @@ class TimerJob:
         return TimerRun(fired, skipped, failed, due)
 
     async def __call__(self) -> TimerRun:
+        """Run once (as a job)."""
         return await self.run_once()
 
 

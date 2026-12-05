@@ -47,7 +47,9 @@ CONTENT_TYPES = {
 class PdfConverter(Protocol):
     """Prints HTML to PDF (``GotenbergPdfConverter``)."""
 
-    async def html_to_pdf(self, html: str) -> bytes: ...
+    async def html_to_pdf(self, html: str) -> bytes:
+        """The PDF printed from ``html``."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -126,6 +128,8 @@ class DocumentGenerator:
         format: DocumentFormat = "pdf",
         locale: str | None = None,
     ) -> GeneratedDocument:
+        """Render ``template`` with ``context`` (HTML or PDF, in ``locale``), ready to attach to a
+        record."""
         if format not in CONTENT_TYPES:
             raise ConfigurationError(f"Unknown document format {format!r}")
         source = "html" if format == "pdf" else format

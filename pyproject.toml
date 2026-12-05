@@ -89,9 +89,10 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "S", "ASYNC", "RUF", "PT",
-          # every public module, package, class and function has a docstring
-          # (the project keeps its own docstring layout, so only presence)
-          "D100", "D101", "D103", "D104"]
+          # every public module, package, class, method and function has a
+          # docstring (the project keeps its own docstring layout, so only
+          # presence); a method marked @override inherits its base's docstring
+          "D100", "D101", "D102", "D103", "D104"]
 ignore = [
     "S101",    # asserts narrow types in the code and are how tests check things
     "RUF012",  # resources are declared with class attributes, lists and dicts included
@@ -115,6 +116,8 @@ ignore = [
 "scripts/**" = ["S603", "S607", "D1"]
 "benchmarks/**" = ["D1"]
 "conftest.py" = ["D1"]
+# the contract suites' test methods are named for what they check, like tests
+"packages/resource-engine/src/resource_engine/testing/contracts.py" = ["D102"]
 
 [tool.resource-engine]
 registry = "invoices.bootstrap:tenant_registry"

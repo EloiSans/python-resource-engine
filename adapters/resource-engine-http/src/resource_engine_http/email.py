@@ -21,12 +21,12 @@ from __future__ import annotations
 import base64
 from collections.abc import Callable, Mapping, Sequence
 from email.utils import parseaddr
-from typing import Any
+from typing import Any, override
 
 import httpx
 from resource_engine.calls import outgoing_call
 from resource_engine.errors import EmailRejected
-from resource_engine.ports.email import EmailEvent, EmailMessage
+from resource_engine.ports.email import EmailEvent, EmailMessage, EmailSender
 
 from resource_engine_http.errors import check_response, transport_failed
 
@@ -74,7 +74,7 @@ def _headers(message: EmailMessage) -> dict[str, str]:
 # ---------------------------------------------------------------- Postmark
 
 
-class PostmarkEmailSender:
+class PostmarkEmailSender(EmailSender):
     """``EmailSender`` over Postmark's ``/email`` API.
 
     Args:
@@ -103,6 +103,7 @@ class PostmarkEmailSender:
         self.url = url.rstrip("/") + "/email"
 
     def payload(self, message: EmailMessage) -> dict[str, Any]:
+        """The Postmark request body for ``message``."""
         body: dict[str, Any] = {
             "From": message.sender,
             "To": ", ".join(message.to),
@@ -138,6 +139,7 @@ class PostmarkEmailSender:
         except ValueError:
             return False
 
+    @override
     async def send(self, message: EmailMessage) -> str | None:
         response = await _post(
             self.client,
@@ -173,7 +175,7 @@ def parse_postmark(payload: Mapping[str, Any]) -> list[EmailEvent]:
 # ---------------------------------------------------------------- SendGrid
 
 
-class SendGridEmailSender:
+class SendGridEmailSender(EmailSender):
     """``EmailSender`` over SendGrid's ``/v3/mail/send`` API.
 
     Args:
@@ -198,6 +200,7 @@ class SendGridEmailSender:
         return {"email": address or value, **({"name": name} if name else {})}
 
     def payload(self, message: EmailMessage) -> dict[str, Any]:
+        """The SendGrid request body for ``message``."""
         personalization: dict[str, Any] = {"to": [self._address(a) for a in message.to]}
         if message.cc:
             personalization["cc"] = [self._address(a) for a in message.cc]
@@ -230,6 +233,7 @@ class SendGridEmailSender:
             ]
         return body
 
+    @override
     async def send(self, message: EmailMessage) -> str | None:
         response = await _post(
             self.client,
@@ -271,7 +275,7 @@ def parse_sendgrid(payload: Sequence[Mapping[str, Any]]) -> list[EmailEvent]:
 # ------------------------------------------------------- Microsoft Graph
 
 
-class GraphEmailSender:
+class GraphEmailSender(EmailSender):
     """``EmailSender`` over Microsoft Graph ``sendMail``, from a Microsoft 365
     mailbox (an application with the ``Mail.Send`` permission).
 
@@ -308,6 +312,7 @@ class GraphEmailSender:
         return {"emailAddress": {"address": address or value, **({"name": name} if name else {})}}
 
     def payload(self, message: EmailMessage) -> dict[str, Any]:
+        """The Graph ``sendMail`` request body for ``message``."""
         html = message.html is not None
         mail: dict[str, Any] = {
             "subject": message.subject,
@@ -338,6 +343,7 @@ class GraphEmailSender:
             ]
         return {"message": mail, "saveToSentItems": self.save_to_sent_items}
 
+    @override
     async def send(self, message: EmailMessage) -> str | None:
         await _post(
             self.client,

@@ -34,6 +34,7 @@ class SystemRole:
 
     @classmethod
     def admin(cls, name: str = "admin") -> SystemRole:
+        """A role granted every action."""
         return cls(
             name,
             ["*"],
@@ -44,6 +45,7 @@ class SystemRole:
 
     @classmethod
     def viewer(cls, name: str = "viewer") -> SystemRole:
+        """A role that reads and downloads everything."""
         return cls(name, ["*:list", "*:get", "*:download:*"], "Read-only access")
 
 
@@ -71,4 +73,5 @@ class AuthzConfig:
                 raise ConfigurationError(f"bootstrap grants unknown system role {target!r}")
 
     def system_role(self, name: str) -> SystemRole | None:
+        """The system role called ``name``, if any."""
         return next((r for r in self.system_roles if r.name == name), None)

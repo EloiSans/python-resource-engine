@@ -5,12 +5,12 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any
+from typing import Any, override
 
 import httpx
 import jwt
 from resource_engine.errors import AuthenticationFailed
-from resource_engine.ports.identity import Principal
+from resource_engine.ports.identity import Authenticator, Principal
 
 #: Asymmetric algorithms only: ``none`` and HMAC are never accepted.
 DEFAULT_ALGORITHMS = ("RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384")
@@ -95,6 +95,8 @@ class JwksCache:
         self._keys, self._fetched = keys, time.monotonic()
 
     async def key(self, kid: str | None) -> jwt.PyJWK:
+        """The signing key ``kid``, fetching the key set again when it is stale or does not have
+        it."""
         async with self._lock:
             now = time.monotonic()
             stale = now - self._fetched > self.ttl
@@ -109,7 +111,7 @@ class JwksCache:
             raise _fail("unknown_key", "The token is signed with an unknown key") from None
 
 
-class OidcAuthenticator:
+class OidcAuthenticator(Authenticator):
     """``Authenticator`` for JWTs issued by an OpenID Connect provider.
 
     Args:
@@ -160,6 +162,7 @@ class OidcAuthenticator:
         response.raise_for_status()
         return response.json()["jwks_uri"]
 
+    @override
     async def authenticate(self, token: str) -> Principal:
         try:
             header = jwt.get_unverified_header(token)

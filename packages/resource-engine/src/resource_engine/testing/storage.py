@@ -6,10 +6,17 @@ import secrets
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from typing import override
 
 from resource_engine.documents.content import Measured, read_all
 from resource_engine.errors import BlobNotFound
-from resource_engine.ports.storage import BlobInfo, Content, PresignedRequest
+from resource_engine.ports.storage import (
+    BlobInfo,
+    BlobStore,
+    Content,
+    PresignedRequest,
+    SupportsPresignedUrls,
+)
 
 
 @dataclass
@@ -19,13 +26,14 @@ class _Blob:
 
 
 @dataclass
-class InMemoryBlobStore:
+class InMemoryBlobStore(BlobStore, SupportsPresignedUrls):
     """Blobs in a dict. Presigned URLs look like ``memory://put/<token>``; tests
     complete them with ``upload(request, data)`` and ``download(request)``."""
 
     blobs: dict[str, _Blob] = field(default_factory=dict)
     _tokens: dict[str, tuple[str, str, datetime]] = field(default_factory=dict)
 
+    @override
     async def put(
         self, key: str, content: Content, *, content_type: str, max_bytes: int | None = None
     ) -> BlobInfo:
@@ -42,25 +50,30 @@ class InMemoryBlobStore:
         self.blobs[key] = _Blob(data, info)
         return info
 
+    @override
     async def open(self, key: str) -> AsyncIterator[bytes]:
         blob = self.blobs.get(key)
         if blob is None:
             raise BlobNotFound(f"No blob {key!r}")
         yield blob.data
 
+    @override
     async def head(self, key: str) -> BlobInfo | None:
         blob = self.blobs.get(key)
         return blob.info if blob else None
 
+    @override
     async def delete(self, keys: Sequence[str]) -> None:
         for key in keys:
             self.blobs.pop(key, None)
 
+    @override
     async def list(self, prefix: str = "") -> AsyncIterator[BlobInfo]:
         for key in sorted(self.blobs):
             if key.startswith(prefix):
                 yield self.blobs[key].info
 
+    @override
     async def presign_put(
         self, key: str, *, content_type: str, expires: timedelta
     ) -> PresignedRequest:
@@ -71,6 +84,7 @@ class InMemoryBlobStore:
             f"memory://put/{token}", "PUT", expires_at, {"Content-Type": content_type}
         )
 
+    @override
     async def presign_get(
         self, key: str, *, expires: timedelta, download_name: str | None = None
     ) -> PresignedRequest:
@@ -92,4 +106,5 @@ class InMemoryBlobStore:
         await self.put(key, data, content_type=request.headers.get("Content-Type", ""))
 
     async def download(self, request: PresignedRequest) -> bytes:
+        """The content a presigned download request would fetch."""
         return await read_all(self.open(self._resolve(request, "GET")))

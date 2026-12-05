@@ -28,6 +28,7 @@ class ResourceRegistry:
             self._engine_actions[action.name] = action
 
     def engine_actions(self) -> list[Any]:
+        """Engine actions not tied to a resource (``register_actions``)."""
         return list(self._engine_actions.values())
 
     def event_types(self) -> list[type[Any]]:
@@ -39,6 +40,7 @@ class ResourceRegistry:
         return list(seen.values())
 
     def register[R: type[Resource]](self, resource_cls: R) -> R:
+        """Validate and add a resource class; returns it, so it works as a decorator."""
         definition = resource_cls.definition()
         if definition.parent is not None:
             base = definition.parent
@@ -100,6 +102,7 @@ class ResourceRegistry:
         return registered
 
     def get(self, resource: str | type[Resource]) -> ResourceDefinition:
+        """The definition of a resource, by name or class. Raises ``ResourceNotRegistered``."""
         name = resource if isinstance(resource, str) else resource.definition().name
         try:
             return self._definitions[name]

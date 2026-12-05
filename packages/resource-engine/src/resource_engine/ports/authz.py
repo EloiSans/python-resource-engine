@@ -22,6 +22,7 @@ class Decision:
     system_role: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
+        """The decision as JSON-ready data."""
         return {
             "allowed": self.allowed,
             "reason": self.reason,
@@ -42,6 +43,7 @@ class FieldAccess:
 
     @property
     def blocked(self) -> frozenset[str]:
+        """Fields the caller may not write: denied and conditional ones."""
         return self.denied | self.conditional
 
 
@@ -49,7 +51,9 @@ class FieldRules(Protocol):
     """Field decisions for one principal, resource and mode, prepared once and
     evaluated per record (cheap, synchronous)."""
 
-    def decide(self, *, resource: Any = ..., input: Any = ...) -> FieldAccess: ...
+    def decide(self, *, resource: Any = ..., input: Any = ...) -> FieldAccess:
+        """The field decisions for one record (``resource``) or one write (``input``)."""
+        ...
 
 
 class Authorizer(Protocol):

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol, override
 
 from resource_engine.domain.events import DomainEvent
 from resource_engine.errors import OutboxNotSupported
@@ -22,26 +22,32 @@ logger = logging.getLogger("resource_engine.messaging")
 class EventDelivery(Protocol):
     """Strategy called by the manager right before and right after commit."""
 
-    async def before_commit(self, ctx: OperationContext, uow: UnitOfWork) -> None: ...
+    async def before_commit(self, ctx: OperationContext, uow: UnitOfWork) -> None:
+        """Called inside the transaction, right before commit."""
+        ...
 
-    async def after_commit(self, ctx: OperationContext) -> None: ...
+    async def after_commit(self, ctx: OperationContext) -> None:
+        """Called once the transaction has committed."""
+        ...
 
 
-class AfterCommitDelivery:
+class AfterCommitDelivery(EventDelivery):
     """Publish in-process after commit. Best effort: lost if the process dies."""
 
     def __init__(self, publisher: EventPublisher) -> None:
         self.publisher = publisher
 
+    @override
     async def before_commit(self, ctx: OperationContext, uow: UnitOfWork) -> None:
         return None
 
+    @override
     async def after_commit(self, ctx: OperationContext) -> None:
         if ctx.events:
             await self.publisher.publish(list(ctx.events))
 
 
-class TransportEventPublisher:
+class TransportEventPublisher(EventPublisher):
     """``EventPublisher`` that serialises events and sends them to a broker."""
 
     def __init__(
@@ -50,13 +56,14 @@ class TransportEventPublisher:
         self.transport = transport
         self.serializer = serializer or EventSerializer()
 
+    @override
     async def publish(self, events: Sequence[DomainEvent]) -> None:
         await self.transport.publish(
             [envelope for e in events for envelope in self.serializer.to_envelopes(e)]
         )
 
 
-class OutboxDelivery:
+class OutboxDelivery(EventDelivery):
     """Transactional outbox: events are stored with the business change.
 
     Envelopes are written through ``uow.outbox()`` before commit, so they exist if
@@ -73,6 +80,7 @@ class OutboxDelivery:
         self.live = live
 
     def envelopes(self, ctx: OperationContext) -> list[EventEnvelope]:
+        """The envelopes of the operation's events."""
         return [
             envelope
             for e in ctx.events
@@ -81,6 +89,7 @@ class OutboxDelivery:
             )
         ]
 
+    @override
     async def before_commit(self, ctx: OperationContext, uow: UnitOfWork) -> None:
         if not ctx.events:
             return
@@ -95,6 +104,7 @@ class OutboxDelivery:
         ctx.extras["outbox_envelopes"] = envelopes
         await uow.outbox().add(envelopes)
 
+    @override
     async def after_commit(self, ctx: OperationContext) -> None:
         envelopes = ctx.extras.get("outbox_envelopes")
         if self.live is None or not envelopes:

@@ -5,13 +5,19 @@ from __future__ import annotations
 import contextlib
 from collections.abc import AsyncIterator, Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, override
 
 from botocore.exceptions import BotoCoreError, ClientError
 from resource_engine.documents.content import Measured
 from resource_engine.documents.model import content_disposition
 from resource_engine.errors import BlobNotFound, StorageFailed
-from resource_engine.ports.storage import BlobInfo, Content, PresignedRequest
+from resource_engine.ports.storage import (
+    BlobInfo,
+    BlobStore,
+    Content,
+    PresignedRequest,
+    SupportsPresignedUrls,
+)
 
 MIN_PART = 5 * 1024 * 1024  # S3 minimum for all parts but the last
 DELETE_BATCH = 1000
@@ -42,7 +48,7 @@ def _missing(exc: ClientError) -> bool:
     return exc.response.get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound")
 
 
-class S3BlobStore:
+class S3BlobStore(BlobStore, SupportsPresignedUrls):
     """``BlobStore`` and ``SupportsPresignedUrls`` over an aiobotocore S3 client.
 
     Args:
@@ -76,6 +82,7 @@ class S3BlobStore:
             details={"operation": operation, "bucket": self.bucket},
         )
 
+    @override
     async def put(
         self, key: str, content: Content, *, content_type: str, max_bytes: int | None = None
     ) -> BlobInfo:
@@ -146,6 +153,7 @@ class S3BlobStore:
             sha256=measured.sha256,
         )
 
+    @override
     async def open(self, key: str) -> AsyncIterator[bytes]:
         try:
             response = await self.client.get_object(Bucket=self.bucket, Key=self._key(key))
@@ -157,6 +165,7 @@ class S3BlobStore:
             while chunk := await body.read(256 * 1024):
                 yield chunk
 
+    @override
     async def head(self, key: str) -> BlobInfo | None:
         try:
             response = await self.client.head_object(Bucket=self.bucket, Key=self._key(key))
@@ -173,6 +182,7 @@ class S3BlobStore:
             sha256=(response.get("Metadata") or {}).get("sha256"),
         )
 
+    @override
     async def delete(self, keys: Sequence[str]) -> None:
         for start in range(0, len(keys), DELETE_BATCH):
             batch = [{"Key": self._key(k)} for k in keys[start : start + DELETE_BATCH]]
@@ -186,6 +196,7 @@ class S3BlobStore:
             if errors:
                 raise self._failed("delete", RuntimeError(errors[0].get("Message")))
 
+    @override
     async def list(self, prefix: str = "") -> AsyncIterator[BlobInfo]:
         paginator = self.client.get_paginator("list_objects_v2")
         try:
@@ -200,6 +211,7 @@ class S3BlobStore:
         except ClientError as exc:
             raise self._failed("list", exc) from exc
 
+    @override
     async def presign_put(
         self, key: str, *, content_type: str, expires: timedelta
     ) -> PresignedRequest:
@@ -212,6 +224,7 @@ class S3BlobStore:
             url, "PUT", datetime.now(UTC) + expires, {"Content-Type": content_type}
         )
 
+    @override
     async def presign_get(
         self, key: str, *, expires: timedelta, download_name: str | None = None
     ) -> PresignedRequest:

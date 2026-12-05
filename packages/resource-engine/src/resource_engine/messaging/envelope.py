@@ -69,6 +69,7 @@ class EventEnvelope:
         return attrs
 
     def to_dict(self) -> dict[str, Any]:
+        """The envelope as JSON-ready data."""
         data: dict[str, Any] = {
             "id": self.id,
             "type": self.type,
@@ -86,10 +87,12 @@ class EventEnvelope:
         return data
 
     def to_json(self) -> str:
+        """The envelope as compact JSON."""
         return json.dumps(self.to_dict(), ensure_ascii=False, separators=(",", ":"))
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> EventEnvelope:
+        """The envelope ``to_dict`` produced."""
         return cls(
             id=data["id"],
             type=data["type"],
@@ -105,6 +108,7 @@ class EventEnvelope:
 
     @classmethod
     def from_json(cls, raw: str | bytes) -> EventEnvelope:
+        """The envelope ``to_json`` produced."""
         return cls.from_dict(json.loads(raw))
 
 
@@ -168,6 +172,7 @@ class EventSerializer:
         correlation_id: str | None = None,
         resource: str | None = None,
     ) -> EventEnvelope:
+        """The envelope of ``event`` in its current version."""
         payload = {
             f.name: to_jsonable(getattr(event, f.name))
             for f in dataclasses.fields(event)

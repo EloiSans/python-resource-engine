@@ -36,6 +36,7 @@ class TupleSync:
         self.relations = dict(relations)
 
     def tuples(self, resource: str, entity: Any, entity_id: Any) -> list[ClientTuple]:
+        """The tuples a record implies."""
         target = self.engine.object(resource, entity_id)
         return [
             ClientTuple(user=user, relation=relation, object=target)
@@ -43,11 +44,13 @@ class TupleSync:
         ]
 
     async def write(self, resource: str, entity: Any, entity_id: Any) -> None:
+        """Write the record's tuples to OpenFGA."""
         tuples = self.tuples(resource, entity, entity_id)
         if tuples:
             await self.engine.client.write_tuples(tuples)
 
     async def delete(self, resource: str, entity: Any, entity_id: Any) -> None:
+        """Delete the record's tuples from OpenFGA."""
         tuples = self.tuples(resource, entity, entity_id)
         if tuples:
             await self.engine.client.delete_tuples(tuples)

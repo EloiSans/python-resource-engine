@@ -43,6 +43,7 @@ class Retention:
         return [value] if isinstance(value, str) else list(value)
 
     def condition(self) -> dict[str, Any]:
+        """The rule's resource and outcome filter, as a list condition."""
         parts = []
         for field, value in (("resource", self.resource), ("outcome", self.outcome)):
             values = self._values(value)
@@ -51,6 +52,7 @@ class Retention:
         return parts[0] if len(parts) == 1 else {"and": parts}
 
     def matches(self, entry: Any) -> bool:
+        """Whether ``entry`` falls under this rule."""
         resources, outcomes = self._values(self.resource), self._values(self.outcome)
         return (resources is None or entry.resource in resources) and (
             outcomes is None or entry.outcome in outcomes
@@ -115,6 +117,7 @@ class AuditJanitor:
         self.entries_resource = entries
 
     async def run_once(self, now: datetime | None = None) -> AuditJanitorStats:
+        """Seal pending entries, then delete those past their retention."""
         now = now or datetime.now(UTC)
         stats = AuditJanitorStats()
         if self.sealer is not None:
@@ -240,6 +243,7 @@ class AuditJanitor:
     async def run_forever(
         self, *, interval: float = 3600.0, stop: asyncio.Event | None = None
     ) -> None:
+        """Run every ``interval`` seconds until ``stop`` is set; failures are logged."""
         stop = stop or asyncio.Event()
         while not stop.is_set():
             try:

@@ -45,13 +45,16 @@ class DocumentSlot:
         object.__setattr__(self, "required_for", tuple(self.required_for))
 
     def accepts(self, content_type: str) -> bool:
+        """Whether the slot takes ``content_type`` (patterns such as ``image/*``)."""
         base = content_type.split(";", 1)[0].strip().lower()
         return any(fnmatch.fnmatchcase(base, pattern) for pattern in self.content_types)
 
     def allows(self, mode: Literal["api", "presigned"]) -> bool:
+        """Whether the slot takes uploads through the API or presigned URLs."""
         return self.upload in (mode, "any")
 
     def problems(self) -> list[str]:
+        """What is wrong with the slot's declaration (empty when valid)."""
         out = []
         if not _NAME.match(self.name):
             out.append(f"slot name {self.name!r} must be snake_case")

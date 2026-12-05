@@ -4,11 +4,12 @@ system-role grants and the permission summaries behind ``/authz/me``."""
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, override
 
 from resource_engine.authz.catalog import FIELD_KINDS, Catalog, action_matches
 from resource_engine.authz.config import AuthzConfig
 from resource_engine.authz.roles import IdpRoleSource
+from resource_engine.ports.authz import Authorizer
 from resource_engine.ports.identity import Principal
 
 if TYPE_CHECKING:
@@ -43,7 +44,7 @@ def subject_view(principal: Principal, roles: Iterable[str]) -> dict[str, Any]:
     }
 
 
-class RoleBasedAuthorizer:
+class RoleBasedAuthorizer(Authorizer):
     """Base of ``PolicyAuthorizer`` and ``EngineAuthorizer``.
 
     Subclasses implement ``check``, ``scope`` and ``field_rules``.
@@ -59,6 +60,8 @@ class RoleBasedAuthorizer:
         self.catalog = Catalog.from_registry(registry)
 
     async def roles_of(self, principal: Principal) -> frozenset[str]:
+        """The caller's application roles: from the role source, the API key and the bootstrap
+        mapping."""
         roles = set(await self.role_source.roles(principal))
         if principal.provider == "apikey" and principal.issuer == "resource-engine":
             roles |= principal.roles  # an API key carries application roles, checked on create
@@ -86,6 +89,7 @@ class RoleBasedAuthorizer:
                 return role.name
         return None
 
+    @override
     async def check(  # pragma: no cover
         self,
         principal: Any,
@@ -100,6 +104,8 @@ class RoleBasedAuthorizer:
     async def field_rules(
         self, principal: Any, resource: str, mode: str
     ) -> Any:  # pragma: no cover
+        """The field decisions for ``principal`` on ``resource`` in ``mode`` (``read`` or
+        ``write``)."""
         raise NotImplementedError
 
     async def permissions(self, principal: Principal | None) -> dict[str, str]:

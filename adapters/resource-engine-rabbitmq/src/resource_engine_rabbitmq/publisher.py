@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable, Sequence
+from typing import override
 
 import aio_pika
 from resource_engine.errors import PublishFailed
 from resource_engine.messaging import EventEnvelope
+from resource_engine.ports.messaging import MessagePublisher
 
 type RoutingKey = Callable[[EventEnvelope], str]
 
@@ -17,7 +19,7 @@ def default_routing_key(envelope: EventEnvelope) -> str:
     return f"{envelope.resource or 'events'}.{envelope.type}"
 
 
-class RabbitMqMessagePublisher:
+class RabbitMqMessagePublisher(MessagePublisher):
     """``MessagePublisher`` for a RabbitMQ exchange.
 
     Args:
@@ -56,6 +58,7 @@ class RabbitMqMessagePublisher:
             headers=dict(env.attributes()),
         )
 
+    @override
     async def publish(self, messages: Sequence[EventEnvelope]) -> None:
         if not messages:
             return

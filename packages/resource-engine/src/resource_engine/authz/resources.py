@@ -11,7 +11,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, override
 
 from resource_engine.application.context import OperationContext
 from resource_engine.application.resource import Resource
@@ -175,11 +175,13 @@ class PolicyResource(Resource):
     }
 
     @classmethod
+    @override
     def build_entity(cls, data: Any, ctx: OperationContext) -> Policy:
         values = data.model_dump()
         return Policy(id=uuid.uuid4().hex, **values)
 
     @classmethod
+    @override
     def apply_update(cls, entity: Any, data: Any, ctx: OperationContext) -> None:
         for key, value in data.model_dump(exclude_unset=True).items():
             setattr(entity, key, value)
@@ -282,5 +284,6 @@ class RoleAssignmentResource(Resource):
     }
 
     @classmethod
+    @override
     def build_entity(cls, data: Any, ctx: OperationContext) -> RoleAssignment:
         return RoleAssignment(id=uuid.uuid4().hex, **data.model_dump())

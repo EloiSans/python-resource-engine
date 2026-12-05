@@ -17,9 +17,11 @@ limiter = SlidingWindowLimiter(RedisRateLimitStore(Redis.from_url(os.environ["RE
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, override
 
 from resource_engine.errors import StorageFailed
+from resource_engine.ports.cache import Cache
+from resource_engine.ratelimit import RateLimitStore
 
 # INCRBY the current window (setting its expiry on first use), read the
 # previous one; both keys share a hash tag, so this also works on a cluster.
@@ -37,7 +39,7 @@ return {current, previous}
 """
 
 
-class RedisRateLimitStore:
+class RedisRateLimitStore(RateLimitStore):
     """A ``RateLimitStore`` on Redis or Valkey (``redis.asyncio.Redis``).
 
     Args:
@@ -52,6 +54,7 @@ class RedisRateLimitStore:
         self.fail_open = fail_open
         self._script = client.register_script(_HIT)
 
+    @override
     async def hit(self, key: str, window: int, ttl: int, amount: int = 1) -> tuple[int, int]:
         tag = "{" + key + "}"
         try:
@@ -70,7 +73,7 @@ class RedisRateLimitStore:
         return int(current), int(previous)
 
 
-class RedisCache:
+class RedisCache(Cache):
     """A ``Cache`` on Redis or Valkey.
 
     Values are pickled and signed with ``secret`` (HMAC-SHA256): an entry that
@@ -96,6 +99,7 @@ class RedisCache:
 
         return hmac.new(self.secret, payload, hashlib.sha256).digest()
 
+    @override
     async def get(self, key: str) -> Any | None:
         import hmac
         import pickle
@@ -108,12 +112,14 @@ class RedisCache:
             return None
         return pickle.loads(payload)  # noqa: S301 - signed by this application
 
+    @override
     async def set(self, key: str, value: Any, ttl: float) -> None:
         import pickle
 
         payload = pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL)
         await self.client.set(self.prefix + key, self._sign(payload) + payload, px=int(ttl * 1000))
 
+    @override
     async def delete(self, *keys: str) -> None:
         if keys:
             await self.client.delete(*(self.prefix + k for k in keys))

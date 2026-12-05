@@ -32,7 +32,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, override
 
 from resource_engine.application.query import ListQuery, Page
 from resource_engine.errors import QueryNotSupported, RemoteCallFailed
@@ -148,8 +148,10 @@ class DynamoDbRepository(DocumentRepository):
         self.max_items = max_items
 
     def key(self, value: Any) -> dict[str, Any]:
+        """The DynamoDB key of the item with id ``value``."""
         return {self.table.key: to_attribute(value)}
 
+    @override
     async def fetch(self, key: Any) -> dict[str, Any] | None:
         try:
             response = await self.client.get_item(
@@ -199,6 +201,7 @@ class DynamoDbRepository(DocumentRepository):
         except Exception as exc:
             raise _failed(operation, exc) from exc
 
+    @override
     async def list(self, query: ListQuery) -> Page[Any]:
         entities = [self.codec.decode(d) for d in await self._read(query)]
         items, total = select(entities, query)
@@ -216,6 +219,7 @@ class DynamoDbUnitOfWork(DocumentUnitOfWork):
         self.store = store
         self.client = store.client
 
+    @override
     def make_repository(self, resource_name: str) -> DynamoDbRepository:
         try:
             table = self.store.tables[resource_name]
@@ -231,6 +235,7 @@ class DynamoDbUnitOfWork(DocumentUnitOfWork):
         )
 
     def item(self, write: Write) -> dict[str, Any]:
+        """The ``TransactWriteItems`` entry of ``write``, with its create and version conditions."""
         table = self.store.tables[write.resource]
         names: dict[str, str] = {}
         values: dict[str, Any] = {}
@@ -254,6 +259,7 @@ class DynamoDbUnitOfWork(DocumentUnitOfWork):
             body["ReturnValuesOnConditionCheckFailure"] = "ALL_OLD"
         return {"Put" if write.kind == "put" else "Delete": body}
 
+    @override
     async def apply(self, writes: Sequence[Write]) -> None:
         try:
             await self.client.transact_write_items(
@@ -303,6 +309,7 @@ class DynamoDbStore:
                 self.version_fields[name] = definition.version_field
 
     def unit_of_work(self) -> DynamoDbUnitOfWork:
+        """A unit of work over the store's tables."""
         return DynamoDbUnitOfWork(self)
 
 

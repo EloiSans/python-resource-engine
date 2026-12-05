@@ -113,15 +113,21 @@ class ActivityLog(Protocol):
         """Every worker that registered, most recently seen first."""
         ...
 
-    async def record_job_run(self, run: JobRunRecord) -> None: ...
+    async def record_job_run(self, run: JobRunRecord) -> None:
+        """Store one run of a job."""
+        ...
 
     async def job_runs(self, job: str | None = None, limit: int = 50) -> list[JobRunRecord]:
         """Runs (of ``job``), newest first."""
         ...
 
-    async def request_run(self, job: str, requested_by: str | None) -> RunRequest: ...
+    async def request_run(self, job: str, requested_by: str | None) -> RunRequest:
+        """Ask for ``job`` to run now; the request stays ``pending`` until a worker claims it."""
+        ...
 
-    async def run_request(self, request_id: str) -> RunRequest | None: ...
+    async def run_request(self, request_id: str) -> RunRequest | None:
+        """One request by id, with its current status (``None``: unknown id)."""
+        ...
 
     async def claim_requests(
         self, owner: str, jobs: Collection[str], limit: int = 10
@@ -132,9 +138,13 @@ class ActivityLog(Protocol):
 
     async def finish_request(
         self, request_id: str, status: RequestStatus, error: str | None = None
-    ) -> None: ...
+    ) -> None:
+        """Close a claimed request with ``ok``, ``failed`` or ``skipped``."""
+        ...
 
-    async def record_delivery(self, record: DeliveryRecord) -> None: ...
+    async def record_delivery(self, record: DeliveryRecord) -> None:
+        """Store how one consumer handled one message."""
+        ...
 
     async def deliveries(self, message_id: str) -> list[DeliveryRecord]:
         """Every consumer's handling of ``message_id``, oldest first."""

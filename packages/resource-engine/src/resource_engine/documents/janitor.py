@@ -49,6 +49,8 @@ class DocumentJanitor:
             return [dataclasses.replace(d) for d in page.items]
 
     async def run_once(self, now: datetime | None = None) -> JanitorStats:
+        """Expire stale uploads, purge deleted content and remove orphan blobs; returns the
+        counts."""
         now = now or datetime.now(UTC)
         stats = JanitorStats()
         manager = self.documents.manager

@@ -139,6 +139,7 @@ class DocumentManager:
 
     @staticmethod
     def slot(definition: ResourceDefinition, name: str) -> DocumentSlot:
+        """The slot ``name`` of a resource. Raises ``DocumentSlotNotFound``."""
         try:
             return definition.document_slots[name]
         except KeyError:
@@ -166,6 +167,7 @@ class DocumentManager:
 
     @staticmethod
     def key(owner_resource: str, owner_id: Any, document_id: str) -> str:
+        """The blob key of a document: owner resource, owner id, document id."""
         return f"{owner_resource}/{quote(str(owner_id), safe='')}/{document_id}"
 
     async def _owned(
@@ -471,6 +473,7 @@ class DocumentManager:
     async def detach(
         self, resource: Any, entity_id: Any, document_id: str, *, actor: Any = None
     ) -> None:
+        """Detach a document from its record; its content is purged later."""
         m = self.manager
         definition = m.registry.get(resource)
         ctx = m._context(definition, "detach", actor=actor, entity_id=entity_id)
@@ -531,6 +534,7 @@ class DocumentManager:
             await m._gate_record(ctx, action, owner)
 
     async def get(self, document_id: str, *, actor: Any = None) -> DocumentRead:
+        """A document's metadata, if ``actor`` may read its record."""
         doc = await self._get_document(document_id)
         await self._gate_owner(doc, "get", actor)
         return DocumentRead.model_validate(doc)
@@ -578,6 +582,7 @@ class DocumentManager:
     async def download_url(
         self, document_id: str, *, expires: timedelta | None = None, actor: Any = None
     ) -> PresignedRequest:
+        """A presigned URL that downloads an available document."""
         if not isinstance(self.store, SupportsPresignedUrls):
             raise ConfigurationError(f"{type(self.store).__name__} cannot presign downloads")
         doc = await self._available(document_id, actor)
@@ -670,6 +675,7 @@ class ContextDocuments:
             )
 
     async def attach(self, new: NewDocument) -> DocumentRead:
+        """Attach a new document to the current record, in its transaction."""
         self._require_tx()
         slot = DocumentManager.slot(self._ctx.resource, new.slot)
         DocumentManager._check(slot, new.content_type, None)
@@ -684,6 +690,7 @@ class ContextDocuments:
         return DocumentRead.model_validate(doc)
 
     async def detach(self, document_id: str) -> None:
+        """Detach one of the current record's documents, in its transaction."""
         self._require_tx()
         doc = await self._documents._repo(self._ctx).get(document_id)
         if doc is None or doc.owner_id != str(self._ctx.entity_id) or doc.status == "deleted":
@@ -691,6 +698,7 @@ class ContextDocuments:
         await self._documents.discard_in(self._ctx, doc)
 
     async def list(self, slot: str | None = None) -> list[DocumentRead]:
+        """The current record's documents (in ``slot``, when given)."""
         self._require_tx()
         docs = await self._documents._owned(self._ctx, slot)
         return [DocumentRead.model_validate(d) for d in docs]

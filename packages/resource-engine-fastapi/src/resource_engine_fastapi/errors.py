@@ -104,6 +104,7 @@ class RateLimitHeadersMiddleware:
         self.app = app
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        """Handle one ASGI call: add the rate limit headers to the response."""
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
@@ -136,6 +137,7 @@ class UnexpectedErrorMiddleware:
         self.app = app
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        """Handle one ASGI call: report an unhandled exception and answer 500."""
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return

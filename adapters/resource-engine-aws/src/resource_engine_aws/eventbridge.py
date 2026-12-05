@@ -16,15 +16,16 @@ EventBridge refuses are reported in ``PublishFailed``.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, override
 
 from resource_engine.errors import PublishFailed
 from resource_engine.messaging import EventEnvelope
+from resource_engine.ports.messaging import MessagePublisher
 
 BATCH = 10
 
 
-class EventBridgePublisher:
+class EventBridgePublisher(MessagePublisher):
     """``MessagePublisher`` over ``PutEvents``.
 
     Args:
@@ -39,6 +40,7 @@ class EventBridgePublisher:
         self.source = source
 
     def entry(self, envelope: EventEnvelope) -> dict[str, Any]:
+        """The ``PutEvents`` entry of ``envelope``."""
         entry: dict[str, Any] = {
             "Source": self.source,
             "DetailType": envelope.type,
@@ -50,6 +52,7 @@ class EventBridgePublisher:
             entry["Resources"] = [f"{self.source}:{envelope.resource}"]
         return entry
 
+    @override
     async def publish(self, messages: Sequence[EventEnvelope]) -> None:
         failed: list[str] = []
         errors: list[str] = []

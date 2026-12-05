@@ -32,6 +32,7 @@ class LocaleMiddleware:
         self.translations = translations
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        """Handle one ASGI call: pick the locale and set ``Content-Language``."""
         if scope["type"] not in ("http", "websocket"):
             await self.app(scope, receive, send)
             return

@@ -14,7 +14,7 @@ from __future__ import annotations
 import builtins
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, override
 
 import httpx
 from resource_engine.application.query import ListQuery, Page
@@ -28,6 +28,8 @@ try:
     from zeep.transports import AsyncTransport
 except ImportError as exc:  # pragma: no cover
     raise ImportError("SOAP support needs the 'soap' extra: resource-engine-http[soap]") from exc
+
+from resource_engine.ports.repository import Repository
 
 from resource_engine_http.errors import transport_failed
 
@@ -116,6 +118,7 @@ class SoapService:
         return _plain(result)
 
     async def close(self) -> None:
+        """Close the HTTP transport."""
         await self.client.transport.aclose()
 
 
@@ -164,7 +167,7 @@ class SoapOperations[E]:
     max_offset: int | None = None
 
 
-class SoapRepository[E]:
+class SoapRepository[E](Repository[E]):
     """``Repository`` backed by SOAP operations (see ``SoapOperations``)."""
 
     def __init__(self, service: SoapService, operations: SoapOperations[E]) -> None:
@@ -184,6 +187,7 @@ class SoapRepository[E]:
             )
         return op
 
+    @override
     async def get(self, entity_id: Any) -> E | None:
         name, build = self._op("get")
         try:
@@ -194,22 +198,26 @@ class SoapRepository[E]:
             raise
         return None if result is None else self.ops.to_entity(result)
 
+    @override
     async def list(self, query: ListQuery) -> Page[E]:
         name, build = self._op("list")
         items, total = self.ops.parse_list(await self.service.call(name, **build(query)))
         return Page([self.ops.to_entity(i) for i in items or []], total, query.offset, query.limit)
 
+    @override
     async def add(self, entity: E) -> E:
         name, build = self._op("add")
         created = self.ops.to_entity(await self.service.call(name, **build(entity)))
         setattr(entity, self.ops.id_field, getattr(created, self.ops.id_field))
         return created
 
+    @override
     async def update(self, entity: E) -> E:
         name, build = self._op("update")
         result = await self.service.call(name, **build(entity))
         return entity if result is None else self.ops.to_entity(result)
 
+    @override
     async def delete(self, entity: E) -> None:
         name, build = self._op("delete")
         await self.service.call(name, **build(entity))

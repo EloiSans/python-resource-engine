@@ -19,13 +19,15 @@ sender = SmtpEmailSender("smtp.example.com", 587, username="api", password=SECRE
 
 from __future__ import annotations
 
+from typing import override
+
 import aiosmtplib
 from resource_engine.email import to_mime
 from resource_engine.errors import EmailRejected, RemoteCallFailed
-from resource_engine.ports.email import EmailMessage
+from resource_engine.ports.email import EmailMessage, EmailSender
 
 
-class SmtpEmailSender:
+class SmtpEmailSender(EmailSender):
     """``EmailSender`` over SMTP (``aiosmtplib``).
 
     Args:
@@ -55,6 +57,7 @@ class SmtpEmailSender:
         self.use_tls = tls and port == 465
         self.start_tls = False if not tls or port == 465 else starttls
 
+    @override
     async def send(self, message: EmailMessage) -> str | None:
         mime = to_mime(message)
         try:

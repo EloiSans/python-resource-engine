@@ -17,11 +17,13 @@ import dataclasses
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import TracebackType
-from typing import Any, Literal, Self
+from typing import Any, Literal, Self, override
 
 import httpx
 from resource_engine.application.query import ListQuery, Page
 from resource_engine.calls import outgoing_call
+from resource_engine.ports.repository import Repository
+from resource_engine.ports.unit_of_work import UnitOfWork
 
 from resource_engine_http.errors import check_response, transport_failed
 
@@ -108,7 +110,7 @@ class RestEndpoint[E]:
         return cls(path=path, **options)
 
 
-class RestRepository[E]:
+class RestRepository[E](Repository[E]):
     """``Repository`` over a REST collection, using a caller-owned ``httpx.AsyncClient``.
 
     ``get`` returns ``None`` on 404 and ``delete`` treats 404 as already deleted.
@@ -145,6 +147,7 @@ class RestRepository[E]:
             return fallback
         return self.endpoint.to_entity(response.json())
 
+    @override
     async def get(self, entity_id: Any) -> E | None:
         response = await self._send("get", "GET", self._item(entity_id))
         if response.status_code == 404:
@@ -152,6 +155,7 @@ class RestRepository[E]:
         self._check(response, "get")
         return self.endpoint.to_entity(response.json())
 
+    @override
     async def list(self, query: ListQuery) -> Page[E]:
         response = await self._send(
             "list", "GET", self.endpoint.path, params=dict(self.endpoint.list_params(query))
@@ -160,6 +164,7 @@ class RestRepository[E]:
         items, total = self.endpoint.parse_page(response, query)
         return Page([self.endpoint.to_entity(i) for i in items], total, query.offset, query.limit)
 
+    @override
     async def add(self, entity: E) -> E:
         response = await self._send(
             "create", "POST", self.endpoint.path, json=self.endpoint.to_payload(entity)
@@ -170,6 +175,7 @@ class RestRepository[E]:
         setattr(entity, self.endpoint.id_field, getattr(created, self.endpoint.id_field))
         return created
 
+    @override
     async def update(self, entity: E) -> E:
         entity_id = getattr(entity, self.endpoint.id_field)
         response = await self._send(
@@ -181,6 +187,7 @@ class RestRepository[E]:
         self._check(response, "update")
         return self._from_response(response, entity)
 
+    @override
     async def delete(self, entity: E) -> None:
         response = await self._send(
             "delete", "DELETE", self._item(getattr(entity, self.endpoint.id_field))
@@ -190,7 +197,7 @@ class RestRepository[E]:
 
 
 @dataclass
-class RemoteUnitOfWork:
+class RemoteUnitOfWork(UnitOfWork):
     """Unit of work for remote repositories (REST, SOAP).
 
     It only hands out repositories: ``commit`` and ``rollback`` do nothing because
@@ -205,6 +212,7 @@ class RemoteUnitOfWork:
     transactional: bool = field(default=False, init=False)
     _cache: dict[str, Any] = field(default_factory=dict, init=False, repr=False)
 
+    @override
     def repository(self, resource_name: str) -> Any:
         if resource_name not in self._cache:
             try:
@@ -216,9 +224,11 @@ class RemoteUnitOfWork:
             self._cache[resource_name] = factory()
         return self._cache[resource_name]
 
+    @override
     async def commit(self) -> None:
         return None
 
+    @override
     async def rollback(self) -> None:
         return None
 

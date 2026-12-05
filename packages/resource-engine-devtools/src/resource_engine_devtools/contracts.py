@@ -58,6 +58,7 @@ class Problem:
         return f"{where}: {self.message}"
 
     def to_dict(self) -> dict[str, str]:
+        """The problem as JSON-ready data."""
         return {"event_type": self.event_type, "path": self.path, "message": self.message}
 
 

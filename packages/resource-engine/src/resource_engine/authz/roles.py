@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable, Mapping
-from typing import Any, Protocol
+from typing import Any, Protocol, override
 
 from resource_engine.application.query import ListQuery
 from resource_engine.ports.identity import Principal
@@ -13,10 +13,12 @@ from resource_engine.ports.identity import Principal
 class RoleSource(Protocol):
     """Where a caller's roles come from: the identity provider, the database, both."""
 
-    async def roles(self, principal: Principal) -> frozenset[str]: ...
+    async def roles(self, principal: Principal) -> frozenset[str]:
+        """The application roles of ``principal``."""
+        ...
 
 
-class IdpRoleSource:
+class IdpRoleSource(RoleSource):
     """Roles from the token, mapped to application role names.
 
     Args:
@@ -30,6 +32,7 @@ class IdpRoleSource:
         self.mapping = dict(mapping or {})
         self.passthrough = passthrough
 
+    @override
     async def roles(self, principal: Principal) -> frozenset[str]:
         out = set()
         for name in principal.roles | principal.groups:
@@ -40,7 +43,7 @@ class IdpRoleSource:
         return frozenset(out)
 
 
-class StoredRoleSource:
+class StoredRoleSource(RoleSource):
     """Roles assigned from the front end (the ``authz_role_assignments`` resource),
     to the principal (``Principal.id``) or to one of its groups. Cached briefly."""
 
@@ -57,8 +60,10 @@ class StoredRoleSource:
         self._cache: dict[str, tuple[float, frozenset[str]]] = {}
 
     def invalidate(self) -> None:
+        """Forget the cached assignments, after they change."""
         self._cache.clear()
 
+    @override
     async def roles(self, principal: Principal) -> frozenset[str]:
         cached = self._cache.get(principal.id)
         if cached and time.monotonic() - cached[0] < self.ttl:
@@ -76,17 +81,19 @@ class StoredRoleSource:
         return result
 
 
-class CombinedRoleSource:
+class CombinedRoleSource(RoleSource):
     """The union of the roles several sources give."""
 
     def __init__(self, *sources: RoleSource) -> None:
         self.sources = sources
 
     def invalidate(self) -> None:
+        """Forget what every source has cached."""
         for source in self.sources:
             if hasattr(source, "invalidate"):
                 source.invalidate()
 
+    @override
     async def roles(self, principal: Principal) -> frozenset[str]:
         out: set[str] = set()
         for source in self.sources:

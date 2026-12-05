@@ -20,11 +20,12 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import AsyncIterator, Callable, Sequence
-from typing import Any
+from typing import Any, override
 
 from resource_engine.errors import PublishFailed
 from resource_engine.messaging.consumer import EventRouter
 from resource_engine.messaging.envelope import EventEnvelope
+from resource_engine.ports.messaging import MessagePublisher
 
 logger = logging.getLogger("resource_engine.hub")
 
@@ -42,6 +43,7 @@ class Subscription:
         self.closed = False
 
     def offer(self, envelope: EventEnvelope) -> None:
+        """Queue ``envelope`` if it matches; a full queue drops the oldest one."""
         if self.closed or (self.matches is not None and not self.matches(envelope)):
             return
         if self.queue.full():
@@ -50,6 +52,7 @@ class Subscription:
         self.queue.put_nowait(envelope)
 
     def close(self) -> None:
+        """Stop receiving and end the iteration."""
         if not self.closed:
             self.closed = True
             self.hub._subscriptions.discard(self)
@@ -71,7 +74,7 @@ class Subscription:
             self.close()
 
 
-class EventHub:
+class EventHub(MessagePublisher):
     """Fans envelopes out to in-process subscribers.
 
     Args:
@@ -84,6 +87,7 @@ class EventHub:
 
     @property
     def subscribers(self) -> int:
+        """How many subscriptions are open."""
         return len(self._subscriptions)
 
     def subscribe(self, matches: EventFilter | None = None) -> Subscription:
@@ -92,6 +96,7 @@ class EventHub:
         self._subscriptions.add(subscription)
         return subscription
 
+    @override
     async def publish(self, messages: Sequence[EventEnvelope]) -> None:
         for envelope in messages:
             for subscription in list(self._subscriptions):
@@ -111,17 +116,19 @@ class EventHub:
         return _Everything(name=name, description="Live subscribers (GraphQL, SSE)")
 
     def close(self) -> None:
+        """Close every subscription."""
         for subscription in list(self._subscriptions):
             subscription.close()
 
 
-class FanoutPublisher:
+class FanoutPublisher(MessagePublisher):
     """Publishes to several publishers (a broker and the hub). A failure in one
     is reported with the ids it rejected; the others still get the messages."""
 
     def __init__(self, *publishers: Any) -> None:
         self.publishers = publishers
 
+    @override
     async def publish(self, messages: Sequence[EventEnvelope]) -> None:
         failed: list[str] = []
         errors: list[str] = []

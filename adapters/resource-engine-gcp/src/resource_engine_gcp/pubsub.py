@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, override
 
 from resource_engine.errors import PublishFailed
 from resource_engine.messaging import EventEnvelope
+from resource_engine.ports.messaging import MessagePublisher
 
 
-class PubSubMessagePublisher:
+class PubSubMessagePublisher(MessagePublisher):
     """``MessagePublisher`` for a Google Cloud Pub/Sub topic.
 
     Args:
@@ -29,6 +30,7 @@ class PubSubMessagePublisher:
         self.topic_path = topic_path
         self.ordering = ordering
 
+    @override
     async def publish(self, messages: Sequence[EventEnvelope]) -> None:
         if not messages:
             return

@@ -40,7 +40,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any, Literal, override
 from uuid import UUID
 
 import httpx
@@ -134,12 +134,15 @@ class FilterCompiler:
         self.properties = properties
 
     def prop(self, name: str) -> str:
+        """The OData property of field ``name``. Raises ``ConditionNotSupported`` for unknown
+        fields."""
         try:
             return self.properties[name]
         except KeyError:
             raise ConditionNotSupported(f"{name!r} is not mapped to an OData property") from None
 
     def condition(self, node: Any) -> str:
+        """The ``$filter`` expression for a condition."""
         if node is True:
             return "true"
         if node is False:
@@ -184,6 +187,7 @@ class FilterCompiler:
         raise ConditionNotSupported(f"OData filters can't express {op!r}")
 
     def filter(self, query: ListQuery) -> str | None:
+        """The ``$filter`` of ``query``'s filters and condition (``None`` when none)."""
         parts = [f"{self.prop(k)} eq {literal(v, self.version)}" for k, v in query.filters.items()]
         if query.condition is not None:
             parts.append(self.condition(query.condition))
@@ -209,6 +213,7 @@ class ODataEndpoint[E](RestEndpoint[E]):
     read_only: frozenset[str] = frozenset()
 
     @classmethod
+    @override
     def for_dataclass(  # type: ignore[override]
         cls,
         model: type[E],
@@ -356,6 +361,7 @@ class ODataRepository[E](RestRepository[E]):
                 details={"id": entity_id, "reason": "etag", "operation": operation},
             )
 
+    @override
     async def get(self, entity_id: Any) -> E | None:
         params = {"$select": ",".join(self.odata.properties.values())}
         if self.odata.version == "v2":
@@ -370,6 +376,7 @@ class ODataRepository[E](RestRepository[E]):
         self._remember(entity_id, body)
         return self.endpoint.to_entity(body)
 
+    @override
     async def list(self, query: ListQuery) -> Page[E]:
         response = await self._send(
             "list",
@@ -382,6 +389,7 @@ class ODataRepository[E](RestRepository[E]):
         items, total = self.endpoint.parse_page(response, query)
         return Page([self.endpoint.to_entity(i) for i in items], total, query.offset, query.limit)
 
+    @override
     async def add(self, entity: E) -> E:
         response = await self._write(
             "create", "POST", self.endpoint.path, json=self.endpoint.to_payload(entity)
@@ -396,6 +404,7 @@ class ODataRepository[E](RestRepository[E]):
         self._remember(entity_id, body)
         return created
 
+    @override
     async def update(self, entity: E) -> E:
         entity_id = getattr(entity, self.endpoint.id_field)
         payload = self.endpoint.to_payload(entity)
@@ -414,6 +423,7 @@ class ODataRepository[E](RestRepository[E]):
             self.etags[entity_id] = etag
         return entity
 
+    @override
     async def delete(self, entity: E) -> None:
         entity_id = getattr(entity, self.endpoint.id_field)
         response = await self._write(

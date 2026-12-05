@@ -13,7 +13,9 @@ from __future__ import annotations
 
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, override
+
+from resource_engine.ports.unit_of_work import UnitOfWork
 
 if TYPE_CHECKING:
     from resource_engine.application.context import OperationContext
@@ -38,10 +40,11 @@ class Transaction:
 
     @property
     def view(self) -> JoinedUnitOfWork:
+        """The unit of work joined operations see, without commit."""
         return joined_view(self.uow)
 
 
-class JoinedUnitOfWork:
+class JoinedUnitOfWork(UnitOfWork):
     """What a joined operation sees: the shared unit of work, without commit."""
 
     def __init__(self, uow: UnitOfWork) -> None:
@@ -59,6 +62,7 @@ class JoinedUnitOfWork:
     async def rollback(self) -> None:
         """Deferred to the transaction (which is doomed by the failure)."""
 
+    @override
     def repository(self, resource_name: str) -> Any:
         return self._uow.repository(resource_name)
 

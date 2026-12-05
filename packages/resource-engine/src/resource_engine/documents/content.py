@@ -37,6 +37,7 @@ class Measured:
 
     @property
     def sha256(self) -> str:
+        """The hex sha256 of the bytes streamed so far."""
         return self._hash.hexdigest()
 
     async def __aiter__(self) -> AsyncIterator[bytes]:

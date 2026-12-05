@@ -104,6 +104,7 @@ class Deprecation:
         return text
 
     def to_dict(self) -> dict[str, str]:
+        """The deprecation as JSON-ready data."""
         data = {
             "since": self.since.isoformat() if self.since else None,
             "sunset": self.sunset.isoformat() if self.sunset else None,
@@ -113,6 +114,7 @@ class Deprecation:
         return {k: v for k, v in data.items() if v is not None}
 
     def past_sunset(self, today: date | None = None) -> bool:
+        """Whether ``today`` is on or after the sunset date."""
         return self.sunset is not None and (today or datetime.now(UTC).date()) >= self.sunset
 
 
@@ -152,6 +154,7 @@ class ApiVersion:
     deprecation: Deprecation | None = None
 
     def schema(self, role: str, current: Mapping[str, Any]) -> Any:
+        """The version's ``role`` model (input, read...), or the current one."""
         return getattr(self, role, None) or current.get(role)
 
 

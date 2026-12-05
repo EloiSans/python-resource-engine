@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from types import TracebackType
-from typing import Any, Self
+from typing import Any, Self, override
 
 from resource_engine import ResourceRegistry
 from resource_engine.errors import IdempotencyNotSupported, InboxNotSupported
+from resource_engine.ports.idempotency import SupportsIdempotency
+from resource_engine.ports.messaging import SupportsInbox, SupportsOutbox
+from resource_engine.ports.unit_of_work import UnitOfWork
 from sqlalchemy import Table
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -19,7 +22,7 @@ from resource_engine_sqlalchemy.repository import SqlAlchemyRepository
 type RepositoryFactory = Callable[[AsyncSession], Any]
 
 
-class SqlAlchemyUnitOfWork:
+class SqlAlchemyUnitOfWork(UnitOfWork, SupportsOutbox, SupportsInbox, SupportsIdempotency):
     """One ``AsyncSession`` and one transaction per operation."""
 
     def __init__(
@@ -42,6 +45,7 @@ class SqlAlchemyUnitOfWork:
 
     @property
     def session(self) -> AsyncSession:
+        """The active session. Raises ``RuntimeError`` outside the ``async with`` block."""
         if self._session is None:
             raise RuntimeError("Unit of work is not active")
         return self._session
@@ -65,6 +69,7 @@ class SqlAlchemyUnitOfWork:
             await self.session.close()
             self._session = None
 
+    @override
     def repository(self, resource_name: str) -> Any:
         if resource_name not in self._cache:
             try:
@@ -76,6 +81,7 @@ class SqlAlchemyUnitOfWork:
             self._cache[resource_name] = factory(self.session)
         return self._cache[resource_name]
 
+    @override
     def outbox(self) -> SqlAlchemyOutbox:
         if self._outbox_table is None:
             raise RuntimeError(
@@ -83,6 +89,7 @@ class SqlAlchemyUnitOfWork:
             )
         return SqlAlchemyOutbox(self.session, self._outbox_table)
 
+    @override
     def inbox(self) -> SqlAlchemyInbox:
         if self._inbox_table is None:
             raise InboxNotSupported(
@@ -91,6 +98,7 @@ class SqlAlchemyUnitOfWork:
             )
         return SqlAlchemyInbox(self.session, self._inbox_table)
 
+    @override
     def idempotency(self) -> SqlAlchemyIdempotency:
         if self._idempotency_table is None:
             raise IdempotencyNotSupported(
@@ -101,10 +109,12 @@ class SqlAlchemyUnitOfWork:
             )
         return SqlAlchemyIdempotency(self.session, self._idempotency_table)
 
+    @override
     async def commit(self) -> None:
         await self.session.commit()
         self._committed = True
 
+    @override
     async def rollback(self) -> None:
         await self.session.rollback()
 

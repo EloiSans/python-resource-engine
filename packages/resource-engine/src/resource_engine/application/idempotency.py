@@ -262,6 +262,7 @@ class IdempotencyJanitor:
         self.batch_size = batch_size
 
     async def run_once(self, now: datetime | None = None) -> int:
+        """Delete the records that expired before ``now``, in batches; returns how many."""
         now = now or datetime.now(UTC)
         total = 0
         while True:

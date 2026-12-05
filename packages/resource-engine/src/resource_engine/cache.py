@@ -23,14 +23,14 @@ import copy
 import importlib
 import time
 from collections import OrderedDict
-from typing import Any
+from typing import Any, override
 
-from resource_engine.ports.cache import Cache
+from resource_engine.ports.cache import AtomicCache, Cache
 
 CLASS = "__class__"
 
 
-class InMemoryCache:
+class InMemoryCache(AtomicCache):
     """A cache in this process: least recently used out after ``max_entries``.
     Each instance has its own, so other instances' writes reach it only when
     entries expire; use ``RedisCache`` with several instances."""
@@ -39,6 +39,7 @@ class InMemoryCache:
         self.max_entries = max_entries
         self._items: OrderedDict[str, tuple[float, Any]] = OrderedDict()
 
+    @override
     async def get(self, key: str) -> Any | None:
         item = self._items.get(key)
         if item is None:
@@ -50,16 +51,19 @@ class InMemoryCache:
         self._items.move_to_end(key)
         return copy.deepcopy(value)
 
+    @override
     async def set(self, key: str, value: Any, ttl: float) -> None:
         self._items[key] = (time.monotonic() + ttl, copy.deepcopy(value))
         self._items.move_to_end(key)
         while len(self._items) > self.max_entries:
             self._items.popitem(last=False)
 
+    @override
     async def delete(self, *keys: str) -> None:
         for key in keys:
             self._items.pop(key, None)
 
+    @override
     async def add(self, key: str, value: Any, ttl: float) -> bool:
         if await self.get(key) is not None:
             return False
@@ -99,9 +103,11 @@ class RecordCache:
         self.prefix = prefix
 
     def key(self, definition: Any, entity_id: Any) -> str:
+        """The cache key of a record: prefix, resource family and id."""
         return f"{self.prefix}{definition.family}:{entity_id}"
 
     async def load(self, definition: Any, entity_id: Any) -> Any | None:
+        """The cached record, or ``None`` (missing, stale or unreadable)."""
         try:
             data = await self.cache.get(self.key(definition, entity_id))
             entity = restore(data) if isinstance(data, dict) and CLASS in data else None
@@ -116,6 +122,7 @@ class RecordCache:
         return entity if entity is not None and isinstance(entity, definition.model) else None
 
     async def store(self, definition: Any, entity: Any) -> None:
+        """Cache ``entity``; cache failures are logged, never raised."""
         try:
             await self.cache.set(
                 self.key(definition, getattr(entity, definition.id_field)),
@@ -130,6 +137,7 @@ class RecordCache:
             )
 
     async def forget(self, definition: Any, entity_id: Any) -> None:
+        """Drop the cached record, after it changes."""
         await self.cache.delete(self.key(definition, entity_id))
 
 

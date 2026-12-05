@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, override
 
 from resource_engine.messaging import EventEnvelope
-from resource_engine.ports.messaging import OutboxRecord
+from resource_engine.ports.messaging import InspectableOutbox, OutboxRecord, OutboxStore
 from sqlalchemy import (
     Boolean,
     Column,
@@ -47,13 +47,14 @@ def outbox_table(metadata: MetaData, name: str = DEFAULT_TABLE) -> Table:
     )
 
 
-class SqlAlchemyOutbox:
+class SqlAlchemyOutbox(OutboxStore, InspectableOutbox):
     """The outbox in a SQL table, written in the unit of work's session."""
 
     def __init__(self, session: AsyncSession, table: Table) -> None:
         self.session = session
         self.table = table
 
+    @override
     async def add(self, envelopes: Sequence[EventEnvelope]) -> None:
         if not envelopes:
             return
@@ -80,6 +81,7 @@ class SqlAlchemyOutbox:
             ],
         )
 
+    @override
     async def pending(self, limit: int) -> list[OutboxRecord]:
         stmt = (
             select(self.table)
@@ -109,6 +111,7 @@ class SqlAlchemyOutbox:
             published_at=row["published_at"],
         )
 
+    @override
     async def unpublished(self, limit: int) -> list[OutboxRecord]:
         stmt = (
             select(self.table)
@@ -118,11 +121,13 @@ class SqlAlchemyOutbox:
         )
         return [self._record(r) for r in (await self.session.execute(stmt)).mappings().all()]
 
+    @override
     async def get(self, message_id: str) -> OutboxRecord | None:
         stmt = select(self.table).where(self.table.c.id == message_id)
         row = (await self.session.execute(stmt)).mappings().first()
         return self._record(row) if row is not None else None
 
+    @override
     async def requeue(self, ids: Sequence[str]) -> int:
         if not ids:
             return 0
@@ -133,6 +138,7 @@ class SqlAlchemyOutbox:
         )
         return int(result.rowcount or 0)  # type: ignore[attr-defined]
 
+    @override
     async def mark_published(self, ids: Sequence[str]) -> None:
         if ids:
             await self.session.execute(
@@ -141,6 +147,7 @@ class SqlAlchemyOutbox:
                 .values(published=True, published_at=datetime.now(UTC))
             )
 
+    @override
     async def mark_failed(self, ids: Sequence[str], error: str) -> None:
         if ids:
             await self.session.execute(
@@ -149,6 +156,7 @@ class SqlAlchemyOutbox:
                 .values(attempts=self.table.c.attempts + 1, last_error=error[:2000])
             )
 
+    @override
     async def purge_published(self, before: datetime, limit: int) -> int:
         t = self.table
         ids = (

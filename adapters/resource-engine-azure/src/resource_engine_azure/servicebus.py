@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, override
 
 from resource_engine.errors import PublishFailed
 from resource_engine.messaging import EventEnvelope
+from resource_engine.ports.messaging import MessagePublisher
 
 
-class ServiceBusMessagePublisher:
+class ServiceBusMessagePublisher(MessagePublisher):
     """``MessagePublisher`` for an Azure Service Bus queue or topic.
 
     Args:
@@ -41,6 +42,7 @@ class ServiceBusMessagePublisher:
             application_properties={k: v for k, v in env.attributes().items()},
         )
 
+    @override
     async def publish(self, messages: Sequence[EventEnvelope]) -> None:
         if not messages:
             return

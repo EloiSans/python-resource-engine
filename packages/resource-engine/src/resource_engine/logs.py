@@ -26,7 +26,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime
-from typing import Any, Literal, TextIO
+from typing import Any, Literal, TextIO, override
 
 #: Fields the engine puts in the log context, in output order.
 CONTEXT_FIELDS = (
@@ -90,6 +90,7 @@ class LogContextFilter(logging.Filter):
     when unset) and the current span's ``trace_id`` and ``span_id``. Add it to
     a handler so formatters, including plain text ones, can use the fields."""
 
+    @override
     def filter(self, record: logging.LogRecord) -> bool:
         if getattr(record, "_resource_engine", False):
             return True
@@ -118,6 +119,7 @@ class JsonFormatter(logging.Formatter):
         self.static = dict(static or {})
         self._filter = LogContextFilter()
 
+    @override
     def format(self, record: logging.LogRecord) -> str:
         self._filter.filter(record)  # when the handler has no LogContextFilter
         line: dict[str, Any] = {

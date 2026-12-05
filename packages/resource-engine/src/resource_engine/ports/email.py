@@ -53,6 +53,7 @@ class EmailMessage:
 
     @property
     def recipients(self) -> list[str]:
+        """Every address the message goes to: ``to``, ``cc`` and ``bcc``."""
         return [*self.to, *self.cc, *self.bcc]
 
 
@@ -64,7 +65,9 @@ class EmailSender(Protocol):
     ``EmailRejected`` (RE-E502) for a permanent refusal (an invalid address).
     """
 
-    async def send(self, message: EmailMessage) -> str | None: ...
+    async def send(self, message: EmailMessage) -> str | None:
+        """Deliver ``message``; returns the provider's message id when it gives one."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -97,7 +100,9 @@ class SuppressionList(Protocol):
         """Which of ``addresses`` are suppressed (compared in lower case)."""
         ...
 
-    async def suppress(self, address: str, reason: str) -> None: ...
+    async def suppress(self, address: str, reason: str) -> None:
+        """Stop sending to ``address``, recording why."""
+        ...
 
     async def release(self, address: str) -> None:
         """Send to it again (the user fixed their mailbox, asked to resubscribe)."""

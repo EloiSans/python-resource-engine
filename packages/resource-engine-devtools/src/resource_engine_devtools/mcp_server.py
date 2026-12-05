@@ -110,6 +110,7 @@ class DevServer:
     # ------------------------------------------------------------------ mcp
 
     def build(self) -> Any:
+        """The MCP server, with the tools and resources registered."""
         import mcp_types as types
         from mcp.server import Server
 
@@ -162,6 +163,7 @@ class DevServer:
         )
 
     async def call(self, name: str, arguments: Mapping[str, Any]) -> Any:
+        """Run the tool ``name`` with ``arguments``; returns its result as MCP content."""
         import mcp_types as types
 
         tool = self.tools.get(name)
@@ -194,6 +196,7 @@ class DevServer:
         )
 
     def resources(self) -> list[Any]:
+        """The resources the server offers."""
         import mcp_types as types
 
         items = [
@@ -222,6 +225,7 @@ class DevServer:
         return items
 
     async def read(self, uri: str) -> tuple[str, str]:
+        """The text and MIME type of the resource at ``uri``."""
         if uri == "resource-engine://project":
             result = await self.cli("ai", "context")
             output = result["output"]
@@ -234,6 +238,7 @@ class DevServer:
         raise ValueError(f"Unknown resource {uri!r}")
 
     async def run_stdio(self) -> None:
+        """Serve over standard input and output until the client leaves."""
         from mcp.server.stdio import stdio_server
 
         server = self.build()

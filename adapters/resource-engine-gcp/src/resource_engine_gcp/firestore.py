@@ -31,7 +31,7 @@ import enum
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, override
 from urllib.parse import quote
 
 import httpx
@@ -227,6 +227,7 @@ class FirestoreRepository(DocumentRepository):
         self.collection = collection
         self.sortable = frozenset(sortable) if sortable is not None else None
 
+    @override
     async def fetch(self, key: Any) -> dict[str, Any] | None:
         response = await self.store.request(
             "GET", f"{self.store.documents}/{self.collection}/{quote(str(key), safe='')}", "get"
@@ -236,6 +237,7 @@ class FirestoreRepository(DocumentRepository):
         self.store.check(response, "get")
         return {k: from_value(v) for k, v in (response.json().get("fields") or {}).items()}
 
+    @override
     async def query(self, query: ListQuery) -> tuple[list[dict[str, Any]], int]:
         if query.translatable & ({*query.filters, *(o.lstrip("-") for o in query.order_by)}):
             raise ConditionNotSupported(
@@ -300,6 +302,7 @@ class FirestoreUnitOfWork(DocumentUnitOfWork):
         super().__init__()
         self.store = store
 
+    @override
     def make_repository(self, resource_name: str) -> FirestoreRepository:
         try:
             collection = self.store.collections[resource_name]
@@ -315,10 +318,12 @@ class FirestoreUnitOfWork(DocumentUnitOfWork):
         )
 
     def name(self, write: Write) -> str:
+        """The Firestore document name of the record ``write`` changes."""
         collection = self.store.collections[write.resource]
         return f"{self.store.database}/documents/{collection}/{write.key}"
 
     def write(self, write: Write) -> dict[str, Any]:
+        """The ``commit`` write of ``write``; a create requires that the document does not exist."""
         if write.kind == "delete":
             return {"delete": self.name(write)}
         body: dict[str, Any] = {
@@ -328,6 +333,7 @@ class FirestoreUnitOfWork(DocumentUnitOfWork):
             body["currentDocument"] = {"exists": False}
         return body
 
+    @override
     async def apply(self, writes: Sequence[Write]) -> None:
         body: dict[str, Any] = {"writes": [self.write(w) for w in writes]}
         versioned = [w for w in writes if w.expected_version is not None]
@@ -418,6 +424,8 @@ class FirestoreStore:
                 self.version_fields[name] = definition.version_field
 
     async def request(self, method: str, url: str, operation: str, **kw: Any) -> httpx.Response:
+        """Call the Firestore REST API, with a token when one is configured. Raises
+        ``RemoteCallFailed`` on transport errors."""
         token = await self.token() if self.token else "owner"  # the emulator takes "owner"
         try:
             return await self.client.request(
@@ -429,6 +437,7 @@ class FirestoreStore:
             ) from exc
 
     def check(self, response: httpx.Response, operation: str) -> None:
+        """Raise ``RemoteCallFailed`` when ``response`` is an error."""
         if response.status_code >= 400:
             raise RemoteCallFailed(
                 f"Firestore {operation} failed: HTTP {response.status_code} {response.text[:300]}",
@@ -439,6 +448,7 @@ class FirestoreStore:
             )
 
     def unit_of_work(self) -> FirestoreUnitOfWork:
+        """A unit of work over the store's collections."""
         return FirestoreUnitOfWork(self)
 
 

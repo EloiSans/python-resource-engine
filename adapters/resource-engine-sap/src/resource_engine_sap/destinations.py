@@ -33,7 +33,7 @@ import time
 from collections.abc import Generator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, override
 
 import httpx
 from resource_engine.errors import ConfigurationError, RemoteCallFailed
@@ -208,6 +208,7 @@ class DestinationAuth(httpx.Auth):
         self.name = name
         self.user_token = user_token
 
+    @override
     async def async_auth_flow(
         self, request: httpx.Request
     ) -> Any:  # AsyncGenerator[httpx.Request, httpx.Response]
@@ -220,6 +221,7 @@ class DestinationAuth(httpx.Auth):
             request.headers.update(destination.headers)
             yield request
 
+    @override
     def sync_auth_flow(self, request: httpx.Request) -> Generator[httpx.Request, Any, None]:
         raise RuntimeError("DestinationAuth works with httpx.AsyncClient only")
 

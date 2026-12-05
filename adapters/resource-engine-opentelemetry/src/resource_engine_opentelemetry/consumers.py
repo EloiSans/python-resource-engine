@@ -18,16 +18,16 @@ instruments are no-ops.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, override
 
 from opentelemetry import metrics
 from resource_engine.messaging import ProcessResult
-from resource_engine.ports.messaging import ReceivedMessage
+from resource_engine.ports.messaging import MessageObserver, ReceivedMessage
 
 METER_NAME = "resource_engine.messaging"
 
 
-class ConsumerMetrics:
+class ConsumerMetrics(MessageObserver):
     """Pass to ``MessageProcessor(observers=[ConsumerMetrics()])``.
 
     Args:
@@ -54,6 +54,7 @@ class ConsumerMetrics:
             description="Time spent processing one message (inbox, handler, commit).",
         )
 
+    @override
     def __call__(
         self, consumer: str, message: ReceivedMessage, result: ProcessResult, seconds: float
     ) -> None:

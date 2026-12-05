@@ -19,4 +19,5 @@ class DomainError(Exception):
             self.code = code
 
     def to_dict(self) -> dict[str, str]:
+        """The error's code and message, as JSON-ready data."""
         return {"code": self.code, "message": self.message}

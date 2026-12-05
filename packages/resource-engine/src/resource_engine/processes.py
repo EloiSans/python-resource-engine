@@ -87,9 +87,11 @@ class On:
 
     @property
     def event_type(self) -> str:
+        """The name of the event reacted to."""
         return self.event if isinstance(self.event, str) else self.event.__name__
 
     def matches(self, envelope: EventEnvelope) -> bool:
+        """Whether ``envelope`` triggers this reaction."""
         payload = envelope.payload
         if self.resource is not None and (envelope.resource or payload.get("resource")) != (
             self.resource
@@ -100,6 +102,7 @@ class On:
         return self.action is None or payload.get("action") == self.action
 
     def key_of(self, envelope: EventEnvelope) -> Any:
+        """The process instance key in ``envelope``."""
         if callable(self.key):
             return self.key(envelope)
         value: Any = envelope.payload
@@ -159,14 +162,17 @@ class ProcessStep:
 
     @property
     def manager(self) -> ResourceManager:
+        """The resource manager, to act on records."""
         return self.runner.manager
 
     @property
     def actor(self) -> Any:
+        """Who the process acts as."""
         return self.runner.actor
 
     @property
     def correlation_id(self) -> str | None:
+        """The event's correlation id, passed on to what the step does."""
         return self.envelope.correlation_id
 
     async def start(self, data: Any = None, *, tenant: str | None = None) -> Any:
@@ -250,6 +256,7 @@ class ProcessRunner:
                 self._payloads[id(on)] = TypeAdapter(on.payload)
 
     def reactions(self) -> list[tuple[ResourceDefinition, On]]:
+        """Every reaction of the registered processes, with its process."""
         return [(d, on) for d in self.processes for on in _process(d).reacts]
 
     def router(self, name: str = "processes") -> EventRouter:

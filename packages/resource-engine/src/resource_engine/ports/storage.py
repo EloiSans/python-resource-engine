@@ -53,13 +53,17 @@ class BlobStore(Protocol):
         """Stream the content. Raises ``BlobNotFound`` (RE-E608)."""
         ...
 
-    async def head(self, key: str) -> BlobInfo | None: ...
+    async def head(self, key: str) -> BlobInfo | None:
+        """Size, type and sha256 of ``key``, or ``None`` when it is missing."""
+        ...
 
     async def delete(self, keys: Sequence[str]) -> None:
         """Delete keys; missing keys are ignored."""
         ...
 
-    def list(self, prefix: str = "") -> AsyncIterator[BlobInfo]: ...
+    def list(self, prefix: str = "") -> AsyncIterator[BlobInfo]:
+        """The blobs whose keys start with ``prefix``."""
+        ...
 
 
 @runtime_checkable
@@ -68,8 +72,13 @@ class SupportsPresignedUrls(Protocol):
 
     async def presign_put(
         self, key: str, *, content_type: str, expires: timedelta
-    ) -> PresignedRequest: ...
+    ) -> PresignedRequest:
+        """A request that uploads ``key`` directly, valid for ``expires``."""
+        ...
 
     async def presign_get(
         self, key: str, *, expires: timedelta, download_name: str | None = None
-    ) -> PresignedRequest: ...
+    ) -> PresignedRequest:
+        """A URL that downloads ``key`` directly, valid for ``expires``, saved as ``download_name``
+        when given."""
+        ...

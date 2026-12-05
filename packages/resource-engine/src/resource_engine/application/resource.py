@@ -240,6 +240,7 @@ class Resource:
 
     @classmethod
     def definition(cls) -> ResourceDefinition:
+        """The validated definition of this resource, built once."""
         cached = cls.__dict__.get("_definition")
         if cached is None:
             cached = ResourceDefinition.from_resource(cls)
@@ -318,6 +319,7 @@ class ResourceDefinition:
     parent: ResourceDefinition | None = field(default=None, repr=False, compare=False)
 
     def enabled(self, operation: str) -> bool:
+        """Whether ``operation`` is exposed."""
         return operation in self.operations
 
     def exposed(self, operation: str) -> bool:
@@ -336,6 +338,7 @@ class ResourceDefinition:
 
     @property
     def state_fields(self) -> tuple[str, ...]:
+        """The fields holding the states of the record's machines."""
         return tuple(m.state_field for m in self.record_machines.values())
 
     @property
@@ -349,6 +352,8 @@ class ResourceDefinition:
 
     @classmethod
     def from_resource(cls, resource_cls: type[Resource]) -> ResourceDefinition:
+        """Validate and normalise a ``Resource`` subclass. Raises ``ConfigurationError`` saying what
+        is wrong."""
         owner = resource_cls.__qualname__
         model = getattr(resource_cls, "model", None)
         if model is None:

@@ -69,6 +69,7 @@ class EngineTables:
     activity: Any = None  # ActivityTables
 
     def all(self) -> list[Table]:
+        """Every engine table that was declared."""
         tables = [
             self.suppressions,
             self.outbox,

@@ -5,13 +5,14 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from collections.abc import Sequence
+from typing import override
 
 import aio_pika
 from resource_engine.messaging import decode_body, try_decode
-from resource_engine.ports.messaging import ReceivedMessage
+from resource_engine.ports.messaging import MessageSource, ReceivedMessage, SupportsDeadLetter
 
 
-class RabbitMqMessageSource:
+class RabbitMqMessageSource(MessageSource, SupportsDeadLetter):
     """``MessageSource`` over a RabbitMQ queue (quorum queues recommended).
 
     Args:
@@ -59,6 +60,7 @@ class RabbitMqMessageSource:
             message_id=message.message_id,
         )
 
+    @override
     async def receive(self, max_messages: int, wait_seconds: float) -> list[ReceivedMessage]:
         await self._start()
         messages: list[aio_pika.abc.AbstractIncomingMessage] = []
@@ -68,19 +70,23 @@ class RabbitMqMessageSource:
             messages.append(self._buffer.get_nowait())
         return [self._decode(m) for m in messages]
 
+    @override
     async def ack(self, messages: Sequence[ReceivedMessage]) -> None:
         for m in messages:
             await m.handle.ack()
 
+    @override
     async def retry(self, messages: Sequence[ReceivedMessage], delay_seconds: float) -> None:
         for m in messages:
             await m.handle.nack(requeue=True)
 
+    @override
     async def dead_letter(self, messages: Sequence[ReceivedMessage], reason: str) -> None:
         for m in messages:
             await m.handle.reject(requeue=False)
 
     async def close(self) -> None:
+        """Stop consuming; buffered, unacked messages go back to the queue."""
         if self._tag is not None:
             await self.queue.cancel(self._tag)
             self._tag = None

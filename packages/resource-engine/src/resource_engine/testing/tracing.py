@@ -7,14 +7,14 @@ from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, override
 
-from resource_engine.ports.tracing import SpanKind
+from resource_engine.ports.tracing import Span, SpanKind, Tracer
 from resource_engine.tracing import NOOP_SPAN
 
 
 @dataclass
-class RecordedSpan:
+class RecordedSpan(Span):
     """A span a recording tracer kept, to check in tests."""
 
     name: str
@@ -26,14 +26,16 @@ class RecordedSpan:
     errors: list[BaseException | str] = field(default_factory=list)
     ended: bool = False
 
+    @override
     def set_attribute(self, key: str, value: Any) -> None:
         self.attributes[key] = value
 
+    @override
     def record_error(self, error: BaseException | str) -> None:
         self.errors.append(error)
 
 
-class RecordingTracer:
+class RecordingTracer(Tracer):
     """Records every span. ``spans`` are in start order."""
 
     def __init__(self) -> None:
@@ -41,6 +43,7 @@ class RecordingTracer:
         self._current: ContextVar[RecordedSpan | None] = ContextVar("span", default=None)
 
     @asynccontextmanager
+    @override
     async def span(
         self,
         name: str,
@@ -74,14 +77,17 @@ class RecordingTracer:
             span.ended = True
             self._current.reset(token)
 
+    @override
     def current(self) -> Any:
         return self._current.get() or NOOP_SPAN
 
+    @override
     def inject(self) -> dict[str, str]:
         span = self._current.get()
         return {"traceparent": f"00-{span.trace_id}-{span.span_id}-01"} if span else {}
 
     def named(self, name: str) -> RecordedSpan:
+        """The one span called ``name``; fails when there is none or several."""
         matches = [s for s in self.spans if s.name == name]
         assert len(matches) == 1, (
             f"{len(matches)} spans named {name!r}: {[s.name for s in self.spans]}"

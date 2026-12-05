@@ -66,12 +66,14 @@ class Dialect:
     text_contains: str = "LOWER({column}) LIKE {value} ESCAPE '\\'"
 
     def identifier(self, name: str) -> str:
+        """``name`` checked and quoted. Raises ``ConditionNotSupported`` for unsafe names."""
         if not all(part.replace("_", "").isalnum() for part in name.split(".")):
             raise ConditionNotSupported(f"Unsafe identifier {name!r}")
         q = self.quote
         return ".".join(f"{q}{part}{q}" for part in name.split("."))
 
     def page(self, offset: int, limit: int) -> str:
+        """The paging clause."""
         if self.paging == "limit_offset":
             return f" LIMIT {int(limit)} OFFSET {int(offset)}"
         return f" OFFSET {int(offset)} LIMIT {int(limit)}"
@@ -115,6 +117,7 @@ class Compiler:
         return self._value(node), False
 
     def condition(self, node: Any) -> str:
+        """The SQL for a condition; its values go to ``params``."""
         if node is True:
             return "1 = 1"
         if node is False:
@@ -161,6 +164,7 @@ class Compiler:
         raise ConditionNotSupported(f"Unsupported operator {op!r} for a query engine")
 
     def where(self, query: ListQuery) -> str:
+        """The ``WHERE`` clause of ``query``'s filters and condition (empty when none)."""
         parts = []
         for name, value in query.filters.items():
             if "." in name:
@@ -218,6 +222,7 @@ class QueryEngineRepository:
         return self.model(**{c: row.get(c) for c in self.columns})
 
     async def get(self, entity_id: Any) -> Any:
+        """The row with ``entity_id``, or ``None``."""
         compiler = Compiler(self.engine.dialect)
         where = compiler.condition({"eq": [{"attr": f"resource.{self.id_field}"}, entity_id]})
         rows = await self.engine.query(
@@ -228,6 +233,7 @@ class QueryEngineRepository:
 
     async def list(self, query: ListQuery) -> Page[Any]:
         # both statements are built first: a refused name or value runs no query
+        """One page of the rows matching ``query``, with the total."""
         counter = Compiler(self.engine.dialect)
         where = counter.where(query)
         count = f"SELECT COUNT(*) AS total FROM {counter.dialect.identifier(self.table)}{where}"  # noqa: S608 - identifiers checked and quoted; values are parameters
@@ -259,12 +265,15 @@ class QueryEngineUnitOfWork:
         self.repositories = repositories
 
     def repository(self, resource_name: str) -> QueryEngineRepository:
+        """The repository of ``resource_name``."""
         return self.repositories[resource_name]
 
     async def commit(self) -> None:
+        """Nothing to commit: query engines are read-only."""
         return None
 
     async def rollback(self) -> None:
+        """Nothing to roll back."""
         return None
 
     async def __aenter__(self) -> QueryEngineUnitOfWork:
@@ -294,6 +303,7 @@ class QueryEngineStore:
             )
 
     def unit_of_work(self) -> QueryEngineUnitOfWork:
+        """A unit of work over the store's repositories."""
         return QueryEngineUnitOfWork(self.repositories)
 
 

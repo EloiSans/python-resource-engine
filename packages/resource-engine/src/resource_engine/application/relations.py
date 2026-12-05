@@ -194,6 +194,7 @@ class LinkDefinition:
 
     @property
     def field(self) -> None:
+        """Always ``None``: a link has no foreign key on the source."""
         return None
 
 
@@ -338,6 +339,7 @@ class RelatedPage:
 
     @property
     def has_more(self) -> bool:
+        """Whether more related records exist than the page holds."""
         return self.total > len(self.items)
 
 

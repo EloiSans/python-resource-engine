@@ -44,9 +44,13 @@ class DocumentProcessor(Protocol):
 
     name: str
 
-    def accepts(self, document: DocumentRead) -> bool: ...
+    def accepts(self, document: DocumentRead) -> bool:
+        """Whether this step runs for ``document``."""
+        ...
 
-    async def process(self, document: DocumentRead, content: OpenContent) -> ProcessingResult: ...
+    async def process(self, document: DocumentRead, content: OpenContent) -> ProcessingResult:
+        """Run the step on ``document`` and its ``content``."""
+        ...
 
 
 class DocumentPipeline:
@@ -57,10 +61,12 @@ class DocumentPipeline:
         self.processors = list(processors)
 
     def register(self, router: EventRouter) -> EventRouter:
+        """Have ``router`` call this pipeline for ``DocumentAttached``; returns the router."""
         router.register("DocumentAttached", self.handle)
         return router
 
     async def handle(self, envelope: EventEnvelope) -> None:
+        """Run the processors on the document a ``DocumentAttached`` event names."""
         if not envelope.payload.get("processing"):
             return
         document_id = envelope.payload["document_id"]

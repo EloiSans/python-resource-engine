@@ -133,6 +133,7 @@ class Translations:
         return self.fallback.pgettext(context, message, locale) if self.fallback else message
 
     def ngettext(self, singular: str, plural: str, n: int, locale: str | None = None) -> str:
+        """The singular or plural text for ``n``, in ``locale`` (the current one by default)."""
         locale = locale if locale is not None else get_locale()
         for candidate in locale_candidates(locale, self.default_locale)[:-1]:
             if candidate is None:
@@ -149,6 +150,7 @@ class Translations:
         return negotiate(accept_language, self.offered())
 
     def offered(self) -> list[str]:
+        """The locales with a catalogue, the default first."""
         locales = list(self.locales)
         if self.default_locale and self.default_locale not in locales:
             locales.insert(0, self.default_locale)

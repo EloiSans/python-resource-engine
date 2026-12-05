@@ -18,7 +18,9 @@ type SpanKind = Literal["internal", "client", "producer", "consumer"]
 class Span(Protocol):
     """A span of a trace, as tracers hand it out."""
 
-    def set_attribute(self, key: str, value: Any) -> None: ...
+    def set_attribute(self, key: str, value: Any) -> None:
+        """Attach ``key``: ``value`` to the span."""
+        ...
 
     def record_error(self, error: BaseException | str) -> None:
         """Mark the span as failed. Exceptions raised through ``Tracer.span``

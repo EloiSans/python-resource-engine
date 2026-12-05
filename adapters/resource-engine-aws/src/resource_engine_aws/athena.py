@@ -21,10 +21,10 @@ import time
 from collections.abc import Sequence
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, override
 
 from resource_engine.errors import RemoteCallFailed
-from resource_engine.querying import TRINO
+from resource_engine.querying import TRINO, QueryEngine
 
 
 def athena_literal(value: Any) -> str:
@@ -52,7 +52,7 @@ def _value(text: str | None, kind: str) -> Any:
     return text
 
 
-class AthenaEngine:
+class AthenaEngine(QueryEngine):
     """``QueryEngine`` over Athena.
 
     Args:
@@ -87,6 +87,7 @@ class AthenaEngine:
     def _failed(self, message: str, exc: Exception | None = None) -> RemoteCallFailed:
         return RemoteCallFailed(f"Athena: {message}", service=self.service, operation="query")
 
+    @override
     async def query(self, sql: str, params: Sequence[Any]) -> list[dict[str, Any]]:
         request: dict[str, Any] = {"QueryString": sql, "WorkGroup": self.workgroup}
         if params:

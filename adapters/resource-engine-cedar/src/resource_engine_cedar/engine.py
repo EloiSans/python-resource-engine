@@ -8,10 +8,10 @@ from collections.abc import Iterable, Mapping
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, override
 
 import cedarpy
-from resource_engine.ports.authz import AuthzRequest
+from resource_engine.ports.authz import AuthzRequest, PolicyEngine
 
 from resource_engine_cedar.translate import residual_condition
 
@@ -47,7 +47,7 @@ def encode(value: Any) -> Any:
     return str(value)
 
 
-class CedarEngine:
+class CedarEngine(PolicyEngine):
     """``PolicyEngine`` over Cedar policies.
 
     Args:
@@ -95,6 +95,7 @@ class CedarEngine:
         self.policies = cedarpy.PolicySet.from_str(text)
 
     def entity_type(self, resource: str) -> str:
+        """The Cedar entity type of ``resource``: configured, or its name in PascalCase."""
         return self.entity_types.get(resource) or _pascal(resource)
 
     # ------------------------------------------------------------------ mapping
@@ -131,6 +132,7 @@ class CedarEngine:
             return dict(values)
         return _only(values, self._declared.get(("entity", kind)))
 
+    @override
     async def evaluate(self, request: AuthzRequest) -> Any:
         principal, entities = self._principal(request.subject)
         action = {"type": "Action", "id": request.action}

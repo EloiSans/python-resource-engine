@@ -67,6 +67,7 @@ class PrincipalVerifier:
         self.authenticator = authenticator
 
     async def verify_token(self, token: str) -> AccessToken | None:
+        """The MCP access token for ``token``, or ``None`` when it is not valid."""
         try:
             principal = await self.authenticator.authenticate(token)
         except ResourceEngineError:
@@ -201,6 +202,8 @@ class ResourceMcpServer:
         return "\n".join(lines)
 
     async def actor_for(self, ctx: ServerRequestContext[Any, Any]) -> Any:
+        """The actor a tool call runs as: from ``resolve_actor``, or the request's verified
+        token."""
         if self.resolve_actor is not None:
             actor = self.resolve_actor(ctx)
             return await actor if inspect.isawaitable(actor) else actor

@@ -18,10 +18,10 @@ processed again later.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from typing import Any
+from typing import Any, override
 
 import httpx
-from resource_engine.documents.processors import ExtractedText
+from resource_engine.documents.processors import ExtractedText, TextExtractor
 from resource_engine.errors import RemoteCallFailed
 
 DEFAULT_TYPES = (
@@ -38,7 +38,7 @@ DEFAULT_TYPES = (
 )
 
 
-class TikaTextExtractor:
+class TikaTextExtractor(TextExtractor):
     """``TextExtractor`` over a Tika server.
 
     Args:
@@ -64,6 +64,7 @@ class TikaTextExtractor:
         self.types = tuple(types)
         self.ocr = ocr
 
+    @override
     def handles(self, content_type: str) -> bool:
         kind = content_type.split(";")[0].strip().lower()
         return any(
@@ -99,6 +100,7 @@ class TikaTextExtractor:
             )
         return response
 
+    @override
     async def extract(self, content: Callable[[], Any], content_type: str) -> ExtractedText | None:
         text = await self._put("/tika", content, self._headers(content_type, "text/plain"))
         if text is None:

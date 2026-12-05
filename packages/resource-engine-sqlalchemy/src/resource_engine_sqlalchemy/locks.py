@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from typing import Any, cast
+from typing import Any, cast, override
 
+from resource_engine.ports.locks import LockProvider
 from sqlalchemy import Column, DateTime, MetaData, String, Table, delete, insert, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.exc import IntegrityError
@@ -24,7 +25,7 @@ def locks_table(metadata: MetaData, name: str = DEFAULT_TABLE) -> Table:
     )
 
 
-class SqlAlchemyLocks:
+class SqlAlchemyLocks(LockProvider):
     """``LockProvider`` on a lease table, in its own short transactions.
 
     Taking a lease is one conditional ``UPDATE`` (free, expired or ours) and,
@@ -36,6 +37,7 @@ class SqlAlchemyLocks:
         self.session_factory = session_factory
         self.table = table
 
+    @override
     async def acquire(self, name: str, owner: str, ttl: timedelta) -> bool:
         now = datetime.now(UTC)
         t = self.table
@@ -58,6 +60,7 @@ class SqlAlchemyLocks:
                 return False
             return True
 
+    @override
     async def release(self, name: str, owner: str) -> None:
         t = self.table
         async with self.session_factory() as session:

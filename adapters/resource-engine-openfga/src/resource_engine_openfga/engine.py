@@ -5,13 +5,13 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, override
 
 from openfga_sdk.client import ClientConfiguration, OpenFgaClient
 from openfga_sdk.client.models import ClientCheckRequest, ClientListObjectsRequest, ClientTuple
 from resource_engine.authz.catalog import action_matches
 from resource_engine.errors import ConditionNotSupported, RemoteCallFailed
-from resource_engine.ports.authz import AuthzRequest
+from resource_engine.ports.authz import AuthzRequest, PolicyEngine
 
 if TYPE_CHECKING:
     from resource_engine.application.registry import ResourceRegistry
@@ -40,7 +40,7 @@ def safe_id(value: Any) -> str:
     return str(value).replace(":", "|").replace("#", "~").replace(" ", "_")
 
 
-class OpenFgaEngine:
+class OpenFgaEngine(PolicyEngine):
     """``PolicyEngine`` over OpenFGA (relationship-based access control).
 
     Args:
@@ -103,17 +103,21 @@ class OpenFgaEngine:
         self._id_types: dict[str, type[Any]] = {}
 
     def bind(self, registry: ResourceRegistry) -> None:
+        """Called by ``EngineAuthorizer``: learn each resource's id type."""
         self._id_types = {d.name: d.id_type for d in registry}
 
     # ------------------------------------------------------------------ naming
 
     def relation(self, action: str) -> str | None:
+        """The relation that grants ``action``, if any."""
         return next((r for p, r in self.relations.items() if action_matches(p, action)), None)
 
     def object_type(self, resource: str) -> str:
+        """The OpenFGA type of ``resource``: configured, or its name."""
         return self.object_types.get(resource, resource)
 
     def object(self, resource: str, entity_id: Any) -> str:
+        """The OpenFGA object of a record, as ``type:id``."""
         return f"{self.object_type(resource)}:{safe_id(entity_id)}"
 
     def user_ref(self, principal_id: str) -> str:
@@ -122,6 +126,7 @@ class OpenFgaEngine:
         return f"{self.user_type}:{safe_id(principal_id)}"
 
     def user(self, subject: Mapping[str, Any]) -> str:
+        """The OpenFGA user of ``subject``."""
         return self.user_ref(subject["id"])
 
     def _context_tuples(self, subject: Mapping[str, Any]) -> list[ClientTuple]:
@@ -135,6 +140,7 @@ class OpenFgaEngine:
 
     # ---------------------------------------------------------------- decisions
 
+    @override
     async def evaluate(self, request: AuthzRequest) -> Any:
         relation = self.relation(request.action)
         if request.subject is None or relation is None or request.resource_type is None:

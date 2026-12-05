@@ -123,6 +123,7 @@ class Catalog:
 
     @classmethod
     def from_registry(cls, registry: ResourceRegistry) -> Catalog:
+        """The catalogue of a registry's resources and engine actions."""
         actions: dict[str, ActionInfo] = {}
         attributes: dict[str, list[AttributeInfo]] = {}
         for d in registry:
@@ -212,6 +213,8 @@ class Catalog:
         }
 
     def matching(self, pattern: str, *, include_sensitive: bool = False) -> list[str]:
+        """The actions ``pattern`` grants (wildcards allowed); sensitive ones only when
+        ``include_sensitive``."""
         return [
             name
             for name, info in self.actions.items()
@@ -235,6 +238,7 @@ class Catalog:
         return out
 
     def to_dict(self) -> dict[str, Any]:
+        """The catalogue as JSON-ready data (``/authz/catalog``)."""
         return {
             "operators": list(OPERATORS),
             "subject": [asdict(a) for a in SUBJECT_ATTRIBUTES],

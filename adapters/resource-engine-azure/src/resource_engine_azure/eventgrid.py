@@ -19,18 +19,19 @@ from __future__ import annotations
 
 import json
 from collections.abc import Awaitable, Callable, Sequence
-from typing import Any
+from typing import Any, override
 
 import httpx
 from resource_engine.calls import outgoing_call
 from resource_engine.errors import PublishFailed
 from resource_engine.messaging import EventEnvelope
 from resource_engine.messaging.cloudevents import to_cloudevent
+from resource_engine.ports.messaging import MessagePublisher
 
 MAX_BYTES = 1_000_000
 
 
-class EventGridPublisher:
+class EventGridPublisher(MessagePublisher):
     """``MessagePublisher`` posting CloudEvents batches to an Event Grid topic.
 
     Args:
@@ -71,6 +72,7 @@ class EventGridPublisher:
         return headers
 
     def batches(self, messages: Sequence[EventEnvelope]) -> list[list[tuple[str, dict[str, Any]]]]:
+        """The CloudEvents of ``messages``, in batches within Event Grid's size limits."""
         out: list[list[tuple[str, dict[str, Any]]]] = []
         current: list[tuple[str, dict[str, Any]]] = []
         size = 2
@@ -86,6 +88,7 @@ class EventGridPublisher:
             out.append(current)
         return out
 
+    @override
     async def publish(self, messages: Sequence[EventEnvelope]) -> None:
         failed: list[str] = []
         errors: list[str] = []

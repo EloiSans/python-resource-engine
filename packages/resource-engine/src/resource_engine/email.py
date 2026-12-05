@@ -35,7 +35,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from email.message import EmailMessage as MimeMessage
 from email.utils import formatdate, parseaddr
-from typing import Any
+from typing import Any, override
 
 from resource_engine.domain.events import DomainEvent
 from resource_engine.errors import ConfigurationError, TemplateNotFound
@@ -129,6 +129,7 @@ class Mailer:
 
     @property
     def domain(self) -> str:
+        """The domain of the sender address."""
         return parseaddr(self.from_address)[1].rpartition("@")[2]
 
     def template_names(self, template: str) -> tuple[str, str, str]:
@@ -298,20 +299,23 @@ class Mailer:
         return router
 
 
-class InMemorySuppressionList:
+class InMemorySuppressionList(SuppressionList):
     """A ``SuppressionList`` in this process (tests, single instances); use the
     SQL one (``SqlAlchemySuppressionList``) with several."""
 
     def __init__(self) -> None:
         self.reasons: dict[str, str] = {}
 
+    @override
     async def suppressed(self, addresses: Sequence[str]) -> set[str]:
         wanted = {parseaddr(a)[1].lower() or a.lower() for a in addresses}
         return wanted & set(self.reasons)
 
+    @override
     async def suppress(self, address: str, reason: str) -> None:
         self.reasons[address.lower()] = reason
 
+    @override
     async def release(self, address: str) -> None:
         self.reasons.pop(address.lower(), None)
 

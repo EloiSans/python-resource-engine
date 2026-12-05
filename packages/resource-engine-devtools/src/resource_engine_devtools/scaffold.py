@@ -58,11 +58,13 @@ class Field:
 
     @property
     def annotation(self) -> str:
+        """The field's Python type annotation."""
         base = TYPES[self.type][0]
         return f"{base} | None" if self.optional else base
 
     @property
     def column(self) -> str:
+        """The SQLAlchemy column type of the field."""
         return TYPES[self.type][1]
 
 
@@ -84,6 +86,7 @@ class Result:
     next_steps: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, list[str]]:
+        """The result as JSON-ready data."""
         return {"written": self.written, "skipped": self.skipped, "next_steps": self.next_steps}
 
 

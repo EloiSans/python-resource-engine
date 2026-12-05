@@ -23,12 +23,12 @@ import time
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, override
 
 import httpx
 from resource_engine.calls import outgoing_call
 from resource_engine.errors import RemoteCallFailed
-from resource_engine.querying import BIGQUERY, TRINO
+from resource_engine.querying import BIGQUERY, TRINO, QueryEngine
 
 # ------------------------------------------------------------------ Trino
 
@@ -71,7 +71,7 @@ def _trino_value(value: Any, kind: str) -> Any:
     return value
 
 
-class TrinoEngine:
+class TrinoEngine(QueryEngine):
     """``QueryEngine`` over Trino's REST protocol (``/v1/statement``).
 
     Args:
@@ -111,11 +111,13 @@ class TrinoEngine:
         self.timeout = timeout
 
     def statement(self, sql: str, params: Sequence[Any]) -> str:
+        """``sql`` with ``params`` inlined as SQL literals (Trino takes no separate parameters)."""
         if not params:
             return sql
         quoted = sql.replace("'", "''")
         return f"EXECUTE IMMEDIATE '{quoted}' USING " + ", ".join(trino_literal(p) for p in params)
 
+    @override
     async def query(self, sql: str, params: Sequence[Any]) -> list[dict[str, Any]]:
         deadline = time.monotonic() + self.timeout
         statement = self.statement(sql, params)
@@ -212,7 +214,7 @@ def _bigquery_value(value: Any, field: dict[str, Any]) -> Any:
     return value
 
 
-class BigQueryEngine:
+class BigQueryEngine(QueryEngine):
     """``QueryEngine`` over the BigQuery REST API (``jobs.query``).
 
     Args:
@@ -253,6 +255,7 @@ class BigQueryEngine:
         return {"Authorization": f"Bearer {token}"} if token else {}
 
     def request(self, sql: str, params: Sequence[Any]) -> dict[str, Any]:
+        """The ``jobs.query`` request body, with ``params`` as positional query parameters."""
         body: dict[str, Any] = {
             "query": sql,
             "useLegacySql": False,
@@ -266,6 +269,7 @@ class BigQueryEngine:
             body["maximumBytesBilled"] = str(self.maximum_bytes_billed)
         return body
 
+    @override
     async def query(self, sql: str, params: Sequence[Any]) -> list[dict[str, Any]]:
         deadline = time.monotonic() + self.timeout
         try:

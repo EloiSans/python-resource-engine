@@ -11,9 +11,10 @@ import html
 import re
 from collections.abc import Mapping
 from string import Template
-from typing import Any
+from typing import Any, override
 
 from resource_engine.errors import TemplateFailed, TemplateNotFound
+from resource_engine.ports.templates import PreviewableTemplates
 
 #: Extensions whose values are HTML-escaped.
 HTML_EXTENSIONS = (".html", ".htm", ".xml")
@@ -70,7 +71,7 @@ def not_found(name: str, locale: str | None, tried: list[str]) -> TemplateNotFou
     )
 
 
-class StringTemplates:
+class StringTemplates(PreviewableTemplates):
     """Templates from a mapping, with ``$name`` / ``${name}`` placeholders.
 
     Keys are names with an optional locale prefix (``ca/email/x.txt``).
@@ -91,6 +92,7 @@ class StringTemplates:
                 return key, self.templates[key]
         raise not_found(name, locale, tried)
 
+    @override
     def render(self, name: str, context: Mapping[str, Any], *, locale: str | None = None) -> str:
         key, source = self._find(name, locale)
         escape = name.endswith(HTML_EXTENSIONS)
@@ -103,6 +105,7 @@ class StringTemplates:
                 details={"name": key, "error": repr(exc)},
             ) from exc
 
+    @override
     def exists(self, name: str, *, locale: str | None = None) -> bool:
         try:
             self._find(name, locale)
@@ -110,9 +113,11 @@ class StringTemplates:
             return False
         return True
 
+    @override
     def names(self) -> list[str]:
         return sorted({split_locale(key)[1] for key in self.templates})
 
+    @override
     def variants(self, name: str) -> list[str | None]:
         found = [loc for loc, rest in map(split_locale, self.templates) if rest == name]
         return sorted(found, key=lambda loc: (loc is not None, loc or ""))

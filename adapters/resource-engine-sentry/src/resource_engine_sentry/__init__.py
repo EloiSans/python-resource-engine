@@ -27,10 +27,10 @@ docs/observability.md#error-reporting.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, override
 
 import sentry_sdk
-from resource_engine.reporting import ErrorReport, describe
+from resource_engine.reporting import ErrorReport, ErrorReporter, describe
 
 TAGS = (
     "resource",
@@ -48,7 +48,7 @@ TAGS = (
 )
 
 
-class SentryReporter:
+class SentryReporter(ErrorReporter):
     """An ``ErrorReporter`` for Sentry-compatible services.
 
     Args:
@@ -83,6 +83,7 @@ class SentryReporter:
                 **options,
             )
 
+    @override
     def report(self, report: ErrorReport) -> None:
         context = {k: _plain(v) for k, v in report.context.items()}
         with sentry_sdk.new_scope() as scope:

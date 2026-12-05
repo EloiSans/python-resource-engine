@@ -15,13 +15,16 @@ access is needed for templates whose styles and images are inline (data URLs).
 
 from __future__ import annotations
 
+from typing import override
+
 import httpx
 from resource_engine.calls import outgoing_call
+from resource_engine.generation import PdfConverter
 
 from resource_engine_http.errors import check_response, transport_failed
 
 
-class GotenbergPdfConverter:
+class GotenbergPdfConverter(PdfConverter):
     """``PdfConverter`` over Gotenberg's Chromium route.
 
     Args:
@@ -50,6 +53,7 @@ class GotenbergPdfConverter:
         self.margins = margins
         self.print_background = print_background
 
+    @override
     async def html_to_pdf(self, html: str) -> bytes:
         top, right, bottom, left = self.margins
         fields = {

@@ -155,6 +155,7 @@ class EventPublishing:
         return older[number].schema, number
 
     def catalogue(self) -> list[PublishableEvent]:
+        """The events that can be published, with their versions."""
         from resource_engine.domain.events import event_doc
 
         out = []

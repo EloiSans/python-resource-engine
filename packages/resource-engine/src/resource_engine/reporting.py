@@ -32,7 +32,7 @@ import inspect
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, override
 
 from resource_engine.logs import error_type, log_context
 
@@ -70,15 +70,18 @@ class ErrorReport:
 class ErrorReporter(Protocol):
     """Receives every reported failure (sync or async)."""
 
-    def report(self, report: ErrorReport) -> Any: ...
+    def report(self, report: ErrorReport) -> Any:
+        """Handle one reported failure; may return an awaitable."""
+        ...
 
 
-class LoggingReporter:
+class LoggingReporter(ErrorReporter):
     """Logs reports on ``resource_engine.errors`` with the traceback."""
 
     def __init__(self, log: logging.Logger | None = None) -> None:
         self.logger = log or logger
 
+    @override
     def report(self, report: ErrorReport) -> None:
         level = logging.ERROR if report.level == "error" else logging.WARNING
         self.logger.log(

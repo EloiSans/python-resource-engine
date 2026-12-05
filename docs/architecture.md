@@ -57,6 +57,12 @@ so the same class is used by the domain, the in-memory adapter and SQLAlchemy.
 - `AuditExporter`: ships committed audit entries to another system from the worker (`SyslogAuditExporter`, `HttpAuditExporter`, `OtelAuditExporter`; [audit](audit.md#shipping-entries)).
 - `AuditSink`: where audit entries go (`RepositoryAuditSink` writes the `audit_log` resource in the operation's transaction).
 
+Ports are `typing.Protocol` classes, so any class with the right methods
+fits. The engine's own implementations subclass the port they implement and
+mark its methods with `@typing.override`: mypy then checks each signature
+against the port, and the method keeps the port's docstring (ruff's `D102`
+skips `@override` methods). Adapters outside this repository may do the same.
+
 ## Infrastructure services and the lifecycle
 
 | Lifecycle step | Messaging (SQS, RabbitMQ, Event Mesh…) | Documents (S3, Garage…) | Identity (Keycloak, Cognito, Entra, Google) |

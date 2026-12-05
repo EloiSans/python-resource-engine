@@ -37,7 +37,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, override
 
 from resource_engine.application.query import ListQuery
 from resource_engine.errors import ConditionNotSupported, RemoteCallFailed
@@ -100,6 +100,7 @@ class CosmosCompiler(Compiler):
         self.params.append(to_json(value))
         return f"@p{len(self.params) - 1}"
 
+    @override
     def condition(self, node: Any) -> str:
         if isinstance(node, Mapping) and len(node) == 1:
             op, args = next(iter(node.items()))
@@ -187,6 +188,7 @@ class CosmosRepository(DocumentRepository):
         self.partition_key = uow.store.partition_keys[resource]
         self.sortable = frozenset(sortable) if sortable is not None else None
 
+    @override
     async def fetch(self, key: Any) -> dict[str, Any] | None:
         from azure.cosmos.exceptions import CosmosHttpResponseError, CosmosResourceNotFoundError
 
@@ -202,6 +204,7 @@ class CosmosRepository(DocumentRepository):
         )
         return documents[0] if documents else None
 
+    @override
     async def query(
         self, query: ListQuery, *, count: bool = True
     ) -> tuple[list[dict[str, Any]], int]:
@@ -251,6 +254,7 @@ class CosmosUnitOfWork(DocumentUnitOfWork):
         super().__init__()
         self.store = store
 
+    @override
     def make_repository(self, resource_name: str) -> CosmosRepository:
         if resource_name not in self.store.containers:
             raise KeyError(f"No Cosmos DB container for resource {resource_name!r}")
@@ -270,10 +274,12 @@ class CosmosUnitOfWork(DocumentUnitOfWork):
         return write.resource, to_json((write.document or {}).get(field))
 
     def item(self, write: Write) -> dict[str, Any]:
+        """The Cosmos DB document ``write`` stores."""
         document = to_json(write.document or {})
         document["id"] = str(write.key)
         return document
 
+    @override
     async def apply(self, writes: Sequence[Write]) -> None:
         from azure.cosmos.exceptions import CosmosBatchOperationError, CosmosHttpResponseError
         from resource_engine.errors import TransactionTooLarge
@@ -358,6 +364,7 @@ class CosmosStore:
                 self.version_fields[name] = definition.version_field
 
     def container(self, resource: str) -> Any:
+        """The container client of ``resource``, created once."""
         if resource not in self._clients:
             self._clients[resource] = self.database.get_container_client(
                 self.containers[resource].name
@@ -365,6 +372,7 @@ class CosmosStore:
         return self._clients[resource]
 
     def unit_of_work(self) -> CosmosUnitOfWork:
+        """A unit of work over the store's containers."""
         return CosmosUnitOfWork(self)
 
 

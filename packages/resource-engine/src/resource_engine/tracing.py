@@ -16,7 +16,7 @@ import logging
 import time
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
-from typing import Any, TypeVar, cast
+from typing import Any, TypeVar, cast, override
 
 from resource_engine.logs import bind_log_context, error_type
 from resource_engine.ports.observability import OperationRun
@@ -25,12 +25,14 @@ from resource_engine.ports.tracing import Span, SpanKind, Tracer
 logger = logging.getLogger("resource_engine")
 
 
-class NoopSpan:
+class NoopSpan(Span):
     """A span that records nothing, used when no tracer is installed."""
 
+    @override
     def set_attribute(self, key: str, value: Any) -> None:
         pass
 
+    @override
     def record_error(self, error: BaseException | str) -> None:
         pass
 
@@ -38,10 +40,11 @@ class NoopSpan:
 NOOP_SPAN = NoopSpan()
 
 
-class NoopTracer:
+class NoopTracer(Tracer):
     """The default: no spans, empty carriers, nothing to configure."""
 
     @asynccontextmanager
+    @override
     async def span(
         self,
         name: str,
@@ -52,9 +55,11 @@ class NoopTracer:
     ) -> AsyncIterator[Span]:
         yield NOOP_SPAN
 
+    @override
     def current(self) -> Span:
         return NOOP_SPAN
 
+    @override
     def inject(self) -> dict[str, str]:
         return {}
 

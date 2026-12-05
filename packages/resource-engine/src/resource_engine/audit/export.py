@@ -35,13 +35,14 @@ import logging
 import socket
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Any, Literal, override
 
 from resource_engine.audit.model import AuditEntry
 from resource_engine.audit.recorder import jsonable
 from resource_engine.errors import RemoteCallFailed
 from resource_engine.messaging.consumer import EventRouter
 from resource_engine.messaging.envelope import EventEnvelope
+from resource_engine.ports.audit import AuditExporter, AuditSink
 
 AUDIT_EVENT = "AuditRecorded"
 
@@ -63,7 +64,7 @@ def entry_from_dict(data: dict[str, Any]) -> AuditEntry:
     return AuditEntry(**values)
 
 
-class OutboxAuditSink:
+class OutboxAuditSink(AuditSink):
     """``AuditSink`` that queues each entry in the outbox for the exporters.
 
     Args:
@@ -76,6 +77,7 @@ class OutboxAuditSink:
 
     @staticmethod
     def envelopes(entries: Sequence[AuditEntry]) -> list[EventEnvelope]:
+        """One ``AuditRecorded`` envelope per entry."""
         return [
             EventEnvelope(
                 type=AUDIT_EVENT,
@@ -88,6 +90,7 @@ class OutboxAuditSink:
             for entry in entries
         ]
 
+    @override
     async def record(self, entries: Sequence[AuditEntry], *, uow: Any = None) -> None:
         if not entries:
             return
@@ -108,11 +111,13 @@ class AuditForwarder:
         self.exporters = exporters
 
     async def handle(self, envelope: EventEnvelope) -> None:
+        """Export the entry an ``AuditRecorded`` message carries."""
         entry = entry_from_dict(dict(envelope.payload))
         for exporter in self.exporters:
             await exporter.export([entry])
 
     def router(self, *, name: str = "audit-export") -> EventRouter:
+        """A consumer router that forwards ``AuditRecorded`` messages."""
         router = EventRouter(
             ignore_unknown=True, name=name, description="Ships audit entries to other systems"
         )
@@ -120,13 +125,14 @@ class AuditForwarder:
         return router
 
 
-class LoggingAuditExporter:
+class LoggingAuditExporter(AuditExporter):
     """One JSON log line per entry (for a log shipper that tails the logs)."""
 
     def __init__(self, logger: logging.Logger | None = None, level: int = logging.INFO) -> None:
         self.logger = logger or log
         self.level = level
 
+    @override
     async def export(self, entries: Sequence[AuditEntry]) -> None:
         for entry in entries:
             self.logger.log(self.level, "audit %s", json.dumps(entry_to_dict(entry)))
@@ -177,7 +183,7 @@ def cef(entry: AuditEntry, *, vendor: str, product: str, version: str) -> str:
     )
 
 
-class SyslogAuditExporter:
+class SyslogAuditExporter(AuditExporter):
     """Sends entries as RFC 5424 syslog messages, the format SIEMs collect.
 
     Args:
@@ -210,6 +216,7 @@ class SyslogAuditExporter:
         self.timeout = timeout
 
     def message(self, entry: AuditEntry) -> bytes:
+        """The RFC 5424 message for ``entry``."""
         from resource_engine import __version__
 
         priority = LOG_AUDIT * 8 + _SEVERITY.get(entry.outcome, 5)
@@ -224,6 +231,7 @@ class SyslogAuditExporter:
             f"<{priority}>1 {timestamp} {self.hostname} {self.app_name} - {msgid} - {body}"
         ).encode()
 
+    @override
     async def export(self, entries: Sequence[AuditEntry]) -> None:
         messages = [self.message(e) for e in entries]
         try:

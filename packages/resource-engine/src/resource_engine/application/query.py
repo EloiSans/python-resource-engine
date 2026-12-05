@@ -43,4 +43,5 @@ class Page[T]:
     limit: int
 
     def map[U](self, fn: Callable[[T], U]) -> Page[U]:
+        """The same page with ``fn`` applied to each item."""
         return Page([fn(item) for item in self.items], self.total, self.offset, self.limit)

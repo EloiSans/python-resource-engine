@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import override
 
 from resource_engine.errors import EmailRejected, RemoteCallFailed
-from resource_engine.ports.email import EmailMessage
+from resource_engine.ports.email import EmailMessage, EmailSender
 
 
 @dataclass
-class RecordingEmailSender:
+class RecordingEmailSender(EmailSender):
     """Keeps every message in ``sent``. ``reject`` lists addresses refused for
     good (RE-E502); ``failures`` makes the next sends fail as unreachable (RE-E501)."""
 
@@ -17,6 +18,7 @@ class RecordingEmailSender:
     reject: set[str] = field(default_factory=set)
     failures: int = 0
 
+    @override
     async def send(self, message: EmailMessage) -> str | None:
         if self.failures > 0:
             self.failures -= 1

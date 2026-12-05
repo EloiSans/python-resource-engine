@@ -111,6 +111,7 @@ class UnitOfWorkContract:
 
     @pytest.fixture
     def contract_uow_factory(self) -> Callable[[], Any]:
+        """Override: a factory of units of work serving ``CONTRACT_RESOURCE``."""
         raise NotImplementedError("Provide a unit of work factory serving CONTRACT_RESOURCE")
 
     async def _transactional(self, factory: Callable[[], Any], *, atomic: bool = False) -> None:
@@ -363,6 +364,8 @@ class ReadOnlyRepositoryContract:
 
     @pytest.fixture
     def contract_uow_factory(self) -> Callable[[], Any]:
+        """Override: a factory of units of work serving ``CONTRACT_RESOURCE`` over
+        ``CONTRACT_ROWS``."""
         raise NotImplementedError(
             "Provide a unit of work factory serving CONTRACT_RESOURCE over CONTRACT_ROWS"
         )
@@ -450,6 +453,7 @@ class OutboxContract:
 
     @pytest.fixture
     def contract_uow_factory(self) -> Callable[[], Any]:
+        """Override: a factory of units of work with ``outbox()``."""
         raise NotImplementedError("Provide a unit of work factory whose units have outbox()")
 
     async def _pending(self, factory: Callable[[], Any], limit: int = 100) -> list[Any]:
@@ -560,10 +564,12 @@ class MessagePublisherContract:
 
     @pytest.fixture
     def message_publisher(self) -> Any:
+        """Override: the publisher under test."""
         raise NotImplementedError
 
     @pytest.fixture
     def receive(self) -> Receive:
+        """Override: reads up to ``n`` envelopes back from the broker."""
         raise NotImplementedError
 
     async def test_round_trip_preserves_envelope(
@@ -593,6 +599,7 @@ class InboxContract:
 
     @pytest.fixture
     def contract_uow_factory(self) -> Callable[[], Any]:
+        """Override: a factory of units of work with ``inbox()``."""
         raise NotImplementedError("Provide a unit of work factory whose units have inbox()")
 
     async def _processed(
@@ -671,10 +678,12 @@ class MessageSourceContract:
 
     @pytest.fixture
     def message_source(self) -> Any:
+        """Override: the source under test."""
         raise NotImplementedError
 
     @pytest.fixture
     def send(self) -> Send:
+        """Override: puts envelopes on the queue the source reads."""
         raise NotImplementedError
 
     async def test_receive_decodes_envelopes(self, message_source: Any, send: Any) -> None:
@@ -723,10 +732,13 @@ class BlobStoreContract:
 
     @pytest.fixture
     def blob_store(self) -> Any:
+        """Override: the store under test."""
         raise NotImplementedError
 
     @pytest.fixture
     def presigned_client(self) -> Any:
+        """Override for stores with presigned URLs: an HTTP client that can reach them (``None``:
+        skip those tests)."""
         return None
 
     async def test_put_head_open_round_trip(self, blob_store: BlobStore) -> None:
@@ -919,6 +931,7 @@ class VersionContract:
 
     @pytest.fixture
     def contract_uow_factory(self) -> Callable[[], Any]:
+        """Override: a factory of units of work serving ``CONTRACT_VERSIONED``."""
         raise NotImplementedError("Provide a unit of work factory serving CONTRACT_VERSIONED")
 
     async def _seed(self, factory: Callable[[], Any]) -> ContractVersioned:
@@ -1008,6 +1021,7 @@ class AuthorizerContract:
 
     @pytest.fixture
     def contract_engine(self) -> Any:
+        """Override: the ``PolicyEngine`` under test, implementing the contract rules."""
         raise NotImplementedError("Provide a PolicyEngine implementing the contract rules")
 
     async def contract_record_created(self, engine: Any, doc: ContractDoc) -> None:
@@ -1015,6 +1029,7 @@ class AuthorizerContract:
 
     @pytest.fixture
     async def contract_manager(self, contract_engine: Any) -> Any:
+        """A manager over the contract resources, authorized through ``contract_engine``."""
         from pydantic import BaseModel, ConfigDict
 
         from resource_engine.application.manager import ResourceManager
@@ -1143,6 +1158,7 @@ class LockContract:
 
     @pytest.fixture
     def lock_provider(self) -> Any:
+        """Override: the ``LockProvider`` under test."""
         raise NotImplementedError("Provide the LockProvider under test")
 
     async def test_one_owner_at_a_time(self, lock_provider: Any) -> None:
@@ -1179,10 +1195,12 @@ class IdempotencyContract:
 
     @pytest.fixture
     def contract_uow_factory(self) -> Callable[[], Any]:
+        """Override: a factory of units of work with ``idempotency()``."""
         raise NotImplementedError("Provide a unit of work factory whose units have idempotency()")
 
     @staticmethod
     def record(key: str = "k", *, ttl: timedelta = timedelta(hours=1), fp: str = "f" * 64) -> Any:
+        """An idempotency record for the tests."""
         from resource_engine.ports.idempotency import IdempotencyRecord
 
         now = datetime.now(UTC)
@@ -1256,6 +1274,7 @@ class ActivityLogContract:
 
     @pytest.fixture
     def activity_log(self) -> Any:
+        """Override: the ``ActivityLog`` under test."""
         raise NotImplementedError("Provide an ActivityLog")
 
     async def test_deliveries_by_message_oldest_first(self, activity_log: Any) -> None:

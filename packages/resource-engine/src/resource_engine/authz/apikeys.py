@@ -23,7 +23,7 @@ import secrets
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, override
 
 from pydantic import BaseModel, ConfigDict, Field
 from statemachine import State, StateMachine
@@ -32,7 +32,7 @@ from resource_engine.application.context import OperationContext
 from resource_engine.application.resource import Resource
 from resource_engine.application.settings import Access, Listing
 from resource_engine.errors import AuthenticationFailed, ConfigurationError, InvalidPolicy
-from resource_engine.ports.identity import Principal
+from resource_engine.ports.identity import Authenticator, Principal
 
 PREFIX = "rek_"
 PROVIDER = "apikey"
@@ -199,6 +199,7 @@ class ApiKeyResource(Resource):
     hooks = {"before_create": [_check_new_key]}
 
     @classmethod
+    @override
     def build_entity(cls, data: Any, ctx: OperationContext) -> ApiKey:
         key_id = secrets.token_hex(8)
         secret = secrets.token_urlsafe(32)
@@ -214,6 +215,7 @@ class ApiKeyResource(Resource):
         )
 
     @classmethod
+    @override
     def to_read(cls, entity: Any, ctx: OperationContext) -> Any:
         read = ApiKeyRead.model_validate(entity, from_attributes=True)
         if ctx.operation == "create" and "api_key" in ctx.extras:
@@ -221,7 +223,7 @@ class ApiKeyResource(Resource):
         return read
 
 
-class ApiKeyAuthenticator:
+class ApiKeyAuthenticator(Authenticator):
     """An ``Authenticator`` for API keys; other tokens go to ``fallback``.
 
     Args:
@@ -247,6 +249,7 @@ class ApiKeyAuthenticator:
         self.clock = clock or (lambda: datetime.now(UTC))
         self._touched: dict[str, float] = {}
 
+    @override
     async def authenticate(self, token: str) -> Principal:
         parsed = parse(token)
         if parsed is None:

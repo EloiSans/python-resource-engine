@@ -56,13 +56,16 @@ class I18nConfig:
         return [loc for loc in self.locales if loc != self.source_locale]
 
     def po(self, locale: str) -> Path:
+        """The catalogue source of ``locale``."""
         return self.directory / locale / "LC_MESSAGES" / f"{self.domain}.po"
 
     def mo(self, locale: str) -> Path:
+        """The compiled catalogue of ``locale``."""
         return self.directory / locale / "LC_MESSAGES" / f"{self.domain}.mo"
 
     @property
     def pot(self) -> Path:
+        """The template the catalogues are updated from."""
         return self.directory / f"{self.domain}.pot"
 
 
@@ -185,6 +188,7 @@ class LocaleStatus:
     compiled: bool  # the .mo holds exactly the .po's translations
 
     def to_dict(self) -> dict[str, Any]:
+        """The status as JSON-ready data."""
         return {
             "locale": self.locale,
             "total": self.total,

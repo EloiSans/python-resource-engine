@@ -24,7 +24,7 @@ import contextlib
 import hashlib
 import time
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, override
 
 import httpx
 import jwt
@@ -62,7 +62,7 @@ def introspection_principal(provider: str, issuer: str | None) -> ClaimsMapper:
     return mapper
 
 
-class IntrospectionAuthenticator:
+class IntrospectionAuthenticator(Authenticator):
     """``Authenticator`` that checks tokens at the provider's introspection
     endpoint (RFC 7662), with a short cache of the answers.
 
@@ -114,6 +114,7 @@ class IntrospectionAuthenticator:
         self.http = http or httpx.AsyncClient(timeout=10.0)
         self.clock: Callable[[], float] = time.time
 
+    @override
     async def authenticate(self, token: str) -> Principal:
         key = "re:introspect:" + hashlib.sha256(token.encode()).hexdigest()
         claims = await self._cached(key)
@@ -202,7 +203,7 @@ class IntrospectionAuthenticator:
                 await self.cache.set(key, claims, ttl)
 
 
-class TokenRouter:
+class TokenRouter(Authenticator):
     """JWTs to ``jwt`` (signature checks, no call), anything else to ``opaque``
     (introspection): for providers that issue both."""
 
@@ -210,6 +211,7 @@ class TokenRouter:
         self.jwt = jwt
         self.opaque = opaque
 
+    @override
     async def authenticate(self, token: str) -> Principal:
         if token.count(".") == 2:
             try:

@@ -31,4 +31,6 @@ class AuditExporter(Protocol):
     Entries may arrive more than once: dedupe by ``entry.id``.
     """
 
-    async def export(self, entries: Sequence[AuditEntry]) -> None: ...
+    async def export(self, entries: Sequence[AuditEntry]) -> None:
+        """Send ``entries`` to the other system; raise to have them retried."""
+        ...

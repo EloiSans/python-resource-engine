@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import override
 
-from resource_engine.ports.idempotency import IdempotencyRecord
+from resource_engine.ports.idempotency import IdempotencyRecord, IdempotencyStore
 from sqlalchemy import JSON, Column, DateTime, MetaData, String, Table, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,13 +29,14 @@ def idempotency_table(metadata: MetaData, name: str = DEFAULT_TABLE) -> Table:
     )
 
 
-class SqlAlchemyIdempotency:
+class SqlAlchemyIdempotency(IdempotencyStore):
     """Idempotency records in a SQL table, in the unit of work's session."""
 
     def __init__(self, session: AsyncSession, table: Table) -> None:
         self.session = session
         self.table = table
 
+    @override
     async def get(self, scope: str, key: str) -> IdempotencyRecord | None:
         t = self.table
         row = (
@@ -44,6 +46,7 @@ class SqlAlchemyIdempotency:
         )
         return IdempotencyRecord(**row) if row else None
 
+    @override
     async def put(self, record: IdempotencyRecord) -> None:
         t = self.table
         # an expired record with the same key may still be there: replace it
@@ -67,6 +70,7 @@ class SqlAlchemyIdempotency:
             )
         )
 
+    @override
     async def purge(self, before: datetime, limit: int) -> int:
         t = self.table
         keys = (

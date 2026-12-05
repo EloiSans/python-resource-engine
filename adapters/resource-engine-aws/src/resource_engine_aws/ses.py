@@ -20,11 +20,11 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from email.utils import parseaddr
-from typing import Any
+from typing import Any, override
 
 from resource_engine.email import to_mime
 from resource_engine.errors import EmailRejected, RemoteCallFailed
-from resource_engine.ports.email import EmailEvent, EmailMessage
+from resource_engine.ports.email import EmailEvent, EmailMessage, EmailSender
 
 PERMANENT = {
     "MessageRejected",
@@ -37,7 +37,7 @@ PERMANENT = {
 _TAG = re.compile(r"[^A-Za-z0-9_-]")
 
 
-class SesEmailSender:
+class SesEmailSender(EmailSender):
     """``EmailSender`` over SES v2 ``SendEmail`` with raw content.
 
     Args:
@@ -53,6 +53,7 @@ class SesEmailSender:
         self.configuration_set = configuration_set
         self.from_arn = from_arn
 
+    @override
     async def send(self, message: EmailMessage) -> str | None:
         from botocore.exceptions import BotoCoreError, ClientError
 

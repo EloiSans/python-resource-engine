@@ -299,6 +299,7 @@ class DocumentationModel:
     documents: list[DocumentTemplateDoc] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
+        """The model as JSON-ready data."""
         return asdict(self)
 
 

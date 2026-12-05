@@ -29,13 +29,18 @@ import hmac
 import json
 import time
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, override
 from urllib.parse import urlsplit, urlunsplit
 
 import jwt
 from resource_engine.cache import InMemoryCache
 from resource_engine.errors import AuthenticationFailed
-from resource_engine.ports.identity import Authenticator, Credentials, Principal
+from resource_engine.ports.identity import (
+    Authenticator,
+    Credentials,
+    Principal,
+    RequestAuthenticator,
+)
 
 #: Asymmetric algorithms accepted for DPoP proofs.
 DPOP_ALGORITHMS = ("ES256", "ES384", "ES512", "RS256", "PS256", "PS384", "PS512", "EdDSA")
@@ -91,7 +96,7 @@ def normalise_url(url: str) -> str:
     return urlunsplit((scheme, host, parts.path or "/", "", ""))
 
 
-class SenderConstrained:
+class SenderConstrained(RequestAuthenticator):
     """A ``RequestAuthenticator`` that checks the proof of possession of
     DPoP- and certificate-bound tokens, around any ``Authenticator``.
 
@@ -137,6 +142,7 @@ class SenderConstrained:
         """A bearer token without request details: only unbound tokens pass."""
         return await self.authenticate_request(Credentials(token=token))
 
+    @override
     async def authenticate_request(self, credentials: Credentials) -> Principal:
         if credentials.scheme == "dpop" and not self.dpop:
             raise AuthenticationFailed("DPoP tokens are not accepted", reason="unsupported_scheme")

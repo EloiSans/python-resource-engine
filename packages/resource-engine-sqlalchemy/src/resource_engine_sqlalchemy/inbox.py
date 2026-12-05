@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from typing import override
 
+from resource_engine.ports.messaging import InboxStore
 from sqlalchemy import Column, DateTime, MetaData, String, Table, delete, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,7 +28,7 @@ def inbox_table(metadata: MetaData, name: str = DEFAULT_TABLE) -> Table:
     )
 
 
-class SqlAlchemyInbox:
+class SqlAlchemyInbox(InboxStore):
     """The inbox in a SQL table: processed message ids per consumer, in the unit of work's
     session."""
 
@@ -34,6 +36,7 @@ class SqlAlchemyInbox:
         self.session = session
         self.table = table
 
+    @override
     async def processed(self, consumer: str, message_ids: Sequence[str]) -> set[str]:
         if not message_ids:
             return set()
@@ -42,6 +45,7 @@ class SqlAlchemyInbox:
         )
         return set((await self.session.scalars(stmt)).all())
 
+    @override
     async def mark_processed(self, consumer: str, message_ids: Sequence[str]) -> None:
         new = [i for i in message_ids if i not in await self.processed(consumer, message_ids)]
         if new:
@@ -51,6 +55,7 @@ class SqlAlchemyInbox:
                 [{"consumer": consumer, "message_id": i, "processed_at": now} for i in new],
             )
 
+    @override
     async def purge(self, before: datetime, limit: int) -> int:
         t = self.table
         keys = (

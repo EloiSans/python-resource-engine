@@ -21,12 +21,14 @@ class DeprecationMiddleware:
         )
 
     def headers_for(self, path: str) -> dict[str, str] | None:
+        """The deprecation headers of the longest prefix matching ``path``, if any."""
         for prefix, headers in self.notices:
             if path == prefix or path.startswith(prefix + "/"):
                 return headers
         return None
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        """Handle one ASGI call: add the deprecation headers to the response."""
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return

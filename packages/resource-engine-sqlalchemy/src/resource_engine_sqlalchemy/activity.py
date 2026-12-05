@@ -12,9 +12,10 @@ import uuid
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, override
 
 from resource_engine.ports.activity import (
+    ActivityLog,
     DeliveryRecord,
     JobInfo,
     JobRunRecord,
@@ -51,6 +52,7 @@ class ActivityTables:
     workers: Table
 
     def all(self) -> list[Table]:
+        """Every table of the activity log."""
         return [self.deliveries, self.job_runs, self.job_requests, self.workers]
 
 
@@ -125,7 +127,7 @@ def _request(row: Any) -> RunRequest:
     )
 
 
-class SqlAlchemyActivityLog:
+class SqlAlchemyActivityLog(ActivityLog):
     """``ActivityLog`` in its own short transactions."""
 
     def __init__(
@@ -136,6 +138,7 @@ class SqlAlchemyActivityLog:
 
     # ---------------------------------------------------------------- jobs
 
+    @override
     async def register_jobs(self, owner: str, jobs: Sequence[JobInfo]) -> None:
         t = self.tables.workers
         data = json.dumps(
@@ -152,6 +155,7 @@ class SqlAlchemyActivityLog:
             )
             await session.commit()
 
+    @override
     async def workers(self) -> list[WorkerJobs]:
         t = self.tables.workers
         async with self.session_factory() as session:
@@ -165,6 +169,7 @@ class SqlAlchemyActivityLog:
                 for r in rows
             ]
 
+    @override
     async def record_job_run(self, run: JobRunRecord) -> None:
         async with self.session_factory() as session:
             await session.execute(
@@ -180,6 +185,7 @@ class SqlAlchemyActivityLog:
             )
             await session.commit()
 
+    @override
     async def job_runs(self, job: str | None = None, limit: int = 50) -> list[JobRunRecord]:
         t = self.tables.job_runs
         query = select(t).order_by(t.c.at.desc(), t.c.id).limit(limit)
@@ -199,6 +205,7 @@ class SqlAlchemyActivityLog:
                 for r in await session.execute(query)
             ]
 
+    @override
     async def request_run(self, job: str, requested_by: str | None) -> RunRequest:
         request = RunRequest(uuid.uuid4().hex, job, requested_by)
         async with self.session_factory() as session:
@@ -214,12 +221,14 @@ class SqlAlchemyActivityLog:
             await session.commit()
         return request
 
+    @override
     async def run_request(self, request_id: str) -> RunRequest | None:
         t = self.tables.job_requests
         async with self.session_factory() as session:
             row = (await session.execute(select(t).where(t.c.id == request_id))).first()
             return _request(row) if row is not None else None
 
+    @override
     async def claim_requests(
         self, owner: str, jobs: Collection[str], limit: int = 10
     ) -> list[RunRequest]:
@@ -254,6 +263,7 @@ class SqlAlchemyActivityLog:
             )
             return [_request(r) for r in rows]
 
+    @override
     async def finish_request(
         self, request_id: str, status: RequestStatus, error: str | None = None
     ) -> None:
@@ -272,6 +282,7 @@ class SqlAlchemyActivityLog:
 
     # ---------------------------------------------------------- deliveries
 
+    @override
     async def record_delivery(self, record: DeliveryRecord) -> None:
         async with self.session_factory() as session:
             await session.execute(
@@ -288,6 +299,7 @@ class SqlAlchemyActivityLog:
             )
             await session.commit()
 
+    @override
     async def deliveries(self, message_id: str) -> list[DeliveryRecord]:
         t = self.tables.deliveries
         async with self.session_factory() as session:
@@ -308,6 +320,7 @@ class SqlAlchemyActivityLog:
                 for r in rows
             ]
 
+    @override
     async def dead_letters(self, limit: int = 50) -> list[DeliveryRecord]:
         t = self.tables.deliveries
         async with self.session_factory() as session:
@@ -333,6 +346,7 @@ class SqlAlchemyActivityLog:
 
     # ----------------------------------------------------------- retention
 
+    @override
     async def purge(self, before: datetime, limit: int) -> int:
         t = self.tables
         targets = [

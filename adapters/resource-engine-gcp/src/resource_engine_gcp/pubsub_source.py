@@ -7,16 +7,16 @@ import base64
 import binascii
 import json
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, override
 
 from resource_engine.errors import UndecodableMessage
 from resource_engine.messaging import EventEnvelope, decode_body, try_decode
-from resource_engine.ports.messaging import ReceivedMessage
+from resource_engine.ports.messaging import MessageSource, ReceivedMessage
 
 MAX_ACK_DEADLINE = 600
 
 
-class PubSubMessageSource:
+class PubSubMessageSource(MessageSource):
     """``MessageSource`` over a pull subscription.
 
     Args:
@@ -57,6 +57,7 @@ class PubSubMessageSource:
             return []
         return list(response.received_messages)
 
+    @override
     async def receive(self, max_messages: int, wait_seconds: float) -> list[ReceivedMessage]:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + wait_seconds
@@ -67,6 +68,7 @@ class PubSubMessageSource:
                 return [self._decode(r) for r in received]
             await asyncio.sleep(min(0.2, max(remaining, 0)))
 
+    @override
     async def ack(self, messages: Sequence[ReceivedMessage]) -> None:
         if messages:
             await asyncio.to_thread(
@@ -77,6 +79,7 @@ class PubSubMessageSource:
                 },
             )
 
+    @override
     async def retry(self, messages: Sequence[ReceivedMessage], delay_seconds: float) -> None:
         if messages:
             await asyncio.to_thread(

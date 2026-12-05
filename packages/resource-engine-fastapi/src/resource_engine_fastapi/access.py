@@ -47,6 +47,7 @@ class AccessLogMiddleware:
         self.level = level
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        """Handle one ASGI call: set the request id and log the response."""
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return

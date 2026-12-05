@@ -81,6 +81,7 @@ class OidcSignIn:
     scope: str = "openid"
 
     def origin(self) -> str:
+        """The scheme and host of the provider (``issuer``)."""
         from urllib.parse import urlsplit
 
         parts = urlsplit(self.issuer)

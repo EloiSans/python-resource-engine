@@ -53,6 +53,7 @@ class ResourceEngineError(Exception):
         return pgettext(self.code, TITLES.get(self.code, TITLES["RE-E000"]))
 
     def to_dict(self) -> dict[str, Any]:
+        """The error as JSON-ready data: code, title, message and hint."""
         data: dict[str, Any] = {"code": self.code, "title": self.title, "message": self.message}
         if self.hint:
             data["hint"] = self.hint

@@ -23,12 +23,13 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, override
 
 import jinja2
 import markupsafe
 from jinja2.sandbox import SandboxedEnvironment
 from resource_engine.errors import TemplateFailed
+from resource_engine.ports.templates import PreviewableTemplates
 from resource_engine.templates import (
     HTML_EXTENSIONS,
     locale_candidates,
@@ -38,7 +39,7 @@ from resource_engine.templates import (
 )
 
 
-class JinjaTemplates:
+class JinjaTemplates(PreviewableTemplates):
     """A ``TemplateRenderer`` over a folder or a package's folder.
 
     Args:
@@ -124,6 +125,7 @@ class JinjaTemplates:
             doc="docs/email.md#templates",
         )
 
+    @override
     def render(self, name: str, context: Mapping[str, Any], *, locale: str | None = None) -> str:
         template = self._find(name, locale)
         self._install(locale)  # rendering is synchronous: no other render runs in between
@@ -132,6 +134,7 @@ class JinjaTemplates:
         except jinja2.TemplateError as exc:
             raise self._failed(template.name or name, exc) from exc
 
+    @override
     def exists(self, name: str, *, locale: str | None = None) -> bool:
         from resource_engine.errors import TemplateNotFound
 
@@ -141,6 +144,7 @@ class JinjaTemplates:
             return False
         return True
 
+    @override
     def names(self) -> list[str]:
         return sorted({split_locale(n)[1] for n in self.environment.list_templates()})
 

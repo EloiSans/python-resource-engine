@@ -25,6 +25,7 @@ class ConsumerStats:
     dead_lettered: int = 0
 
     def add(self, other: ConsumerStats) -> None:
+        """Add ``other``'s counts to these."""
         for name in vars(self):
             setattr(self, name, getattr(self, name) + getattr(other, name))
 

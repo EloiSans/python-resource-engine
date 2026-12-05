@@ -293,6 +293,7 @@ class SchemaBuilder:
         return gql
 
     def input_fields(self, model: type[BaseModel]) -> dict[str, GraphQLInputField]:
+        """The GraphQL input fields of ``model``."""
         out = {}
         for name, info in model.model_fields.items():
             gql = self.graphql_type(info.annotation, input=True, hint=name)
@@ -302,11 +303,13 @@ class SchemaBuilder:
         return out
 
     def input_type(self, model: type[BaseModel] | None) -> Any:
+        """The GraphQL input type of ``model`` (``None`` without one)."""
         return None if model is None else self.model_type(model, input=True)
 
     # ------------------------------------------------------- resources
 
     def build(self) -> GraphQLSchema:
+        """The schema of every readable resource: queries, mutations and subscriptions."""
         for d in self.registry:
             readable = d.exposed("get") or d.exposed("list") or d.parent is not None
             if not readable or "read" not in d.schemas:
@@ -535,11 +538,13 @@ class SchemaBuilder:
         return key
 
     def history_type(self) -> Any:
+        """The type of a state change in a record's history."""
         from resource_engine.audit.history import StateChange
 
         return self.model_type(StateChange, input=False)
 
     def page_type(self, resource: str) -> GraphQLObjectType:
+        """The page type of ``resource``'s lists, created once."""
         if resource not in self.pages:
             r = self.resources[resource]
             name = self._name(f"{r.type.name}Page")
@@ -607,6 +612,7 @@ class SchemaBuilder:
         return fields
 
     def list_args(self, resource: str, *, skip: str | None = None) -> dict[str, GraphQLArgument]:
+        """The arguments of ``resource``'s list field: paging, order, filter, search and tenant."""
         d = self.resources[resource].definition
         args = {
             "offset": GraphQLArgument(GraphQLInt, default_value=0),
@@ -810,6 +816,7 @@ class SchemaBuilder:
     # ---------------------------------------------------------- exports
 
     def export_format(self) -> GraphQLEnumType:
+        """The ``ExportFormat`` enum, created once."""
         if "ExportFormat" not in self.types:
             self.types["ExportFormat"] = GraphQLEnumType(
                 "ExportFormat", {"CSV": "csv", "XLSX": "xlsx"}, description="Export file format"
@@ -818,6 +825,7 @@ class SchemaBuilder:
         return formats
 
     def export_type(self) -> GraphQLObjectType:
+        """The ``Export`` type, created once."""
         if "Export" in self.types:
             export: GraphQLObjectType = self.types["Export"]
             return export

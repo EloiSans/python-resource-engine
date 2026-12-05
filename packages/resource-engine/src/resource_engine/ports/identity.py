@@ -50,9 +50,11 @@ class Principal:
         return f"{self.provider}:{self.subject}"
 
     def has_role(self, role: str) -> bool:
+        """Whether the caller has ``role``."""
         return role in self.roles
 
     def has_scope(self, scope: str) -> bool:
+        """Whether the caller's token grants ``scope``."""
         return scope in self.scopes
 
 
@@ -62,7 +64,9 @@ class Authenticator(Protocol):
     Raises ``AuthenticationFailed`` (RE-E701) when the credentials are not valid.
     """
 
-    async def authenticate(self, token: str) -> Principal: ...
+    async def authenticate(self, token: str) -> Principal:
+        """The caller ``token`` belongs to. Raises ``AuthenticationFailed`` when it is not valid."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -94,4 +98,7 @@ class RequestAuthenticator(Authenticator, Protocol):
     the ``DPoP`` scheme otherwise (see ``resource_engine.identity``).
     """
 
-    async def authenticate_request(self, credentials: Credentials) -> Principal: ...
+    async def authenticate_request(self, credentials: Credentials) -> Principal:
+        """The caller, once the token and the request's proof of possession (DPoP, mTLS) are
+        verified."""
+        ...

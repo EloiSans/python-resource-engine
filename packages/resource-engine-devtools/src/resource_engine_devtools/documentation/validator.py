@@ -19,6 +19,7 @@ class Finding:
     message: str
 
     def to_dict(self) -> dict[str, str]:
+        """The finding as JSON-ready data."""
         return asdict(self)
 
 

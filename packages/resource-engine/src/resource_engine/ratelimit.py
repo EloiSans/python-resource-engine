@@ -28,7 +28,7 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import Any, Protocol
+from typing import Any, Protocol, override
 
 from resource_engine.errors import RateLimited
 from resource_engine.ports.ratelimit import Decision, RateLimiter
@@ -43,6 +43,7 @@ class Limit:
 
     @property
     def window(self) -> float:
+        """The window in seconds."""
         return self.per.total_seconds() if isinstance(self.per, timedelta) else float(self.per)
 
     def __post_init__(self) -> None:
@@ -60,13 +61,14 @@ class RateLimitStore(Protocol):
         ...
 
 
-class InMemoryRateLimitStore:
+class InMemoryRateLimitStore(RateLimitStore):
     """Counters in this process (one instance, development and tests)."""
 
     def __init__(self) -> None:
         self._counts: dict[tuple[str, int], int] = {}
         self._expiry: dict[tuple[str, int], float] = {}
 
+    @override
     async def hit(self, key: str, window: int, ttl: int, amount: int = 1) -> tuple[int, int]:
         now = time.monotonic()
         if len(self._expiry) > 10_000:  # forget expired windows now and then
@@ -140,6 +142,7 @@ class SlidingWindowLimiter:
         )
 
     async def enforce(self, key: str, limit: Limit, *, what: str, count: bool = True) -> Decision:
+        """Count a request against ``limit`` and raise ``RateLimited`` past it."""
         decision = await self.check(key, limit, count=count)
         if not decision.allowed:
             raise RateLimited(
@@ -155,6 +158,7 @@ class SlidingWindowLimiter:
         return decision
 
     def is_exempt(self, actor: Any) -> bool:
+        """Whether ``actor`` is never limited (system principals)."""
         from resource_engine.authz.base import SystemPrincipal
 
         if isinstance(actor, SystemPrincipal):

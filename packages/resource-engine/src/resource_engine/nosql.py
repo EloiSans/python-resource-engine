@@ -26,10 +26,12 @@ import typing
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, override
 
 from resource_engine.application.query import ListQuery, Page
 from resource_engine.errors import TransactionTooLarge, VersionConflict
+from resource_engine.ports.repository import Repository
+from resource_engine.ports.unit_of_work import UnitOfWork
 
 # ------------------------------------------------------------------- codec
 
@@ -65,6 +67,7 @@ class DocumentCodec:
                 self._adapter = None
 
     def encode(self, entity: Any) -> dict[str, Any]:
+        """The document of ``entity``."""
         if self._fields is not None:
             return {
                 name: adapter.dump_python(getattr(entity, name), mode="python")
@@ -76,6 +79,7 @@ class DocumentCodec:
         return {k: v for k, v in vars(entity).items() if not k.startswith("_")}
 
     def decode(self, document: Mapping[str, Any]) -> Any:
+        """The entity of ``document``."""
         if self._fields is not None:
             return self.model(
                 **{
@@ -89,6 +93,7 @@ class DocumentCodec:
         return self.model(**dict(document))
 
     def new_id(self) -> Any:
+        """A new id of the model's id type."""
         if self.id_type is int:
             return secrets.randbits(53) or 1
         if self.id_type is uuid.UUID:
@@ -143,7 +148,7 @@ def version_conflict(write: Write, current: Any = None) -> VersionConflict:
     )
 
 
-class DocumentUnitOfWork:
+class DocumentUnitOfWork(UnitOfWork):
     """Buffers the writes of its repositories and applies them at ``commit``.
 
     Subclasses set ``transaction_scope`` and ``max_writes``, hand out
@@ -158,8 +163,10 @@ class DocumentUnitOfWork:
         self._repositories: dict[str, Any] = {}
 
     def make_repository(self, resource_name: str) -> Any:  # pragma: no cover - abstract
+        """The store's repository for ``resource_name`` (implemented by each store)."""
         raise NotImplementedError
 
+    @override
     def repository(self, resource_name: str) -> Any:
         if resource_name not in self._repositories:
             self._repositories[resource_name] = self.make_repository(resource_name)
@@ -171,6 +178,7 @@ class DocumentUnitOfWork:
         raise NotImplementedError
 
     def record(self, write: Write) -> None:
+        """Buffer ``write``, merged with an earlier write of the same record."""
         slot = (write.resource, _hashable(write.key))
         earlier = self.writes.pop(slot, None)
         if earlier is not None:
@@ -182,8 +190,10 @@ class DocumentUnitOfWork:
         self.writes[slot] = write
 
     def pending(self, resource: str, key: Any) -> Write | None:
+        """The buffered write of a record, if any."""
         return self.writes.get((resource, _hashable(key)))
 
+    @override
     async def commit(self) -> None:
         writes = list(self.writes.values())
         if not writes:
@@ -197,6 +207,7 @@ class DocumentUnitOfWork:
         await self.apply(writes)
         self.writes.clear()
 
+    @override
     async def rollback(self) -> None:
         self.writes.clear()
 
@@ -213,7 +224,7 @@ def _hashable(key: Any) -> Any:
     return key if isinstance(key, (str, int, uuid.UUID)) else repr(key)
 
 
-class DocumentRepository:
+class DocumentRepository(Repository[Any]):
     """A ``Repository`` over a document store: reads from the store (``fetch``,
     ``query``), writes buffered in its ``DocumentUnitOfWork``."""
 
@@ -238,6 +249,7 @@ class DocumentRepository:
 
     # -- reads, implemented by the adapter
     async def fetch(self, key: Any) -> dict[str, Any] | None:  # pragma: no cover - abstract
+        """The stored document with ``key``, or ``None`` (implemented by each store)."""
         raise NotImplementedError
 
     async def query(self, query: ListQuery) -> tuple[list[dict[str, Any]], int]:  # pragma: no cover
@@ -245,6 +257,7 @@ class DocumentRepository:
         raise NotImplementedError
 
     # -- the Repository port
+    @override
     async def get(self, entity_id: Any) -> Any:
         write = self.uow.pending(self.resource, entity_id)
         if write is not None:
@@ -252,6 +265,7 @@ class DocumentRepository:
         document = await self.fetch(entity_id)
         return self.codec.decode(document) if document is not None else None
 
+    @override
     async def list(self, query: ListQuery) -> Page[Any]:
         documents, total = await self.query(query)
         return Page([self.codec.decode(d) for d in documents], total, query.offset, query.limit)
@@ -259,6 +273,7 @@ class DocumentRepository:
     def _key(self, entity: Any) -> Any:
         return getattr(entity, self.codec.id_field)
 
+    @override
     async def add(self, entity: Any) -> Any:
         if self._key(entity) is None:
             setattr(entity, self.codec.id_field, self.codec.new_id())
@@ -267,6 +282,7 @@ class DocumentRepository:
         )
         return entity
 
+    @override
     async def update(self, entity: Any, *, expected_version: int | None = None) -> Any:
         if expected_version is not None:
             setattr(entity, self.version_field, expected_version + 1)
@@ -282,6 +298,7 @@ class DocumentRepository:
         )
         return entity
 
+    @override
     async def delete(self, entity: Any, *, expected_version: int | None = None) -> None:
         self.uow.record(
             Write(

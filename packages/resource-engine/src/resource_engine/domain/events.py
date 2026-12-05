@@ -37,6 +37,7 @@ class DomainEvent:
 
     @property
     def name(self) -> str:
+        """The event's type name: its class name."""
         return type(self).__name__
 
 

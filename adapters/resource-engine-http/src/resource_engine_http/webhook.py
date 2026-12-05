@@ -4,18 +4,19 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Sequence
-from typing import Literal
+from typing import Literal, override
 
 import httpx
 from resource_engine.calls import outgoing_call
 from resource_engine.errors import PublishFailed
 from resource_engine.messaging import EventEnvelope
 from resource_engine.messaging.cloudevents import CONTENT_TYPE, to_cloudevent_json
+from resource_engine.ports.messaging import MessagePublisher
 
 type WebhookFormat = Literal["envelope", "cloudevents"]
 
 
-class WebhookMessagePublisher:
+class WebhookMessagePublisher(MessagePublisher):
     """``MessagePublisher`` that POSTs each envelope to an HTTP endpoint.
 
     Args:
@@ -56,9 +57,11 @@ class WebhookMessagePublisher:
     # Extension points for broker-specific subclasses (SAP Event Mesh, AEM...).
 
     def url_for(self, env: EventEnvelope) -> str:
+        """The URL ``env`` is posted to (subclasses route by envelope)."""
         return self.url
 
     def headers_for(self, env: EventEnvelope) -> dict[str, str]:
+        """The request headers for ``env``: the idempotency key and the configured headers."""
         headers = {"Idempotency-Key": env.id}
         headers.update(
             {f"X-Event-{k.replace('_', '-').title()}": v for k, v in env.attributes().items()}
@@ -86,6 +89,7 @@ class WebhookMessagePublisher:
                 return f"{type(exc).__name__}: {exc}"
         return None if response.is_success else f"HTTP {response.status_code}"
 
+    @override
     async def publish(self, messages: Sequence[EventEnvelope]) -> None:
         results = await asyncio.gather(*(self._send(m) for m in messages))
         failed = [(m.id, err) for m, err in zip(messages, results, strict=True) if err]

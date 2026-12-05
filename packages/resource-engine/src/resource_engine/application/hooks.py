@@ -92,6 +92,7 @@ class HookKey:
 
     @classmethod
     def parse(cls, raw: str | HookPoint) -> HookKey:
+        """The key for ``"point"`` or ``"point:qualifier"``."""
         if isinstance(raw, HookPoint):
             return cls(raw)
         name, _, qualifier = raw.partition(":")
@@ -247,6 +248,7 @@ class HookDispatcher:
         self._hooks = hooks
 
     def for_point(self, point: HookPoint, qualifier: str | None = None) -> list[Hook]:
+        """The hooks for ``point``: generic ones, then those for ``qualifier``."""
         hooks = list(self._hooks.get(HookKey(point), ()))
         if qualifier:
             hooks.extend(self._hooks.get(HookKey(point, qualifier), ()))
@@ -255,6 +257,7 @@ class HookDispatcher:
     async def run(
         self, point: HookPoint, ctx: OperationContext, qualifier: str | None = None
     ) -> None:
+        """Run the hooks for ``point`` in order, awaiting async ones."""
         for fn in self.for_point(point, qualifier):
             try:
                 result = fn(ctx)

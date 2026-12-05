@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, override
 
 from resource_engine.errors import PublishFailed
 from resource_engine.messaging import EventEnvelope
+from resource_engine.ports.messaging import MessagePublisher
 
 from resource_engine_aws._batching import chunk, string_attributes
 from resource_engine_aws.sqs import GroupKey, default_group
 
 
-class SnsMessagePublisher:
+class SnsMessagePublisher(MessagePublisher):
     """``MessagePublisher`` that publishes envelopes to an SNS topic.
 
     Args:
@@ -50,6 +51,7 @@ class SnsMessagePublisher:
             entry["MessageDeduplicationId"] = env.id
         return entry
 
+    @override
     async def publish(self, messages: Sequence[EventEnvelope]) -> None:
         failed: list[str] = []
         errors: list[str] = []

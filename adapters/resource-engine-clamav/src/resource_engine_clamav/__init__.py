@@ -25,8 +25,9 @@ import asyncio
 import contextlib
 import struct
 from collections.abc import AsyncIterator, Callable
-from typing import Any
+from typing import Any, override
 
+from resource_engine.documents.pipeline import DocumentProcessor
 from resource_engine.errors import RemoteCallFailed
 
 __all__ = ["ClamAvScanner"]
@@ -34,7 +35,7 @@ __all__ = ["ClamAvScanner"]
 CHUNK = 64 * 1024
 
 
-class ClamAvScanner:
+class ClamAvScanner(DocumentProcessor):
     """``DocumentProcessor`` scanning documents with ``clamd``.
 
     Args:
@@ -62,6 +63,7 @@ class ClamAvScanner:
         self.timeout = timeout
         self._accepts = accepts
 
+    @override
     def accepts(self, document: Any) -> bool:
         return self._accepts(document) if self._accepts is not None else True
 
@@ -115,6 +117,7 @@ class ClamAvScanner:
             return verdict.removesuffix(" FOUND").strip()
         raise self._failed("instream", reply)
 
+    @override
     async def process(self, document: Any, content: Callable[[], AsyncIterator[bytes]]) -> Any:
         from resource_engine.documents.pipeline import ProcessingResult
 
@@ -127,6 +130,7 @@ class ClamAvScanner:
         return ProcessingResult(metadata={"engine": "clamav", "clean": True})
 
     async def ping(self) -> bool:
+        """Whether ``clamd`` answers (for health checks)."""
         try:
             return await asyncio.wait_for(self._command(b"PING"), self.timeout) == "PONG"
         except (RemoteCallFailed, TimeoutError):

@@ -40,7 +40,9 @@ class IdempotencyStore(Protocol):
     both commit (a primary key in SQL).
     """
 
-    async def get(self, scope: str, key: str) -> IdempotencyRecord | None: ...
+    async def get(self, scope: str, key: str) -> IdempotencyRecord | None:
+        """The record for ``(scope, key)``, or ``None``."""
+        ...
 
     async def put(self, record: IdempotencyRecord) -> None:
         """Store ``record``, replacing an expired one with the same key."""
@@ -55,4 +57,6 @@ class IdempotencyStore(Protocol):
 class SupportsIdempotency(Protocol):
     """A unit of work that stores idempotency records."""
 
-    def idempotency(self) -> IdempotencyStore: ...
+    def idempotency(self) -> IdempotencyStore:
+        """The idempotency store, in this unit of work's transaction."""
+        ...

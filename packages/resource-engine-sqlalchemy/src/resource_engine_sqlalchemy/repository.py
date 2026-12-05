@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
-from typing import Any, cast
+from typing import Any, cast, override
 
 from resource_engine import ListQuery, Page
 from resource_engine.errors import ConditionNotSupported, VersionConflict
+from resource_engine.ports.repository import Repository
 from sqlalchemy import and_, delete, false, func, literal, not_, or_, select, true, update
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-class SqlAlchemyRepository[E]:
+class SqlAlchemyRepository[E](Repository[E]):
     """Generic repository for an imperatively mapped domain entity.
 
     Applies ``ListQuery.condition`` (row-level permissions) as SQL, and
@@ -35,6 +36,7 @@ class SqlAlchemyRepository[E]:
         self.id_field = id_field
         self.version_field = version_field
 
+    @override
     async def get(self, entity_id: Any) -> E | None:
         return await self.session.get(self.entity_cls, entity_id)
 
@@ -47,6 +49,7 @@ class SqlAlchemyRepository[E]:
         texts = [column[locale].as_string() for locale in query.locales]
         return func.coalesce(*texts) if len(texts) > 1 else texts[0]
 
+    @override
     async def list(self, query: ListQuery) -> Page[E]:
         stmt = select(self.entity_cls)
         for field, value in query.filters.items():
@@ -67,11 +70,13 @@ class SqlAlchemyRepository[E]:
         items = list((await self.session.scalars(stmt)).all())
         return Page(items, total or 0, query.offset, query.limit)
 
+    @override
     async def add(self, entity: E) -> E:
         self.session.add(entity)
         await self.session.flush()
         return entity
 
+    @override
     async def update(self, entity: E, *, expected_version: int | None = None) -> E:
         self.session.add(entity)
         if expected_version is not None:
@@ -79,6 +84,7 @@ class SqlAlchemyRepository[E]:
         await self.session.flush()
         return entity
 
+    @override
     async def delete(self, entity: E, *, expected_version: int | None = None) -> None:
         if expected_version is not None:
             await self._claim(entity, expected_version, remove=True)

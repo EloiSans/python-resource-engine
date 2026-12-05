@@ -6,7 +6,7 @@ import logging
 import time
 from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, override
 
 from resource_engine.application.query import ListQuery
 from resource_engine.authz.base import (  # re-exported: older imports name this module
@@ -26,7 +26,7 @@ from resource_engine.authz.conditions import (
     partial,
 )
 from resource_engine.authz.config import AuthzConfig
-from resource_engine.ports.authz import Decision, FieldAccess
+from resource_engine.ports.authz import Decision, FieldAccess, FieldRules
 from resource_engine.ports.identity import Principal
 
 if TYPE_CHECKING:
@@ -49,9 +49,11 @@ class PolicyStore:
         self._loaded = 0.0
 
     def invalidate(self) -> None:
+        """Reload the policies on next use."""
         self._policies = None
 
     async def policies(self) -> list[Policy]:
+        """The enabled policies, reloaded when stale."""
         if self._policies is None or time.monotonic() - self._loaded > self.ttl:
             async with self.uow_factory() as uow:
                 page = await uow.repository(self.resource).list(ListQuery(limit=100_000))
@@ -91,6 +93,7 @@ class PolicyAuthorizer(RoleBasedAuthorizer):
         self._restricted_cache: tuple[int, frozenset[str]] | None = None
 
     def invalidate(self) -> None:
+        """Reload policies and role assignments on next use."""
         self.store.invalidate()
         invalidate = getattr(self.role_source, "invalidate", None)
         if invalidate:
@@ -126,6 +129,7 @@ class PolicyAuthorizer(RoleBasedAuthorizer):
 
     # ----------------------------------------------------------------- checks
 
+    @override
     async def check(
         self,
         principal: Principal | None,
@@ -175,6 +179,7 @@ class PolicyAuthorizer(RoleBasedAuthorizer):
         allowed, reason, ids = _decide(ok_policies, env, open_=not restricted)
         return Decision(allowed, reason, ids)
 
+    @override
     async def scope(self, principal: Principal | None, action: str) -> Any:
         if isinstance(principal, SystemPrincipal):
             return True
@@ -290,7 +295,7 @@ class PolicyAuthorizer(RoleBasedAuthorizer):
         return None
 
 
-class PolicyFieldRules:
+class PolicyFieldRules(FieldRules):
     """Prepared field decisions (see ``PolicyAuthorizer.field_rules``)."""
 
     def __init__(
@@ -307,6 +312,7 @@ class PolicyFieldRules:
         return not self.rules
 
     def env(self, info: ActionInfo, *, resource: Any = ..., input: Any = ...) -> Env:
+        """The attributes a field rule of ``info`` is evaluated against."""
         namespaces: dict[str, Any] = {
             "subject": self.subject,
             "context": {"action": info.name, "now": datetime.now(UTC)},
@@ -317,6 +323,7 @@ class PolicyFieldRules:
             namespaces["input"] = _plain(input)
         return Env(**namespaces)
 
+    @override
     def decide(self, *, resource: Any = ..., input: Any = ...) -> FieldAccess:
         if not self.rules:
             return FieldAccess()

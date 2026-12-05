@@ -32,7 +32,7 @@ import uuid
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, override
 
 from resource_engine.errors import ConfigurationError
 from resource_engine.logs import bind_log_context
@@ -50,7 +50,9 @@ class JobObserver(Protocol):
 
     def __call__(
         self, job: str, outcome: Outcome, seconds: float, error: BaseException | None
-    ) -> Awaitable[None] | None: ...
+    ) -> Awaitable[None] | None:
+        """Observe one job run."""
+        ...
 
 
 @dataclass
@@ -351,7 +353,7 @@ def _error_text(error: BaseException | None) -> str | None:
     return f"{code or type(error).__name__}: {message}"[:1000]
 
 
-class ActivityJobObserver:
+class ActivityJobObserver(JobObserver):
     """``JobObserver`` recording every run in an ``ActivityLog`` (added by
     ``JobRunner(activity=...)``)."""
 
@@ -359,6 +361,7 @@ class ActivityJobObserver:
         self.log = log
         self.owner = owner
 
+    @override
     async def __call__(
         self, job: str, outcome: Outcome, seconds: float, error: BaseException | None
     ) -> None:

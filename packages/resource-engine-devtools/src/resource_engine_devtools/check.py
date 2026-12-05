@@ -30,6 +30,7 @@ class Violation:
     hint: str
 
     def to_dict(self) -> dict[str, object]:
+        """The violation as JSON-ready data."""
         return asdict(self)
 
 

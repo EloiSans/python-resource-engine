@@ -8,7 +8,7 @@ Messages go to ``POST {uri}/messagingrest/v1/topics/{topic}/messages`` (or
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any, Literal
+from typing import Any, Literal, override
 from urllib.parse import quote
 
 import httpx
@@ -99,9 +99,11 @@ class EventMeshMessagePublisher(WebhookMessagePublisher):
         self.destination: Destination = topic if topic is not None else queue  # type: ignore[assignment]
         self.qos = qos
 
+    @override
     def url_for(self, env: EventEnvelope) -> str:
         name = self.destination(env) if callable(self.destination) else self.destination
         return f"/messagingrest/v1/{self.kind}/{quote(name, safe='')}/messages"
 
+    @override
     def headers_for(self, env: EventEnvelope) -> dict[str, str]:
         return {**super().headers_for(env), "x-qos": str(self.qos)}

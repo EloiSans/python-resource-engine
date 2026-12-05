@@ -118,6 +118,7 @@ class EventRouter:
 
     @property
     def event_types(self) -> list[str]:
+        """The event types with a handler."""
         return list(self._handlers)
 
     def payload_type(self, event_type: str) -> Any:
@@ -125,6 +126,7 @@ class EventRouter:
         return self._payloads.get(event_type)
 
     def handlers(self, event_type: str) -> list[MessageHandler]:
+        """The handlers of ``event_type``, in registration order."""
         return [h for h, _ in self._handlers.get(event_type, ())]
 
     def parse(self, envelope: EventEnvelope) -> Any:
@@ -143,6 +145,8 @@ class EventRouter:
             ) from exc
 
     async def dispatch(self, envelope: EventEnvelope) -> None:
+        """Run the handlers of the envelope's type. Unknown types raise, unless
+        ``ignore_unknown``."""
         handlers = self._handlers.get(envelope.type)
         if not handlers:
             if self.ignore_unknown:

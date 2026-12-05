@@ -70,6 +70,7 @@ class MachineInfo:
 
     @property
     def events(self) -> tuple[str, ...]:
+        """The machine's events, in declaration order, once each."""
         seen: dict[str, None] = {}
         for t in self.transitions:
             seen.setdefault(t.event, None)
@@ -77,6 +78,7 @@ class MachineInfo:
 
     @property
     def initial(self) -> StateInfo | None:
+        """The initial state, if the machine declares one."""
         return next((s for s in self.states if s.initial), None)
 
 
@@ -125,6 +127,7 @@ class MachineRunner:
         return self.machine_cls(model=entity, state_field=self.state_field)
 
     def current(self, entity: Any) -> Any:
+        """The entity's current state."""
         return getattr(entity, self.state_field, None)
 
     async def initialize(self, entity: Any) -> None:

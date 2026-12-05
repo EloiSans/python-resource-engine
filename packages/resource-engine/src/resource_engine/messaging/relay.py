@@ -75,6 +75,7 @@ class OutboxRelay:
     async def run_forever(
         self, *, interval: float = 1.0, stop: asyncio.Event | None = None
     ) -> None:
+        """Relay until ``stop`` is set, waiting ``interval`` seconds when the outbox is empty."""
         stop = stop or asyncio.Event()
         while not stop.is_set():
             published = await self.run_once()

@@ -114,6 +114,7 @@ class AuditVerification:
 
     @property
     def ok(self) -> bool:
+        """Whether no problems were found."""
         return not self.problems
 
 

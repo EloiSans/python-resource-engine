@@ -6,15 +6,16 @@ import dataclasses
 import json
 import logging
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, override
 
 from resource_engine.audit.model import AuditEntry
 from resource_engine.audit.recorder import jsonable
+from resource_engine.ports.audit import AuditSink
 
 log = logging.getLogger("resource_engine.audit")
 
 
-class RepositoryAuditSink:
+class RepositoryAuditSink(AuditSink):
     """Writes entries to the built-in ``audit_log`` resource (any repository: SQL
     table, in memory). Changes go into the operation's own transaction.
 
@@ -27,6 +28,7 @@ class RepositoryAuditSink:
         self.uow_factory = uow_factory
         self.resource = resource
 
+    @override
     async def record(self, entries: Sequence[AuditEntry], *, uow: Any = None) -> None:
         if not entries:
             return
@@ -42,24 +44,26 @@ class RepositoryAuditSink:
             await own.commit()
 
 
-class LoggingAuditSink:
+class LoggingAuditSink(AuditSink):
     """One structured log line (JSON) per entry, for deployments that ship logs."""
 
     def __init__(self, logger: logging.Logger | None = None, level: int = logging.INFO) -> None:
         self.logger = logger or log
         self.level = level
 
+    @override
     async def record(self, entries: Sequence[AuditEntry], *, uow: Any = None) -> None:
         for entry in entries:
             self.logger.log(self.level, "audit %s", json.dumps(jsonable(dataclasses.asdict(entry))))
 
 
-class CompositeAuditSink:
+class CompositeAuditSink(AuditSink):
     """Sends entries to every sink, in order."""
 
     def __init__(self, *sinks: Any) -> None:
         self.sinks = sinks
 
+    @override
     async def record(self, entries: Sequence[AuditEntry], *, uow: Any = None) -> None:
         for sink in self.sinks:
             await sink.record(entries, uow=uow)

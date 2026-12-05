@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, override
 
 from resource_engine.domain.exceptions import DomainError
 from resource_engine.errors import (
@@ -84,10 +84,12 @@ class RetryPolicy:
     max_delay: float = 300.0
 
     def delay(self, delivery_count: int | None) -> float:
+        """Seconds to wait before the next delivery."""
         n = max((delivery_count or 1) - 1, 0)
         return min(self.base_delay * self.factor**n, self.max_delay)
 
     def exhausted(self, delivery_count: int | None) -> bool:
+        """Whether the message has used up its deliveries."""
         return delivery_count is not None and delivery_count >= self.max_deliveries
 
 
@@ -166,6 +168,7 @@ class MessageProcessor:
             return result
 
     async def process(self, message: ReceivedMessage) -> ProcessResult:
+        """Run the handler for ``message`` and decide its outcome: ack, retry or dead-letter."""
         started = time.perf_counter()
         envelope = message.envelope
         attributes: dict[str, Any] = {"resource_engine.consumer": self.name}
@@ -209,6 +212,7 @@ class MessageProcessor:
     async def observe(
         self, message: ReceivedMessage, result: ProcessResult, seconds: float
     ) -> None:
+        """Tell every observer the outcome; their failures are logged."""
         for observer in self.observers:
             try:
                 outcome = observer(self.name, message, result, seconds)
@@ -298,7 +302,7 @@ class MessageProcessor:
         return ProcessResult(Outcome.ACK)
 
 
-class ActivityMessageObserver:
+class ActivityMessageObserver(MessageObserver):
     """``MessageObserver`` recording each consumer's handling of each message
     in an ``ActivityLog``, for the explorer's "who handled this event"
     (docs/explorer.md). Undecodable messages have no event and aren't recorded."""
@@ -306,6 +310,7 @@ class ActivityMessageObserver:
     def __init__(self, log: Any) -> None:
         self.log = log
 
+    @override
     async def __call__(
         self, consumer: str, message: ReceivedMessage, result: ProcessResult, seconds: float
     ) -> None:
@@ -326,7 +331,7 @@ class ActivityMessageObserver:
         )
 
 
-class LoggingObserver:
+class LoggingObserver(MessageObserver):
     """``MessageObserver`` writing one log line per message (logger
     ``resource_engine.messaging.metrics``): outcome, type, key, delivery count
     and duration. A model for metrics adapters (OpenTelemetry, Prometheus)."""
@@ -335,6 +340,7 @@ class LoggingObserver:
         self.logger = logger or logging.getLogger("resource_engine.messaging.metrics")
         self.level = level
 
+    @override
     def __call__(
         self, consumer: str, message: ReceivedMessage, result: ProcessResult, seconds: float
     ) -> None:

@@ -21,7 +21,7 @@ import dataclasses
 import enum
 from collections.abc import Mapping
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, override
 
 from pydantic import BaseModel
 
@@ -29,7 +29,13 @@ from resource_engine.authz.base import RoleBasedAuthorizer, SystemPrincipal, sub
 from resource_engine.authz.catalog import FIELD_KINDS, ActionInfo
 from resource_engine.authz.conditions import UNKNOWN, Env, evaluate, partial
 from resource_engine.authz.config import AuthzConfig
-from resource_engine.ports.authz import AuthzRequest, Decision, FieldAccess, PolicyEngine
+from resource_engine.ports.authz import (
+    AuthzRequest,
+    Decision,
+    FieldAccess,
+    FieldRules,
+    PolicyEngine,
+)
 from resource_engine.ports.identity import Principal
 
 if TYPE_CHECKING:
@@ -62,7 +68,7 @@ def _plain_value(value: Any) -> Any:
     return value
 
 
-class ResidualFieldRules:
+class ResidualFieldRules(FieldRules):
     """Field decisions prepared from engine answers (see
     ``EngineAuthorizer.field_rules``): ``True``, ``False`` or a residual per
     field, evaluated per record without calling the engine again."""
@@ -73,8 +79,10 @@ class ResidualFieldRules:
 
     @property
     def empty(self) -> bool:
+        """Whether no field is restricted."""
         return not self.rules
 
+    @override
     def decide(self, *, resource: Any = ..., input: Any = ...) -> FieldAccess:
         denied: set[str] = set()
         conditional: set[str] = set()
@@ -112,6 +120,7 @@ class EngineAuthorizer(RoleBasedAuthorizer):
         self.engine = engine
         self.registry: ResourceRegistry | None = None
 
+    @override
     def bind(self, registry: ResourceRegistry) -> None:
         super().bind(registry)
         self.registry = registry
@@ -181,6 +190,7 @@ class EngineAuthorizer(RoleBasedAuthorizer):
 
     # ------------------------------------------------------------------ checks
 
+    @override
     async def check(
         self,
         principal: Principal | None,
@@ -210,6 +220,7 @@ class EngineAuthorizer(RoleBasedAuthorizer):
             return Decision(None, "depends on the record")
         return Decision(local, "allowed by the engine" if local else "denied by the engine")
 
+    @override
     async def scope(self, principal: Principal | None, action: str) -> Any:
         if isinstance(principal, SystemPrincipal):
             return True

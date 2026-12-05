@@ -22,10 +22,11 @@ instruments are no-ops.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, override
 
 from opentelemetry import metrics
-from resource_engine.ports.observability import OperationRun
+from resource_engine.jobs import JobObserver
+from resource_engine.ports.observability import OperationObserver, OperationRun
 
 
 def _meter(name: str, meter_provider: Any | None) -> Any:
@@ -34,7 +35,7 @@ def _meter(name: str, meter_provider: Any | None) -> Any:
     return metrics.get_meter(name, __version__, meter_provider=meter_provider)
 
 
-class OperationMetrics:
+class OperationMetrics(OperationObserver):
     """Pass to ``ResourceManager(observers=[OperationMetrics()])``.
 
     Args:
@@ -53,6 +54,7 @@ class OperationMetrics:
             "and outcome.",
         )
 
+    @override
     def __call__(self, run: OperationRun) -> None:
         attributes: dict[str, str] = {
             "resource_engine.resource": run.resource,
@@ -66,7 +68,7 @@ class OperationMetrics:
         self.duration.record(run.seconds, attributes)
 
 
-class JobMetrics:
+class JobMetrics(JobObserver):
     """Pass to ``JobRunner(observers=[JobMetrics()])``.
 
     Args:
@@ -86,6 +88,7 @@ class JobMetrics:
             description="Duration of background job runs that ran (not skipped).",
         )
 
+    @override
     def __call__(self, job: str, outcome: str, seconds: float, error: BaseException | None) -> None:
         attributes = {"resource_engine.job": job, "resource_engine.outcome": outcome}
         if error is not None:

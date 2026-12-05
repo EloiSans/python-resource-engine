@@ -11,17 +11,18 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Sequence
+from typing import override
 from urllib.parse import quote
 
 import httpx
 from resource_engine.messaging import decode_http, try_decode
-from resource_engine.ports.messaging import ReceivedMessage
+from resource_engine.ports.messaging import MessageSource, ReceivedMessage
 from resource_engine_http.errors import check_response, transport_failed
 
 log = logging.getLogger("resource_engine_sap")
 
 
-class EventMeshMessageSource:
+class EventMeshMessageSource(MessageSource):
     """``MessageSource`` over an Event Mesh queue.
 
     Args:
@@ -82,6 +83,7 @@ class EventMeshMessageSource:
             message_id=message_id,
         )
 
+    @override
     async def receive(self, max_messages: int, wait_seconds: float) -> list[ReceivedMessage]:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + wait_seconds
@@ -97,6 +99,7 @@ class EventMeshMessageSource:
                 return messages
             await asyncio.sleep(min(self.poll_interval, remaining))
 
+    @override
     async def ack(self, messages: Sequence[ReceivedMessage]) -> None:
         for m in messages:
             if m.handle is not None:
@@ -104,5 +107,6 @@ class EventMeshMessageSource:
                     "acknowledge", f"{self._base}/{quote(m.handle, safe='')}/acknowledgement"
                 )
 
+    @override
     async def retry(self, messages: Sequence[ReceivedMessage], delay_seconds: float) -> None:
         log.debug("Leaving %d Event Mesh messages unacknowledged for redelivery", len(messages))

@@ -22,14 +22,20 @@ import contextlib
 import hashlib
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, override
 from urllib.parse import quote
 
 import httpx
 from resource_engine.documents.content import Measured
 from resource_engine.documents.model import content_disposition
 from resource_engine.errors import BlobNotFound, StorageFailed
-from resource_engine.ports.storage import BlobInfo, Content, PresignedRequest
+from resource_engine.ports.storage import (
+    BlobInfo,
+    BlobStore,
+    Content,
+    PresignedRequest,
+    SupportsPresignedUrls,
+)
 
 CHUNK = 256 * 1024  # resumable uploads take multiples of 256 KiB
 
@@ -58,7 +64,7 @@ def _time(value: str | None) -> datetime | None:
     return datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
 
 
-class GcsBlobStore:
+class GcsBlobStore(BlobStore, SupportsPresignedUrls):
     """``BlobStore`` (and ``SupportsPresignedUrls`` with a ``signer``) over GCS.
 
     Args:
@@ -116,6 +122,7 @@ class GcsBlobStore:
         except httpx.HTTPError as exc:
             raise self._failed(operation, exc) from exc
 
+    @override
     async def put(
         self, key: str, content: Content, *, content_type: str, max_bytes: int | None = None
     ) -> BlobInfo:
@@ -178,6 +185,7 @@ class GcsBlobStore:
             sha256=measured.sha256,
         )
 
+    @override
     async def open(self, key: str) -> AsyncIterator[bytes]:
         headers = await self._headers()
         try:
@@ -193,6 +201,7 @@ class GcsBlobStore:
         except httpx.HTTPError as exc:
             raise self._failed("get", exc) from exc
 
+    @override
     async def head(self, key: str) -> BlobInfo | None:
         response = await self._request("GET", self._object(key), "head")
         if response.status_code == 404:
@@ -211,12 +220,14 @@ class GcsBlobStore:
             sha256=(data.get("metadata") or {}).get("sha256"),
         )
 
+    @override
     async def delete(self, keys: Sequence[str]) -> None:
         for key in keys:
             response = await self._request("DELETE", self._object(key), "delete")
             if response.status_code >= 400 and response.status_code != 404:
                 raise self._failed("delete", f"HTTP {response.status_code}")
 
+    @override
     async def list(self, prefix: str = "") -> AsyncIterator[BlobInfo]:
         token: str | None = None
         while True:
@@ -278,6 +289,7 @@ class GcsBlobStore:
         signature = binascii.hexlify(self.signer.sign_bytes(to_sign.encode())).decode()
         return f"https://{host}{path}?{canonical_query}&X-Goog-Signature={signature}"
 
+    @override
     async def presign_put(
         self, key: str, *, content_type: str, expires: timedelta
     ) -> PresignedRequest:
@@ -285,6 +297,7 @@ class GcsBlobStore:
         url = self._signed(key, "PUT", expires, headers, {})
         return PresignedRequest(url, "PUT", datetime.now(UTC) + expires, headers)
 
+    @override
     async def presign_get(
         self, key: str, *, expires: timedelta, download_name: str | None = None
     ) -> PresignedRequest:

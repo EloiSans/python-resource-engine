@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import AsyncGenerator
+from typing import override
 
 import httpx
 
@@ -70,6 +71,7 @@ class OAuth2ClientCredentials(httpx.Auth):
     def _valid(self) -> bool:
         return self._token is not None and time.monotonic() < self._expires_at
 
+    @override
     async def async_auth_flow(
         self, request: httpx.Request
     ) -> AsyncGenerator[httpx.Request, httpx.Response]:
@@ -88,5 +90,6 @@ class OAuth2ClientCredentials(httpx.Auth):
             request.headers["Authorization"] = f"Bearer {self._token}"
             yield request
 
+    @override
     def sync_auth_flow(self, request):  # pragma: no cover - adapters are async only
         raise RuntimeError("OAuth2ClientCredentials supports httpx.AsyncClient only")

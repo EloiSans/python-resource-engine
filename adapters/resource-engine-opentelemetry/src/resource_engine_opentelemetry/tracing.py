@@ -17,11 +17,12 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, override
 
 from opentelemetry import propagate, trace
 from opentelemetry.propagators.textmap import TextMapPropagator
 from opentelemetry.trace import SpanKind, Status, StatusCode
+from resource_engine.ports.tracing import Span, Tracer
 
 KINDS = {
     "internal": SpanKind.INTERNAL,
@@ -31,16 +32,18 @@ KINDS = {
 }
 
 
-class OtelSpan:
+class OtelSpan(Span):
     """An OpenTelemetry span behind the engine's span port."""
 
     def __init__(self, span: trace.Span) -> None:
         self.span = span
 
+    @override
     def set_attribute(self, key: str, value: Any) -> None:
         if value is not None:
             self.span.set_attribute(key, value)
 
+    @override
     def record_error(self, error: BaseException | str) -> None:
         if isinstance(error, BaseException):
             self.span.record_exception(error)
@@ -53,7 +56,7 @@ class OtelSpan:
         self.span.set_status(Status(StatusCode.ERROR, description))
 
 
-class OtelTracer:
+class OtelTracer(Tracer):
     """Args:
     tracer_provider: Defaults to the global provider.
     propagator: Defaults to the global propagator (W3C trace context and
@@ -72,6 +75,7 @@ class OtelTracer:
         self.propagator = propagator
 
     @asynccontextmanager
+    @override
     async def span(
         self,
         name: str,
@@ -97,9 +101,11 @@ class OtelTracer:
                 wrapped.record_error(exc)
                 raise
 
+    @override
     def current(self) -> OtelSpan:
         return OtelSpan(trace.get_current_span())
 
+    @override
     def inject(self) -> dict[str, str]:
         carrier: dict[str, str] = {}
         if self.propagator is not None:

@@ -5,7 +5,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from email.utils import parseaddr
+from typing import override
 
+from resource_engine.ports.email import SuppressionList
 from sqlalchemy import Column, DateTime, MetaData, String, Table, delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -24,7 +26,7 @@ def suppressions_table(metadata: MetaData, name: str = DEFAULT_TABLE) -> Table:
     )
 
 
-class SqlAlchemySuppressionList:
+class SqlAlchemySuppressionList(SuppressionList):
     """``SuppressionList`` shared by every instance, in its own short transactions."""
 
     def __init__(self, session_factory: async_sessionmaker[AsyncSession], table: Table) -> None:
@@ -35,6 +37,7 @@ class SqlAlchemySuppressionList:
     def _key(address: str) -> str:
         return (parseaddr(address)[1] or address).lower()
 
+    @override
     async def suppressed(self, addresses: Sequence[str]) -> set[str]:
         keys = {self._key(a) for a in addresses}
         if not keys:
@@ -45,6 +48,7 @@ class SqlAlchemySuppressionList:
             )
             return {row[0] for row in rows}
 
+    @override
     async def suppress(self, address: str, reason: str) -> None:
         values = {"reason": reason[:500], "suppressed_at": datetime.now(UTC)}
         key = self._key(address)
@@ -59,6 +63,7 @@ class SqlAlchemySuppressionList:
                 )
                 await session.commit()
 
+    @override
     async def release(self, address: str) -> None:
         async with self.session_factory() as session:
             await session.execute(

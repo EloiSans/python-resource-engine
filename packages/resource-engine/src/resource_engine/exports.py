@@ -561,6 +561,7 @@ class ExportJobs:
         return job, self.store.open(self._file_key(job))
 
     async def download_url(self, job_id: str, *, actor: Any = None) -> PresignedRequest:
+        """A presigned URL that downloads the finished export of ``actor``."""
         if not isinstance(self.store, SupportsPresignedUrls):
             raise ConfigurationError(f"{type(self.store).__name__} cannot presign downloads")
         job = await self._ready(job_id, actor)
@@ -571,6 +572,7 @@ class ExportJobs:
     # -------------------------------------------------------------- worker
 
     async def __call__(self) -> int:
+        """Run once (as a job); returns how many exports were produced."""
         return await self.run_once()
 
     async def jobs(self) -> list[ExportJob]:

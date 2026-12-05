@@ -19,20 +19,21 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
-from typing import Any, Literal
+from typing import Any, Literal, override
 
 import httpx
 from resource_engine.audit.export import entry_to_dict
 from resource_engine.audit.model import AuditEntry
 from resource_engine.calls import outgoing_call
 from resource_engine.errors import MessageRejected
+from resource_engine.ports.audit import AuditExporter
 
 from resource_engine_http.errors import check_response, transport_failed
 
 type AuditFormat = Literal["jsonl", "splunk_hec", "elastic_bulk"]
 
 
-class HttpAuditExporter:
+class HttpAuditExporter(AuditExporter):
     """``AuditExporter`` that POSTs entries to an HTTP endpoint.
 
     Args:
@@ -117,6 +118,7 @@ class HttpAuditExporter:
             return "\n".join(lines) + "\n", "application/x-ndjson"
         return "\n".join(json.dumps(d) for d in documents) + "\n", "application/x-ndjson"
 
+    @override
     async def export(self, entries: Sequence[AuditEntry]) -> None:
         if not entries:
             return

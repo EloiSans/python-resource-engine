@@ -18,7 +18,10 @@ class MessagePublisher(Protocol):
     duplicates (use ``EventEnvelope.id``).
     """
 
-    async def publish(self, messages: Sequence[EventEnvelope]) -> None: ...
+    async def publish(self, messages: Sequence[EventEnvelope]) -> None:
+        """Hand ``messages`` to the broker, or raise ``PublishFailed`` with the ids it did not
+        accept."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -36,15 +39,21 @@ class OutboxRecord:
 class OutboxStore(Protocol):
     """Outbox table reached through the active unit of work."""
 
-    async def add(self, envelopes: Sequence[EventEnvelope]) -> None: ...
+    async def add(self, envelopes: Sequence[EventEnvelope]) -> None:
+        """Store ``envelopes`` as unpublished, in the current transaction."""
+        ...
 
     async def pending(self, limit: int) -> list[OutboxRecord]:
         """Oldest unpublished records. SQL implementations lock them (SKIP LOCKED)."""
         ...
 
-    async def mark_published(self, ids: Sequence[str]) -> None: ...
+    async def mark_published(self, ids: Sequence[str]) -> None:
+        """Mark these records as sent."""
+        ...
 
-    async def mark_failed(self, ids: Sequence[str], error: str) -> None: ...
+    async def mark_failed(self, ids: Sequence[str], error: str) -> None:
+        """Count a failed attempt for these records and keep ``error``."""
+        ...
 
     async def purge_published(self, before: datetime, limit: int) -> int:
         """Delete up to ``limit`` records published before ``before``; returns how
@@ -75,7 +84,9 @@ class InspectableOutbox(Protocol):
 class SupportsOutbox(Protocol):
     """A unit of work that can write to an outbox in the same transaction."""
 
-    def outbox(self) -> OutboxStore: ...
+    def outbox(self) -> OutboxStore:
+        """The outbox, in this unit of work's transaction."""
+        ...
 
 
 type MessageHandler = Callable[[EventEnvelope], Awaitable[None] | None]
@@ -127,15 +138,21 @@ class SupportsDeadLetter(Protocol):
     ``maxReceiveCount``, Pub/Sub dead-letter topics).
     """
 
-    async def dead_letter(self, messages: Sequence[ReceivedMessage], reason: str) -> None: ...
+    async def dead_letter(self, messages: Sequence[ReceivedMessage], reason: str) -> None:
+        """Move ``messages`` to the dead-letter destination, with ``reason``."""
+        ...
 
 
 class InboxStore(Protocol):
     """Ids of messages a consumer has already processed (idempotent consumer)."""
 
-    async def processed(self, consumer: str, message_ids: Sequence[str]) -> set[str]: ...
+    async def processed(self, consumer: str, message_ids: Sequence[str]) -> set[str]:
+        """Which of ``message_ids`` ``consumer`` has already processed."""
+        ...
 
-    async def mark_processed(self, consumer: str, message_ids: Sequence[str]) -> None: ...
+    async def mark_processed(self, consumer: str, message_ids: Sequence[str]) -> None:
+        """Record that ``consumer`` processed ``message_ids``, in the current transaction."""
+        ...
 
     async def purge(self, before: datetime, limit: int) -> int:
         """Delete up to ``limit`` marks (any consumer) written before ``before``;
@@ -147,7 +164,9 @@ class InboxStore(Protocol):
 class SupportsInbox(Protocol):
     """A unit of work that exposes the inbox table."""
 
-    def inbox(self) -> InboxStore: ...
+    def inbox(self) -> InboxStore:
+        """The inbox, in this unit of work's transaction."""
+        ...
 
 
 class MessageObserver(Protocol):
@@ -157,4 +176,6 @@ class MessageObserver(Protocol):
 
     def __call__(
         self, consumer: str, message: ReceivedMessage, result: Any, seconds: float
-    ) -> Awaitable[None] | None: ...
+    ) -> Awaitable[None] | None:
+        """Observe one processed message."""
+        ...
