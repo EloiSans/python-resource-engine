@@ -19,5 +19,5 @@ tuples = TupleSync(engine, {"invoices": lambda i: [(engine.user_ref(i.owner), "o
 ```
 
 Tested against `openfga/openfga:v1.22.0` (see `compose.emulators.yaml`). See
-[docs/authorizers.md](../../docs/authorizers.md#openfga). Part of
-[Resource Engine](../../README.md).
+[docs/authorizers.md](https://github.com/EloiSans/python-resource-engine/blob/main/docs/authorizers.md#openfga). Part of
+[Resource Engine](https://github.com/EloiSans/python-resource-engine#readme).

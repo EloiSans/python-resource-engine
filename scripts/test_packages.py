@@ -67,3 +67,11 @@ def test_release_tags():
         release_target.resolve("resource-engine-nope/v0.1.0")
     with pytest.raises(SystemExit, match="is not <distribution>/v<version>"):
         release_target.resolve("v0.1.0")
+
+
+@pytest.mark.parametrize("name", sorted(PACKAGES))
+def test_readme_links_work_on_pypi(name):
+    # PyPI shows the package's README with no repository around it
+    text = (PACKAGES[name] / "README.md").read_text(encoding="utf-8")
+    relative = [link for link in re.findall(r"\]\(([^)]+)\)", text) if "://" not in link]
+    assert not relative, f"{name}: relative links break on PyPI: {relative}"

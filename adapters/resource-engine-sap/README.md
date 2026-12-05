@@ -11,7 +11,7 @@ SAP BTP adapters for Resource Engine:
 - `ODataEndpoint` / `ODataRepository`: OData v2 and v4 entity sets (S/4HANA APIs)
   as resources, with `$filter`, counts, CSRF tokens and ETags.
 - `DestinationService` / `destination_client`: BTP destinations by name, with the
-  authentication they are configured with ([SAP](../../docs/sap.md)).
+  authentication they are configured with ([SAP](https://github.com/EloiSans/python-resource-engine/blob/main/docs/sap.md)).
 
 Extras: `event-mesh`, `advanced-event-mesh`, `odata`, `destinations`, `all`. See the
-[adapter catalogue](../../docs/adapters.md#sap). Part of [Resource Engine](../../README.md).
+[adapter catalogue](https://github.com/EloiSans/python-resource-engine/blob/main/docs/adapters.md#sap). Part of [Resource Engine](https://github.com/EloiSans/python-resource-engine#readme).

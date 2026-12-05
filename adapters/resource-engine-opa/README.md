@@ -25,5 +25,5 @@ allow if {
 
 Tested against `openpolicyagent/opa:1.22.4` (see
 `compose.emulators.yaml` and `docker/opa/`). See
-[docs/authorizers.md](../../docs/authorizers.md#opa). Part of
-[Resource Engine](../../README.md).
+[docs/authorizers.md](https://github.com/EloiSans/python-resource-engine/blob/main/docs/authorizers.md#opa). Part of
+[Resource Engine](https://github.com/EloiSans/python-resource-engine#readme).

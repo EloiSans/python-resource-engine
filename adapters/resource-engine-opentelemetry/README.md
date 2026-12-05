@@ -47,5 +47,5 @@ Instruments:
 
 The package depends on `opentelemetry-api` only. Configure the SDK and an
 exporter in your application. See
-[docs/observability.md](../../docs/observability.md). Part of
-[Resource Engine](../../README.md).
+[docs/observability.md](https://github.com/EloiSans/python-resource-engine/blob/main/docs/observability.md). Part of
+[Resource Engine](https://github.com/EloiSans/python-resource-engine#readme).

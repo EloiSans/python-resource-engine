@@ -20,5 +20,5 @@ permit(principal, action == Action::"invoices:get", resource is Invoices)
 when { resource.owner == principal.id };
 ```
 
-See [docs/authorizers.md](../../docs/authorizers.md#cedar). Part of
-[Resource Engine](../../README.md).
+See [docs/authorizers.md](https://github.com/EloiSans/python-resource-engine/blob/main/docs/authorizers.md#cedar). Part of
+[Resource Engine](https://github.com/EloiSans/python-resource-engine#readme).

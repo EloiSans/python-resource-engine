@@ -1,5 +1,6 @@
 # Resource Engine
 
+[![PyPI](https://img.shields.io/pypi/v/resource-engine)](https://pypi.org/project/resource-engine/)
 [![CI](https://github.com/EloiSans/python-resource-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/EloiSans/python-resource-engine/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/EloiSans/python-resource-engine/actions/workflows/codeql.yml/badge.svg)](https://github.com/EloiSans/python-resource-engine/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/EloiSans/python-resource-engine/badge)](https://scorecard.dev/viewer/?uri=github.com/EloiSans/python-resource-engine)
@@ -84,14 +85,22 @@ This repository is a [uv workspace](https://docs.astral.sh/uv/concepts/projects/
 Each package is published and versioned on its own, so any of them can later be
 moved to its own repository without code changes.
 
+The core tier is on PyPI (the linked names below); the other packages aren't
+released yet:
+
+```bash
+pip install resource-engine-fastapi resource-engine-sqlalchemy
+pip install resource-engine-devtools  # the resource-engine command, a development tool
+```
+
 | Package | Import | Depends on | Purpose |
 |---|---|---|---|
-| `resource-engine` | `resource_engine` | pydantic, python-statemachine | Core: `Resource`, registry, hooks, `ResourceManager`, documents, messaging, ports, in-memory adapters |
-| `resource-engine-fastapi` | `resource_engine_fastapi` | core, FastAPI | HTTP adapter: generated routes, document routes, bearer auth, error mapping, event push endpoint |
+| [`resource-engine`](https://pypi.org/project/resource-engine/) | `resource_engine` | pydantic, python-statemachine | Core: `Resource`, registry, hooks, `ResourceManager`, documents, messaging, ports, in-memory adapters |
+| [`resource-engine-fastapi`](https://pypi.org/project/resource-engine-fastapi/) | `resource_engine_fastapi` | core, FastAPI | HTTP adapter: generated routes, document routes, bearer auth, error mapping, event push endpoint |
 | `resource-engine-graphql` | `resource_engine_graphql` | core, graphql-core | GraphQL adapter: schema generated from the resources, batched relations, subscriptions, cost limits, persisted queries, `mount_graphql` |
 | `resource-engine-mcp` | `resource_engine_mcp` | core, mcp | MCP server: every operation as a tool for AI agents, over stdio or Streamable HTTP with bearer tokens |
-| `resource-engine-sqlalchemy` | `resource_engine_sqlalchemy` | core, SQLAlchemy 2 (async) | Persistence adapter: repository, unit of work, outbox, inbox, documents, permission and audit tables, job leases, Alembic setup (`[alembic]`) |
-| `resource-engine-devtools` | `resource_engine_devtools` | core, docstring-parser | `resource-engine` CLI: inspect, check (architecture and hook/effect lints), docs and AsyncAPI, AI skill and context (`ai install`, `ai sync`), scaffold (modules and every part of one, consumers), worker, development MCP server (`[mcp]`) |
+| [`resource-engine-sqlalchemy`](https://pypi.org/project/resource-engine-sqlalchemy/) | `resource_engine_sqlalchemy` | core, SQLAlchemy 2 (async) | Persistence adapter: repository, unit of work, outbox, inbox, documents, permission and audit tables, job leases, Alembic setup (`[alembic]`) |
+| [`resource-engine-devtools`](https://pypi.org/project/resource-engine-devtools/) | `resource_engine_devtools` | core, docstring-parser | `resource-engine` CLI: inspect, check (architecture and hook/effect lints), docs and AsyncAPI, AI skill and context (`ai install`, `ai sync`), scaffold (modules and every part of one, consumers), worker, development MCP server (`[mcp]`) |
 | `resource-engine-aws` | `resource_engine_aws` | core, `[sqs,sns,ses,eventbridge]` → aiobotocore | SQS/SNS/EventBridge publishers, SQS consumer source, SES email sender |
 | `resource-engine-azure` | `resource_engine_azure` | core, `[servicebus]`, `[blob]`, `[eventgrid]` | Service Bus publisher and consumer source, Blob Storage documents, Event Grid publisher |
 | `resource-engine-gcp` | `resource_engine_gcp` | core, `[pubsub]`, `[storage]` | Pub/Sub publisher, pull source, push decoder, Cloud Storage documents |

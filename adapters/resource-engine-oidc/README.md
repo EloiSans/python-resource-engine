@@ -19,5 +19,5 @@ locally and introspects the rest.
 
 This is authentication; permissions are in `resource_engine.authz` (docs/permissions.md).
 Tested against Keycloak (see `compose.emulators.yaml`); the cloud presets are tested
-with locally signed tokens. See [docs/identity.md](../../docs/identity.md).
-Part of [Resource Engine](../../README.md).
+with locally signed tokens. See [docs/identity.md](https://github.com/EloiSans/python-resource-engine/blob/main/docs/identity.md).
+Part of [Resource Engine](https://github.com/EloiSans/python-resource-engine#readme).

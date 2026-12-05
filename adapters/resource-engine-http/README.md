@@ -9,5 +9,5 @@ HTTP adapters for Resource Engine:
 - `OAuth2ClientCredentials`: outbound OAuth 2.0 for `httpx.AsyncClient`.
 
 Remote repositories are not transactional; read the notes in the
-[adapter catalogue](../../docs/adapters.md#remote-repositories-rest-soap).
-Part of [Resource Engine](../../README.md).
+[adapter catalogue](https://github.com/EloiSans/python-resource-engine/blob/main/docs/adapters.md#remote-repositories-rest-soap).
+Part of [Resource Engine](https://github.com/EloiSans/python-resource-engine#readme).

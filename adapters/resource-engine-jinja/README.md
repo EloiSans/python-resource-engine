@@ -8,5 +8,5 @@ for emails and generated documents.
 - A sandboxed environment, autoescaping for `.html` and `.xml`, and undefined
   variables as errors (RE-E011), never empty strings.
 
-See [email](../../docs/email.md) and the
-[adapter catalogue](../../docs/adapters.md). Part of [Resource Engine](../../README.md).
+See [email](https://github.com/EloiSans/python-resource-engine/blob/main/docs/email.md) and the
+[adapter catalogue](https://github.com/EloiSans/python-resource-engine/blob/main/docs/adapters.md). Part of [Resource Engine](https://github.com/EloiSans/python-resource-engine#readme).
