@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- Query-engine stores (Trino, Athena, BigQuery) keep the same rows as the in-memory store when a value is missing: `ne`, `nin` and `not` no longer drop the records without a value, a list for `in` may hold `None`, and rows without a value sort last (first when descending) on every engine. Found by the new property-based tests (Hypothesis)
+
 ## 0.1.1 (2026-12-05)
 
 Documentation only: no change to the code's behaviour.

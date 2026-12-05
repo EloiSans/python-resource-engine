@@ -42,6 +42,12 @@ uv run pytest --cov                     # coverage: 90% overall, 93% core
   (`tests/failures`). A new adapter runs the contracts that apply to it
   ([contract tests](docs/adapters.md#contract-tests)); a case it can't run is
   declared as a capability, never skipped by hand.
+- **Property-based tests** ([Hypothesis](https://hypothesis.readthedocs.io))
+  guard the code that reads what clients send and the stores that must agree
+  on it: filter keys and values, search, the condition language, and SQL
+  keeping exactly the rows the in-memory store keeps (`test_properties.py`
+  in the core and in the SQLAlchemy adapter). A store that compiles
+  conditions gets the same kind of test.
 - **The architecture.** Ports and neutral logic live in the core
   (`resource-engine`); vendor specifics live in adapters, which depend on the
   core and never the other way round. See [architecture](docs/architecture.md).

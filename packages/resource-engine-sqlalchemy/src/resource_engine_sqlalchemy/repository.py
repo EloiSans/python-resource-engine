@@ -59,7 +59,11 @@ class SqlAlchemyRepository[E](Repository[E]):
         total = await self.session.scalar(select(func.count()).select_from(stmt.subquery()))
         for key in query.order_by:
             column = self._column(key.lstrip("-"), query)
-            stmt = stmt.order_by(column.desc() if key.startswith("-") else column.asc())
+            # rows without a value last, first when descending: as PostgreSQL
+            # and the in-memory store do, and SQLite doesn't by default
+            stmt = stmt.order_by(
+                column.desc().nulls_first() if key.startswith("-") else column.asc().nulls_last()
+            )
         # the primary key last: a total order, so pages never repeat or skip rows
         # when the sort has ties (PostgreSQL's top-N sort isn't stable)
         sorted_by = {key.lstrip("-") for key in query.order_by}
@@ -146,7 +150,14 @@ class SqlAlchemyRepository[E](Repository[E]):
 
 
 def compile_condition(node: Any, entity_cls: Any) -> Any:
-    """Policy condition over ``resource.*`` → SQLAlchemy expression."""
+    """Policy condition over ``resource.*`` → SQLAlchemy expression.
+
+    It keeps exactly the rows ``matches`` keeps in memory, NULLs included.
+    SQL compares NULL as unknown, which a ``WHERE`` drops like false, except
+    under ``NOT``: ``NOT (amount < 5)`` would drop the rows without an
+    amount. So negations read unknown as false first (``NOT COALESCE(x,
+    false)``), and so do ``ne`` and ``nin``.
+    """
     if node is True:
         return true()
     if node is False:
@@ -157,16 +168,20 @@ def compile_condition(node: Any, entity_cls: Any) -> Any:
     if op == "or":
         return or_(*(compile_condition(c, entity_cls) for c in args))
     if op == "not":
-        return not_(compile_condition(args, entity_cls))
+        return _negated(compile_condition(args, entity_cls))
+
+    def column_of(value: Any) -> Any:
+        if not (isinstance(value, dict) and set(value) == {"attr"}):
+            return None
+        namespace, _, name = value["attr"].partition(".")
+        column = getattr(entity_cls, name, None) if namespace == "resource" else None
+        if column is None or "." in name:
+            raise ConditionNotSupported(f"Cannot filter on {value['attr']!r} in SQL")
+        return column
 
     def operand(value: Any) -> Any:
-        if isinstance(value, dict) and set(value) == {"attr"}:
-            namespace, _, name = value["attr"].partition(".")
-            column = getattr(entity_cls, name, None) if namespace == "resource" else None
-            if column is None or "." in name:
-                raise ConditionNotSupported(f"Cannot filter on {value['attr']!r} in SQL")
-            return column
-        return literal(value)
+        column = column_of(value)
+        return literal(value) if column is None else column
 
     if op == "exists":
         return operand(args).is_not(None)
@@ -175,8 +190,12 @@ def compile_condition(node: Any, entity_cls: Any) -> Any:
         if not isinstance(right, list):
             raise ConditionNotSupported(f"'{op}' needs a literal list in SQL")
         column = operand(left)
-        clause = column.in_(right) if right else false()
-        return not_(clause) if op == "nin" else clause
+        values = [v for v in right if v is not None]
+        parts = [column.in_(values)] if values else []
+        if len(values) < len(right):  # None in the list: rows without a value are in it
+            parts.append(column.is_(None))
+        clause = or_(*parts) if parts else false()
+        return _negated(clause) if op == "nin" else clause
     if op == "contains":
         raise ConditionNotSupported("'contains' on record attributes is not supported in SQL")
     if op == "icontains":
@@ -187,8 +206,17 @@ def compile_condition(node: Any, entity_cls: Any) -> Any:
         # ILIKE in PostgreSQL, lower() LIKE lower() elsewhere; % and _ escaped
         return operand(left).ilike(like_pattern(right), escape="\\")
     a, b = operand(left), operand(right)
-    if op == "eq":
-        return a.is_(None) if right is None else a == b
-    if op == "ne":
-        return a.is_not(None) if right is None else a != b
+    if op in ("eq", "ne"):
+        if left is None or right is None:
+            clause = (b if left is None else a).is_(None)
+            return clause if op == "eq" else not_(clause)
+        if column_of(left) is not None and column_of(right) is not None:
+            # two columns: both without a value are equal
+            return a.is_not_distinct_from(b) if op == "eq" else a.is_distinct_from(b)
+        return a == b if op == "eq" else _negated(a == b)
     return {"lt": a < b, "le": a <= b, "gt": a > b, "ge": a >= b}[op]
+
+
+def _negated(clause: Any) -> Any:
+    """``NOT clause``, with unknown (a NULL compared) read as false first."""
+    return not_(func.coalesce(clause, false()))

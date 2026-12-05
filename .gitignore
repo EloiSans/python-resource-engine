@@ -17,3 +17,4 @@ reviews/
 htmlcov/
 python-coverage-comment-action.txt
 _build/
+.hypothesis/

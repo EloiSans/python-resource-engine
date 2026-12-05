@@ -26,8 +26,8 @@ def test_conditions_become_parameterised_sql():
         }
     )  # fmt: skip
     assert where == (
-        '("region" = ? AND ("amount" >= ? OR "status" IN (?, ?)) AND (NOT "owner" IS NULL)'
-        ' AND contains("tags", ?))'
+        '("region" = ? AND ("amount" >= ? OR "status" IN (?, ?))'
+        ' AND (NOT COALESCE("owner" IS NULL, FALSE)) AND contains("tags", ?))'
     )
     assert compiler.params == ["EU", 100, "open", "late", "vip"]
     bq = Compiler(BIGQUERY)
@@ -76,7 +76,7 @@ async def test_repository_lists_with_one_count_and_one_page():
         ["EU", 1],
     )
     assert select[0].endswith(
-        'ORDER BY "amount" DESC, "id" ASC OFFSET 10 LIMIT 5'
+        'ORDER BY "amount" DESC NULLS FIRST, "id" ASC NULLS LAST OFFSET 10 LIMIT 5'
     )  # id breaks ties
     assert await repo.get(1) == Sale("EU", 5, 1)
     with pytest.raises(OperationNotEnabled):

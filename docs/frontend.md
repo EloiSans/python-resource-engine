@@ -58,7 +58,8 @@ GET /invoices?offset=40&limit=20&order_by=-issue_date,id&status=draft&customer_r
   per-resource maximum (`max_page_size`). `total` counts every match, so
   `total > offset + items.length` means there are more pages.
 - **Ordering:** `order_by` takes comma-separated fields, with `-` for
-  descending. Only the resource's sortable fields are accepted.
+  descending. Only the resource's sortable fields are accepted. Records
+  without a value come last, or first when descending.
 - **Filters:** equality on the filterable fields, one query parameter each
   (`status=draft`). `<relation>.<field>` filters by a related record
   (`customer_record.country=ES`). The OpenAPI document lists exactly which
@@ -68,7 +69,9 @@ GET /invoices?offset=40&limit=20&order_by=-issue_date,id&status=draft&customer_r
   `lt`, `lte`, `gt` and `gte` on numbers, dates and times; booleans take
   only `ne` (`amount[gte]=100&status[in]=draft,pending&issue_date[lt]=2026-01-01`).
   Values are converted to the field's type; one that doesn't convert is a
-  `RE-E103`. Related filters stay equalities.
+  `RE-E103`. Related filters stay equalities. A record without a value
+  matches `ne` and `nin` (it isn't the value you excluded), never `lt`,
+  `lte`, `gt` or `gte`.
 - **Visibility:** users see only the records they may see. Row permissions
   and tenancy are applied by the backend, so `total` is already their count.
   Never filter for permissions on the client.

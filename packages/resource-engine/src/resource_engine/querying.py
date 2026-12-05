@@ -117,7 +117,14 @@ class Compiler:
         return self._value(node), False
 
     def condition(self, node: Any) -> str:
-        """The SQL for a condition; its values go to ``params``."""
+        """The SQL for a condition; its values go to ``params``.
+
+        It keeps exactly the rows the in-memory evaluation keeps, NULLs
+        included. SQL compares NULL as unknown, which a ``WHERE`` drops like
+        false, except under ``NOT``: ``NOT (amount < ?)`` would drop the rows
+        without an amount. So negations read unknown as false first
+        (``NOT COALESCE(x, FALSE)``), and so do ``ne`` and ``nin``.
+        """
         if node is True:
             return "1 = 1"
         if node is False:
@@ -131,7 +138,7 @@ class Compiler:
                 return "1 = 1" if op == "and" else "1 = 0"
             return "(" + f" {op.upper()} ".join(parts) + ")"
         if op == "not":
-            return f"(NOT {self.condition(args)})"
+            return _negated(self.condition(args))
         if op == "exists":
             column, _ = self._operand(args)
             return f"{column} IS NOT NULL"
@@ -140,14 +147,24 @@ class Compiler:
             if right is None or left is None:
                 column, _ = self._operand(left if right is None else right)
                 return f"{column} IS {'NOT ' if op == 'ne' else ''}NULL"
-            return f"{self._operand(left)[0]} {_COMPARISONS[op]} {self._operand(right)[0]}"
+            (a, a_column), (b, b_column) = self._operand(left), self._operand(right)
+            if op in ("eq", "ne") and a_column and b_column:
+                # two columns: both without a value are equal
+                return f"{a} IS {'' if op == 'ne' else 'NOT '}DISTINCT FROM {b}"
+            if op == "ne":
+                return _negated(f"{a} = {b}")
+            return f"{a} {_COMPARISONS[op]} {b}"
         if op in ("in", "nin"):
             left, values = args
             column, _ = self._operand(left)
-            if not values:
-                return "1 = 0" if op == "in" else "1 = 1"
-            listed = ", ".join(self._value(v) for v in values)
-            return f"{column} {'NOT IN' if op == 'nin' else 'IN'} ({listed})"
+            listed = [v for v in values if v is not None]
+            parts = [f"{column} IN ({', '.join(self._value(v) for v in listed)})"] if listed else []
+            if len(listed) < len(values):  # None in the list: rows without a value are in it
+                parts.append(f"{column} IS NULL")
+            clause = " OR ".join(parts) if parts else "1 = 0"
+            if op == "nin":
+                return _negated(clause)
+            return f"({clause})" if len(parts) > 1 else clause
         if op == "contains":
             collection, item = args
             column, _ = self._operand(collection)
@@ -184,11 +201,19 @@ class Compiler:
             items.append(default)
         if not items:
             return ""
+        # rows without a value last, first when descending, as the in-memory
+        # store does (Trino puts them last either way)
         rendered = [
-            f"{self.dialect.identifier(o.lstrip('-'))} {'DESC' if o.startswith('-') else 'ASC'}"
+            f"{self.dialect.identifier(o.lstrip('-'))} "
+            + ("DESC NULLS FIRST" if o.startswith("-") else "ASC NULLS LAST")
             for o in items
         ]
         return " ORDER BY " + ", ".join(rendered)
+
+
+def _negated(sql: str) -> str:
+    """``NOT sql``, with unknown (a NULL compared) read as false first."""
+    return f"(NOT COALESCE({sql}, FALSE))"
 
 
 def _columns(model: type) -> list[str]:
