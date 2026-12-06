@@ -64,6 +64,8 @@ class Dialect:
     #: Case-insensitive "holds this text"; ``value`` is a ``%...%`` pattern,
     #: lowercased, with ``%``, ``_`` and ``\\`` escaped by a backslash.
     text_contains: str = "LOWER({column}) LIKE {value} ESCAPE '\\'"
+    #: Whether ``ORDER BY`` takes ``NULLS FIRST`` / ``NULLS LAST``.
+    nulls_order: bool = True
 
     def identifier(self, name: str) -> str:
         """``name`` checked and quoted. Raises ``ConditionNotSupported`` for unsafe names."""
@@ -138,7 +140,7 @@ class Compiler:
                 return "1 = 1" if op == "and" else "1 = 0"
             return "(" + f" {op.upper()} ".join(parts) + ")"
         if op == "not":
-            return _negated(self.condition(args))
+            return self.negated(self.condition(args))
         if op == "exists":
             column, _ = self._operand(args)
             return f"{column} IS NOT NULL"
@@ -149,10 +151,9 @@ class Compiler:
                 return f"{column} IS {'NOT ' if op == 'ne' else ''}NULL"
             (a, a_column), (b, b_column) = self._operand(left), self._operand(right)
             if op in ("eq", "ne") and a_column and b_column:
-                # two columns: both without a value are equal
-                return f"{a} IS {'' if op == 'ne' else 'NOT '}DISTINCT FROM {b}"
+                return self.same(a, b, negate=op == "ne")
             if op == "ne":
-                return _negated(f"{a} = {b}")
+                return self.negated(f"{a} = {b}")
             return f"{a} {_COMPARISONS[op]} {b}"
         if op in ("in", "nin"):
             left, values = args
@@ -160,10 +161,10 @@ class Compiler:
             listed = [v for v in values if v is not None]
             parts = [f"{column} IN ({', '.join(self._value(v) for v in listed)})"] if listed else []
             if len(listed) < len(values):  # None in the list: rows without a value are in it
-                parts.append(f"{column} IS NULL")
+                parts.append(self.missing(column))
             clause = " OR ".join(parts) if parts else "1 = 0"
             if op == "nin":
-                return _negated(clause)
+                return self.negated(clause)
             return f"({clause})" if len(parts) > 1 else clause
         if op == "contains":
             collection, item = args
@@ -203,17 +204,26 @@ class Compiler:
             return ""
         # rows without a value last, first when descending, as the in-memory
         # store does (Trino puts them last either way)
+        nulls = self.dialect.nulls_order
         rendered = [
             f"{self.dialect.identifier(o.lstrip('-'))} "
-            + ("DESC NULLS FIRST" if o.startswith("-") else "ASC NULLS LAST")
+            + ("DESC" if o.startswith("-") else "ASC")
+            + ((" NULLS FIRST" if o.startswith("-") else " NULLS LAST") if nulls else "")
             for o in items
         ]
         return " ORDER BY " + ", ".join(rendered)
 
+    def negated(self, sql: str) -> str:
+        """``NOT sql``, with unknown (a NULL compared) read as false first."""
+        return f"(NOT COALESCE({sql}, FALSE))"
 
-def _negated(sql: str) -> str:
-    """``NOT sql``, with unknown (a NULL compared) read as false first."""
-    return f"(NOT COALESCE({sql}, FALSE))"
+    def missing(self, column: str) -> str:
+        """The column has no value."""
+        return f"{column} IS NULL"
+
+    def same(self, a: str, b: str, *, negate: bool) -> str:
+        """Two columns are equal (``negate``: differ); both without a value are equal."""
+        return f"{a} IS {'' if negate else 'NOT '}DISTINCT FROM {b}"
 
 
 def _columns(model: type) -> list[str]:

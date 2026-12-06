@@ -87,7 +87,11 @@ class _CosmosDialect(Dialect):
         return "c" + "".join(f'["{part}"]' for part in name.split("."))
 
 
-COSMOS = _CosmosDialect("cosmos", array_contains="ARRAY_CONTAINS({column}, {value})")
+COSMOS = _CosmosDialect(
+    "cosmos",
+    array_contains="ARRAY_CONTAINS({column}, {value})",
+    nulls_order=False,  # Cosmos SQL has no NULLS FIRST/LAST
+)
 
 
 class CosmosCompiler(Compiler):
@@ -107,10 +111,8 @@ class CosmosCompiler(Compiler):
             if op in ("eq", "ne") and None in args:
                 operand = args[0] if args[1] is None else args[1]
                 column, _ = self._operand(operand)
-                missing = f"(NOT IS_DEFINED({column}) OR IS_NULL({column}))"
+                missing = self.missing(column)
                 return missing if op == "eq" else f"(NOT {missing})"
-            if op == "not":  # Cosmos binds NOT tighter than comparisons
-                return f"(NOT ({self.condition(args)}))"
             if op == "exists":
                 column, _ = self._operand(args)
                 return f"(IS_DEFINED({column}) AND NOT IS_NULL({column}))"
@@ -118,6 +120,21 @@ class CosmosCompiler(Compiler):
                 column, _ = self._operand(args[0])
                 return f"CONTAINS({column}, {self._value(args[1])}, true)"
         return super().condition(node).replace("1 = 1", "true").replace("1 = 0", "false")
+
+    @override
+    def negated(self, sql: str) -> str:
+        # a comparison with a missing value is undefined, which ?? reads as false;
+        # the parentheses because Cosmos binds NOT tighter than comparisons
+        return f"(NOT (({sql}) ?? false))"
+
+    @override
+    def missing(self, column: str) -> str:
+        return f"(NOT IS_DEFINED({column}) OR IS_NULL({column}))"
+
+    @override
+    def same(self, a: str, b: str, *, negate: bool) -> str:
+        same = f"((({a} = {b}) ?? false) OR ({self.missing(a)} AND {self.missing(b)}))"
+        return f"(NOT {same})" if negate else same
 
 
 def _ids_as_text(node: Any, id_field: str) -> Any:

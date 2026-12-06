@@ -9,6 +9,7 @@ Notable changes to this package, newest first. Versions follow
 ## 0.1.2 (2026-12-06)
 
 - Query-engine stores (Trino, Athena, BigQuery) keep the same rows as the in-memory store when a value is missing: `ne`, `nin` and `not` no longer drop the records without a value, a list for `in` may hold `None`, and rows without a value sort last (first when descending) on every engine. Found by the new property-based tests (Hypothesis)
+- `Dialect(nulls_order=False)` for engines without `NULLS FIRST/LAST`, and `Compiler.negated`, `missing` and `same` to override how a dialect writes a negation, a missing value and two equal columns
 
 ## 0.1.1 (2026-12-05)
 
