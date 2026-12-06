@@ -3,8 +3,9 @@
 ## Done
 
 The core tier (`resource-engine`, `-sqlalchemy`, `-fastapi`, `-devtools`)
-was released as 0.1.0 on 5 December 2026; the other packages are still
-`0.1.0.dev0`.
+was released as 0.1.0 on 5 December 2026. The latest releases are
+`resource-engine` and `-sqlalchemy` 0.1.3, and `-fastapi` and `-devtools`
+0.1.2 (6 December 2026). The other packages are still `0.1.0.dev0`.
 
 - Declarative `Resource`, validated at registration; `ResourceRegistry`.
 - `ResourceManager` with the [lifecycle contract](lifecycle.md): CRUD, transitions,
@@ -568,6 +569,37 @@ was released as 0.1.0 on 5 December 2026; the other packages are still
   from CI's and uploads only the tagged package; package READMEs link to
   GitHub, so their links work on PyPI. The core tier is supported
   ([stability](stability.md#maturity-levels)).
+- 0.1.1: documentation only. The README describes the framework and links to
+  the documentation site.
+- 0.1.2: property-based tests (Hypothesis) for filters, search, `LIKE`
+  escaping and the condition language, and SQL checked against the in-memory
+  store on SQLite and PostgreSQL. They found two differences, now fixed: `ne`,
+  `nin` and `not` dropped records without a value, and those records sorted
+  differently between engines. Dialects can write the fix their own way
+  (Cosmos SQL).
+- Records that belong to their creator, in 0.1.3: `Access(owner_field=...)`.
+  The engine sets the owner on create, and only an explicit grant may change
+  it. A policy limits a role to its own records with a condition on
+  `subject.id`, so everyone can see every invoice and edit only their own
+  ([permissions](permissions.md#own-records)).
+- Jobs at times of day, in 0.1.3: `at="07:00"` or `cron=`, in a time zone,
+  on the wall clock across daylight-saving changes. Each slot runs once
+  however many workers run, `catch_up=` runs a slot missed during a deploy,
+  and `worker --once --job` serves an outside scheduler
+  ([jobs](jobs.md#clock-times-and-cron)).
+- Follow-up transitions, in 0.1.3: `Then(after="approve", run="send")` or
+  `Then(entered="approval:paid", run="archive")` chains transitions on one
+  record, across its machines, in one transaction, as the engine. Cycles are
+  refused at registration, and run-time loops stop with RE-E203
+  ([state machines](state-machines.md#follow-up-transitions)).
+- Event depth, in 0.1.3: each event counts the handlers its chain went
+  through, and consumers dead-letter messages deeper than `max_depth`
+  (RE-E204), so handlers and processes that set each other off stop. A chain
+  keeps one correlation id ([messaging](messaging.md#event-depth)).
+- Fixed on the way to 0.1.3: an event named `send` replaced the state
+  machine's own `send` method; hooks and document slots of resources with
+  several machines only knew the first machine's transitions; the in-memory
+  store refused two writes to a versioned record in one transaction.
 
 ## Next
 
@@ -596,7 +628,8 @@ leftovers (see Done above).
   - **Badges** still to come: downloads per package, once PyPI has a few
     weeks of data, and the OpenSSF Best Practices badge once its criteria
     are met.
-- Done: the first release of the core tier (0.1.0) and its PyPI badge.
+- Done: the first release of the core tier (0.1.0) and its PyPI badge, and
+  three patch releases since (0.1.1 to 0.1.3).
 
 ### Later
 
@@ -618,7 +651,8 @@ framework must stay useful without AI.
 - A generated TypeScript client from the OpenAPI document and the resources.
 - Dry runs for operations: permissions, validation and the transition checked
   without committing, as PUB already does for events.
-- Property-based tests for the lifecycle, permissions and state machines.
+- Property-based tests for the lifecycle and state machines. Filters, search
+  and permission conditions have them since 0.1.2.
 - Contract checks extended where they are missing (GraphQL next to the
   OpenAPI and AsyncAPI ones).
 - Upgrade tooling for applications moving to a new engine version.
