@@ -7,6 +7,8 @@ worker``).
   payments after 15).
 - ``exports``: background exports (``POST /invoices/exports``), written to the
   documents' blob store.
+- ``retention``: every night at 03:00, Madrid time, clears old inbox and outbox
+  entries and the explorer's activity log; once a night however many workers run.
 
 Run it next to the app, on the same database (``DATABASE_URL``).
 """
@@ -18,7 +20,11 @@ from datetime import timedelta
 
 from resource_engine import TimerJob
 from resource_engine.jobs import JobRunner
-from resource_engine.messaging import ActivityMessageObserver, MessageProcessor
+from resource_engine.messaging import (
+    ActivityMessageObserver,
+    MessageProcessor,
+    MessagingJanitor,
+)
 from resource_engine.processes import ProcessFeed, ProcessRunner
 from resource_engine_sqlalchemy import SqlAlchemyLocks
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -45,9 +51,19 @@ def build(database_url: str | None = None) -> JobRunner:
         manager=manager,
         observers=[ActivityMessageObserver(activity)],
     )
-    runner = JobRunner(locks=SqlAlchemyLocks(sessions, engine_tables.locks), activity=activity)
+    runner = JobRunner(
+        locks=SqlAlchemyLocks(sessions, engine_tables.locks),
+        activity=activity,
+        timezone="Europe/Madrid",  # of at= and cron= jobs
+    )
     runner.add("processes", ProcessFeed(manager.uow_factory, processor), every=1, single=True)
     runner.add("timers", TimerJob(manager), every=timedelta(minutes=1), single=True)
     if manager.exports is not None:
         runner.add("exports", manager.exports, every=5, single=True)
+    runner.add(
+        "retention",
+        MessagingJanitor(manager.uow_factory, activity=activity),
+        at="03:00",
+        catch_up=timedelta(hours=2),  # a deploy at 03:00 doesn't skip a night
+    )
     return runner

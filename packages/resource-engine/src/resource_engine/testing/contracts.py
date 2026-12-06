@@ -1321,6 +1321,22 @@ class ActivityLogContract:
         assert workers["w1"].jobs == (JobInfo("outbox", 2.0),)
         assert workers["w2"].jobs[0].single and workers["w2"].jobs[0].ttl == 120.0
 
+    async def test_scheduled_jobs_keep_their_schedule(self, activity_log: Any) -> None:
+        from datetime import UTC, datetime
+
+        from resource_engine.ports.activity import JobInfo
+
+        info = JobInfo(
+            "closing",
+            0.0,
+            single=True,
+            schedule="at 19:00 (Europe/Madrid)",
+            next_run=datetime(2026, 12, 7, 18, 0, tzinfo=UTC),
+        )
+        await activity_log.register_jobs("w1", [info])
+        [worker] = await activity_log.workers()
+        assert worker.jobs == (info,)
+
     async def test_job_runs_newest_first(self, activity_log: Any) -> None:
         from resource_engine.ports.activity import JobRunRecord
 

@@ -6,6 +6,7 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `resource-engine worker --once --job NAME` runs only the jobs named, for an outside scheduler
 - Generated docs and the AI context say when a resource's records have an owner (`Access(owner_field=...)`), in English, Catalan and Spanish
 
 ## 0.1.1 (2026-12-05)

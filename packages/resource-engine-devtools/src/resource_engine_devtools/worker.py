@@ -46,8 +46,19 @@ async def _resolve(target: Any) -> JobRunner:
 
 async def _run(args: argparse.Namespace) -> int:
     runner = await _resolve(load_runner(args.runner, Path.cwd()))
+    names = getattr(args, "job", None) or None
+    if names and not args.once:
+        print("--job needs --once: the worker runs every job on its schedule", file=sys.stderr)
+        return 2
     if args.once:
-        runs = await runner.run_once()
+        unknown = [n for n in names or () if n not in runner.jobs]
+        if unknown:
+            print(
+                f"Unknown jobs: {', '.join(unknown)}. Jobs: {', '.join(runner.jobs) or 'none'}",
+                file=sys.stderr,
+            )
+            return 2
+        runs = await runner.run_once(names)
         for run in runs:
             print(f"{run.job}: {run.outcome} ({run.seconds:.2f} s)")
         return 1 if any(r.outcome == "failed" for r in runs) else 0

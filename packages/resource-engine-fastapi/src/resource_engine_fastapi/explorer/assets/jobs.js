@@ -32,9 +32,23 @@
       el("table", {}, [el("thead", {}, [head]), el("tbody", {}, rows)])]);
   }
 
+  // a scheduled job's schedule reads "at 07:00, 19:00 (Europe/Madrid)" or
+  // "cron 5 * * * * (UTC)": once per slot across workers, so no lease note
   function schedule(job) {
+    var text = job.schedule || "";
+    if (text.indexOf("at ") === 0) {
+      return fill(L.at, { times: text.slice(3) }) + nextRun(job);
+    }
+    if (text.indexOf("cron ") === 0) {
+      return fill(L.cron, { expression: text.slice(5) }) + nextRun(job);
+    }
     return fill(L.every, { every: seconds(job.every) }) +
       (job.single ? " · " + fill(L.single, { ttl: seconds(job.ttl) }) : "");
+  }
+
+  function nextRun(job) {
+    // the worker sends it in UTC; say so, next to the schedule's own time zone
+    return job.next_run ? " · " + fill(L.next_run, { when: when(job.next_run) + " UTC" }) : "";
   }
 
   function load(callback) {

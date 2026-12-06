@@ -54,6 +54,7 @@ worker = "billing.worker:build"
 ```bash
 resource-engine worker            # until SIGTERM / Ctrl-C
 resource-engine worker --once     # every job once, exit 1 if one failed (cron)
+resource-engine worker --once --job closing   # only that job (repeat --job for more)
 ```
 
 `worker` takes a `JobRunner`, or a function (sync or async) that builds one.
@@ -62,15 +63,62 @@ Pass `--runner module:attribute` to choose another. From your own code, call
 
 ## Jobs
 
-`runner.add(name, target, every=..., single=False, ttl=None, run_at_start=True)`
+`runner.add(name, target, every=... | at=... | cron=..., single=False, ttl=None)`
 
 - **target:** an object with `run_once()`, or an async callable.
+- **When:** exactly one of `every` (an interval), `at` (times of day) or
+  `cron` (see [clock times and cron](#clock-times-and-cron)).
 - **every:** seconds or a `timedelta`. The pause is between the end of one run
   and the start of the next, so runs never overlap within a worker.
 - **Errors:** a failing run is logged and reported, then the job runs again on
   its next interval.
 - **run_at_start:** whether the job runs as soon as the worker starts or waits
   for its first interval.
+
+## Clock times and cron
+
+Intervals drift: `every` counts from the end of the last run, and the first
+run is when the worker starts. For work at a time of day, give `at` or `cron`:
+
+```python
+runner = JobRunner(locks=..., timezone="Europe/Madrid")  # UTC by default
+runner.add("opening", OpenDay(...), at="07:00")
+runner.add("closing", CloseDay(...), at=["13:30", "19:00"])
+runner.add("hourly", Sync(...), cron="5 * * * *")  # minute 5 of every hour
+runner.add("weekly", Report(...), cron="0 8 * * mon", timezone="UTC")
+```
+
+- **`at`:** `"HH:MM"`, or a list of them, every day.
+- **`cron`:** the five standard fields: minute, hour, day of month, month,
+  day of week. Each takes `*`, lists (`1,15`), ranges (`9-17`), steps (`*/15`,
+  `9-17/2`) and names (`jan`-`dec`, `sun`-`sat`; 0 and 7 are Sunday). When both
+  day fields are restricted, a day matches either one, as in classic cron. A
+  wrong expression fails when the job is added, naming the field.
+- **`timezone`:** an IANA name for the job, or the runner's `timezone` for all
+  of them.
+- **Daylight saving:** times are wall-clock times, so a 07:00 job stays at
+  07:00 all year. A time that doesn't exist (clocks go forward) runs at the
+  first minute after the gap; a time that happens twice (clocks go back) runs
+  once, the first time.
+
+**Once per slot.** A slot is one run time, such as 07:00 on 7 December. However
+many workers run, each slot runs once:
+
+- At the slot, each worker tries the slot's lease (`<job>@<UTC time>`). The
+  first runs the job; the others report `skipped`.
+- The slot's lease isn't given back after the run: it expires after the job's
+  `ttl` (plus `catch_up`), so a worker whose clock is a few seconds late
+  doesn't run the slot again.
+- The job's own lease is taken too, as for `single` jobs, so a "run now" from
+  the explorer never overlaps a slot.
+
+So scheduled jobs need `locks` (`InMemoryLocks()` for one worker) and are
+always `single`. `run_at_start` doesn't apply to them.
+
+**Missed slots.** A slot that starts more than a minute late (no worker was
+running, or a long run delayed it) is skipped and logged. With
+`catch_up=timedelta(hours=2)`, a worker that starts within two hours of a
+missed slot runs it, still once across workers.
 
 ## Services
 
@@ -137,7 +185,8 @@ Every job has `run_once()`, so any scheduler can drive it instead of
 `run_forever`:
 
 - A Kubernetes CronJob, Cloud Scheduler, EventBridge Scheduler or plain cron
-  can run `resource-engine worker --once`.
+  can run `resource-engine worker --once`, or `--once --job <name>` for one
+  job. From code: `await runner.run_once(["closing"])`.
 - An existing Celery beat or APScheduler can call `run_once()` from its task.
 
 With several schedulers firing the same job, keep `single=True` jobs behind

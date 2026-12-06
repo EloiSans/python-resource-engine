@@ -61,6 +61,10 @@ class JobInfo:
     single: bool = False
     ttl: float = 600.0
     run_at_start: bool = True
+    #: ``at 07:00 (Europe/Madrid)`` or ``cron 5 * * * * (UTC)``; ``None`` for ``every`` jobs.
+    schedule: str | None = None
+    #: The next slot of a scheduled job, as the worker computed it.
+    next_run: datetime | None = None
 
 
 @dataclass(frozen=True)

@@ -1084,6 +1084,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("worker", help="run the application's background jobs and services")
     p.add_argument("--runner", help="JobRunner as module:attribute (default: pyproject worker)")
     p.add_argument("--once", action="store_true", help="run every job once and exit")
+    p.add_argument(
+        "--job",
+        action="append",
+        metavar="NAME",
+        help="with --once: run only this job (repeat for several), for an outside scheduler",
+    )
     p.add_argument("--log-level", default="info", choices=["debug", "info", "warning", "error"])
     p.add_argument(
         "--log-format",

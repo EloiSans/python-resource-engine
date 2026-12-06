@@ -415,3 +415,14 @@ msgstr "Copiar como curl"
 msgid "Copied to the clipboard. $TOKEN stands for your token."
 msgstr "Copiado al portapapeles. $TOKEN representa tu token."
 
+#, python-brace-format
+msgid "at {times}"
+msgstr "a las {times}"
+
+#, python-brace-format
+msgid "cron {expression}"
+msgstr "cron {expression}"
+
+#, python-brace-format
+msgid "next {when}"
+msgstr "próxima {when}"

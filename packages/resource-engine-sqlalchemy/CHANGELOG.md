@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- The activity log keeps scheduled jobs' schedule and next run, and reads jobs registered by newer workers (unknown keys are left out)
+
 ## 0.1.2 (2026-12-06)
 
 - Row conditions keep the same rows as the in-memory store when a value is missing: `ne`, `nin` and `not` (filters such as `status[ne]=paid`, and permission policies) no longer drop the records without a value, and a list for `in` may hold `None`. Lists sort rows without a value last (first when descending) on SQLite too, as on PostgreSQL. Found by the new property-based tests (Hypothesis)

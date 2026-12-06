@@ -25,8 +25,13 @@ MODULE = textwrap.dedent(
         raise RuntimeError("boom")
 
 
+    async def tock():
+        calls.append("tock")
+
+
     runner = JobRunner()
     runner.add("tick", tick, every=60)
+    runner.add("tock", tock, every=60)
 
 
     async def build():
@@ -55,7 +60,7 @@ def app(tmp_path, monkeypatch):
 def test_once_runs_the_jobs(app, capsys):
     assert main(["worker", "--runner", "worker_app:runner", "--once"]) == 0
     assert "tick: ok" in capsys.readouterr().out
-    assert sys.modules["worker_app"].calls == ["tick"]
+    assert sys.modules["worker_app"].calls == ["tick", "tock"]
 
 
 def test_factory_and_failures(app, capsys):
@@ -80,3 +85,25 @@ def test_json_logs(app, capsys):
     line = json.loads(capsys.readouterr().err.strip().splitlines()[0])
     assert line["message"].startswith("Job boom failed") and line["job"] == "boom"
     assert line["level"] == "ERROR" and line["error_type"] == "RuntimeError"
+
+
+def test_once_with_job_runs_only_that_job(app, capsys):
+    assert main(["worker", "--runner", "worker_app:runner", "--once", "--job", "tock"]) == 0
+    import worker_app
+
+    assert worker_app.calls == ["tock"]
+    assert "tock: ok" in capsys.readouterr().out
+
+
+def test_an_unknown_job_lists_the_jobs(app, capsys):
+    assert main(["worker", "--runner", "worker_app:runner", "--once", "--job", "nope"]) == 2
+    assert "Unknown jobs: nope. Jobs: tick, tock" in capsys.readouterr().err
+
+
+def test_job_needs_once(app, capsys):
+    assert main(["worker", "--runner", "worker_app:runner", "--job", "tick"]) == 2
+    assert "--job needs --once" in capsys.readouterr().err
+
+
+def test_a_failing_job_exits_with_1(app):
+    assert main(["worker", "--runner", "worker_app:build", "--once", "--job", "boom"]) == 1

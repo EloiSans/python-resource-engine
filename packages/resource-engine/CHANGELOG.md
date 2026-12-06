@@ -6,6 +6,7 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- Jobs at times of day: `runner.add(..., at="07:00")` or `cron="5 * * * *"`, in the runner's or the job's `timezone`, once per slot however many workers run, with `catch_up=` for slots missed during a deploy. Times stay on the wall clock across daylight-saving changes. `run_once(names)` runs only some jobs, and `JobInfo` carries the schedule and the next run ([jobs](https://eloisans.github.io/python-resource-engine/jobs.html#clock-times-and-cron))
 - `Access(owner_field=...)`: records that belong to their creator. The engine sets the field to the caller's id on create, and writing it needs an explicit `<resource>:write:<field>` grant. Policies limit a role to its own records with `{"eq": [{"attr": "resource.<field>"}, {"attr": "subject.id"}]}`; the catalogue (`/authz/catalog`) gives each resource's `owner` field and that condition for an editor's "only their own records" switch ([permissions](https://eloisans.github.io/python-resource-engine/permissions.html#own-records))
 
 ## 0.1.2 (2026-12-06)

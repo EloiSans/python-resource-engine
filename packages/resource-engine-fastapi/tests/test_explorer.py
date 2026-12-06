@@ -505,3 +505,27 @@ async def test_the_page_runs_only_its_own_code():
     assert directives["script-src"] == "'self'" and directives["style-src"] == "'self'"
     assert "unsafe" not in policy and "http" not in directives["script-src"]
     assert directives["frame-ancestors"] == "'self'" and directives["object-src"] == "'none'"
+
+
+async def test_jobs_show_their_schedule_and_next_run():
+    from datetime import UTC, datetime
+
+    from resource_engine.jobs import JobRunner
+    from resource_engine.testing import InMemoryLocks
+
+    app, _, _, activity = build()
+    runner = JobRunner(
+        locks=InMemoryLocks(),
+        owner="worker-1",
+        activity=activity,
+        timezone="Europe/Madrid",
+        clock=lambda: datetime(2026, 12, 7, 10, 0, tzinfo=UTC),
+    )
+    runner.add("closing", lambda: None, at=["13:30", "19:00"])
+    await runner.register()
+    async with client(app) as api:
+        [job] = (
+            await api.get("/_explorer/jobs", headers={"Authorization": "Bearer operator"})
+        ).json()["jobs"]
+    assert job["schedule"] == "at 13:30, 19:00 (Europe/Madrid)"
+    assert job["next_run"] == "2026-12-07T12:30:00+00:00"

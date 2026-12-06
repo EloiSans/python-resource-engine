@@ -69,6 +69,9 @@ def build_jobs_router(
                         "single": info.single,
                         "ttl": info.ttl,
                         "run_at_start": info.run_at_start,
+                        "schedule": info.schedule,
+                        # the worker seen last computed it most recently
+                        "next_run": info.next_run.isoformat() if info.next_run else None,
                         "workers": [],
                     },
                 )

@@ -46,6 +46,7 @@ async def test_payment_process(tmp_path):
         "processes": "ok",
         "timers": "ok",
         "exports": "ok",
+        "retention": "ok",
     }
     [payment] = (await manager.list("invoice_payments", ListQuery(), actor=ELI)).items
     assert (payment.status, payment.organization) == ("awaiting", "acme")

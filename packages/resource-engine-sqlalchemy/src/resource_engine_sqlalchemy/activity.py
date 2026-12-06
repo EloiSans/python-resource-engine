@@ -7,6 +7,7 @@ handling of each message), ``job_runs``, ``job_requests`` ("run now") and
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import uuid
 from collections.abc import Collection, Sequence
@@ -144,7 +145,8 @@ class SqlAlchemyActivityLog(ActivityLog):
         data = json.dumps(
             [
                 {"name": j.name, "every": j.every, "single": j.single, "ttl": j.ttl,
-                 "run_at_start": j.run_at_start}
+                 "run_at_start": j.run_at_start, "schedule": j.schedule,
+                 "next_run": j.next_run.isoformat() if j.next_run else None}
                 for j in jobs
             ]
         )  # fmt: skip
@@ -163,7 +165,7 @@ class SqlAlchemyActivityLog(ActivityLog):
             return [
                 WorkerJobs(
                     owner=r.owner,
-                    jobs=tuple(JobInfo(**j) for j in json.loads(r.jobs)),
+                    jobs=tuple(_job_info(j) for j in json.loads(r.jobs)),
                     seen_at=_aware(r.seen_at),  # type: ignore[arg-type]
                 )
                 for r in rows
@@ -375,6 +377,16 @@ class SqlAlchemyActivityLog(ActivityLog):
                     total += len(keys)
             await session.commit()
         return total
+
+
+def _job_info(data: dict[str, Any]) -> JobInfo:
+    """A stored job; keys a newer worker added and this version doesn't know
+    are left out, so workers of different versions read each other."""
+    known = {f.name for f in dataclasses.fields(JobInfo)}
+    values = {k: v for k, v in data.items() if k in known}
+    if isinstance(values.get("next_run"), str):
+        values["next_run"] = datetime.fromisoformat(values["next_run"])
+    return JobInfo(**values)
 
 
 __all__ = ["ActivityTables", "SqlAlchemyActivityLog", "activity_tables"]
