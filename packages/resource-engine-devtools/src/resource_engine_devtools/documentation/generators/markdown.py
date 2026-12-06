@@ -12,7 +12,11 @@ from typing import Any
 from resource_engine_devtools.documentation.docstrings import FUNCTIONAL_SECTIONS, DocText
 from resource_engine_devtools.documentation.generators.mermaid import render_state_machine
 from resource_engine_devtools.documentation.i18n import t
-from resource_engine_devtools.documentation.model import DocumentationModel, ResourceDoc
+from resource_engine_devtools.documentation.model import (
+    DocumentationModel,
+    FollowUpDoc,
+    ResourceDoc,
+)
 
 _TITLES = {key: title for title, key in FUNCTIONAL_SECTIONS.items()}
 
@@ -191,6 +195,29 @@ def render_resource(r: ResourceDoc, audit_resource: str | None = None) -> str:
             t(
                 "The worker (`TimerJob`) runs them as the system principal; they appear in "
                 "the history and the audit trail like any transition."
+            ),
+        ]
+
+    follow_ups = [rule for sm in r.state_machines for rule in sm.follow_ups]
+    if follow_ups:
+        out += [
+            "",
+            f"### {t('Follow-up transitions')}",
+            "",
+            f"| {t('Transition')} | {t('Runs')} | {t('Description')} |",
+            "|---|---|---|",
+        ]
+        for rule in follow_ups:
+            out.append(
+                f"| `{rule.event}` | {_follow_up_trigger(rule)} "
+                f"| {_cell(rule.description) or '—'} |"
+            )
+        out += [
+            "",
+            t(
+                "Each one runs in the same transaction as the transition that sets it off, "
+                "as the system principal, when the record's state and guards allow it; "
+                "otherwise it is skipped."
             ),
         ]
 
@@ -693,4 +720,15 @@ def render_state_machines(model: DocumentationModel) -> str:
                     for timer in sm.timers
                 )
                 out += ["", t("Automatic transitions: {timers}.", timers=timers)]
+            if sm.follow_ups:
+                rules = ", ".join(
+                    f"`{rule.event}` {_follow_up_trigger(rule)}" for rule in sm.follow_ups
+                )
+                out += ["", t("Follow-up transitions: {rules}.", rules=rules)]
     return "\n".join(out) + "\n"
+
+
+def _follow_up_trigger(rule: FollowUpDoc) -> str:
+    if rule.after is not None:
+        return t("after `{event}`", event=rule.after)
+    return t("on entering `{state}`", state=rule.entered)

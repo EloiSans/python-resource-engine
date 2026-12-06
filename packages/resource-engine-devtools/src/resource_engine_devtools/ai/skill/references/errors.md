@@ -34,6 +34,8 @@ and a `doc` link. Read the hint first.
 | RE-E109 | `ReferenceInUse` | 409 | Other records still reference it: change or delete them first |
 | RE-E201 | `TransitionNotAllowed` | 409 | Not possible from the current state (`details.allowed`) |
 | RE-E202 | `UnknownTransition` | 404 | No such transition |
+| RE-E203 | `TransitionLoop` | 409 | Follow-ups or hooks set each other off (`details.chain`); nothing is saved |
+| RE-E204 | `EventLoop` | – | A consumer's message is deeper than `max_depth`: handlers trigger each other. Dead-lettered |
 | RE-E301 | `ActionNotFound` | 404 | No such action |
 | RE-E401 | `PublishFailed` | – | A broker refused messages |
 | RE-E402 | `NoHandler` | – | No consumer handler for the event type |

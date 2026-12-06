@@ -163,7 +163,7 @@ async def test_relay_retries_failed_messages(world, monkeypatch):
     try:
         settled = await world.relay.run_once()
         [failed] = await _pending(world)  # the others were settled
-        assert settled == 3 and failed.attempts == 1
+        assert settled == 4 and failed.attempts == 1  # the follow-up's send among them
         assert failed.envelope.payload["transition"] == "approve"
     finally:
         from invoices.application.processes import start_payment

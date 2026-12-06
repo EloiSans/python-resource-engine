@@ -26,6 +26,7 @@ STATUS_BY_ERROR: list[tuple[type[ResourceEngineError], int]] = [
     (e.ActionNotFound, 404),
     (e.OperationNotEnabled, 405),
     (e.TransitionNotAllowed, 409),
+    (e.TransitionLoop, 409),
     (e.VersionConflict, 409),
     (e.VersionRequired, 428),
     (e.IdempotencyKeyReused, 422),

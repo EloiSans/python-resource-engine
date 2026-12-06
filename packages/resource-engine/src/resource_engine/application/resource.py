@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from statemachine import StateMachine
 
 from resource_engine.application.actions import Action
+from resource_engine.application.chains import Then, ThenDefinition, normalize_then
 from resource_engine.application.hooks import (
     Hook,
     HookDispatcher,
@@ -120,6 +121,9 @@ class Resource:
             the transitions internal too.
         timers: ``Timer`` deadlines: transitions run by the worker once a record
             has waited long enough in a state (see docs/timers.md).
+        then: ``Then`` follow-ups: a transition that runs on the same record,
+            in the same transaction, after an event or on entering a state
+            (see docs/state-machines.md#follow-up-transitions).
         link: On a join resource, the two reference fields it links
             (``("invoice_id", "tag_id")``): invoices get a ``tags`` relation and
             tags an ``invoices`` one (many-to-many). ``Link("invoice_id", "tag_id",
@@ -162,6 +166,7 @@ class Resource:
     references: ClassVar[Mapping[str, Reference]] = {}
     link: ClassVar[Sequence[str] | Link | None] = None
     timers: ClassVar[Sequence[Timer]] = ()
+    then: ClassVar[Sequence[Then]] = ()
     internal: ClassVar[Internal | Sequence[str]] = Internal()
     discriminator: ClassVar[str | None] = None
     extends: ClassVar[type[Resource] | Subtype | None] = None
@@ -297,6 +302,7 @@ class ResourceDefinition:
     link_names: Mapping[str, str]
     state_since_field: str | None
     timers: tuple[TimerDefinition, ...]
+    chains: tuple[ThenDefinition, ...]
     internal_operations: tuple[str, ...]
     dispatcher: HookDispatcher = field(repr=False, compare=False)
     #: The first (or only) machine; ``machines`` has them all, by name.
@@ -398,6 +404,7 @@ class ResourceDefinition:
             resource_cls.state_machine
             or resource_cls.machines
             or resource_cls.timers
+            or resource_cls.then
             or resource_cls.transition_schemas
         ):
             raise ConfigurationError(
@@ -446,7 +453,7 @@ class ResourceDefinition:
             if slot.name in slots:
                 problems.append(f"duplicate slot {slot.name!r}")
             for event in slot.required_for:
-                if machine is None or event not in machine.info.events:
+                if event not in events_of:
                     problems.append(f"slot {slot.name!r} requires unknown transition {event!r}")
             if problems:
                 raise ConfigurationError(
@@ -460,7 +467,7 @@ class ResourceDefinition:
             if key.qualifier is None:
                 continue
             if key.point in (HookPoint.BEFORE_TRANSITION, HookPoint.AFTER_TRANSITION):
-                known: tuple[str, ...] = machine.info.events if machine else ()
+                known: tuple[str, ...] = tuple(events_of)
             elif key.point in (
                 HookPoint.BEFORE_ATTACH,
                 HookPoint.AFTER_ATTACH,
@@ -604,6 +611,16 @@ class ResourceDefinition:
             transition_schemas=transition_schemas,
             known_fields=known_fields,
         )
+        chains = (
+            parent.chains
+            if parent is not None
+            else normalize_then(
+                owner,
+                resource_cls.then,
+                machines=runners,
+                transition_schemas=transition_schemas,
+            )
+        )
         references = normalize_references(name, owner, resource_cls.references, known_fields)
         link, link_names = normalize_link(owner, resource_cls.link, references)
         description = resource_cls.__doc__ and inspect.cleandoc(resource_cls.__doc__)
@@ -655,6 +672,7 @@ class ResourceDefinition:
             link_names=link_names,
             state_since_field=since_field,
             timers=timers,
+            chains=chains,
             internal_operations=internal,
             dispatcher=HookDispatcher(hooks),
             machine=machine,

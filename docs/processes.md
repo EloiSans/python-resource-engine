@@ -171,3 +171,7 @@ processes, like any tenant-scoped resource.
   needs an index (and is unique in the example's table).
 - **Long chains:** a handler that calls many operations is still one
   transaction. Split long chains into steps that react to each other's events.
+- **Loops:** processes that react to each other's events stop after
+  `MessageProcessor(max_depth=16)` hops; the next message is dead-lettered
+  with RE-E204. Every step keeps the first event's correlation id
+  ([event depth](messaging.md#event-depth)).

@@ -139,9 +139,33 @@ await consumer.run_forever(stop_event)
 | Handler raises (transient) | `RETRY` | `retry(delay)` with exponential backoff |
 | Delivery count reaches `max_deliveries` | `DEAD_LETTER` | `dead_letter` if the source supports it, else left to the broker's redrive policy |
 | Undecodable body (RE-E405), no handler (RE-E402), `MessageRejected` (RE-E406), `DomainError`, `ValidationFailed` | `DEAD_LETTER` | at once, no retries |
+| Deeper than `max_depth` (RE-E204) | `DEAD_LETTER` | at once, handler not called ([event depth](#event-depth)) |
 
 Raise `MessageRejected` from a handler when a message can never succeed.
 `permanent_errors=` changes the list of non-retryable exceptions.
+
+### Event depth
+
+A handler that runs operations publishes new events, which other handlers may
+receive. Two handlers that set each other off would never stop. Each envelope
+carries a `depth` to catch this:
+
+- **Counting:** an event of a request, job or timer has depth 0. While a
+  `MessageProcessor` handles a message of depth *n*, the events of the
+  operations it runs have depth *n + 1*.
+- **The limit:** a message deeper than `MessageProcessor(max_depth=16)` is
+  dead-lettered without running the handler, with `EventLoop` (RE-E204).
+  Raise the limit for chains that are long on purpose.
+- **One correlation id:** operations run by a handler keep the message's
+  `correlation_id` (or its id, if it has none) instead of starting a new one.
+  Logs, audit entries and events of the whole chain share it, so you can
+  follow it in the explorer or search for it in the logs.
+- **On the wire:** `depth` is in the JSON envelope, a broker attribute and a
+  CloudEvents extension, and is left out when 0. Consumers that don't know it
+  ignore it.
+
+Follow-up transitions on one record are a single operation and keep the same
+depth; they have their own limit ([state machines](state-machines.md#loops)).
 
 ### Typed payloads
 
@@ -324,6 +348,6 @@ see, and shows payloads and events about no record only with `events:read`.
 `resource_engine.messaging.to_cloudevent(envelope, source=..., type_prefix=...)`
 maps an envelope to a structured-mode CloudEvents 1.0 object, and
 `from_cloudevent` maps it back without loss. `key` travels as `subject` and as the
-`partitionkey` extension; `correlation_id` and `resource` as the `correlationid`
-and `resource` extensions. The webhook and SAP publishers use it with
+`partitionkey` extension; `correlation_id`, `resource` and `depth` as the
+`correlationid`, `resource` and `depth` extensions. The webhook and SAP publishers use it with
 `format="cloudevents"`.

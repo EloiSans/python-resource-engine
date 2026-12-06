@@ -121,3 +121,65 @@ def test_markdown_says_records_have_an_owner():
     assert owned.owner_field == "created_by"
     page = render_markdown(model)["resources/owned_notes.md"]
     assert "Owned: `created_by` holds who created each record" in page
+
+
+def test_follow_up_transitions_are_listed():
+    from resource_engine import Machine, Then
+    from resource_engine_devtools.documentation.generators import render_ai_context
+    from resource_engine_devtools.documentation.i18n import docs_locale
+    from statemachine import State, StateMachine
+
+    class Approval(StateMachine):
+        draft = State(initial=True)
+        paid = State(final=True)
+        pay = draft.to(paid)
+
+    class Delivery(StateMachine):
+        waiting = State(initial=True)
+        sent = State()
+        archived = State(final=True)
+        send = waiting.to(sent)
+        archive = sent.to(archived)
+
+    @dataclass
+    class Parcel:
+        status: str | None = None
+        delivery: str | None = None
+        id: int | None = None
+
+    class ParcelOut(BaseModel):
+        id: int
+        status: str
+        delivery: str
+
+    class ParcelResource(Resource):
+        model = Parcel
+        name = "parcels"
+        schemas = {"create": NoteIn, "read": ParcelOut}
+        operations = ["create", "get"]
+        machines = {
+            "approval": Machine(Approval, field="status"),
+            "delivery": Machine(Delivery, field="delivery"),
+        }
+        then = [
+            Then(after="pay", run="send", description="Paid parcels leave at once."),
+            Then(entered="delivery:sent", run="archive"),
+        ]
+
+    reg = ResourceRegistry()
+    reg.register(ParcelResource)
+    model = introspect(reg)
+    pages = render_markdown(model)
+    page = pages["resources/parcels.md"]
+    assert "### Follow-up transitions" in page
+    assert "| `send` | after `pay` | Paid parcels leave at once. |" in page
+    assert "| `archive` | on entering `delivery:sent` | — |" in page
+    assert (
+        "Follow-up transitions: `send` after `pay`, `archive` on entering"
+        in (pages["state-machines.md"])
+    )
+    assert "then: send after pay, archive on entering delivery:sent" in render_ai_context(model)
+    with docs_locale("es"):
+        spanish = render_markdown(model)["resources/parcels.md"]
+    assert "### Transiciones encadenadas" in spanish
+    assert "| `send` | después de `pay` |" in spanish

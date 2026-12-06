@@ -163,7 +163,8 @@ class MachineRunner:
         previous = self.current(entity)
         sm = self._bind(entity)
         try:
-            await _maybe_await(sm.send(event, **payload))
+            # the class's send: an event named "send" replaces sm.send on the instance
+            await _maybe_await(StateMachine.send(sm, event, **payload))
         except _SMTransitionNotAllowed as exc:
             allowed = [e.id for e in sm.allowed_events]
             raise TransitionNotAllowed(

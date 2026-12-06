@@ -43,6 +43,8 @@ stateDiagram-v2
     returned --> sent: resend
 ```
 
+Transicions encadenades: `send` després de `approve`.
+
 ## invoice_payments: status
 
 Recurs [invoice_payments](resources/invoice_payments.md)

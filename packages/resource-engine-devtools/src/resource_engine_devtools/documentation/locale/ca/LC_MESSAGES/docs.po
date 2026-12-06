@@ -633,3 +633,21 @@ msgid ""
 msgstr ""
 "Amb propietari: `{field}` indica qui ha creat cada registre, i el motor l'omple; les polítiques "
 "poden limitar un rol als seus propis registres."
+
+msgid "Follow-up transitions"
+msgstr "Transicions encadenades"
+
+msgid "Runs"
+msgstr "S'executa"
+
+msgid "Each one runs in the same transaction as the transition that sets it off, as the system principal, when the record's state and guards allow it; otherwise it is skipped."
+msgstr "Cadascuna s'executa en la mateixa transacció que la transició que la desencadena, com a principal del sistema, quan l'estat del registre i les guardes ho permeten; si no, s'omet."
+
+msgid "Follow-up transitions: {rules}."
+msgstr "Transicions encadenades: {rules}."
+
+msgid "after `{event}`"
+msgstr "després de `{event}`"
+
+msgid "on entering `{state}`"
+msgstr "en entrar a `{state}`"

@@ -6,6 +6,7 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- Generated docs and the AI context list each resource's follow-up transitions (`Then`), in English, Catalan and Spanish
 - `resource-engine worker --once --job NAME` runs only the jobs named, for an outside scheduler
 - Generated docs and the AI context say when a resource's records have an owner (`Access(owner_field=...)`), in English, Catalan and Spanish
 

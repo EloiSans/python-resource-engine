@@ -133,11 +133,14 @@ async def test_audit_trail(manager):
         actor=ADMIN,
     )
     rows = [(e.operation, e.action, e.outcome, e.actor) for e in history.items]
-    assert rows[-2:] == [
+    assert rows[-3:] == [
         ("transition", "transition:approve", "denied", APPROVER.id),
         ("transition", "transition:approve", "ok", ADMIN.id),
+        ("transition", "transition:send", "ok", "system:engine"),  # the follow-up
     ]
     assert ("attach", "attach:signed_pdf", "ok", ADMIN.id) in rows
-    assert history.items[-1].changes == {"status": {"from": "pending", "to": "approved"}}
+    approve, send = history.items[-2:]
+    assert approve.changes == {"status": {"from": "pending", "to": "approved"}}
+    assert send.details["triggered_by"] == {"event": "approve", "actor": ADMIN.id}
     with pytest.raises(PermissionDenied):
         await manager.list("audit_log", actor=ACCOUNTANT)

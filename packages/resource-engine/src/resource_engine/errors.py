@@ -90,6 +90,8 @@ TITLES: dict[str, str] = {
     "RE-E109": "Other records still depend on this one.",
     "RE-E201": "This step is not possible now.",
     "RE-E202": "This step does not exist.",
+    "RE-E203": "These steps would repeat without end.",
+    "RE-E204": "This message went round too many times.",
     "RE-E301": "This action does not exist.",
     "RE-E401": "Some messages could not be sent.",
     "RE-E402": "A message could not be handled.",
@@ -280,6 +282,22 @@ class UnknownTransition(ResourceEngineError):
     """The state machine has no such transition (RE-E202)."""
 
     code = "RE-E202"
+
+
+class TransitionLoop(ResourceEngineError):
+    """Transitions set each other off: the same transition on the same record
+    twice in one chain, or a chain longer than the manager's ``max_chain``
+    (RE-E203). ``details.chain`` lists the steps; the operation rolls back."""
+
+    code = "RE-E203"
+
+
+class EventLoop(ResourceEngineError):
+    """A message caused by a chain of more than ``max_depth`` events, each set
+    off by the one before: likely handlers that trigger each other. It is
+    dead-lettered rather than handled (RE-E204)."""
+
+    code = "RE-E204"
 
 
 # --- Actions (RE-E3xx) ---
@@ -519,6 +537,7 @@ __all__ = [
     "DocumentTooLarge",
     "EmailRejected",
     "EntityNotFound",
+    "EventLoop",
     "ExternalEffectInTransaction",
     "FieldNotReadable",
     "FieldNotWritable",
@@ -551,6 +570,7 @@ __all__ = [
     "TenantRequired",
     "TransactionDoomed",
     "TransactionTooLarge",
+    "TransitionLoop",
     "TransitionNotAllowed",
     "UndecodableMessage",
     "UnknownTransition",

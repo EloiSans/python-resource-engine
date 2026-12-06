@@ -3,6 +3,7 @@ entity and what the operation produced."""
 
 from __future__ import annotations
 
+import contextvars
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
@@ -17,6 +18,32 @@ if TYPE_CHECKING:
 
 
 type Callback = Callable[[], Awaitable[Any] | Any]  # results are ignored
+
+
+@dataclass(frozen=True)
+class Cause:
+    """What operations run now inherit: the correlation id that ties a chain of
+    events together, and the depth their events carry (set while a consumer
+    handles a message, and while a follow-up transition runs)."""
+
+    correlation_id: str
+    depth: int = 0
+
+
+#: Set by ``MessageProcessor`` and follow-up transitions; ``None`` for requests.
+cause: contextvars.ContextVar[Cause | None] = contextvars.ContextVar(
+    "resource_engine_cause", default=None
+)
+
+
+def _inherited_correlation_id() -> str:
+    current = cause.get()
+    return current.correlation_id if current is not None else uuid.uuid4().hex
+
+
+def _inherited_depth() -> int:
+    current = cause.get()
+    return current.depth if current is not None else 0
 
 
 @dataclass(kw_only=True)
@@ -40,7 +67,12 @@ class OperationContext:
         uow: Active unit of work (``None`` outside the transaction).
         events: Events recorded so far; published after commit.
         result: Value returned to the caller (set before commit).
-        correlation_id: Identifier shared by logs and events of this operation.
+        correlation_id: Identifier shared by logs and events of this operation;
+            inherited from the message being handled, or the transition that
+            set off a follow-up (``Cause``).
+        depth: How many events led to this operation (0 for a request); its
+            events carry it, and consumers refuse messages too deep
+            (docs/messaging.md#event-depth).
         extras: Free-form storage for hooks to share data.
         documents: Attach/detach documents inside this transaction (``None`` when
             the manager has no blob store).
@@ -64,7 +96,8 @@ class OperationContext:
     uow: UnitOfWork | None = None
     events: list[DomainEvent] = field(default_factory=list)
     result: Any = None
-    correlation_id: str = field(default_factory=lambda: uuid.uuid4().hex)
+    correlation_id: str = field(default_factory=_inherited_correlation_id)
+    depth: int = field(default_factory=_inherited_depth)
     services: Mapping[str, Any] = field(default_factory=dict)
     extras: dict[str, Any] = field(default_factory=dict)
     documents: Any = None

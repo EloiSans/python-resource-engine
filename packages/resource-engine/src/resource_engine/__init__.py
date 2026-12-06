@@ -6,6 +6,7 @@ first-level ones, such as ``resource_engine.messaging``). Deeper modules, and
 """
 
 from resource_engine.application.actions import Action
+from resource_engine.application.chains import Then
 from resource_engine.application.context import OperationContext
 from resource_engine.application.events import (
     ActionExecuted,
@@ -85,6 +86,7 @@ __all__ = [
     "ResourceUpdated",
     "Subtype",
     "Sum",
+    "Then",
     "Timer",
     "TimerJob",
     "TransitionExecuted",

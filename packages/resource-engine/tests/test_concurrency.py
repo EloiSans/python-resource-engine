@@ -99,6 +99,21 @@ async def test_every_write_checks_and_bumps_once():
     await manager.delete("docs", doc.id, expected_version=5)
 
 
+async def test_one_transaction_may_write_a_record_twice():
+    manager, _ = build()
+    doc = await manager.create("docs", {"title": "a"})
+    async with manager.transaction():
+        await manager.update("docs", doc.id, {"title": "b"}, expected_version=1)
+        await manager.update("docs", doc.id, {"title": "c"}, expected_version=2)
+    stored = await manager.get("docs", doc.id)
+    assert (stored.title, stored.version) == ("c", 3)
+    with pytest.raises(VersionConflict):  # the transaction's own version counts
+        async with manager.transaction():
+            await manager.update("docs", doc.id, {"title": "d"}, expected_version=3)
+            await manager.update("docs", doc.id, {"title": "e"}, expected_version=3)
+    assert (await manager.get("docs", doc.id)).title == "c"
+
+
 async def test_stale_writes_are_refused_and_audited():
     manager, _ = build(audit=True)
     doc = await manager.create("docs", {"title": "a"})

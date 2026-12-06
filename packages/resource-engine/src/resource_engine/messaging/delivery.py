@@ -85,7 +85,7 @@ class OutboxDelivery(EventDelivery):
             envelope
             for e in ctx.events
             for envelope in self.serializer.to_envelopes(
-                e, correlation_id=ctx.correlation_id, resource=ctx.resource.name
+                e, correlation_id=ctx.correlation_id, resource=ctx.resource.name, depth=ctx.depth
             )
         ]
 

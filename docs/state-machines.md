@@ -72,6 +72,73 @@ class InvoiceResource(Resource):
 runners by name, `definition.machine_for(event)` the one with an event and
 `definition.machine` the first.
 
+## Follow-up transitions
+
+One transition can set off another on the same record, without a timer or a
+hook. Declare the rules with `then`:
+
+```python
+from resource_engine import Machine, Resource, Then
+
+
+class InvoiceResource(Resource):
+    machines = {
+        "approval": Machine(InvoiceStateMachine, field="status"),
+        "delivery": Machine(InvoiceDelivery, field="delivery_status"),
+    }
+    then = [
+        Then(after="approve", run="send"),  # after an event
+        Then(entered="approval:paid", run="archive"),  # on entering a state
+        Then(entered="delivery:returned", run="reopen", data={"reason": "returned"}),
+    ]
+```
+
+- **Triggers:** `after=` names an event. `entered=` names a state as
+  `machine:state`, or just `state` when the resource has one machine. It fires
+  however the record gets there: a user, a timer, a process or another
+  follow-up. Creation doesn't count.
+- **Skipped when not allowed:** the follow-up runs only if the record's
+  current state has `run` and its guards hold. Otherwise it is skipped, logged
+  at debug level, and the first transition still succeeds.
+- **One transaction:** follow-ups run inside the transition that set them off,
+  and inside an outer `manager.transaction()` when there is one. If a
+  follow-up fails (a hook raises, `data` doesn't validate), nothing is saved
+  and no event is sent.
+- **As the engine:** follow-ups run as `system:engine`, like timers, so they
+  need no permission of their own. Their audit entry records who set them off
+  in `details.triggered_by` (`{"event": "approve", "actor": "<user>"}`).
+- **The result:** the caller gets the record as the chain left it.
+- **Events:** each step publishes its `TransitionExecuted`, in order. A
+  follow-up's event has `cause` (the event that set it off), and every step
+  shares the operation's correlation id.
+- **Input:** `data=` is validated against the follow-up's transition schema at
+  registration, like `Timer(data=)`.
+- **Docs:** `docs generate` lists the follow-ups next to the timed transitions.
+
+### Loops
+
+Follow-ups that set each other off would run forever. Two checks stop them:
+
+- **At registration:** a cycle of rules is refused (RE-E001) with the cycle
+  named: `follow-up transitions loop: recall → send → recall`. That includes
+  cycles through `entered=`: a rule on entering a state counts for every event
+  that leads to it. A guard might stop such a cycle at run time, but a declared
+  cycle is almost always a mistake.
+- **At run time:** a chain that runs the same transition on the same record
+  twice, or more than `ResourceManager(max_chain=10)` transitions, stops with
+  `TransitionLoop` (RE-E203, HTTP 409). `details.chain` lists the steps, and
+  nothing is saved. This also catches hooks that call `manager.transition`
+  inside a transaction, which registration can't see.
+- **Hooks outside a transaction:** a hook that calls `manager.transition` on
+  the same record without `manager.transaction()` gets a unit of work of its
+  own. It reads the record as it was before the running transition, and its
+  change can be lost when the running one saves. Use `Then`, or wrap the call
+  in `manager.transaction()`.
+
+Chains that go through events and other resources (process managers,
+consumers) are asynchronous: [messaging](messaging.md#event-depth) limits
+them by depth.
+
 ## Protected state
 
 State fields cannot appear in `create` or `update` schemas (RE-E004) and

@@ -141,7 +141,7 @@ async def test_consumer_and_nested_operation_contexts():
     }
     inner = seen["operation"]
     assert inner["consumer"] == "billing" and inner["operation"] == "create"
-    assert inner["correlation_id"] != "corr-1"  # the operation's own
+    assert inner["correlation_id"] == "corr-1"  # continues the message's chain
     assert seen["after"] == seen["handler"]
 
 

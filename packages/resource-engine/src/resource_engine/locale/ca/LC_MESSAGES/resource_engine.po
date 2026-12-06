@@ -97,6 +97,14 @@ msgctxt "RE-E202"
 msgid "This step does not exist."
 msgstr "Aquest pas no existeix."
 
+msgctxt "RE-E203"
+msgid "These steps would repeat without end."
+msgstr "Aquests passos es repetirien sense fi."
+
+msgctxt "RE-E204"
+msgid "This message went round too many times."
+msgstr "Aquest missatge ha donat massa voltes."
+
 msgctxt "RE-E301"
 msgid "This action does not exist."
 msgstr "Aquesta acció no existeix."

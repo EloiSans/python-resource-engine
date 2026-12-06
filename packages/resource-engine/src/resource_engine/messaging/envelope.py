@@ -39,6 +39,10 @@ class EventEnvelope:
         tags: Extra string attributes (``origin=console`` on events published
             by hand from the explorer), sent as broker attributes and as
             CloudEvents extensions. Names are lowercase letters and digits.
+        depth: How many events led to this one: 0 for an event of a request,
+            one more than the message a consumer was handling otherwise.
+            Consumers dead-letter messages deeper than their ``max_depth``
+            (docs/messaging.md#event-depth).
     """
 
     type: str
@@ -51,6 +55,7 @@ class EventEnvelope:
     trace: Mapping[str, str] | None = None
     schema_version: str = SCHEMA_VERSION
     tags: Mapping[str, str] | None = None
+    depth: int = 0
 
     def attributes(self) -> dict[str, str]:
         """String attributes for broker-level routing and filtering."""
@@ -63,6 +68,8 @@ class EventEnvelope:
             attrs["resource"] = self.resource
         if self.correlation_id:
             attrs["correlation_id"] = self.correlation_id
+        if self.depth:
+            attrs["depth"] = str(self.depth)
         attrs.update(self.trace or {})
         for name, value in (self.tags or {}).items():
             attrs.setdefault(name, value)
@@ -84,6 +91,8 @@ class EventEnvelope:
             data["trace"] = dict(self.trace)
         if self.tags:
             data["tags"] = dict(self.tags)
+        if self.depth:
+            data["depth"] = self.depth
         return data
 
     def to_json(self) -> str:
@@ -104,6 +113,7 @@ class EventEnvelope:
             trace=data.get("trace") or None,
             schema_version=str(data.get("schema_version") or SCHEMA_VERSION),
             tags=dict(data["tags"]) if data.get("tags") else None,
+            depth=int(data.get("depth") or 0),
         )
 
     @classmethod
@@ -148,11 +158,14 @@ class EventSerializer:
         *,
         correlation_id: str | None = None,
         resource: str | None = None,
+        depth: int = 0,
     ) -> list[EventEnvelope]:
         """The event's envelope, then one per older version it still
         publishes (``previous_versions``), each with its own id
         (``<id>.v<n>``), ``schema_version`` and converted payload."""
-        current = self.to_envelope(event, correlation_id=correlation_id, resource=resource)
+        current = self.to_envelope(
+            event, correlation_id=correlation_id, resource=resource, depth=depth
+        )
         envelopes = [current]
         for number, version in sorted(getattr(event, "previous_versions", {}).items()):
             envelopes.append(
@@ -171,6 +184,7 @@ class EventSerializer:
         *,
         correlation_id: str | None = None,
         resource: str | None = None,
+        depth: int = 0,
     ) -> EventEnvelope:
         """The envelope of ``event`` in its current version."""
         payload = {
@@ -190,4 +204,5 @@ class EventSerializer:
             key=key,
             trace=get_tracer().inject() or None,
             schema_version=str(getattr(event, "schema_version", SCHEMA_VERSION)),
+            depth=depth,
         )

@@ -15,10 +15,12 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, override
 
+from resource_engine.application import context
 from resource_engine.domain.exceptions import DomainError
 from resource_engine.errors import (
     ConfigurationError,
     EmailRejected,
+    EventLoop,
     InboxNotSupported,
     MessageRejected,
     NoHandler,
@@ -40,6 +42,7 @@ from resource_engine.tracing import get_tracer
 
 if TYPE_CHECKING:
     from resource_engine.application.manager import ResourceManager
+    from resource_engine.messaging.envelope import EventEnvelope
 
 log = logging.getLogger("resource_engine.messaging")
 
@@ -126,6 +129,11 @@ class MessageProcessor:
         permanent_errors: Exceptions that dead-letter immediately.
         observers: Called after every message with ``(consumer, message, result,
             seconds)`` (metrics); failures are logged and ignored.
+        max_depth: Dead-letter, without handling, a message set off by a chain of
+            more events than this (RE-E204): handlers that trigger each other
+            stop here. Operations of the handler keep the message's
+            correlation id, and their events are one level deeper
+            (docs/messaging.md#event-depth).
     """
 
     def __init__(
@@ -138,7 +146,12 @@ class MessageProcessor:
         retry: RetryPolicy | None = None,
         permanent_errors: tuple[type[BaseException], ...] = PERMANENT_ERRORS,
         observers: Sequence[MessageObserver] = (),
+        max_depth: int = 16,
     ) -> None:
+        if max_depth < 0:
+            raise ConfigurationError(
+                f"max_depth must be 0 or more, not {max_depth}", doc="docs/messaging.md#event-depth"
+            )
         if manager is not None and inbox is not None:
             raise ConfigurationError(
                 "Pass either manager= (one transaction) or inbox=, not both",
@@ -152,6 +165,7 @@ class MessageProcessor:
         self.retry = retry or RetryPolicy()
         self.permanent_errors = permanent_errors
         self.observers = list(observers)
+        self.max_depth = max_depth
 
     async def _inbox_call(self, method: str, message_id: str) -> Any:
         assert self.inbox is not None
@@ -277,6 +291,27 @@ class MessageProcessor:
         if envelope is None:
             log.error("Undecodable message %s: %s", message.message_id, message.error)
             return ProcessResult(Outcome.DEAD_LETTER, f"undecodable: {message.error}")
+        if envelope.depth > self.max_depth:
+            loop = EventLoop(
+                f"{envelope.type} {envelope.id} is {envelope.depth} events deep, more than "
+                f"max_depth={self.max_depth}",
+                hint="Handlers likely trigger each other: look for the chain under its "
+                "correlation id, and stop it with a condition in one of the handlers.",
+                details={"depth": envelope.depth, "correlation_id": envelope.correlation_id},
+                doc="docs/messaging.md#event-depth",
+            )
+            log.error("Message %s rejected: %s", envelope.id, loop)
+            return ProcessResult(Outcome.DEAD_LETTER, f"EventLoop: {loop}", exception=loop)
+        # operations of the handler continue the chain: same correlation id, one level deeper
+        token = context.cause.set(
+            context.Cause(envelope.correlation_id or envelope.id, envelope.depth + 1)
+        )
+        try:
+            return await self._handle(message, envelope)
+        finally:
+            context.cause.reset(token)
+
+    async def _handle(self, message: ReceivedMessage, envelope: EventEnvelope) -> ProcessResult:
         if self.manager is not None:
             return await self._transactional(message)
 

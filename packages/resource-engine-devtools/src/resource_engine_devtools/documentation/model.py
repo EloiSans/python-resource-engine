@@ -85,6 +85,17 @@ class TimerDoc:
 
 
 @dataclass
+class FollowUpDoc:
+    """A follow-up transition (``Resource.then``): ``event`` runs after the event
+    ``after``, or on entering ``entered`` (``"machine:state"``)."""
+
+    event: str
+    after: str | None = None
+    entered: str | None = None
+    description: str | None = None
+
+
+@dataclass
 class StateMachineDoc:
     """A resource's state machine, as documented."""
 
@@ -95,6 +106,7 @@ class StateMachineDoc:
     states: list[StateDoc]
     transitions: list[TransitionDoc]
     timers: list[TimerDoc] = field(default_factory=list)
+    follow_ups: list[FollowUpDoc] = field(default_factory=list)
     since_field: str | None = None
     machine: str = ""  # its name on the resource (Resource.machines)
 

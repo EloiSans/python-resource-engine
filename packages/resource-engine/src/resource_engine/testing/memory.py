@@ -149,7 +149,14 @@ class InMemoryRepository[E](Repository[E]):
             self._resource = self._family[0]
 
     def _compare(self, entity_id: Any, expected: int) -> None:
-        """Against the committed store; re-checked by the unit of work on commit."""
+        """Against the committed store; re-checked by the unit of work on commit.
+        A record this unit of work already wrote compares with its own version
+        (the first write's check covers the commit), as SQL and document stores do."""
+        if any(r == self._resource and i == entity_id for r, i, _ in self._checks):
+            mine = getattr(self._table.get(entity_id), self._version_field, None)
+            if mine != expected:
+                raise _version_conflict(self._resource, entity_id, expected, mine)
+            return
         _check_committed(self._store, self._resource, entity_id, expected, self._version_field)
         self._checks.append((self._resource, entity_id, expected))
 
@@ -213,19 +220,23 @@ def _check_committed(
     stored = store.tables.get(resource, {}).get(entity_id)
     current = getattr(stored, version_field, None) if stored is not None else None
     if current != expected:
-        from resource_engine.errors import VersionConflict
+        raise _version_conflict(resource, entity_id, expected, current)
 
-        raise VersionConflict(
-            f"{resource} {entity_id!r} changed: version {current}, expected {expected}",
-            hint="Reload the record and apply your change again.",
-            details={
-                "resource": resource,
-                "id": entity_id,
-                "expected": expected,
-                "current": current,
-                "reason": "version conflict",
-            },
-        )
+
+def _version_conflict(resource: str, entity_id: Any, expected: int, current: Any) -> Exception:
+    from resource_engine.errors import VersionConflict
+
+    return VersionConflict(
+        f"{resource} {entity_id!r} changed: version {current}, expected {expected}",
+        hint="Reload the record and apply your change again.",
+        details={
+            "resource": resource,
+            "id": entity_id,
+            "expected": expected,
+            "current": current,
+            "reason": "version conflict",
+        },
+    )
 
 
 class InMemoryOutbox(OutboxStore, InspectableOutbox):

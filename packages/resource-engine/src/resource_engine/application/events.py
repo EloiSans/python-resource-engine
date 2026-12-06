@@ -45,6 +45,7 @@ class TransitionExecuted(ResourceEvent):
     source: Any
     target: Any
     machine: str | None = None  # which of the resource's machines (its name)
+    cause: str | None = None  # the transition that set this one off (a follow-up)
 
 
 @dataclass(frozen=True, kw_only=True)

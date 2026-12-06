@@ -25,6 +25,7 @@ from resource_engine_devtools.documentation.model import (
     EmailVariantDoc,
     EventDoc,
     FieldDoc,
+    FollowUpDoc,
     HookDoc,
     OperationDoc,
     PrintoutDoc,
@@ -211,6 +212,16 @@ def _resource_doc(d: ResourceDefinition) -> ResourceDoc:
                     )
                     for t in d.timers
                     if t.event in m.info.events
+                ],
+                follow_ups=[
+                    FollowUpDoc(
+                        event=rule.run,
+                        after=rule.after,
+                        entered=f"{rule.entered[0]}:{rule.entered[1]}" if rule.entered else None,
+                        description=rule.description,
+                    )
+                    for rule in d.chains
+                    if rule.run in m.info.events
                 ],
                 since_field=m.since_field,
                 machine=m.name,

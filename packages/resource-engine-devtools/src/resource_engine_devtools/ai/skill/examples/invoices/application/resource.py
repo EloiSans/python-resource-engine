@@ -10,6 +10,7 @@ from resource_engine import (
     Machine,
     Reference,
     Resource,
+    Then,
     Timer,
     Versioned,
 )
@@ -63,6 +64,8 @@ class InvoiceResource(Resource):
             description="Les factures pendents d'aprovar més de 30 dies es rebutgen soles.",
         )
     ]
+    # approved invoices go out to the customer at once, in the same transaction
+    then = [Then(after="approve", run="send", description="Les factures aprovades s'envien soles.")]
     transition_schemas = {"reject": RejectInvoice}
     actions = [RecalculateTotals, RenderSummary]
     events = [InvoiceTotalsRecalculated]

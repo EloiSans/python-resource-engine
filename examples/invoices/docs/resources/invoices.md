@@ -112,6 +112,14 @@ stateDiagram-v2
 
 Les executa el treballador (`TimerJob`) com a principal del sistema; queden a l'historial i a l'auditoria com qualsevol transició.
 
+### Transicions encadenades
+
+| Transició | S'executa | Descripció |
+|---|---|---|
+| `send` | després de `approve` | Les factures aprovades s'envien soles. |
+
+Cadascuna s'executa en la mateixa transacció que la transició que la desencadena, com a principal del sistema, quan l'estat del registre i les guardes ho permeten; si no, s'omet.
+
 ## Accions
 
 ### `recalculate_totals`

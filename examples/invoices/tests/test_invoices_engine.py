@@ -73,12 +73,17 @@ async def test_full_transition_flow(manager, publisher, notifier):
         await manager.transition("invoices", inv.id, "approve")
     await attach_signed(manager, inv.id)
     inv = await manager.transition("invoices", inv.id, "approve")
-    assert inv.status == "approved"
+    assert (inv.status, inv.delivery_status) == ("approved", "sent")  # send follows approve
     assert notifier.sent == [f"Invoice {inv.id} approved"]
     inv = await manager.transition("invoices", inv.id, "pay")
     assert inv.status == "paid"
     transitions = [(e.source, e.target) for e in publisher.events if e.name == "TransitionExecuted"]
-    assert transitions == [("draft", "pending"), ("pending", "approved"), ("approved", "paid")]
+    assert transitions == [
+        ("draft", "pending"),
+        ("pending", "approved"),
+        ("unsent", "sent"),
+        ("approved", "paid"),
+    ]
 
 
 async def test_invalid_transition_is_rejected_with_allowed_list(manager, store):

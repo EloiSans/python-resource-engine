@@ -59,6 +59,11 @@ type Format = Literal["envelope", "cloudevents"]
 
 _KEY = re.compile(r"[^A-Za-z0-9.\-_]")
 _REF = "#/components/schemas/{model}"
+#: The ``depth`` attribute, in every format.
+DEPTH = (
+    "How many events led to this one (0 when absent); consumers dead-letter "
+    "messages deeper than their max_depth"
+)
 _OPTIONAL_STRING = {"type": ["string", "null"]}
 
 
@@ -130,6 +135,7 @@ class _Builder:
                 "resource": {"const": resource} if resource else {"type": "string"},
                 "traceparent": {"type": "string"},
                 "tracestate": {"type": "string"},
+                "depth": {"type": "integer", "minimum": 0, "description": DEPTH},
                 "data": payload,
             }
             required = ["specversion", "id", "source", "type", "time", "data"]
@@ -148,6 +154,7 @@ class _Builder:
                     "description": "Ordering key: <resource>:<entity_id>",
                 },
                 "schema_version": {"const": schema_version},
+                "depth": {"type": "integer", "minimum": 0, "description": DEPTH},
                 "payload": payload,
                 "trace": {
                     "type": "object",
@@ -212,6 +219,7 @@ class _Builder:
                     "schema_version": {"const": schema_version},
                     "resource": {"type": "string"},
                     "correlation_id": {"type": "string"},
+                    "depth": {"type": "string", "description": DEPTH},
                     "traceparent": {"type": "string"},
                 },
             }

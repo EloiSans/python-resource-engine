@@ -101,6 +101,26 @@ History entries and `TransitionExecuted` name the `machine`; `history(...,
 machine="delivery")` filters. Don't model a second process as extra states of
 one machine, or as a plain field changed in hooks.
 
+## Follow-ups
+
+A transition that should always come after another on the same record (send
+once approved, archive once paid) is a `Then` rule, not a hook that calls
+`manager.transition`:
+
+```python
+then = [
+    Then(after="approve", run="send"),  # after an event
+    Then(entered="approval:paid", run="archive"),  # on entering a state, by any way
+]
+```
+
+Follow-ups run in the same transaction, as `system:engine`, and only when the
+record's state and guards allow them (otherwise skipped). Rules that loop are
+refused at registration; at run time a repeated step or more than
+`max_chain` steps raises RE-E203. Across resources use processes: consumers
+dead-letter messages deeper than `max_depth` (RE-E204). See
+docs/state-machines.md#follow-up-transitions.
+
 ## Deadlines
 
 A transition that must happen after some time (expire, escalate, remind) is a

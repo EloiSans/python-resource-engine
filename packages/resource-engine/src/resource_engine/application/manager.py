@@ -32,7 +32,8 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ValidationError
 
-from resource_engine.application.context import OperationContext
+from resource_engine.application.context import Cause, OperationContext
+from resource_engine.application.context import cause as current_cause
 from resource_engine.application.events import (
     ActionExecuted,
     ResourceCreated,
@@ -75,6 +76,7 @@ from resource_engine.errors import (
     TenantMismatch,
     TenantRequired,
     TransactionDoomed,
+    TransitionLoop,
     UnknownTransition,
     ValidationFailed,
     VersionConflict,
@@ -95,6 +97,7 @@ from resource_engine.reporting import report_error
 from resource_engine.tracing import get_tracer, traced
 
 if TYPE_CHECKING:
+    from resource_engine.application.state_machines import MachineRunner
     from resource_engine.documents.manager import DocumentManager
     from resource_engine.generation import DocumentGenerator
 
@@ -135,8 +138,12 @@ class ResourceManager:
         rate_limiter: RateLimiter | None = None,
         cache: Cache | None = None,
         generator: DocumentGenerator | None = None,
+        max_chain: int = 10,
     ) -> None:
         self.registry = registry
+        #: How many transitions one may set off, nested (follow-ups and hooks), before
+        #: RE-E203 stops the chain (docs/state-machines.md#follow-up-transitions).
+        self.max_chain = max_chain
         from resource_engine.generation import check_printouts
 
         check_printouts(registry, generator)
@@ -613,6 +620,10 @@ class ResourceManager:
         """Step 9, before commit: the idempotency record and the audit entry (same
         transaction), then events."""
         await store_result(self, ctx, uow)
+        await self._stage(ctx, uow)
+
+    async def _stage(self, ctx: OperationContext, uow: UnitOfWork) -> None:
+        """The audit entry and the events of ``ctx``, in its transaction."""
         if self._audited(ctx):
             from resource_engine.audit.recorder import entry_for
 
@@ -869,7 +880,10 @@ class ResourceManager:
             finally:
                 tx.finished = True
                 current_transaction.reset(token)
-        for ctx, qualifier in tx.after_commit:
+        # in the order the operations started: a follow-up finishes before the
+        # transition that set it off, but its events come after
+        started = {id(ctx): n for n, ctx in enumerate(tx.contexts)}
+        for ctx, qualifier in sorted(tx.after_commit, key=lambda p: started.get(id(p[0]), 0)):
             await self._after_commit(ctx, qualifier)
 
     @asynccontextmanager
@@ -1750,8 +1764,28 @@ class ResourceManager:
         idempotency_key: str | None = None,
     ) -> Any:
         """Fire ``event`` on the record's state machine, with ``data`` as the payload; returns its
-        read model."""
+        read model (after any follow-up transitions it set off)."""
         definition = self.registry.get(resource)
+        if definition.chains and self._joined() is None:
+            # follow-ups share this transition's unit of work: all or nothing
+            async with self.transaction():
+                return await self._transition(
+                    definition, entity_id, event, data, actor, tenant, expected_version
+                )
+        return await self._transition(
+            definition, entity_id, event, data, actor, tenant, expected_version
+        )
+
+    async def _transition(
+        self,
+        definition: ResourceDefinition,
+        entity_id: Any,
+        event: str,
+        data: Any,
+        actor: Any,
+        tenant: str | None,
+        expected_version: int | None,
+    ) -> Any:
         if definition.machine is None:
             raise UnknownTransition(
                 f"Resource {definition.name!r} has no state machine",
@@ -1767,6 +1801,47 @@ class ResourceManager:
                 f"Resource {definition.name!r} has no transition {event!r}",
                 hint=f"Available transitions: {', '.join(definition.transitions)}",
             )
+        from resource_engine.application import chains
+
+        step = (definition.name, str(entity_id), machine.name, event)
+        chain = chains.running.get()
+        if step in chain or len(chain) >= self.max_chain:
+            steps = [f"{r}#{i} {e}" for r, i, _, e in (*chain, step)]
+            raise TransitionLoop(
+                f"Transitions set each other off: {' → '.join(steps)}",
+                hint="A follow-up (Then) or a hook runs a transition that leads back here; "
+                + (
+                    "stop it with a state or guard the chain doesn't come back to."
+                    if step in chain
+                    else f"or the chain is longer than max_chain={self.max_chain}."
+                ),
+                details={"chain": steps},
+                doc="docs/state-machines.md#follow-up-transitions",
+            )
+        triggered_by = chains.trigger.get()
+        trigger_token = chains.trigger.set(None)  # not for what this transition sets off
+        chain_token = chains.running.set((*chain, step))
+        try:
+            return await self._run_transition(
+                definition, machine, entity_id, event, data, actor, tenant, expected_version,
+                triggered_by,
+            )  # fmt: skip
+        finally:
+            chains.running.reset(chain_token)
+            chains.trigger.reset(trigger_token)
+
+    async def _run_transition(
+        self,
+        definition: ResourceDefinition,
+        machine: MachineRunner,
+        entity_id: Any,
+        event: str,
+        data: Any,
+        actor: Any,
+        tenant: str | None,
+        expected_version: int | None,
+        triggered_by: dict[str, Any] | None,
+    ) -> Any:
         ctx = self._context(
             definition,
             "transition",
@@ -1777,6 +1852,8 @@ class ResourceManager:
             tenant=tenant,
             expected_version=expected_version,
         )
+        if triggered_by is not None:
+            ctx.extras["triggered_by"] = triggered_by
         await self._gate(ctx, f"transition:{event}")
         await self._validate(ctx, definition.transition_schemas.get(event), event)
         hooks = definition.dispatcher
@@ -1809,14 +1886,73 @@ class ResourceManager:
                     source=previous,
                     target=new,
                     machine=machine.name,
+                    cause=triggered_by["event"] if triggered_by else None,
                 )
             )
             await hooks.run(HookPoint.AFTER_TRANSITION, ctx, event)
-            ctx.result = self._to_read(ctx, ctx.entity, await self._read_rules(ctx))
-            await self._before_commit(ctx, uow)
+            rules = await self._read_rules(ctx)
+            ctx.result = self._to_read(ctx, ctx.entity, rules)
+            if definition.chains:
+                # this step's audit entry and events go before its follow-ups'
+                await self._stage(ctx, uow)
+                if await self._follow_up(ctx, machine, event, new):
+                    # the follow-ups changed the record: answer with where the chain ended
+                    ctx.entity = await ctx.repository().get(entity_id) or ctx.entity
+                    ctx.result = self._to_read(ctx, ctx.entity, rules)
+                await store_result(self, ctx, uow)
+            else:
+                await self._before_commit(ctx, uow)
             await uow.commit()
         await self._after_commit(ctx, event)
         return ctx.result
+
+    async def _follow_up(
+        self, ctx: OperationContext, machine: MachineRunner, event: str, state: Any
+    ) -> bool:
+        """Run the follow-ups ``event`` sets off (docs/state-machines.md#follow-up-transitions),
+        in this transaction, as the engine. Returns whether any ran."""
+        from resource_engine.application import chains
+        from resource_engine.audit.recorder import actor_id
+        from resource_engine.authz.base import system_principal
+
+        ran = False
+        for rule in ctx.resource.chains:
+            if not rule.matches(event, machine.name, state):
+                continue
+            entity = await ctx.repository().get(ctx.entity_id)
+            target = ctx.resource.machine_for(rule.run)
+            if (
+                entity is None
+                or target is None
+                or rule.run not in await target.enabled_events(entity)
+            ):
+                logger.debug(
+                    "%s %s: follow-up %s skipped (state or guards)",
+                    ctx.resource.name,
+                    ctx.entity_id,
+                    rule.run,
+                )
+                continue
+            origin = ctx.extras.get("triggered_by") or {}
+            token = chains.trigger.set(
+                {"event": event, "actor": origin.get("actor") or actor_id(ctx.actor)}
+            )
+            # the follow-up is part of this operation: its correlation id and depth
+            inherited = current_cause.set(Cause(ctx.correlation_id, ctx.depth))
+            try:
+                await self.transition(
+                    ctx.resource.name,
+                    ctx.entity_id,
+                    rule.run,
+                    dict(rule.data) if rule.data else None,
+                    actor=system_principal(),
+                    tenant=ctx.tenant,
+                )
+            finally:
+                current_cause.reset(inherited)
+                chains.trigger.reset(token)
+            ran = True
+        return ran
 
     async def allowed_transitions(
         self, resource: ResourceRef, entity_id: Any, *, actor: Any = None, tenant: str | None = None

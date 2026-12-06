@@ -43,6 +43,16 @@ def render_ai_context(model: DocumentationModel) -> str:
                         for t in sm.timers
                     )
                 )
+            if sm.follow_ups:
+                out.append(
+                    "  then: "
+                    + ", ".join(
+                        f"{f.event} after {f.after}"
+                        if f.after
+                        else f"{f.event} on entering {f.entered}"
+                        for f in sm.follow_ups
+                    )
+                )
         if r.actions:
             out.append(
                 "  actions: " + ", ".join(f"{a.name}({a.input_schema or ''})" for a in r.actions)

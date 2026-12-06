@@ -114,6 +114,8 @@ def details_of(ctx: OperationContext, masked: frozenset[str]) -> dict[str, Any]:
     ]
     if documents:
         details["documents"] = documents
+    if ctx.extras.get("triggered_by"):  # a follow-up: what set it off, and who
+        details["triggered_by"] = dict(ctx.extras["triggered_by"])
     return details
 
 

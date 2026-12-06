@@ -30,6 +30,8 @@ and in English.
 | <a id="re-e109"></a>RE-E109 | `ReferenceInUse` | 409 | The record is still referenced (`on_delete="restrict"`); `details` names the referencing `resource` and `field`. Change or delete those records first. |
 | <a id="re-e201"></a>RE-E201 | `TransitionNotAllowed` | 409 | Transition not possible from the current state (or a guard failed); `details.allowed` lists valid ones. |
 | <a id="re-e202"></a>RE-E202 | `UnknownTransition` | 404 | The resource has no such transition (or no state machine). |
+| <a id="re-e203"></a>RE-E203 | `TransitionLoop` | 409 | Transitions set each other off: the same transition on the same record twice in one chain, or a chain longer than `max_chain`. `details.chain` lists the steps; nothing is saved. See [follow-up transitions](state-machines.md#follow-up-transitions). |
+| <a id="re-e204"></a>RE-E204 | `EventLoop` | – | A message comes from a chain of more than `max_depth` events, each set off by the one before (handlers triggering each other). It is dead-lettered. See [messaging](messaging.md#event-depth). |
 | <a id="re-e301"></a>RE-E301 | `ActionNotFound` | 404 | The resource has no such action. |
 | <a id="re-e401"></a>RE-E401 | `PublishFailed` | – | A broker did not accept some messages; `failed_ids` lists them. |
 | <a id="re-e402"></a>RE-E402 | `NoHandler` | – | An inbound message has a type with no registered handler. |

@@ -6,6 +6,7 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `TransitionLoop` (RE-E203) answers 409
 - The explorer's Jobs tab shows `at=` and `cron=` schedules and the next run, in English, Catalan and Spanish
 
 ## 0.1.1 (2026-12-05)
