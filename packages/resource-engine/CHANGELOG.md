@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.1.3 (2026-12-06)
+
 - Follow-up transitions: `Then(after="approve", run="send")` or `Then(entered="approval:paid", run="archive")` on a resource runs one transition after another on the same record, in the same transaction, as the engine, when the state and guards allow it. Rules that loop are refused at registration, and chains that repeat a step or pass `ResourceManager(max_chain=10)` stop with `TransitionLoop` (RE-E203). The audit entry gives `triggered_by`, and `TransitionExecuted` a `cause` ([state machines](https://eloisans.github.io/python-resource-engine/state-machines.html#follow-up-transitions))
 - Event depth: envelopes carry `depth` (JSON, broker attribute and CloudEvents extension), one more for each handler a chain goes through. `MessageProcessor(max_depth=16)` dead-letters deeper messages with `EventLoop` (RE-E204), so handlers that set each other off stop. Operations run by a handler keep the message's correlation id instead of starting a new one ([messaging](https://eloisans.github.io/python-resource-engine/messaging.html#event-depth))
 - Fixed: a transition named `send` replaced python-statemachine's `send` method, so firing any other event of that machine fired `send` instead

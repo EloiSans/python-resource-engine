@@ -3412,7 +3412,7 @@ wheels = [
 
 [[package]]
 name = "resource-engine"
-version = "0.1.2"
+version = "0.1.3"
 source = { editable = "packages/resource-engine" }
 dependencies = [
     { name = "pydantic" },
@@ -3556,7 +3556,7 @@ requires-dist = [{ name = "resource-engine", editable = "packages/resource-engin
 
 [[package]]
 name = "resource-engine-devtools"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "packages/resource-engine-devtools" }
 dependencies = [
     { name = "babel" },
@@ -3582,7 +3582,7 @@ provides-extras = ["mcp"]
 
 [[package]]
 name = "resource-engine-fastapi"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "packages/resource-engine-fastapi" }
 dependencies = [
     { name = "fastapi" },
@@ -3863,7 +3863,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-sqlalchemy"
-version = "0.1.2"
+version = "0.1.3"
 source = { editable = "packages/resource-engine-sqlalchemy" }
 dependencies = [
     { name = "resource-engine" },

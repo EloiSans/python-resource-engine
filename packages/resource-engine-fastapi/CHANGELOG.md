@@ -6,6 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.1.2 (2026-12-06)
+
+- Needs `resource-engine` 0.1.3 or later
 - `TransitionLoop` (RE-E203) answers 409
 - The explorer's Jobs tab shows `at=` and `cron=` schedules and the next run, in English, Catalan and Spanish
 

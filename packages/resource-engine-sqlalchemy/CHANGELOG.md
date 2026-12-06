@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.1.3 (2026-12-06)
+
 - The activity log keeps scheduled jobs' schedule and next run, and reads jobs registered by newer workers (unknown keys are left out)
 
 ## 0.1.2 (2026-12-06)

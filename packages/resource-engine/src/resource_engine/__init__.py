@@ -46,7 +46,7 @@ from resource_engine.application.views import Aggregate, Avg, Count, Max, Min, S
 from resource_engine.domain import DomainError, DomainEvent
 from resource_engine.errors import ResourceEngineError
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 __all__ = [
     "CRUD",
