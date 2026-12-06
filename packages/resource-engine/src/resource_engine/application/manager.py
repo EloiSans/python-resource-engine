@@ -365,6 +365,19 @@ class ResourceManager:
         setattr(entity, field_name, target)
         ctx.tenant = target
 
+    def _stamp_owner(self, ctx: OperationContext, entity: Any) -> None:
+        """Create: the new record belongs to its creator, unless the input names
+        an owner (which needs the owner field's write grant, checked next)."""
+        field_name = ctx.resource.owner_field
+        if field_name is None:
+            return
+        data = ctx.data
+        if isinstance(data, BaseModel) and field_name in data.model_fields_set:
+            return
+        from resource_engine.audit.recorder import actor_id
+
+        setattr(entity, field_name, actor_id(ctx.actor))
+
     def _tenant_query(self, ctx: OperationContext, query: ListQuery) -> ListQuery | None:
         """``list``: only the scope's tenant (``None`` when the client asked for
         another one)."""
@@ -1598,6 +1611,7 @@ class ResourceManager:
             if definition.version_field and getattr(entity, definition.version_field, None) is None:
                 setattr(entity, definition.version_field, 1)
             await self._stamp_tenant(ctx, entity)
+            self._stamp_owner(ctx, entity)
             await self._gate(ctx, "create", resource=entity, input=ctx.data)
             await self._gate_fields(ctx, entity, ctx.data)
             await hooks.run(HookPoint.BEFORE_CREATE, ctx)

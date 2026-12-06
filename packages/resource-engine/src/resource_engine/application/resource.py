@@ -288,6 +288,7 @@ class ResourceDefinition:
     expose_transitions: bool
     restricted_fields: tuple[str, ...]
     tenant_field: str | None
+    owner_field: str | None
     version_field: str | None
     require_version: bool
     events: tuple[type[DomainEvent], ...]
@@ -515,6 +516,17 @@ class ResourceDefinition:
                     hint="Records never move between tenants.",
                     doc="docs/tenancy.md",
                 )
+        owner_field = _inherited(owner, "owner_field", access.owner_field, parent)
+        if owner_field is not None:
+            if owner_field in (resource_cls.id_field, tenant_field):
+                raise ConfigurationError(
+                    f"{owner}: the owner field cannot be the id or the tenant field"
+                )
+            if read_fields and owner_field not in read_fields:
+                raise ConfigurationError(
+                    f"{owner}: owner field {owner_field!r} is not part of the read schema",
+                    doc="docs/permissions.md",
+                )
         version_field = _inherited(
             owner, "version_field", versioned.field if versioned else None, parent
         )
@@ -523,6 +535,7 @@ class ResourceDefinition:
                 resource_cls.id_field: "id",
                 state_field: "state",
                 tenant_field: "tenant",
+                owner_field: "owner",
             }
             if version_field in reserved:
                 raise ConfigurationError(
@@ -631,6 +644,7 @@ class ResourceDefinition:
             expose_transitions=not internal_spec.transitions,
             restricted_fields=tuple(access.restricted_fields),
             tenant_field=tenant_field,
+            owner_field=owner_field,
             version_field=version_field,
             require_version=(
                 parent.require_version if parent else bool(versioned and versioned.required)

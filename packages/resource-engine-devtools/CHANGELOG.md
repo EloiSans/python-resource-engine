@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- Generated docs and the AI context say when a resource's records have an owner (`Access(owner_field=...)`), in English, Catalan and Spanish
+
 ## 0.1.1 (2026-12-05)
 
 Documentation only: no change to the code's behaviour.

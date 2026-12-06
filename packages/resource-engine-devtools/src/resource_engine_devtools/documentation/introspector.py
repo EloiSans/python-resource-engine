@@ -290,6 +290,7 @@ def _resource_doc(d: ResourceDefinition) -> ResourceDoc:
         sortable=list(d.sortable),
         restricted_fields=list(d.restricted_fields),
         tenant_field=d.tenant_field,
+        owner_field=d.owner_field,
         version_field=d.version_field,
         require_version=d.require_version,
         audit=d.audited,

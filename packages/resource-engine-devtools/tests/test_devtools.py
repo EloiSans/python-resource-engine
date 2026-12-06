@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from invoices.bootstrap import registry
 from pydantic import BaseModel
-from resource_engine import Resource, ResourceRegistry
+from resource_engine import Access, Resource, ResourceRegistry
 from resource_engine_devtools.check import check_domain_imports
 from resource_engine_devtools.cli import main
 from resource_engine_devtools.documentation import introspect, validate
@@ -90,3 +90,34 @@ def test_ai_context_check_detects_drift(capsys, tmp_path):
     assert main([*args, "--check"]) == 0
     out.write_text(out.read_text() + "stale")
     assert main([*args, "--check"]) == 1
+
+
+@dataclass
+class OwnedNote:
+    text: str
+    created_by: str | None = None
+    id: int | None = None
+
+
+class OwnedNoteOut(BaseModel):
+    id: int
+    text: str
+    created_by: str | None
+
+
+class OwnedNoteResource(Resource):
+    model = OwnedNote
+    name = "owned_notes"
+    schemas = {"create": NoteIn, "read": OwnedNoteOut}
+    operations = ["create", "get"]
+    access = Access(owner_field="created_by")
+
+
+def test_markdown_says_records_have_an_owner():
+    reg = ResourceRegistry()
+    reg.register(OwnedNoteResource)
+    model = introspect(reg)
+    [owned] = model.resources
+    assert owned.owner_field == "created_by"
+    page = render_markdown(model)["resources/owned_notes.md"]
+    assert "Owned: `created_by` holds who created each record" in page

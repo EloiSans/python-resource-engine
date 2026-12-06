@@ -111,6 +111,15 @@ def render_resource(r: ResourceDoc, audit_resource: str | None = None) -> str:
                 field=r.tenant_field,
             ),
         ]
+    if r.owner_field:
+        out += [
+            "",
+            t(
+                "Owned: `{field}` holds who created each record, set by the engine; "
+                "policies can limit a role to its own records.",
+                field=r.owner_field,
+            ),
+        ]
     if r.restricted_fields:
         out += [
             "",

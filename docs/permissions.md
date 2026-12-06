@@ -137,6 +137,47 @@ Policies are validated when saved (RE-E703 with `details.problems`: JSON paths
 and messages) against the catalogue: unknown actions or attributes, type
 mismatches, operators on the wrong types.
 
+### Own records
+
+`Access(owner_field=...)` says who each record belongs to:
+
+```python
+class InvoiceResource(Resource):
+    access = Access(owner_field="created_by")  # a text field of the read schema
+```
+
+- **On create** the engine sets the field to the caller's id (`subject.id`),
+  unless the input names an owner.
+- **Writing it** (naming another owner, handing a record over) needs an
+  explicit `invoices:write:created_by` grant. Everyone who reads the record
+  reads its owner.
+
+Policies then limit a role to its own records with a condition. Conditions
+belong to a policy, not a role, so "see every invoice, edit only their own"
+is two policies on the same role:
+
+```json
+[
+  {"name": "Clerks see and create invoices", "effect": "allow",
+   "subjects": {"roles": ["clerk"]},
+   "actions": ["invoices:get", "invoices:list", "invoices:create"]},
+  {"name": "Clerks edit their own", "effect": "allow",
+   "subjects": {"roles": ["clerk"]},
+   "actions": ["invoices:update", "invoices:delete", "invoices:transition:submit"],
+   "condition": {"eq": [{"attr": "resource.created_by"}, {"attr": "subject.id"}]}}
+]
+```
+
+A clerk lists every invoice; updating someone else's is refused with 403
+(RE-E702), since they can see it. With the condition on `get` and `list` too,
+other people's records are left out of lists and answer 404.
+
+For a policy editor, `GET /authz/catalog` gives each resource's `owner`:
+`{"field": "created_by", "condition": {...}}`, or `null` when its records
+have no owner. An "only their own records" switch on a policy adds that
+condition; there is no separate `:own` action, so wildcards, the catalogue
+and [external engines](authorizers.md) work as for any other condition.
+
 ## Fields
 
 Every field of the read schema has a `read` action, and every field of the

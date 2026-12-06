@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `Access(owner_field=...)`: records that belong to their creator. The engine sets the field to the caller's id on create, and writing it needs an explicit `<resource>:write:<field>` grant. Policies limit a role to its own records with `{"eq": [{"attr": "resource.<field>"}, {"attr": "subject.id"}]}`; the catalogue (`/authz/catalog`) gives each resource's `owner` field and that condition for an editor's "only their own records" switch ([permissions](https://eloisans.github.io/python-resource-engine/permissions.html#own-records))
+
 ## 0.1.2 (2026-12-06)
 
 - Query-engine stores (Trino, Athena, BigQuery) keep the same rows as the in-memory store when a value is missing: `ne`, `nin` and `not` no longer drop the records without a value, a list for `in` may hold `None`, and rows without a value sort last (first when descending) on every engine. Found by the new property-based tests (Hypothesis)

@@ -49,11 +49,17 @@ class Access:
             (``<resource>:read:<field>`` / ``<resource>:write:<field>``).
         wildcards: ``False`` for sensitive resources: wildcard grants
             (``*:list``) don't match their actions, only explicit ones.
+        owner_field: Entity attribute holding who the record belongs to. The
+            engine sets it to the caller's id on create; everyone may read it,
+            and writing it (choosing another owner, handing a record over)
+            needs an explicit ``<resource>:write:<field>`` grant. Policies
+            compare it with ``subject.id`` for "only their own records".
     """
 
     tenant_field: str | None = None
     restricted_fields: Sequence[str] = ()
     wildcards: bool = True
+    owner_field: str | None = None
 
 
 @dataclass(frozen=True)

@@ -55,6 +55,14 @@ Row-level conditions on `list` become SQL filters. A deny that holds wins over
 any allow; system-role grants win over everything. Policies are validated when
 saved (RE-E703).
 
+"Only their own records": `access = Access(owner_field="created_by")` (a text
+field of the read schema). The engine sets it to the caller's id on create,
+and writing it needs an explicit `<resource>:write:created_by` grant. Policies
+add `{"eq": [{"attr": "resource.created_by"}, {"attr": "subject.id"}]}`; to let
+a role see everything but edit its own, give it one policy for `get`/`list`
+without the condition and one for `update`/`delete` with it. Don't invent
+`:own` actions.
+
 ## Fields
 
 Fields are open by default. Mark sensitive ones on the resource:

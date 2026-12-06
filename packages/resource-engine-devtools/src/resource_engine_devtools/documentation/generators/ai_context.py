@@ -19,6 +19,8 @@ def render_ai_context(model: DocumentationModel) -> str:
             out.append(f"  filterable: {', '.join(r.filterable)}")
         if r.tenant_field:
             out.append(f"  tenant_field: {r.tenant_field}")
+        if r.owner_field:
+            out.append(f"  owner_field: {r.owner_field}")
         if r.version_field:
             strict = " (required)" if r.require_version else ""
             out.append(f"  version_field: {r.version_field}{strict}")

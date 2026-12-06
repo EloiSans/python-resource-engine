@@ -625,3 +625,10 @@ msgstr ""
 "certificados. Las variables se muestran como `{{ name }}`: el contenido real depende de cada "
 "registro."
 
+#, python-brace-format
+msgid ""
+"Owned: `{field}` holds who created each record, set by the engine; policies can limit a role to "
+"its own records."
+msgstr ""
+"Con propietario: `{field}` indica quién creó cada registro, y el motor lo rellena; las políticas "
+"pueden limitar un rol a sus propios registros."

@@ -120,20 +120,25 @@ class Catalog:
 
     actions: dict[str, ActionInfo]
     resource_attributes: dict[str, list[AttributeInfo]]
+    #: The owner field of each resource that has one (``Access(owner_field=)``).
+    owner_fields: dict[str, str] = field(default_factory=dict)
 
     @classmethod
     def from_registry(cls, registry: ResourceRegistry) -> Catalog:
         """The catalogue of a registry's resources and engine actions."""
         actions: dict[str, ActionInfo] = {}
         attributes: dict[str, list[AttributeInfo]] = {}
+        owners: dict[str, str] = {}
         for d in registry:
             attributes[d.name] = cls._resource_attributes(d)
+            if d.owner_field:
+                owners[d.name] = d.owner_field
             for action in cls._actions(d):
                 actions[action.name] = action
         for action in registry.engine_actions():
             attributes.setdefault(action.resource, [])
             actions[action.name] = action
-        return cls(actions, attributes)
+        return cls(actions, attributes, owners)
 
     @staticmethod
     def _resource_attributes(d: ResourceDefinition) -> list[AttributeInfo]:
@@ -199,7 +204,8 @@ class Catalog:
                     name,
                     description=description,
                     wildcards=wild,
-                    restricted=name in restricted,
+                    # everyone may read the owner; only an explicit grant writes it
+                    restricted=name in restricted or (kind == "write" and name == d.owner_field),
                 )
 
     # ------------------------------------------------------------- queries
@@ -247,10 +253,24 @@ class Catalog:
                 name: {
                     "attributes": [asdict(a) for a in attrs],
                     "actions": [asdict(a) for a in self.actions.values() if a.resource == name],
+                    "owner": self.owner(name),
                 }
                 for name, attrs in self.resource_attributes.items()
             },
         }
+
+    def owner(self, resource: str) -> dict[str, Any] | None:
+        """``resource``'s owner field and the condition "only their own records",
+        for an editor's switch; ``None`` when records have no owner."""
+        name = self.owner_fields.get(resource)
+        if name is None:
+            return None
+        return {"field": name, "condition": own_condition(name)}
+
+
+def own_condition(owner_field: str) -> dict[str, Any]:
+    """The condition "the record's owner is the caller"."""
+    return {"eq": [{"attr": f"resource.{owner_field}"}, {"attr": "subject.id"}]}
 
 
 def _read_fields(d: ResourceDefinition) -> dict[str, str | None]:

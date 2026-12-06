@@ -626,3 +626,10 @@ msgstr ""
 "Els documents que l'aplicació genera a partir de les plantilles: factures, albarans, certificats."
 " Les variables es mostren com a `{{ name }}`: el contingut real depèn de cada registre."
 
+#, python-brace-format
+msgid ""
+"Owned: `{field}` holds who created each record, set by the engine; policies can limit a role to "
+"its own records."
+msgstr ""
+"Amb propietari: `{field}` indica qui ha creat cada registre, i el motor l'omple; les polítiques "
+"poden limitar un rol als seus propis registres."
