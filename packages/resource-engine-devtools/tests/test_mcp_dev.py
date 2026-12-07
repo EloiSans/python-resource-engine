@@ -67,7 +67,10 @@ async def test_tools_run_against_the_code_as_it_is_now(tmp_path):
     async with Client(DevServer(project).build()) as client:
         names = {t.name for t in (await client.list_tools()).tools}
         assert {"check", "inspect", "docs_validate", "scaffold_resource", "graphql"} <= names
-        assert "typescript_client" in names
+        assert "typescript_client" in names and "upgrade_report" in names
+        report = await client.call_tool("upgrade_report", {"from_version": "0.1.0"})
+        assert report.structured_content["exit_code"] == 0
+        assert report.structured_content["output"]["findings"] == []
         no_schema = await client.call_tool("graphql", {})  # no [tool.resource-engine] graphql
         assert no_schema.structured_content["exit_code"] == 2
         no_app = await client.call_tool("typescript_client", {})  # no [tool.resource-engine] app

@@ -314,6 +314,126 @@ def cmd_client_typescript(args: argparse.Namespace) -> int:
     return 0
 
 
+def _dependencies(root: Path) -> list[str]:
+    """The requirements of the project at ``root``: dependencies and extras."""
+    import tomllib
+
+    pyproject = root / "pyproject.toml"
+    if not pyproject.is_file():
+        return []
+    project = tomllib.loads(pyproject.read_text(encoding="utf-8")).get("project", {})
+    found = list(project.get("dependencies", []))
+    for extra in (project.get("optional-dependencies") or {}).values():
+        found.extend(extra)
+    return [str(r) for r in found]
+
+
+def _upgrade_ranges(
+    args: argparse.Namespace, packages: list[str], root: Path
+) -> tuple[dict[str, tuple[str, str]], list[str]]:
+    """Each package's ``(from, to)``, and the packages left out, with why."""
+    from resource_engine_devtools.upgrade import declared_versions, installed_versions
+
+    given: dict[str, str] = {}
+    everyone = None
+    for value in args.from_ or []:
+        name, sep, version = value.rpartition("=")
+        if sep:
+            given[name.strip()] = version.strip()
+        else:
+            everyone = value.strip()
+    declared = declared_versions(_dependencies(root))
+    installed = installed_versions(packages)
+    ranges, skipped = {}, []
+    for package in packages:
+        start = given.get(package) or everyone or declared.get(package)
+        end = args.to or installed.get(package)
+        if start is None:
+            skipped.append(f"{package}: no --from and no version in pyproject.toml")
+        elif end is None:
+            skipped.append(f"{package}: not installed; pass --to")
+        else:
+            ranges[package] = (start, end)
+    return ranges, skipped
+
+
+def cmd_upgrade(args: argparse.Namespace) -> int:
+    """``resource-engine upgrade``: what changes for the application between two
+    versions of the engine; ``--fix`` rewrites the mechanical part (docs/upgrading.md)."""
+    from resource_engine_devtools.loader import add_paths
+    from resource_engine_devtools.upgrade import RULES, Project, upgrade
+
+    config = find_config(Path.cwd())
+    root = Path(config.get("_root", Path.cwd()))
+    add_paths(config, Path.cwd())
+    packages = sorted({r.package for r in RULES})
+    ranges, skipped = _upgrade_ranges(args, packages, root)
+    paths = [Path(p) for p in args.paths] or [root]
+    registry = _optional_registry(args)
+    project = Project.read(paths, root, registry)
+    findings = upgrade(project, ranges, fix=args.fix, rules=RULES)
+    written: list[str] = []
+    if args.fix:
+        written = project.write()
+        for _ in range(5):  # edits that overlapped wait for a fresh read
+            again = Project.read(paths, root, registry)
+            upgrade(again, ranges, fix=True, rules=RULES)
+            more = again.write()
+            if not more:
+                break
+            written = sorted({*written, *more})
+    pending = [] if args.fix else [f for f in findings if f.fixed]
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "ranges": {k: list(v) for k, v in ranges.items()},
+                    "skipped": skipped,
+                    "findings": [f.to_json(args.fix) for f in findings],
+                    "written": written,
+                    "unreadable": project.unreadable,
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
+    else:
+        print(_upgrade_text(ranges, skipped, findings, written, project.unreadable, args.fix))
+    return 1 if args.check and pending else 0
+
+
+def _upgrade_text(
+    ranges: dict[str, tuple[str, str]],
+    skipped: list[str],
+    findings: list[Any],
+    written: list[str],
+    unreadable: list[str],
+    fixing: bool,
+) -> str:
+    lines = [f"{package} {start} → {end}" for package, (start, end) in sorted(ranges.items())]
+    lines += [f"skipped {reason}" for reason in skipped]
+    if not findings:
+        lines.append("Nothing to change.")
+    for finding in findings:
+        rule = finding.rule
+        kind = "review" if not rule.fixable else ("fixed" if fixing else "fixable")
+        lines.append("")
+        lines.append(f"[{kind}] {rule.id} ({rule.package} {rule.version})")
+        lines.append(f"  {rule.summary}")
+        if rule.link:
+            lines.append(f"  {rule.link}")
+        lines += [f"  - {where}" for where in finding.fixed]
+        lines += [f"  - by hand: {where}" for where in finding.manual]
+    if written:
+        lines.append("")
+        lines.append("rewrote " + ", ".join(written))
+    elif not fixing and any(f.fixed for f in findings):
+        lines.append("")
+        lines.append("run resource-engine upgrade --fix to rewrite the fixable ones")
+    lines += [f"couldn't read {file}" for file in unreadable]
+    return "\n".join(lines)
+
+
 def cmd_docs_graphql(args: argparse.Namespace) -> int:
     """``resource-engine docs graphql``: write the GraphQL schema (SDL), or
     compare it with the published one (``--check``)."""
@@ -1083,6 +1203,33 @@ def build_parser() -> argparse.ArgumentParser:
         help="compare with a generated file; exit 1 when it is out of date",
     )
     p.set_defaults(func=cmd_client_typescript)
+
+    p = sub.add_parser(
+        "upgrade",
+        parents=[common],
+        help="what changes for the app between two engine versions; --fix rewrites it",
+    )
+    p.add_argument("paths", nargs="*", help="files or folders to read (default: the project)")
+    p.add_argument(
+        "--from",
+        dest="from_",
+        action="append",
+        metavar="VERSION",
+        help="the version upgraded from, or PACKAGE=VERSION (repeatable; "
+        "default: the lowest version pyproject.toml allows)",
+    )
+    p.add_argument(
+        "--to",
+        help="the version upgraded to (default: the installed one; "
+        "'unreleased' for changes not released yet)",
+    )
+    p.add_argument("--fix", action="store_true", help="rewrite what can be rewritten")
+    p.add_argument(
+        "--check",
+        action="store_true",
+        help="exit 1 while something --fix would rewrite remains",
+    )
+    p.set_defaults(func=cmd_upgrade)
 
     ai = sub.add_parser("ai", help="context for AI coding agents").add_subparsers(
         dest="ai_command", required=True

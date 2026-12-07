@@ -69,6 +69,7 @@ quickstart
 example-app
 architecture
 stability
+upgrading
 ```
 
 ```{toctree}

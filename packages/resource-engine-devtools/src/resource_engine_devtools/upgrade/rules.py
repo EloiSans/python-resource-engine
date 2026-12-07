@@ -1,0 +1,136 @@
+"""What changes between engine versions, and how an application follows
+(docs/upgrading.md).
+
+Each rule belongs to a distribution and to the release that made the change.
+A rule of a change not released yet has ``version=UNRELEASED``: on release,
+set it to the version (docs/releasing.md), as the changelog's heading.
+
+- :class:`Moved`: a module or a name moved or was renamed. ``--fix`` rewrites
+  the imports.
+- :class:`KeywordRenamed`: a keyword argument was renamed. ``--fix`` renames
+  it in the calls.
+- :class:`Review`: a change of behaviour. Nothing to rewrite; the report
+  shows where the application may be affected, for someone to check.
+"""
+
+from __future__ import annotations
+
+import importlib
+import inspect
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from resource_engine_devtools.upgrade.project import Location, Project
+
+#: the version of a rule whose change isn't released yet
+UNRELEASED = "unreleased"
+DOCS = "https://eloisans.github.io/python-resource-engine/"
+
+
+@dataclass(frozen=True)
+class Rule:
+    """A change an application may have to follow."""
+
+    id: str  # short and stable: "transition-order"
+    package: str  # the distribution: "resource-engine"
+    version: str  # the release that made the change, or UNRELEASED
+    summary: str  # what changed and what to do, in one or two sentences
+    doc: str = ""  # a page of the documentation: "lifecycle.html#..."
+
+    @property
+    def fixable(self) -> bool:
+        """Whether ``--fix`` rewrites the code."""
+        return False
+
+    @property
+    def link(self) -> str:
+        """The documentation's address, if the rule has one."""
+        return DOCS + self.doc if self.doc else ""
+
+
+@dataclass(frozen=True)
+class Moved(Rule):
+    """``old`` moved to ``new``: ``"pkg.module"`` or ``"pkg.module:Name"``."""
+
+    old: str = ""
+    new: str = ""
+
+    @property
+    def fixable(self) -> bool:
+        """Imports are rewritten."""
+        return True
+
+
+@dataclass(frozen=True)
+class KeywordRenamed(Rule):
+    """A keyword argument of ``target`` (``"pkg.module:Name"``) was renamed."""
+
+    target: str = ""
+    old: str = ""
+    new: str = ""
+
+    @property
+    def fixable(self) -> bool:
+        """Calls are rewritten."""
+        return True
+
+
+@dataclass(frozen=True)
+class Review(Rule):
+    """A change of behaviour: ``uses`` names what the application may rely on
+    (``"pkg.module:Name"``, found in its imports), and ``detect`` finds the
+    rest, from the code or the registry."""
+
+    uses: tuple[str, ...] = ()
+    detect: Callable[[Project], Iterable[Location]] | None = field(default=None, compare=False)
+
+
+def _before_transition_hooks(project: Project) -> Iterable[Location]:
+    """Hooks that run before a transition: their errors no longer hide RE-E201."""
+    from resource_engine_devtools.upgrade.project import Location
+
+    if project.registry is None:
+        return
+    from resource_engine_devtools.documentation import introspect
+
+    for resource in introspect(project.registry).resources:
+        if resource.module.startswith("resource_engine."):
+            continue
+        for hook in resource.hooks:
+            if not hook.point.startswith("before_transition"):
+                continue
+            where = _source_of(hook.qualname)
+            text = f"{resource.name}: {hook.point} hook {hook.name}"
+            yield Location(where[0], where[1], text) if where else Location(None, None, text)
+
+
+def _source_of(qualname: str) -> tuple[str, int] | None:
+    module, _, name = qualname.rpartition(".")
+    try:
+        target: Any = getattr(importlib.import_module(module), name)
+        target = inspect.unwrap(target)
+        file = inspect.getsourcefile(target)
+        line = inspect.getsourcelines(target)[1]
+    except (ImportError, AttributeError, OSError, TypeError):
+        return None
+    return (file, line) if file else None
+
+
+RULES: list[Rule] = [
+    Review(
+        id="transition-order",
+        package="resource-engine",
+        version=UNRELEASED,
+        summary=(
+            "A transition the record's state doesn't have is refused with "
+            "TransitionNotAllowed (RE-E201) before the before_transition hooks run. "
+            "A hook that refused such a transition with its own error no longer runs "
+            "for it: clients get RE-E201 instead. Check that nothing relies on the "
+            "hook's error."
+        ),
+        doc="lifecycle.html",
+        detect=_before_transition_hooks,
+    ),
+]

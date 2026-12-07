@@ -49,6 +49,10 @@ What counts as the public API:
   the migration works on tables that hold data.
 - **Python versions:** see the [README](https://github.com/EloiSans/python-resource-engine#requirements).
 
+`resource-engine upgrade` shows the breaking changes between two versions
+that affect an application, and rewrites moved names and renamed arguments
+for it. See [upgrading](upgrading.md).
+
 Deprecations show up as Python `DeprecationWarning`s, in the changelog, and
 where the engine has a channel for it (`Deprecation` headers, OpenAPI,
 AsyncAPI, GraphQL) to the application's clients too.

@@ -624,6 +624,11 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   of the records. After every step the store, the allowed transitions, the
   outbox and the history must match the model, and a failed or dry-run call
   must leave everything as it was.
+- Upgrade tooling, unreleased: `resource-engine upgrade` lists the changes
+  between two engine versions that affect the application, with where they
+  apply. `--fix` rewrites moved modules and names and renamed keyword
+  arguments, `--check` fails CI while a rewrite is pending, and the dev MCP
+  server has an `upgrade_report` tool ([upgrading](upgrading.md)).
 - TypeScript client, unreleased: `resource-engine client typescript` writes
   a dependency-free client from the OpenAPI document and the resources. It
   types the states and the transitions each state has, the filters each list
@@ -676,7 +681,7 @@ Lean into what sets the project apart: an execution model that developers and
 AI agents can both read, and that agents can use to check their own work. The
 framework must stay useful without AI.
 
-- Upgrade tooling for applications moving to a new engine version.
+Done: the TypeScript client and the upgrade tooling (see Done above).
 
 #### Phase 4: integrations
 
