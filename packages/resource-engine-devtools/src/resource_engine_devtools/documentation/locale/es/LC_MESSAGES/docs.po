@@ -650,3 +650,75 @@ msgstr "después de `{event}`"
 
 msgid "on entering `{state}`"
 msgstr "al entrar en `{state}`"
+
+msgid "Dependencies"
+msgstr "Dependencias"
+
+msgid "Detail"
+msgstr "Detalle"
+
+msgid "How the resources depend on each other, on events, consumers and templates. Solid arrows are declared; dashed ones were read from hooks, actions and handlers. Each resource page shows its own part."
+msgstr "Cómo dependen los recursos unos de otros, de los eventos, de los consumidores y de las plantillas. Las flechas continuas están declaradas; las discontinuas se han leído de los hooks, las acciones y los manejadores. Cada página de recurso muestra su parte."
+
+msgid "How the resources depend on each other: [dependencies](dependencies.md)."
+msgstr "Cómo dependen los recursos unos de otros: [dependencias](dependencies.md)."
+
+msgid "See [all dependencies](../dependencies.md)."
+msgstr "Consulta [todas las dependencias](../dependencies.md)."
+
+msgid "The graph has {count} nodes, too many for one diagram: each resource page draws its own."
+msgstr "El grafo tiene {count} nodos, demasiados para un solo diagrama: cada página de recurso dibuja el suyo."
+
+msgid "Used by"
+msgstr "Lo usan"
+
+msgid "Uses"
+msgstr "Usa"
+
+msgid "consumes"
+msgstr "consume"
+
+msgid "extends"
+msgstr "extiende"
+
+msgid "from code"
+msgstr "del código"
+
+msgid "generates the document"
+msgstr "genera el documento"
+
+msgid "linked with"
+msgstr "enlazado con"
+
+msgid "publishes"
+msgstr "publica"
+
+msgid "reacts to"
+msgstr "reacciona a"
+
+msgid "reads"
+msgstr "lee"
+
+msgid "references"
+msgstr "referencia"
+
+msgid "requests the email"
+msgstr "pide el correo"
+
+msgid "view of"
+msgstr "vista de"
+
+msgid "writes"
+msgstr "escribe"
+
+msgid "email"
+msgstr "correo"
+
+msgid "document"
+msgstr "documento"
+
+msgid "consumer"
+msgstr "consumidor"
+
+msgid "sets off"
+msgstr "desencadena"

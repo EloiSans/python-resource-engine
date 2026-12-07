@@ -608,6 +608,11 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   (an `EmailRequested` among them) the real call would publish. `manager.dry_run()` rolls back a
   block of writes. Stores that can't roll back refuse with RE-E013
   ([dry runs](dry-runs.md)).
+- Dependency graph, unreleased: `resource-engine graph` shows how resources
+  depend on each other, on events, consumers, emails and documents, including
+  what hooks, actions and handlers read or write in other resources, read from
+  the code. It is in the generated docs and site, the AI context and the
+  development MCP server ([dependency graph](dependencies.md)).
 
 ## Next
 
@@ -653,9 +658,6 @@ Lean into what sets the project apart: an execution model that developers and
 AI agents can both read, and that agents can use to check their own work. The
 framework must stay useful without AI.
 
-- A resource dependency graph from references, events, consumers, processes and
-  state machines, shown in the docs site and offered as AI context and as a
-  development MCP resource.
 - A generated TypeScript client from the OpenAPI document and the resources.
 - Property-based tests for the lifecycle and state machines. Filters, search
   and permission conditions have them since 0.1.2.

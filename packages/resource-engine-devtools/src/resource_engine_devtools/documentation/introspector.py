@@ -6,6 +6,7 @@ import dataclasses
 import inspect
 import types
 import typing
+from collections.abc import Iterable
 from typing import Any
 
 from pydantic import BaseModel
@@ -336,12 +337,16 @@ def introspect(
     templates: Any = None,
     email_prefix: str = "email/",
     document_prefix: str = "documents/",
+    consumers: Iterable[Any] = (),
 ) -> DocumentationModel:
     """``authz``: an ``AuthzConfig`` to document system roles (permission matrix).
     ``templates``: the application's ``TemplateRenderer``, to show the emails
-    and the documents generated from templates."""
+    and the documents generated from templates. ``consumers``: the
+    application's ``EventRouter`` objects, for the dependency graph."""
     from resource_engine.authz import Catalog
     from resource_engine.integration import FIELD_KINDS, names_field
+
+    from resource_engine_devtools.documentation.graph import build_graph
 
     catalog = Catalog.from_registry(registry)
     # open fields follow their record: only restricted ones are worth a row
@@ -406,6 +411,7 @@ def introspect(
         system_roles=roles,
         emails=emails,
         documents=documents,
+        dependencies=build_graph(registry, resources, consumers),
     )
 
 

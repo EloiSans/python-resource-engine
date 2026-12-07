@@ -117,6 +117,7 @@ same command:
 |---|---|
 | `project_catalogue` | This project's resources, operations, transitions, actions, events, references and permissions (`ai context`) |
 | `inspect` | Resolved definitions as JSON, all or one resource |
+| `graph` | The [dependency graph](dependencies.md), or with `around` what a resource uses and what uses it |
 | `check` | Architecture, hook/effect, gate and event lints (RE-C001…C006) |
 | `docs_validate` | Documentation rules (RE-D001…D011), strict by default; only the findings |
 | `asyncapi` | The AsyncAPI document, or with `check_against` the changes that would break consumers |
@@ -136,7 +137,8 @@ same command:
   marked as not read-only.
 - **Resources:** the server also offers the skill's guides
   (`resource-engine://skill/SKILL.md`, `.../references/lifecycle.md`...) and the
-  live project catalogue (`resource-engine://project`). Agents can follow the
+  live project catalogue (`resource-engine://project`) and the dependency graph
+  (`resource-engine://graph`). Agents can follow the
   conventions even where the skill isn't installed.
 
 This server is for building the application. To let agents *use* it (call its

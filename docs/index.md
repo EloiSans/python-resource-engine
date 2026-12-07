@@ -150,6 +150,7 @@ observability
 scaffold
 ai
 docs-site
+dependencies
 ```
 
 ```{toctree}

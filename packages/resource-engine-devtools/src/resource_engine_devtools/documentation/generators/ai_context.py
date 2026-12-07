@@ -2,7 +2,19 @@
 
 from __future__ import annotations
 
-from resource_engine_devtools.documentation.model import DocumentationModel
+from resource_engine_devtools.documentation.model import DocumentationModel, EdgeDoc
+
+
+def _edge(edge: EdgeDoc, *, incoming: bool = False) -> str:
+    """``reads customers[repository](code)`` for what a resource uses, and
+    ``invoices reads[repository](code)`` for what uses it: the relation, the
+    other end (``email:x`` for non-resources), the label, and ``(code)`` when
+    read from code."""
+    node_kind, _, name = (edge.source if incoming else edge.target).partition(":")
+    other = name if node_kind == "resource" else f"{node_kind}:{name}"
+    label = f"[{edge.label}]" if edge.label else ""
+    code = "(code)" if edge.origin == "code" else ""
+    return f"{other} {edge.kind}{label}{code}" if incoming else f"{edge.kind} {other}{label}{code}"
 
 
 def render_ai_context(model: DocumentationModel) -> str:
@@ -81,6 +93,11 @@ def render_ai_context(model: DocumentationModel) -> str:
                     for x in r.reacts
                 )
             )
+        uses, used_by = model.dependencies.uses(r.name), model.dependencies.used_by(r.name)
+        if uses:
+            out.append("  uses: " + ", ".join(_edge(e) for e in uses))
+        if used_by:
+            out.append("  used_by: " + ", ".join(_edge(e, incoming=True) for e in used_by))
         if r.events:
             out.append(
                 "  events: "

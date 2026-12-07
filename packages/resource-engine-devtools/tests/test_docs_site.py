@@ -42,12 +42,21 @@ def test_every_page_with_navigation_and_links():
 def test_diagrams_are_drawn_in_the_browser():
     page = _site()["resources/invoices.html"]
     assert page.count('<pre class="mermaid">stateDiagram-v2') == 2  # approval and delivery
-    assert page.count('<pre class="mermaid">flowchart LR') == 4  # operations with hooks
+    # four operations with hooks, and the dependencies
+    assert page.count('<pre class="mermaid">flowchart LR') == 5
     assert "stateDiagram-v2" in page and "draft --&gt; pending: submit" in page
     assert "mermaid@11" in page
     quiet = _site(mermaid_url="")["resources/invoices.html"]
     assert '<pre class="mermaid">' in quiet and "import mermaid" not in quiet
     assert "import mermaid" not in _site()["index.html"]  # only where there are diagrams
+
+
+def test_the_dependencies_page():
+    files = _site()
+    page = files["dependencies.html"]
+    assert '<pre class="mermaid">flowchart LR' in page and "import mermaid" in page
+    assert 'href="dependencies.html"' in files["index.html"]  # in the menu
+    assert 'href="resources/invoice_payments.html"' in page
 
 
 def test_events_page_and_search_index():

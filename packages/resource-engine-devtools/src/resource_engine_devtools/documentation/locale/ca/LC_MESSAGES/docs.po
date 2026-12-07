@@ -651,3 +651,75 @@ msgstr "després de `{event}`"
 
 msgid "on entering `{state}`"
 msgstr "en entrar a `{state}`"
+
+msgid "Dependencies"
+msgstr "Dependències"
+
+msgid "Detail"
+msgstr "Detall"
+
+msgid "How the resources depend on each other, on events, consumers and templates. Solid arrows are declared; dashed ones were read from hooks, actions and handlers. Each resource page shows its own part."
+msgstr "Com depenen els recursos els uns dels altres, dels esdeveniments, dels consumidors i de les plantilles. Les fletxes contínues estan declarades; les discontínues s'han llegit dels hooks, les accions i els gestors. Cada pàgina de recurs en mostra la seva part."
+
+msgid "How the resources depend on each other: [dependencies](dependencies.md)."
+msgstr "Com depenen els recursos els uns dels altres: [dependències](dependencies.md)."
+
+msgid "See [all dependencies](../dependencies.md)."
+msgstr "Vegeu [totes les dependències](../dependencies.md)."
+
+msgid "The graph has {count} nodes, too many for one diagram: each resource page draws its own."
+msgstr "El graf té {count} nodes, massa per a un sol diagrama: cada pàgina de recurs dibuixa el seu."
+
+msgid "Used by"
+msgstr "L'utilitzen"
+
+msgid "Uses"
+msgstr "Utilitza"
+
+msgid "consumes"
+msgstr "consumeix"
+
+msgid "extends"
+msgstr "estén"
+
+msgid "from code"
+msgstr "del codi"
+
+msgid "generates the document"
+msgstr "genera el document"
+
+msgid "linked with"
+msgstr "enllaçat amb"
+
+msgid "publishes"
+msgstr "publica"
+
+msgid "reacts to"
+msgstr "reacciona a"
+
+msgid "reads"
+msgstr "llegeix"
+
+msgid "references"
+msgstr "referencia"
+
+msgid "requests the email"
+msgstr "demana el correu"
+
+msgid "view of"
+msgstr "vista de"
+
+msgid "writes"
+msgstr "escriu"
+
+msgid "email"
+msgstr "correu"
+
+msgid "document"
+msgstr "document"
+
+msgid "consumer"
+msgstr "consumidor"
+
+msgid "sets off"
+msgstr "desencadena"

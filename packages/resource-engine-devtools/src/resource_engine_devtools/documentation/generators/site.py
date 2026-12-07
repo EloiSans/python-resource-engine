@@ -38,6 +38,7 @@ def labels() -> dict[str, str]:
         "machines": t("State machines"),
         "emails": t("Emails"),
         "documents": t("Documents"),
+        "dependencies": t("Dependencies"),
         "resources": t("Resources"),
         "search": t("Search…"),
         "no_results": t("No results"),
@@ -256,6 +257,7 @@ def _navigation(model: DocumentationModel, pages: set[str]) -> list[NavItem]:
         ("state-machines.md", "machines"),
         ("emails.md", "emails"),
         ("documents.md", "documents"),
+        ("dependencies.md", "dependencies"),
         ("permissions.md", "permissions"),
         ("events.md", "events"),
     ):

@@ -287,3 +287,60 @@ flowchart LR
 Després de qualsevol canvi confirmat d'aquest recurs:
 
 - Notifica el client que la factura ha estat aprovada. (efecte extern)
+
+## Dependències
+
+```mermaid
+flowchart LR
+    n0["customers"]
+    n1["invoices"]
+    n2["tags"]
+    n3[["invoice_tags"]]
+    n4(["invoice_payments"])
+    n5[/"customer_balances"/]
+    n6{{"InvoiceTotalsRecalculated"}}
+    n7[/"correu: invoice_approved"\]
+    n8[\"document: invoice"/]
+    n9{{"PaymentOverdue"}}
+    n10{{"TransitionExecuted (invoices)"}}
+    n11{{"PaymentReceived"}}
+    n1 -->|"referencia: customer_id, restrict"| n0
+    n1 -->|"publica"| n6
+    n1 -->|"demana el correu: after_transition:approve"| n7
+    n1 -->|"genera el document: printout invoice"| n8
+    n3 -->|"referencia: invoice_id, cascade"| n1
+    n3 -->|"referencia: tag_id, cascade"| n2
+    n4 -->|"referencia: invoice_id, restrict"| n1
+    n4 -->|"publica"| n9
+    n5 -->|"referencia: customer_id, restrict"| n0
+    n5 -->|"vista de"| n1
+    n1 -->|"enllaçat amb: invoice_tags"| n2
+    n1 -->|"publica"| n10
+    n10 -->|"desencadena: transition approve, start"| n4
+    n11 -->|"desencadena"| n4
+    n1 -.->|"llegeix: repository"| n0
+    n4 -.->|"llegeix: get"| n1
+    n4 -.->|"escriu: transition:pay"| n1
+    style n1 stroke-width:3px
+```
+
+Utilitza:
+
+- referencia [customers](customers.md): `customer_id, restrict`
+- publica `InvoiceTotalsRecalculated`
+- demana el correu `invoice_approved`: `after_transition:approve`
+- genera el document `invoice`: `printout invoice`
+- enllaçat amb [tags](tags.md): `invoice_tags`
+- publica `TransitionExecuted` (invoices)
+- llegeix [customers](customers.md): `repository` (del codi)
+
+L'utilitzen:
+
+- [invoice_tags](invoice_tags.md) (referencia): `invoice_id, cascade`
+- [invoice_payments](invoice_payments.md) (referencia): `invoice_id, restrict`
+- [customer_balances](customer_balances.md) (vista de)
+- [invoice_payments](invoice_payments.md) (llegeix): `get` (del codi)
+- [invoice_payments](invoice_payments.md) (escriu): `transition:pay` (del codi)
+- [invoice_payments](invoice_payments.md) (reacciona a): `TransitionExecuted (invoices)`
+
+Vegeu [totes les dependències](../dependencies.md).

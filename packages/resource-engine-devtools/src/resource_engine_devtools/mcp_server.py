@@ -11,8 +11,8 @@
   process in the project directory, so it sees the code as it is now (agents
   edit it between calls), and nothing the application prints can corrupt the
   stdio protocol.
-- **Resources:** the AI skill's guides (``resource-engine://skill/...``) and the
-  project catalogue.
+- **Resources:** the AI skill's guides (``resource-engine://skill/...``), the
+  project catalogue and the dependency graph (``resource-engine://graph``).
 
 Needs the ``mcp`` extra: ``pip install 'resource-engine-devtools[mcp]'``.
 See docs/ai.md#mcp-server.
@@ -207,7 +207,15 @@ class DevServer:
                 description="This project's resources, operations, transitions, actions, "
                 "events, references and permissions (generated now).",
                 mime_type="text/markdown",
-            )
+            ),
+            types.Resource(
+                uri="resource-engine://graph",
+                name="graph",
+                title="Dependency graph",
+                description="How resources depend on each other, on events, consumers and "
+                "templates, as JSON nodes and edges (generated now).",
+                mime_type="application/json",
+            ),
         ]
         for path in sorted(SKILL_DIR.rglob("*.md")):
             relative = path.relative_to(SKILL_DIR).as_posix()
@@ -230,6 +238,9 @@ class DevServer:
             result = await self.cli("ai", "context")
             output = result["output"]
             return (output if isinstance(output, str) else json.dumps(output)), "text/markdown"
+        if uri == "resource-engine://graph":
+            result = await self.cli("graph", "--json")
+            return json.dumps(result["output"], indent=2, ensure_ascii=False), "application/json"
         prefix = "resource-engine://skill/"
         if uri.startswith(prefix):
             path = (SKILL_DIR / uri[len(prefix) :]).resolve()
@@ -263,6 +274,12 @@ async def _inspect(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
     return await server.cli(
         "inspect", "--json", *([args["resource"]] if args.get("resource") else [])
     )
+
+
+async def _graph(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
+    around = ["--around", str(args["around"])] if args.get("around") else []
+    depth = ["--depth", str(int(args["depth"]))] if args.get("depth") else []
+    return await server.cli("graph", "--json", *around, *depth)
 
 
 async def _check(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
@@ -406,6 +423,22 @@ TOOLS = [
         "lifecycle order, state machine, actions, permissions), as JSON.",
         _schema({"resource": {"type": "string", "description": "Only this resource"}}),
         _inspect,
+    ),
+    DevTool(
+        "graph",
+        "Dependency graph",
+        "How resources depend on each other, on events, consumers, emails and documents: "
+        "references, links, views, reactions, and what hooks, actions and handlers read or "
+        "write in other resources (origin 'code'). With around, only that resource's part "
+        "plus uses/used_by lists. Ask it before changing a resource, to see what else "
+        "it affects.",
+        _schema(
+            {
+                "around": {"type": "string", "description": "A resource name"},
+                "depth": {"type": "integer", "minimum": 1, "description": "Steps (default 1)"},
+            }
+        ),
+        _graph,
     ),
     DevTool(
         "check",
@@ -625,7 +658,8 @@ TOOLS = [
 INSTRUCTIONS = """\
 Development tools for a Resource Engine project. Read the project catalogue
 (project_catalogue, or the resource-engine://project resource) and the skill
-guides (resource-engine://skill/...) before changing resources. After each
+guides (resource-engine://skill/...) before changing resources, and ask graph
+(around the resource) what else a change affects. After each
 change run check and docs_validate and fix what they report (explain_error
 tells what a code means). Use the scaffold tools for new modules, actions,
 state machines and consumers instead of writing the boilerplate by hand."""

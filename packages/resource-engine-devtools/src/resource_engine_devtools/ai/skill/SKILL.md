@@ -15,6 +15,9 @@ Before writing code, look at the project: `resource-engine inspect --json` shows
 every resource as the engine resolved it (operations, schemas, hooks in their
 real order, transitions, actions, permissions). `resource-engine ai context`
 prints a compact catalogue; the installed copy is `project.md` next to this file.
+Before changing a resource, `resource-engine graph --around <name>` shows what
+it uses and what uses it: references, views, processes that react to its
+events, and hooks or handlers elsewhere that read or write it.
 
 ## Workflow
 

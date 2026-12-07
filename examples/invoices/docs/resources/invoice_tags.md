@@ -55,3 +55,27 @@ flowchart LR
     s3{{"Confirmar"}}
     s2 --> s3
 ```
+
+## Dependències
+
+```mermaid
+flowchart LR
+    n0["invoices"]
+    n1["tags"]
+    n2[["invoice_tags"]]
+    n3{{"InvoiceTotalsRecalculated"}}
+    n4{{"TransitionExecuted (invoices)"}}
+    n0 -->|"publica"| n3
+    n2 -->|"referencia: invoice_id, cascade"| n0
+    n2 -->|"referencia: tag_id, cascade"| n1
+    n0 -->|"enllaçat amb: invoice_tags"| n1
+    n0 -->|"publica"| n4
+    style n2 stroke-width:3px
+```
+
+Utilitza:
+
+- referencia [invoices](invoices.md): `invoice_id, cascade`
+- referencia [tags](tags.md): `tag_id, cascade`
+
+Vegeu [totes les dependències](../dependencies.md).

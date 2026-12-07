@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import sys
 from pathlib import Path
@@ -29,6 +30,13 @@ def _emit(args: argparse.Namespace, data: Any, text: str) -> None:
 
 def _registry(args: argparse.Namespace) -> ResourceRegistry:
     return load_registry(args.app, Path.cwd())
+
+
+def _consumers(args: argparse.Namespace) -> list[Any]:
+    """The ``EventRouter`` consumers: ``--consumer`` or ``[tool.resource-engine] consumers``."""
+    from resource_engine_devtools.loader import load_consumers
+
+    return load_consumers(getattr(args, "consumer", None), Path.cwd())
 
 
 def _optional_registry(args: argparse.Namespace) -> ResourceRegistry | None:
@@ -328,7 +336,7 @@ def cmd_docs_generate(args: argparse.Namespace) -> int:
     from resource_engine_devtools.i18n import po_gettext
 
     registry = _registry(args)
-    model = introspect(registry, load_authz(Path.cwd()), **_templates())
+    model = introspect(registry, load_authz(Path.cwd()), consumers=_consumers(args), **_templates())
     locale = _docs_locale(args)
     config = _i18n_config()
     if locale and config:
@@ -365,7 +373,7 @@ def cmd_docs_site(args: argparse.Namespace) -> int:
     from resource_engine_devtools.i18n import iter_docs_locales, po_gettext
 
     registry = _registry(args)
-    model = introspect(registry, load_authz(Path.cwd()), **_templates())
+    model = introspect(registry, load_authz(Path.cwd()), consumers=_consumers(args), **_templates())
     asyncapi = _asyncapi(args, registry)
     config = _i18n_config()
     locales = list(iter_docs_locales(config, args.locale))
@@ -412,10 +420,64 @@ def cmd_docs_validate(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def cmd_graph(args: argparse.Namespace) -> int:
+    """``resource-engine graph``: how the resources depend on each other, on
+    events, consumers and templates (docs/dependencies.md)."""
+    from resource_engine_devtools.documentation.generators.mermaid import render_dependencies
+
+    graph = introspect(_registry(args), consumers=_consumers(args)).dependencies
+    if args.around:
+        if graph.node(f"resource:{args.around}") is None:
+            raise SystemExit(f"Unknown resource {args.around!r}")
+        graph = graph.around(args.around, args.depth)
+    if args.json or args.format == "json":
+        data = dataclasses.asdict(graph)
+        if args.around:
+            data["uses"] = [dataclasses.asdict(e) for e in graph.uses(args.around)]
+            data["used_by"] = [dataclasses.asdict(e) for e in graph.used_by(args.around)]
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+    elif args.format == "mermaid":
+        print(render_dependencies(graph, focus=args.around))
+    else:
+        print(_graph_text(graph, args.around))
+    return 0
+
+
+def _graph_text(graph: Any, around: str | None) -> str:
+    """One line per edge, grouped by where it starts: ``invoices → customers
+    (references customer_id, restrict)``; ``[code]`` when read from code."""
+    lines: list[str] = []
+    if around:
+        for title, edges, incoming in (
+            (f"{around} uses:", graph.uses(around), False),
+            (f"{around} is used by:", graph.used_by(around), True),
+        ):
+            lines.append(title)
+            for e in edges:
+                other = (e.source if incoming else e.target).removeprefix("resource:")
+                lines.append(f"  {other}  ({_edge_text(e)})")
+            if not edges:
+                lines.append("  -")
+        return "\n".join(lines)
+    current = None
+    for e in sorted(graph.edges, key=lambda e: e.source):
+        if e.source != current:
+            current = e.source
+            lines.append(current.removeprefix("resource:"))
+        lines.append(f"  → {e.target.removeprefix('resource:')}  ({_edge_text(e)})")
+    return "\n".join(lines) or "No dependencies."
+
+
+def _edge_text(edge: Any) -> str:
+    text = f"{edge.kind} {edge.label}".strip()
+    return f"{text} [code]" if edge.origin == "code" else text
+
+
 def cmd_ai_context(args: argparse.Namespace) -> int:
     """``resource-engine ai context``: the compact description of the application for AI
     assistants."""
-    content = render_ai_context(introspect(_registry(args), load_authz(Path.cwd())))
+    model = introspect(_registry(args), load_authz(Path.cwd()), consumers=_consumers(args))
+    content = render_ai_context(model)
     if not args.out:
         print(content, end="")
         return 0
@@ -441,7 +503,9 @@ def _project_context(args: argparse.Namespace) -> str | None:
     registry = _optional_registry(args)
     if registry is None:
         return None
-    return render_ai_context(introspect(registry, load_authz(Path.cwd())))
+    return render_ai_context(
+        introspect(registry, load_authz(Path.cwd()), consumers=_consumers(args))
+    )
 
 
 def cmd_ai_install(args: argparse.Namespace) -> int:
@@ -889,6 +953,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--strict", action="store_true", help="fail on warnings too")
     p.add_argument("-v", "--verbose", action="store_true", help="also list passing checks")
     p.set_defaults(func=cmd_docs_validate)
+
+    p = sub.add_parser(
+        "graph",
+        parents=[common],
+        help="how resources depend on each other, on events, consumers and templates",
+    )
+    p.add_argument("--around", metavar="RESOURCE", help="only the part near this resource")
+    p.add_argument("--depth", type=int, default=1, help="steps from --around (default 1)")
+    p.add_argument("--format", choices=["text", "mermaid", "json"], default="text")
+    p.add_argument(
+        "--consumer",
+        action="append",
+        help="EventRouter as module:attribute (repeatable; default: pyproject consumers)",
+    )
+    p.set_defaults(func=cmd_graph)
 
     ai = sub.add_parser("ai", help="context for AI coding agents").add_subparsers(
         dest="ai_command", required=True

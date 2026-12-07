@@ -110,6 +110,8 @@ and the mark that the message was processed commit together or not at all.
 - **Repeated notifications:** handlers should still tolerate a business-level
   repeat (two "payment received" events for one invoice), for example with
   `step.can(...)`.
+- **In the dependency graph:** the resources a handler reads or writes through
+  `step.manager` show as edges from the process ([dependency graph](dependencies.md)).
 
 ## Compensations and timeouts
 

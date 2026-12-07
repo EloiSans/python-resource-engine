@@ -40,3 +40,28 @@ Auditoria: s'auditen els canvis i els intents denegats.
 | Relació | Camp | Recurs | En eliminar-lo | Descripció |
 |---|---|---|---|---|
 | `customer` | `customer_id` | [customers](customers.md) | es denega mentre hi hagi referències | El client. |
+
+## Dependències
+
+```mermaid
+flowchart LR
+    n0["customers"]
+    n1["invoices"]
+    n2[/"customer_balances"/]
+    n3{{"InvoiceTotalsRecalculated"}}
+    n4{{"TransitionExecuted (invoices)"}}
+    n1 -->|"referencia: customer_id, restrict"| n0
+    n1 -->|"publica"| n3
+    n2 -->|"referencia: customer_id, restrict"| n0
+    n2 -->|"vista de"| n1
+    n1 -->|"publica"| n4
+    n1 -.->|"llegeix: repository"| n0
+    style n2 stroke-width:3px
+```
+
+Utilitza:
+
+- referencia [customers](customers.md): `customer_id, restrict`
+- vista de [invoices](invoices.md)
+
+Vegeu [totes les dependències](../dependencies.md).

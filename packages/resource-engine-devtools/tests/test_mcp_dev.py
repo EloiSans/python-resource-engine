@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -73,6 +74,11 @@ async def test_tools_run_against_the_code_as_it_is_now(tmp_path):
         assert again.structured_content["output"][0]["operations"] == ["get", "create"]
         check = await client.call_tool("check", {})
         assert not check.is_error and check.structured_content["output"]["passed"] is True
+        graph = await client.call_tool("graph", {"around": "notes"})
+        assert not graph.is_error
+        nodes = graph.structured_content["output"]["nodes"]
+        assert [n["id"] for n in nodes] == ["resource:notes"]
+        assert graph.structured_content["output"]["used_by"] == []
 
 
 async def test_findings_are_results_not_errors(tmp_path):
@@ -160,6 +166,9 @@ async def test_resources(tmp_path):
         uris = {str(r.uri) for r in (await client.list_resources()).resources}
         assert "resource-engine://skill/references/lifecycle.md" in uris
         assert "resource-engine://project" in uris
+        assert "resource-engine://graph" in uris
+        graph = json.loads((await client.read_resource("resource-engine://graph")).contents[0].text)
+        assert graph["nodes"][0]["name"] == "notes" and graph["edges"] == []
         lifecycle = await client.read_resource("resource-engine://skill/references/lifecycle.md")
         assert "before_validate" in lifecycle.contents[0].text
         catalogue = await client.read_resource("resource-engine://project")

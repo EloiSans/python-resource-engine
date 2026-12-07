@@ -245,6 +245,8 @@ GET /invoices?customer_record.country=FR
 - **Functional docs:** each resource page lists its references and what deleting
   does, and the referenced resource says who points to it.
 - **AI context:** it carries a `references:` line.
+- **Dependency graph:** references and many-to-many relations are edges of
+  the [dependency graph](dependencies.md).
 - **OpenAPI:** it documents `expand` and the `<relation>.<field>` query
   parameters.
 - **MCP:** the [MCP tools](mcp.md) take `expand` and the same filters.

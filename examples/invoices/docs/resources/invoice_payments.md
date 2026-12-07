@@ -111,3 +111,34 @@ flowchart LR
     s3{{"Confirmar"}}
     s2 --> s3
 ```
+
+## Dependències
+
+```mermaid
+flowchart LR
+    n0["invoices"]
+    n1(["invoice_payments"])
+    n2{{"InvoiceTotalsRecalculated"}}
+    n3{{"PaymentOverdue"}}
+    n4{{"TransitionExecuted (invoices)"}}
+    n5{{"PaymentReceived"}}
+    n0 -->|"publica"| n2
+    n1 -->|"referencia: invoice_id, restrict"| n0
+    n1 -->|"publica"| n3
+    n0 -->|"publica"| n4
+    n4 -->|"desencadena: transition approve, start"| n1
+    n5 -->|"desencadena"| n1
+    n1 -.->|"llegeix: get"| n0
+    n1 -.->|"escriu: transition:pay"| n0
+    style n1 stroke-width:3px
+```
+
+Utilitza:
+
+- referencia [invoices](invoices.md): `invoice_id, restrict`
+- publica `PaymentOverdue`
+- llegeix [invoices](invoices.md): `get` (del codi)
+- escriu [invoices](invoices.md): `transition:pay` (del codi)
+- reacciona a [invoices](invoices.md): `TransitionExecuted (invoices)`
+
+Vegeu [totes les dependències](../dependencies.md).

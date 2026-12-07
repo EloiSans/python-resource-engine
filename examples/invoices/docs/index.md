@@ -21,6 +21,8 @@ Els correus que envia l'aplicació: [correus](emails.md).
 
 Els documents que genera: [documents](documents.md).
 
+Com depenen els recursos els uns dels altres: [dependències](dependencies.md).
+
 Vegeu també la [matriu de permisos](permissions.md).
 
 ## Documents de l'API

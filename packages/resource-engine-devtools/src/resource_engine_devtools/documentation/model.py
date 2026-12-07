@@ -300,6 +300,111 @@ class SystemRoleDoc:
 
 
 @dataclass
+class NodeDoc:
+    """A node of the dependency graph.
+
+    Attributes:
+        id: ``<kind>:<name>`` (``resource:invoices``, ``event:InvoiceApproved``).
+        kind: ``resource``, ``event``, ``consumer``, ``email`` or ``document``.
+        name: The resource, event, consumer or template name.
+        role: For resources: ``view``, ``process``, ``link`` or ``None``.
+    """
+
+    id: str
+    kind: str
+    name: str
+    role: str | None = None
+
+
+@dataclass
+class EdgeDoc:
+    """An edge of the dependency graph: ``source`` uses or feeds ``target``.
+
+    Attributes:
+        kind: ``references``, ``links``, ``view_of``, ``extends``, ``publishes``,
+            ``reacts``, ``consumes``, ``emails``, ``documents``, ``reads`` or ``writes``.
+        label: The field, hook point or operation (``customer_id, restrict``).
+        origin: ``declared``, or ``code`` when read from hooks, actions and handlers.
+    """
+
+    source: str
+    target: str
+    kind: str
+    label: str = ""
+    origin: str = "declared"
+
+
+@dataclass
+class DependencyGraph:
+    """How resources, events, consumers and templates depend on each other
+    (docs/dependencies.md)."""
+
+    nodes: list[NodeDoc] = field(default_factory=list)
+    edges: list[EdgeDoc] = field(default_factory=list)
+
+    def node(self, node_id: str) -> NodeDoc | None:
+        """The node with that id."""
+        return next((n for n in self.nodes if n.id == node_id), None)
+
+    def uses(self, resource: str) -> list[EdgeDoc]:
+        """What ``resource`` depends on: its own edges, and for a process or
+        consumer, the publishers of the events it reacts to."""
+        me = f"resource:{resource}"
+        out = [e for e in self.edges if e.source == me]
+        for edge in self.edges:
+            if edge.target == me and edge.kind == "reacts":
+                out += [
+                    EdgeDoc(me, p.source, "reacts", self._name(edge.source), p.origin)
+                    for p in self.edges
+                    if p.target == edge.source and p.kind == "publishes"
+                ]
+        return out
+
+    def used_by(self, resource: str) -> list[EdgeDoc]:
+        """What depends on ``resource``: edges into it, and the processes and
+        consumers of the events it publishes."""
+        me = f"resource:{resource}"
+        out = [e for e in self.edges if e.target == me and e.kind != "reacts"]
+        for edge in self.edges:
+            if edge.source == me and edge.kind == "publishes":
+                out += [
+                    EdgeDoc(r.target, me, r.kind, self._name(edge.target), r.origin)
+                    for r in self.edges
+                    if r.source == edge.target and r.kind in ("reacts", "consumes")
+                ]
+        return out
+
+    def _name(self, node_id: str) -> str:
+        node = self.node(node_id)
+        return node.name if node is not None else node_id.partition(":")[2]
+
+    def around(self, name: str, depth: int = 1) -> DependencyGraph:
+        """The part of the graph within ``depth`` steps of a resource (or any
+        node id). Reaching an event costs no step, so a process that reacts to
+        a resource's event is one step away."""
+        start = name if ":" in name else f"resource:{name}"
+        if self.node(start) is None:
+            return DependencyGraph()
+        reached = {start: 0}
+        frontier = [start]
+        while frontier:
+            current = frontier.pop(0)
+            for edge in self.edges:
+                if current not in (edge.source, edge.target):
+                    continue
+                other = edge.target if edge.source == current else edge.source
+                cost = 0 if other.startswith("event:") else 1  # leaving it costs one
+                steps = reached[current] + cost
+                if steps <= depth and steps < reached.get(other, depth + 1):
+                    reached[other] = steps
+                    frontier.append(other)
+        return DependencyGraph(
+            [n for n in self.nodes if n.id in reached],
+            [e for e in self.edges if e.source in reached and e.target in reached],
+        )
+
+
+@dataclass
 class DocumentationModel:
     """The documentation of a whole application: resources, actions, roles, events and templates."""
 
@@ -310,6 +415,7 @@ class DocumentationModel:
     audit_resource: str | None = None
     emails: list[EmailTemplateDoc] = field(default_factory=list)
     documents: list[DocumentTemplateDoc] = field(default_factory=list)
+    dependencies: DependencyGraph = field(default_factory=DependencyGraph)
 
     def to_dict(self) -> dict[str, Any]:
         """The model as JSON-ready data."""

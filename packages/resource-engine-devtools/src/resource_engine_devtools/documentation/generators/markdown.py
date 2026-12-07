@@ -10,10 +10,15 @@ import re
 from typing import Any
 
 from resource_engine_devtools.documentation.docstrings import FUNCTIONAL_SECTIONS, DocText
-from resource_engine_devtools.documentation.generators.mermaid import render_state_machine
+from resource_engine_devtools.documentation.generators.mermaid import (
+    render_dependencies,
+    render_state_machine,
+)
 from resource_engine_devtools.documentation.i18n import t
 from resource_engine_devtools.documentation.model import (
+    DependencyGraph,
     DocumentationModel,
+    EdgeDoc,
     FollowUpDoc,
     ResourceDoc,
 )
@@ -56,7 +61,9 @@ def _codes(names: Any) -> str:
     return ", ".join(f"`{n}`" for n in names)
 
 
-def render_resource(r: ResourceDoc, audit_resource: str | None = None) -> str:
+def render_resource(
+    r: ResourceDoc, audit_resource: str | None = None, graph: DependencyGraph | None = None
+) -> str:
     """The Markdown page of one resource."""
     out = [f"# {r.name}", ""]
     out += _text(r.doc, heading="##")
@@ -374,6 +381,8 @@ def render_resource(r: ResourceDoc, audit_resource: str | None = None) -> str:
             ]
 
     out += _lifecycle(r)
+    if graph is not None:
+        out += _dependencies_of(r.name, graph)
 
     return "\n".join(out) + "\n"
 
@@ -630,7 +639,8 @@ def render_documents(model: DocumentationModel) -> str:
 def render_markdown(model: DocumentationModel) -> dict[str, str]:
     """Return ``{relative_path: content}``."""
     pages = {
-        f"resources/{r.name}.md": render_resource(r, model.audit_resource) for r in model.resources
+        f"resources/{r.name}.md": render_resource(r, model.audit_resource, model.dependencies)
+        for r in model.resources
     }
     index = [
         f"# {t('Resource catalogue')}",
@@ -657,6 +667,9 @@ def render_markdown(model: DocumentationModel) -> dict[str, str]:
     if model.documents:
         index += ["", t("The documents it generates: [documents](documents.md).")]
         pages["documents.md"] = render_documents(model)
+    if model.dependencies.edges:
+        index += ["", t("How the resources depend on each other: [dependencies](dependencies.md).")]
+        pages["dependencies.md"] = render_dependency_page(model.dependencies)
     if model.system_roles:
         index += ["", t("See also the [permission matrix](permissions.md).")]
         pages["permissions.md"] = render_permissions(model)
@@ -732,3 +745,124 @@ def _follow_up_trigger(rule: FollowUpDoc) -> str:
     if rule.after is not None:
         return t("after `{event}`", event=rule.after)
     return t("on entering `{state}`", state=rule.entered)
+
+
+# ------------------------------------------------------------------ dependencies
+
+#: above this many nodes the whole graph is a table only
+MAX_DIAGRAM_NODES = 40
+
+
+def _kind(kind: str) -> str:
+    return {
+        "references": t("references"),
+        "links": t("linked with"),
+        "view_of": t("view of"),
+        "extends": t("extends"),
+        "publishes": t("publishes"),
+        "reacts": t("reacts to"),
+        "consumes": t("consumes"),
+        "emails": t("requests the email"),
+        "documents": t("generates the document"),
+        "reads": t("reads"),
+        "writes": t("writes"),
+    }.get(kind, kind)
+
+
+def _words() -> dict[str, str]:
+    """Edge and node kinds for the diagrams, in the docs language."""
+    kinds = ("references", "links", "view_of", "extends", "publishes", "reacts", "consumes")
+    kinds += ("emails", "documents", "reads", "writes")
+    words = {kind: _kind(kind) for kind in kinds}
+    words |= {"email": t("email"), "document": t("document"), "consumer": t("consumer")}
+    # in a diagram the arrow goes from the event: it sets the process or consumer off
+    words["reacts"] = words["consumes"] = t("sets off")
+    return words
+
+
+def _node_link(node_id: str, prefix: str) -> str:
+    kind, _, name = node_id.partition(":")
+    if kind == "resource":
+        return f"[{name}]({prefix}{name}.md)"
+    if kind == "event" and "/" in name:
+        scope, _, event = name.partition("/")
+        return f"`{event}` ({scope})"
+    return f"`{name}`"
+
+
+def _detail(edge: EdgeDoc) -> str:
+    detail = f"`{edge.label}`" if edge.label else ""
+    if edge.origin == "code":
+        detail = f"{detail} ({t('from code')})" if detail else t("from code")
+    return detail
+
+
+def render_dependency_page(graph: DependencyGraph) -> str:
+    """The dependencies page: the whole graph and its edges."""
+    out = [
+        f"# {t('Dependencies')}",
+        "",
+        t(
+            "How the resources depend on each other, on events, consumers and templates. "
+            "Solid arrows are declared; dashed ones were read from hooks, actions and "
+            "handlers. Each resource page shows its own part."
+        ),
+        "",
+    ]
+    if len(graph.nodes) <= MAX_DIAGRAM_NODES:
+        out += ["```mermaid", render_dependencies(graph, words=_words()), "```", ""]
+    else:
+        out += [
+            t(
+                "The graph has {count} nodes, too many for one diagram: each resource page "
+                "draws its own.",
+                count=len(graph.nodes),
+            ),
+            "",
+        ]
+    out += [
+        f"| {t('From')} | {t('Relation')} | {t('To')} | {t('Detail')} |",
+        "|---|---|---|---|",
+    ]
+    for edge in graph.edges:
+        # an event sets off a process or consumer: read as "the process reacts to the event"
+        source, target = (
+            (edge.target, edge.source)
+            if edge.kind in ("reacts", "consumes")
+            else (edge.source, edge.target)
+        )
+        out.append(
+            f"| {_node_link(source, 'resources/')} | {_kind(edge.kind)} "
+            f"| {_node_link(target, 'resources/')} | {_detail(edge) or '—'} |"
+        )
+    return "\n".join(out) + "\n"
+
+
+def _dependencies_of(name: str, graph: DependencyGraph) -> list[str]:
+    uses, used_by = graph.uses(name), graph.used_by(name)
+    if not uses and not used_by:
+        return []
+    out = [
+        "",
+        f"## {t('Dependencies')}",
+        "",
+        "```mermaid",
+        render_dependencies(graph.around(name), focus=name, words=_words()),
+        "```",
+    ]
+    if uses:
+        out += ["", f"{t('Uses')}:", ""]
+        out += [
+            f"- {_kind(e.kind)} {_node_link(e.target, '')}"
+            + (f": {_detail(e)}" if _detail(e) else "")
+            for e in uses
+        ]
+    if used_by:
+        out += ["", f"{t('Used by')}:", ""]
+        out += [
+            f"- {_node_link(e.source, '')} ({_kind(e.kind)})"
+            + (f": {_detail(e)}" if _detail(e) else "")
+            for e in used_by
+        ]
+    out += ["", t("See [all dependencies](../dependencies.md).")]
+    return out
