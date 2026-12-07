@@ -321,6 +321,8 @@ class ResourceDefinition:
     audit_exclude: tuple[str, ...] = ()
     #: Text fields ``search`` looks in.
     searchable: tuple[str, ...] = ()
+    #: ``search`` goes to the manager's ``SearchEngine`` (docs/search.md).
+    full_text: bool = False
     #: Fields holding one text per language, and their default language.
     translatable: tuple[str, ...] = ()
     default_locale: str | None = None
@@ -484,6 +486,11 @@ class ResourceDefinition:
                 )
 
         read_fields = schemas["read"].model_fields if "read" in schemas else {}
+        if listing.full_text and not listing.searchable:
+            raise ConfigurationError(
+                f"{owner}: full_text needs the fields to search: Listing(searchable=[...])",
+                doc="docs/search.md",
+            )
         for fld in listing.searchable:
             annotation = read_fields[fld].annotation if fld in read_fields else None
             if annotation is None or not _is_text(annotation):
@@ -690,6 +697,7 @@ class ResourceDefinition:
             translatable=tuple(translatable.fields),
             default_locale=translatable.default_locale,
             searchable=tuple(listing.searchable),
+            full_text=listing.full_text,
         )
 
 

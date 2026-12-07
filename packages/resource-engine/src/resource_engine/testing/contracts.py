@@ -1399,6 +1399,108 @@ class ActivityLogContract:
         assert len(await activity_log.dead_letters(limit=1)) == 1
 
 
+class SearchEngineContract:
+    """Behaviour of a ``SearchEngine`` (docs/search.md), on a resource
+    ``articles`` with text fields ``title`` and ``body`` and the tenant in
+    ``org``; ids are integers.
+
+    Fixtures:
+        search_engine: the engine under test, with no articles.
+        add: ``async (id, title, body, org)`` makes an article searchable: the
+            engine's ``index`` by default; engines that read the application's
+            tables override it to insert the row.
+        delete: ``async (id)`` deletes one: ``remove`` by default, or the row.
+    """
+
+    @pytest.fixture
+    def search_engine(self) -> Any:
+        """Override: the engine under test."""
+        raise NotImplementedError
+
+    @pytest.fixture
+    def add(self, search_engine: Any) -> Any:
+        """Override for engines that read the application's tables."""
+
+        async def add(entity_id: int, title: str, body: str, org: str = "acme") -> None:
+            document = {"title": title, "body": body}
+            await search_engine.index("articles", entity_id, document, org)
+
+        return add
+
+    @pytest.fixture
+    def delete(self, search_engine: Any) -> Any:
+        """Override for engines that read the application's tables."""
+
+        async def delete(entity_id: int) -> None:
+            await search_engine.remove("articles", entity_id)
+
+        return delete
+
+    @staticmethod
+    def request(text: str, **kw: Any) -> Any:
+        """A search of the articles of ``acme``, in both fields."""
+        from resource_engine.ports.search import SearchRequest
+
+        options: dict[str, Any] = {
+            "fields": ("title", "body"),
+            "limit": 50,
+            "tenant": "acme",
+            "tenant_field": "org",
+            **kw,
+        }
+        return SearchRequest("articles", text, **options)
+
+    async def test_every_word_in_some_field(self, search_engine: Any, add: Any) -> None:
+        await add(1, "Invoice for Sants", "paid by transfer")
+        await add(2, "Invoice for Gracia", "paid in cash")
+        await add(3, "Receipt", "nothing to see")
+        assert set(await search_engine.search(self.request("invoice"))) == {1, 2}
+        assert list(await search_engine.search(self.request("invoice transfer"))) == [1]
+        assert list(await search_engine.search(self.request("INVOICE Gracia"))) == [2]
+        assert list(await search_engine.search(self.request("invoice receipt"))) == []
+
+    async def test_whole_words(self, search_engine: Any, add: Any) -> None:
+        await add(1, "Anna", "")
+        assert list(await search_engine.search(self.request("ana"))) == []
+
+    async def test_only_the_fields_asked(self, search_engine: Any, add: Any) -> None:
+        await add(1, "Public title", "secret body")
+        assert list(await search_engine.search(self.request("secret", fields=("title",)))) == []
+        assert list(await search_engine.search(self.request("secret"))) == [1]
+
+    async def test_best_match_first(self, search_engine: Any, add: Any) -> None:
+        await add(1, "tax", "a note")
+        await add(2, "tax tax", "tax return and tax rates")
+        assert list(await search_engine.search(self.request("tax"))) == [2, 1]
+
+    async def test_the_tenant(self, search_engine: Any, add: Any) -> None:
+        await add(1, "shared word", "", org="acme")
+        await add(2, "shared word", "", org="globex")
+        assert list(await search_engine.search(self.request("shared"))) == [1]
+        everyone = self.request("shared", tenant=None, tenant_field=None)
+        assert set(await search_engine.search(everyone)) == {1, 2}
+
+    async def test_the_limit(self, search_engine: Any, add: Any) -> None:
+        for n in range(1, 6):
+            await add(n, "many", "")
+        assert len(await search_engine.search(self.request("many", limit=3))) == 3
+
+    async def test_a_deleted_record(self, search_engine: Any, add: Any, delete: Any) -> None:
+        await add(1, "gone soon", "")
+        await delete(1)
+        assert list(await search_engine.search(self.request("gone"))) == []
+
+    async def test_a_replaced_record(self, search_engine: Any, add: Any) -> None:
+        await add(1, "old words", "")
+        await add(1, "new words", "")
+        assert list(await search_engine.search(self.request("old"))) == []
+        assert list(await search_engine.search(self.request("new"))) == [1]
+
+    async def test_nothing_to_search(self, search_engine: Any, add: Any) -> None:
+        await add(1, "something", "")
+        assert list(await search_engine.search(self.request("something", fields=()))) == []
+
+
 __all__ = [
     "CONTRACT_DOCS",
     "CONTRACT_RESOURCE",
@@ -1420,6 +1522,7 @@ __all__ = [
     "ReadOnlyRepositoryContract",
     "Receive",
     "RepositoryContract",
+    "SearchEngineContract",
     "Send",
     "UnitOfWorkContract",
     "VersionContract",

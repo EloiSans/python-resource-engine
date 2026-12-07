@@ -624,6 +624,13 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   of the records. After every step the store, the allowed transitions, the
   outbox and the history must match the model, and a failed or dry-run call
   must leave everything as it was.
+- Full-text search, unreleased: `Listing(full_text=True)` sends `q` to a
+  `SearchEngine` port: whole words, the best matches first, and an index
+  instead of a table scan, with filters, tenancy, row rules and hidden fields
+  applied as before. `PostgresSearch` reads the table with `tsvector` (and
+  `search_index` declares its GIN index); engines with their own index are
+  kept up to date after each write and rebuilt by `manager.reindex()`
+  ([full-text search](search.md)).
 - Upgrade tooling, unreleased: `resource-engine upgrade` lists the changes
   between two engine versions that affect the application, with where they
   apply. `--fix` rewrites moved modules and names and renamed keyword
@@ -668,12 +675,6 @@ leftovers (see Done above).
   three patch releases since (0.1.1 to 0.1.3).
 
 ### Later
-
-#### Full-text search
-
-`%word%` search scans the table. For large tables: full-text search
-(PostgreSQL `tsvector`, OpenSearch, Meilisearch) behind a `SearchEngine`
-port, used by `q` when the resource declares one.
 
 #### Phase 3: differentiation
 

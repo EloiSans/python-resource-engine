@@ -30,12 +30,16 @@ class Listing:
         max_page_size: Upper bound for a page.
         searchable: Text fields ``search`` looks in (``?q=ana``): a record
             matches when every word appears, ignoring case, in one of them.
+        full_text: Search with the manager's ``SearchEngine`` instead: whole
+            words, the best matches first, and an index instead of a scan of
+            the table (docs/search.md).
     """
 
     filterable: Sequence[str] = ()
     sortable: Sequence[str] = ()
     max_page_size: int = 100
     searchable: Sequence[str] = ()
+    full_text: bool = False
 
 
 @dataclass(frozen=True)

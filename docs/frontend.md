@@ -99,8 +99,8 @@ combines with the filters and paging, and `total` counts the matches.
   store that can't apply row conditions (some document stores, such as
   Firestore).
 - It is a substring match (`LIKE '%word%'`), fine for thousands to a few
-  million rows. Full-text search behind its own port is on the
-  [roadmap](roadmap.md).
+  million rows. For larger tables, or the best matches first, a resource can
+  use [full-text search](search.md): the same `q`, through a search engine.
 
 ## Related records
 

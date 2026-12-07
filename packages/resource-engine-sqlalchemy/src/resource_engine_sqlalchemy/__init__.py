@@ -26,6 +26,7 @@ from resource_engine_sqlalchemy.schema import (
     engine_tables,
     map_engine,
 )
+from resource_engine_sqlalchemy.search import PostgresSearch, search_index
 from resource_engine_sqlalchemy.suppressions import SqlAlchemySuppressionList, suppressions_table
 from resource_engine_sqlalchemy.unit_of_work import SqlAlchemyUnitOfWork, unit_of_work_factory
 from resource_engine_sqlalchemy.views import aggregate_select, map_view, map_views
@@ -35,6 +36,7 @@ __all__ = [
     "ActivityTables",
     "AuthzTables",
     "EngineTables",
+    "PostgresSearch",
     "SqlAlchemyActivityLog",
     "SqlAlchemyIdempotency",
     "SqlAlchemyInbox",
@@ -62,6 +64,7 @@ __all__ = [
     "map_view",
     "map_views",
     "outbox_table",
+    "search_index",
     "suppressions_table",
     "unit_of_work_factory",
 ]

@@ -190,6 +190,17 @@ without leftovers, deletes, listing and presigned upload/download. Use
 `s3_client_options(endpoint, path_style=True)` for Garage and MinIO. See
 [documents](documents.md).
 
+## Search — `SearchEngine`
+
+| Engine | Package | Class | Index | Tested against | Status |
+|---|---|---|---|---|---|
+| PostgreSQL full-text search | `resource-engine-sqlalchemy` | `PostgresSearch` | the table itself (`search_index` declares the GIN index) | PostgreSQL 17 (compose) | experimental |
+| In-memory | `resource-engine` (`resource_engine.testing`) | `InMemorySearch` | a dictionary, kept up to date by the manager | contract | experimental |
+
+`SearchEngineContract` checks that every word is required, whole words, the
+fields asked only, the best matches first, the tenant, the limit, and
+deleted and replaced records. See [full-text search](search.md).
+
 ## Identity — `Authenticator`
 
 | Provider | Package | Preset | Tested against | Status |
@@ -334,6 +345,7 @@ Subclass the contract and provide its fixtures:
 | `MessageSourceContract` | `message_source`, `send(envelopes)` | decoding, ack removes, retry redelivers (count + 1), bounded empty waits |
 | `InboxContract` | `contract_uow_factory` with `inbox()` | marks per consumer, committed only |
 | `BlobStoreContract` | `blob_store`, optional `presigned_client` | round trip + sha256, streaming, `max_bytes` without leftovers, delete, list, presigned PUT/GET |
+| `SearchEngineContract` | `search_engine`, optional `add` and `delete` (for engines that read the app's tables) | every word, whole words, the fields asked, best first, tenant, limit, deleted and replaced records |
 
 ```python
 class TestMyPublisher(MessagePublisherContract):

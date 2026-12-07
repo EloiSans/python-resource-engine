@@ -85,6 +85,7 @@ polymorphism
 views
 query-engines
 composite
+search
 versioning
 concurrency
 idempotency

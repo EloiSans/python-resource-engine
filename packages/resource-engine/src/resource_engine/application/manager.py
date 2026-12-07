@@ -92,6 +92,7 @@ from resource_engine.ports.cache import Cache
 from resource_engine.ports.event_publisher import EventPublisher, NullEventPublisher
 from resource_engine.ports.observability import OperationObserver
 from resource_engine.ports.ratelimit import RateLimiter
+from resource_engine.ports.search import SearchEngine
 from resource_engine.ports.storage import BlobStore
 from resource_engine.ports.unit_of_work import UnitOfWork, UnitOfWorkFactory
 from resource_engine.reporting import report_error
@@ -140,8 +141,20 @@ class ResourceManager:
         cache: Cache | None = None,
         generator: DocumentGenerator | None = None,
         max_chain: int = 10,
+        search_engine: SearchEngine | None = None,
     ) -> None:
         self.registry = registry
+        #: The engine behind ``Listing(full_text=True)`` searches (docs/search.md).
+        self.search_engine = search_engine
+        #: How many matches a full-text search reads at most; a page is cut from them.
+        self.search_hits = 1000
+        full_text = [d.name for d in registry if d.full_text]
+        if full_text and search_engine is None:
+            raise ConfigurationError(
+                f"Resources {full_text} search with full_text but no search engine is set",
+                hint="Pass search_engine=... (PostgresSearch, InMemorySearch).",
+                doc="docs/search.md#setup",
+            )
         #: How many transitions one may set off, nested (follow-ups and hooks), before
         #: RE-E203 stops the chain (docs/state-machines.md#follow-up-transitions).
         self.max_chain = max_chain
@@ -847,6 +860,104 @@ class ResourceManager:
             condition=conjunction(query.condition, operators, searched),
         )
 
+    async def _full_text(
+        self, ctx: OperationContext, query: ListQuery, rules: Any
+    ) -> tuple[ListQuery, list[Any] | None]:
+        """The search as the ids the search engine finds, best first: the store
+        then applies the filters, tenancy and row rules to those records."""
+        from resource_engine.application.searching import search_words
+        from resource_engine.authz.conditions import conjunction
+        from resource_engine.ports.search import SearchRequest
+
+        resource = ctx.resource
+        words = search_words(query.search)
+        if not words:
+            return dataclasses.replace(query, search=None), None
+        if not getattr(ctx.repository(), "supports_conditions", False):
+            raise QueryNotSupported(
+                f"The store of {resource.name!r} can't select the records a search found",
+                hint="Full-text search needs a store that applies conditions "
+                "(SQL, in memory, the query engines).",
+                doc="docs/search.md",
+            )
+        assert self.search_engine is not None  # checked when the manager was built
+        hidden = rules.decide().blocked if rules is not None else frozenset()
+        fields = tuple(f for f in resource.searchable if f not in hidden)
+        ids: list[Any] = []
+        if fields:
+            found = await self.search_engine.search(
+                SearchRequest(
+                    resource.name,
+                    " ".join(words),
+                    fields,
+                    self.search_hits,
+                    tenant=ctx.tenant if resource.tenant_field else None,
+                    tenant_field=resource.tenant_field,
+                )
+            )
+            ids = list(found)
+        matched = {"in": [{"attr": f"resource.{resource.id_field}"}, ids]} if ids else False
+        return (
+            dataclasses.replace(
+                query, search=None, condition=conjunction(query.condition, matched)
+            ),
+            ids,
+        )
+
+    async def _ranked_page(
+        self, ctx: OperationContext, query: ListQuery, ranked: list[Any]
+    ) -> Page[Any]:
+        """A page in the search engine's order: the matches the store keeps,
+        sorted by rank, then cut to the page."""
+        every = dataclasses.replace(query, offset=0, limit=max(len(ranked), 1))
+        page = await ctx.repository().list(every)
+        rank = {entity_id: n for n, entity_id in enumerate(ranked)}
+        field_name = ctx.resource.id_field
+        items = sorted(page.items, key=lambda e: rank.get(getattr(e, field_name), len(rank)))
+        end = query.offset + query.limit
+        return Page(items[query.offset : end], page.total, query.offset, query.limit)
+
+    async def _index(self, ctx: OperationContext) -> None:
+        """Keep the search engine's index up to date after a committed write."""
+        engine, resource = self.search_engine, ctx.resource
+        if engine is None or not resource.full_text or ctx.entity is None:
+            return
+        if ctx.operation not in ("create", "update", "delete", "transition", "action"):
+            return
+        entity_id = getattr(ctx.entity, resource.id_field, None)
+        if entity_id is None:
+            return
+        if ctx.operation == "delete":
+            await engine.remove(resource.name, entity_id)
+            return
+        await engine.index(resource.name, entity_id, *_searchable(resource, ctx.entity))
+
+    async def reindex(self, resource: ResourceRef, *, batch: int = 500) -> int:
+        """Rebuild the search engine's index of ``resource`` from the store, every
+        tenant included; the number of records indexed (docs/search.md#reindex)."""
+        definition = self.registry.get(resource)
+        engine = self.search_engine
+        if engine is None or not definition.full_text:
+            raise ConfigurationError(
+                f"{definition.name} isn't searched with a search engine",
+                hint="Declare Listing(searchable=[...], full_text=True) and pass "
+                "ResourceManager(search_engine=...).",
+                doc="docs/search.md",
+            )
+        await engine.clear(definition.name)
+        count = 0
+        async with self.uow_factory() as uow:
+            repository = uow.repository(definition.name)
+            while True:
+                query = ListQuery(offset=count, limit=batch, order_by=[definition.id_field])
+                page = await repository.list(query)
+                for entity in page.items:
+                    entity_id = getattr(entity, definition.id_field)
+                    await engine.index(definition.name, entity_id, *_searchable(definition, entity))
+                count += len(page.items)
+                if not page.items or count >= page.total:
+                    return count
+
     def _joined(self) -> Transaction | None:
         tx = current_transaction.get()
         return tx if tx is not None and tx.owner is self and not tx.finished else None
@@ -992,6 +1103,16 @@ class ResourceManager:
                 await self.records.forget(ctx.resource, ctx.entity_id)
             except Exception as exc:  # the change is committed: report, don't fail it
                 await report_error(exc, where="after_commit", force=True, cache="forget")
+        try:
+            await self._index(ctx)
+        except Exception as exc:  # committed: report it; manager.reindex() catches up
+            await report_error(
+                exc,
+                where="after_commit",
+                force=True,
+                search_index=ctx.resource.name,
+                correlation_id=ctx.correlation_id,
+            )
         await _run_callbacks(ctx._on_commit, "on_commit", ctx)
         for hook in ctx.resource.dispatcher.for_point(HookPoint.AFTER_COMMIT, None):
             try:
@@ -1111,6 +1232,9 @@ class ResourceManager:
                 scoped = await self._related_scope(ctx, scoped, related)
             if scoped is None:
                 return Page([], 0, query.offset, query.limit)
+            ranked = None
+            if definition.full_text and scoped.search:
+                scoped, ranked = await self._full_text(ctx, scoped, rules)
             scoped = self._searched(ctx, scoped, rules)
             if definition.translatable:
                 from resource_engine.translatable import locale_chain
@@ -1123,7 +1247,10 @@ class ResourceManager:
             from resource_engine.capabilities import check_query
 
             check_query(definition.name, ctx.repository(), scoped)
-            page = await ctx.repository().list(scoped)
+            if ranked is not None and not scoped.order_by:
+                page = await self._ranked_page(ctx, scoped, ranked)
+            else:
+                page = await ctx.repository().list(scoped)
             result = page.map(lambda e: self._to_read(ctx, e, rules))
             if expand:
                 await self._expand(ctx, page.items, result.items, expand)
@@ -2151,6 +2278,13 @@ def _stamp_state(machine: Any, entity: Any) -> None:
         from datetime import UTC, datetime
 
         setattr(entity, machine.since_field, datetime.now(UTC))
+
+
+def _searchable(definition: ResourceDefinition, entity: Any) -> tuple[dict[str, Any], Any]:
+    """A record's searchable text and its tenant, for the search engine."""
+    document = {f: getattr(entity, f, None) for f in definition.searchable}
+    tenant = getattr(entity, definition.tenant_field) if definition.tenant_field else None
+    return document, tenant
 
 
 async def _run_callbacks(callbacks: Any, kind: str, ctx: OperationContext) -> None:

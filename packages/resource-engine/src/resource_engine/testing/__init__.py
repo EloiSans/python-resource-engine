@@ -13,6 +13,7 @@ from resource_engine.testing.memory import (
     RecordingEventPublisher,
     RecordingMessagePublisher,
 )
+from resource_engine.testing.search import InMemorySearch
 from resource_engine.testing.storage import InMemoryBlobStore
 from resource_engine.testing.tracing import RecordedSpan, RecordingTracer
 
@@ -24,6 +25,7 @@ __all__ = [
     "InMemoryLocks",
     "InMemoryQueue",
     "InMemoryRepository",
+    "InMemorySearch",
     "InMemoryStore",
     "InMemoryUnitOfWork",
     "RecordedSpan",
