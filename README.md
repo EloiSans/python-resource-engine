@@ -59,7 +59,9 @@
 | adapters/resource-engine-sentry/src/resource\_engine\_sentry/\_\_init\_\_.py                             |       39 |        1 |       14 |        3 |     92% |78-\>exit, 92-\>94, 101 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/ai/example.py                           |       16 |        8 |        4 |        0 |     40% |     53-60 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/ai/installer.py                         |      238 |        5 |       96 |        5 |     97% |232-\>234, 271, 289-290, 304, 324, 416-\>415 |
-| packages/resource-engine-devtools/src/resource\_engine\_devtools/cli.py                                  |      688 |       64 |      158 |       20 |     89% |48, 136, 159, 160-\>163, 163-\>165, 167-170, 218-220, 246-277, 288-293, 321-324, 366-\>368, 373-\>375, 398, 403-\>407, 405-\>407, 485-\>488, 512-518, 532-533, 760-765, 773, 801-804, 842, 883-889, 906, 910-912, 1259 |
+| packages/resource-engine-devtools/src/resource\_engine\_devtools/cli.py                                  |      714 |       64 |      164 |       20 |     89% |48, 136, 159, 160-\>163, 163-\>165, 167-170, 218-220, 246-277, 325-330, 358-361, 403-\>405, 410-\>412, 435, 440-\>444, 442-\>444, 522-\>525, 549-555, 569-570, 797-802, 810, 838-841, 879, 920-926, 943, 947-949, 1312 |
+| packages/resource-engine-devtools/src/resource\_engine\_devtools/client/json\_schema.py                  |      149 |        6 |       78 |        7 |     94% |109, 153, 167, 181, 195, 199, 211-\>210 |
+| packages/resource-engine-devtools/src/resource\_engine\_devtools/client/typescript.py                    |      333 |       10 |      134 |       17 |     94% |92-\>91, 95, 147-\>146, 196-\>188, 215, 218-219, 221-\>212, 223, 235, 245, 282-\>285, 316, 341-342, 364-\>373, 373-\>376, 457-\>467, 467-\>474 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/code\_deps.py                           |       70 |        2 |       28 |        2 |     96% |   70, 114 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/consumer\_scaffold.py                   |      400 |       51 |      186 |       42 |     83% |53-59, 63-64, 69, 102, 107, 139-140, 146, 158, 165, 208, 211, 219, 221, 229, 234, 237, 268, 277, 302-\>304, 325-326, 333, 339-346, 353, 360, 372-373, 395, 399-402, 415, 423-424, 437, 439, 446, 453-\>452, 455-\>457, 507, 525, 547-\>549, 571, 594-\>596, 598-\>600, 606 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/contracts.py                            |      297 |       32 |      148 |       29 |     85% |83-84, 95, 106, 115, 121, 123, 125, 127, 130-132, 146, 157-158, 162-163, 170, 176-178, 203, 215, 290, 335-\>exit, 387-\>386, 389, 395-\>394, 398, 413-414, 445-446, 449-\>456, 458-\>422, 462-\>464, 494, 523 |
@@ -81,7 +83,7 @@
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/i18n.py                                 |      167 |       10 |       60 |       11 |     90% |80, 116-117, 170, 208-209, 242, 245, 249, 264-\>262, 286-\>291, 310, 311-\>exit |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/loader.py                               |       61 |        3 |       26 |        4 |     92% |25-\>20, 55, 73, 91 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/logic\_check.py                         |       75 |        3 |       48 |        5 |     93% |55-\>53, 60, 85, 89, 102-\>101 |
-| packages/resource-engine-devtools/src/resource\_engine\_devtools/mcp\_server.py                          |      257 |       32 |       88 |       12 |     84% |93-96, 107, 245-\>249, 253-257, 270, 291-\>293, 295-\>297, 301-303, 308, 318-\>320, 331, 333, 335, 340-345, 349-353, 362, 364, 709-\>711, 730-731 |
+| packages/resource-engine-devtools/src/resource\_engine\_devtools/mcp\_server.py                          |      261 |       33 |       90 |       13 |     84% |94-97, 108, 246-\>250, 254-258, 271, 292-\>294, 296-\>298, 302-304, 309, 315, 325-\>327, 338, 340, 342, 347-352, 356-360, 369, 371, 726-\>728, 747-748 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/scaffold.py                             |      264 |       15 |       98 |       11 |     92% |138, 141, 163, 165, 213, 669, 721-725, 734-\>737, 752, 758, 764-\>766, 795-796 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/scaffold\_parts.py                      |      324 |       42 |      134 |       27 |     84% |88, 93, 98-99, 111-113, 119-121, 163, 181-\>183, 210-211, 217, 343, 356, 360, 409, 411, 422, 428, 430, 455, 468, 471-472, 492, 496-498, 509-\>522, 517-\>511, 519-520, 522-\>534, 530-531, 559, 561, 580, 600-601, 623, 633-634 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/source\_edit.py                         |      261 |       35 |      102 |       25 |     82% |60-62, 83-84, 91, 114, 118-125, 136, 143, 159, 185, 203, 204-\>212, 249, 261, 263, 276, 287-296, 313-\>312, 349, 376, 378-\>385, 384, 387, 400, 414 |
@@ -196,9 +198,9 @@
 | packages/resource-engine/src/resource\_engine/tracing.py                                                 |       82 |        4 |       10 |        2 |     93% |87, 89-91, 120-\>124 |
 | packages/resource-engine/src/resource\_engine/translatable.py                                            |       27 |        2 |       12 |        2 |     90% |    50, 55 |
 | packages/resource-engine/src/resource\_engine/versions.py                                                |       64 |        4 |       14 |        0 |     92% |118, 127-129 |
-| **TOTAL**                                                                                                | **25577** | **1528** | **7850** | **1003** | **92%** |           |
+| **TOTAL**                                                                                                | **26091** | **1545** | **8070** | **1028** | **92%** |           |
 
-84 files skipped due to complete coverage.
+85 files skipped due to complete coverage.
 
 
 ## Setup coverage badge
