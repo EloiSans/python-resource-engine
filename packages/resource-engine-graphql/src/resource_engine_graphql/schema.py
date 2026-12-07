@@ -1052,4 +1052,5 @@ def _doc(obj: Any) -> str | None:
 def _first_line(text: str | None) -> str | None:
     if not text or not text.strip():
         return None
-    return re.split(r"\n\s*\n", text.strip())[0].replace("\n", " ").strip()
+    # whitespace collapsed: Python 3.13+ dedents docstrings, earlier versions don't
+    return " ".join(re.split(r"\n\s*\n", text.strip())[0].split())

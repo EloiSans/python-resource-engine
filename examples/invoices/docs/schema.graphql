@@ -690,7 +690,7 @@ type AuthzRolePage {
 }
 
 """
-Roles given to principals or groups from the front end (used by     ``StoredRoleSource``).
+Roles given to principals or groups from the front end (used by ``StoredRoleSource``).
 """
 type AuthzRoleAssignment {
   """Assignment id"""
@@ -1244,7 +1244,7 @@ input PolicyCreateInput {
 }
 
 """
-Who a policy applies to. Empty means nobody, ``everyone`` any authenticated     principal.
+Who a policy applies to. Empty means nobody, ``everyone`` any authenticated principal.
 """
 input SubjectsInput {
   """Application roles"""
