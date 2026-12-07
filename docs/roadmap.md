@@ -600,6 +600,14 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   machine's own `send` method; hooks and document slots of resources with
   several machines only knew the first machine's transitions; the in-memory
   store refused two writes to a versioned record in one transaction.
+- Dry runs, unreleased: `dry_run=True` on every write, `?dry_run=true` over
+  HTTP (answered with `Dry-Run: true`), `dryRun` in GraphQL, `dry_run` in MCP
+  and a "Try without saving" button in the explorer. The write runs in full, follow-ups
+  included, and rolls back: the answer and errors are the real ones, and
+  nothing is saved, audited or published; the caller learns which events
+  (an `EmailRequested` among them) the real call would publish. `manager.dry_run()` rolls back a
+  block of writes. Stores that can't roll back refuse with RE-E013
+  ([dry runs](dry-runs.md)).
 
 ## Next
 
@@ -649,8 +657,6 @@ framework must stay useful without AI.
   state machines, shown in the docs site and offered as AI context and as a
   development MCP resource.
 - A generated TypeScript client from the OpenAPI document and the resources.
-- Dry runs for operations: permissions, validation and the transition checked
-  without committing, as PUB already does for events.
 - Property-based tests for the lifecycle and state machines. Filters, search
   and permission conditions have them since 0.1.2.
 - Contract checks extended where they are missing (GraphQL next to the

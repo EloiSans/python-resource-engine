@@ -79,6 +79,7 @@ TITLES: dict[str, str] = {
     "RE-E010": "A message template is missing.",
     "RE-E011": "A message template could not be filled in.",
     "RE-E012": "There are too many changes to save together.",
+    "RE-E013": "This change can't be tried without saving it.",
     "RE-E101": "Some fields are not valid.",
     "RE-E102": "The record does not exist.",
     "RE-E103": "The search cannot be done this way.",
@@ -216,6 +217,15 @@ class TransactionTooLarge(ResourceEngineError):
     ``details``: ``writes``, ``max_writes``."""
 
     code = "RE-E012"
+
+
+class DryRunNotSupported(ResourceEngineError):
+    """A dry run can't be rolled back here: the store writes at once
+    (``transaction_scope`` ``"none"`` or ``"compensated"``: remote APIs), or
+    the call is inside a real ``manager.transaction()`` (RE-E013).
+    See docs/dry-runs.md."""
+
+    code = "RE-E013"
 
 
 # --- State machines (RE-E2xx) ---
@@ -535,6 +545,7 @@ __all__ = [
     "DocumentNotAvailable",
     "DocumentSlotNotFound",
     "DocumentTooLarge",
+    "DryRunNotSupported",
     "EmailRejected",
     "EntityNotFound",
     "EventLoop",

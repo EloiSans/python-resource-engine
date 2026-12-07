@@ -491,3 +491,18 @@ async def test_without_a_blob_store_the_file_comes_back_in_the_answer():
     assert csv["content"].splitlines() == ["text,id", "hola,1"]
     xlsx = (await server.call(server.tools["notes_export"], {"format": "xlsx"})).structured_content
     assert xlsx["content_base64"].startswith("UEsD")  # a ZIP file
+
+
+async def test_a_dry_run_answers_and_saves_nothing(manager):
+    from resource_engine_mcp.server import DRY_RUN_NOTE
+
+    server = ResourceMcpServer(registry, manager)
+    create = server.tools["invoices_create"]
+    assert "dry_run" in create.input_schema["properties"]
+    assert "dry_run" not in server.tools["invoices_get"].input_schema["properties"]
+    tried = await server.call(create, {"data": {"customer": "ACME", "amount": 10}, "dry_run": True})
+    assert not tried.is_error and tried.structured_content["status"] == "draft"
+    assert tried.content[0].text == (
+        f"{DRY_RUN_NOTE} It would publish these events, in order: ResourceCreated."
+    )
+    assert (await manager.list("invoices")).total == 0

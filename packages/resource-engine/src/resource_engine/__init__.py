@@ -42,6 +42,7 @@ from resource_engine.application.settings import (
 from resource_engine.application.slots import DocumentSlot
 from resource_engine.application.state_machines import Machine, describe_machine
 from resource_engine.application.timers import Timer, TimerJob
+from resource_engine.application.transaction import DryRun
 from resource_engine.application.views import Aggregate, Avg, Count, Max, Min, Sum
 from resource_engine.domain import DomainError, DomainEvent
 from resource_engine.errors import ResourceEngineError
@@ -63,6 +64,7 @@ __all__ = [
     "DocumentSlot",
     "DomainError",
     "DomainEvent",
+    "DryRun",
     "HookPoint",
     "IdempotencyJanitor",
     "Internal",

@@ -111,6 +111,18 @@ def _dump(value: Any) -> Any:
     return TypeAdapter(Any).dump_python(value, mode="json")
 
 
+#: The first text of a dry run's result.
+DRY_RUN_NOTE = "Dry run: the change ran and was rolled back. Nothing was saved."
+
+
+def _would_publish(names: list[str]) -> str:
+    """The dry run's events, for the agent: an ``EmailRequested`` among them
+    means the real call would send an email."""
+    if not names:
+        return "It would publish no events."
+    return f"It would publish these events, in order: {', '.join(names)}."
+
+
 def _result(structured: Any) -> types.CallToolResult:
     text = json.dumps(structured, ensure_ascii=False, default=str)
     return types.CallToolResult(
@@ -192,7 +204,7 @@ class ResourceMcpServer:
                 "Tools for the application's business records. Each call runs with your "
                 "permissions and is audited. Read a record (`<resource>_get`) and its "
                 "allowed transitions before changing it; send `idempotency_key` on writes "
-                "you may retry."
+                "you may retry, and `dry_run` to check a write without saving it."
             ),
             "",
             "Resources:",
@@ -260,14 +272,23 @@ class ResourceMcpServer:
         try:
             if self.rate_limiter is not None:
                 await self.rate_limiter.caller(actor)
-            value = await self._dispatch(tool, dict(arguments), actor)
+            dry = bool(arguments.get("dry_run"))
+            if dry:
+                async with self.manager.dry_run() as rehearsal:
+                    value = await self._dispatch(tool, dict(arguments), actor)
+            else:
+                value = await self._dispatch(tool, dict(arguments), actor)
         except (ResourceEngineError, DomainError) as exc:
             await _report(exc, tool, actor)  # only engine failures (RE-E501...)
             return _error(exc.to_dict())
         except Exception as exc:
             await _report(exc, tool, actor)
             return _error({"code": "RE-E000", "message": "Internal error"})
-        return _result(value)
+        result = _result(value)
+        if dry:
+            note = f"{DRY_RUN_NOTE} {_would_publish(rehearsal.event_names)}"
+            result.content.insert(0, types.TextContent(text=note))
+        return result
 
     async def _dispatch(self, tool: ResourceTool, args: dict[str, Any], actor: Any) -> Any:
         m = self.manager
@@ -277,6 +298,8 @@ class ResourceMcpServer:
         data = args.pop("data", None)
         version = args.pop("expected_version", None)
         key = args.pop("idempotency_key", None)
+        if args.pop("dry_run", False):
+            kw["dry_run"] = True
         expand = tuple(args.pop("expand", None) or ())
         op = tool.operation
 

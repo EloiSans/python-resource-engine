@@ -114,6 +114,15 @@ async def test_one_transaction_may_write_a_record_twice():
     assert (await manager.get("docs", doc.id)).title == "c"
 
 
+async def test_a_record_created_in_a_transaction_can_change_in_it():
+    manager, _ = build()
+    async with manager.transaction():
+        doc = await manager.create("docs", {"title": "a"})
+        await manager.update("docs", doc.id, {"title": "b"}, expected_version=1)
+    stored = await manager.get("docs", doc.id)
+    assert (stored.title, stored.version) == ("b", 2)
+
+
 async def test_stale_writes_are_refused_and_audited():
     manager, _ = build(audit=True)
     doc = await manager.create("docs", {"title": "a"})

@@ -50,7 +50,8 @@ How it works:
 
 - **The visitor's own token:** each call is made as that visitor, so they
   see and do only what they may.
-- **Reads only by default:** changes need "Allow changes".
+- **Reads only by default:** changes need "Allow changes". "Try without saving"
+  works without it, since nothing is saved ([dry runs](dry-runs.md)).
 - **Off unless you turn it on:** nothing is served until the application
   mounts it.
 

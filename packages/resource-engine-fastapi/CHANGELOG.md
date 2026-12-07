@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- Dry runs: every write route takes `?dry_run=true` and answers with the real status and body plus the headers `Dry-Run: true` and `Dry-Run-Events` (the events the real call would publish, such as `EmailRequested`), without saving anything. `DryRunNotSupported` (RE-E013) is a 422. The explorer's write forms have a "Try without saving" button that works without "Allow changes" ([dry runs](https://eloisans.github.io/python-resource-engine/dry-runs.html))
+
 ## 0.1.2 (2026-12-06)
 
 - Needs `resource-engine` 0.1.3 or later

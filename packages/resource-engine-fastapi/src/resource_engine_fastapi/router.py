@@ -130,6 +130,28 @@ def _respond(
     return value
 
 
+async def _write(manager: ResourceManager, kw: dict[str, Any], call: Callable[[], Any]) -> Any:
+    """Run a write; a dry run keeps the names of the events it would have
+    published in ``kw``, for :func:`_mark_dry_run`."""
+    if not kw.get("dry_run"):
+        return await call()
+    async with manager.dry_run() as rehearsal:
+        result = await call()
+    kw["dry_run_events"] = rehearsal.event_names
+    return result
+
+
+def _mark_dry_run(value: Any, kw: dict[str, Any]) -> Any:
+    """A dry run's answer carries ``Dry-Run: true``, and ``Dry-Run-Events``
+    with the events it would have published (docs/dry-runs.md)."""
+    if kw.get("dry_run"):
+        target = value if isinstance(value, Response) else kw.get("response")
+        if target is not None:
+            target.headers["Dry-Run"] = "true"
+            target.headers["Dry-Run-Events"] = ", ".join(kw.get("dry_run_events", ()))
+    return value
+
+
 def parse_if_match(value: str | None) -> int | None:
     """``If-Match: "3"`` (or ``W/"3"``) → 3; ``*`` or no header → ``None``."""
     if value is None or value.strip() == "*":
@@ -254,7 +276,18 @@ def build_resource_router(
                 description="Retry-safe key: the same request with the same key runs once "
                 "and later calls return its result; another request with it is refused (422)",
             ),
-        )
+        ),
+        # every write can be tried: it runs in full, then rolls back
+        _param(
+            "dry_run",
+            bool,
+            Query(
+                False,
+                description="Try the change without saving it: the answer is the real "
+                "call's, with the header Dry-Run: true and the events it would publish in "
+                "Dry-Run-Events (docs/dry-runs.md)",
+            ),
+        ),
     ]
 
     reverse = manager.reverse.get(name, {})
@@ -287,6 +320,9 @@ def build_resource_router(
         return tuple(part.strip() for part in raw.split(",") if part.strip())
 
     def reply(value: Any, kw: dict[str, Any], status_code: int = 200) -> Any:
+        return _mark_dry_run(_reply(value, kw, status_code), kw)
+
+    def _reply(value: Any, kw: dict[str, Any], status_code: int) -> Any:
         if to_read is not None:  # an older version: its shape, from the current one
             converted = JSONResponse(to_read(_dump(value)), status_code=status_code)
             record_version = getattr(value, version_field, None) if version_field else None
@@ -561,12 +597,17 @@ def build_resource_router(
     if definition.exposed("create"):
 
         async def create_endpoint(**kw: Any) -> Any:
-            result = await manager.create(
-                name,
-                given(kw["payload"], api_version.from_create if api_version else None),
-                actor=kw["actor"],
-                tenant=kw.get("tenant"),
-                idempotency_key=kw.get("idempotency_key"),
+            result = await _write(
+                manager,
+                kw,
+                lambda: manager.create(
+                    name,
+                    given(kw["payload"], api_version.from_create if api_version else None),
+                    actor=kw["actor"],
+                    tenant=kw.get("tenant"),
+                    idempotency_key=kw.get("idempotency_key"),
+                    dry_run=kw.get("dry_run", False),
+                ),
             )
             return reply(result, kw, 201)
 
@@ -593,14 +634,19 @@ def build_resource_router(
     if definition.exposed("update"):
 
         async def update_endpoint(**kw: Any) -> Any:
-            result = await manager.update(
-                name,
-                kw["entity_id"],
-                given(kw["payload"], api_version.from_update if api_version else None),
-                actor=kw["actor"],
-                tenant=kw.get("tenant"),
-                expected_version=parse_if_match(kw.get("if_match")),
-                idempotency_key=kw.get("idempotency_key"),
+            result = await _write(
+                manager,
+                kw,
+                lambda: manager.update(
+                    name,
+                    kw["entity_id"],
+                    given(kw["payload"], api_version.from_update if api_version else None),
+                    actor=kw["actor"],
+                    tenant=kw.get("tenant"),
+                    expected_version=parse_if_match(kw.get("if_match")),
+                    idempotency_key=kw.get("idempotency_key"),
+                    dry_run=kw.get("dry_run", False),
+                ),
             )
             return reply(result, kw)
 
@@ -628,15 +674,22 @@ def build_resource_router(
     if definition.exposed("delete"):
 
         async def delete_endpoint(**kw: Any) -> Response:
-            await manager.delete(
-                name,
-                kw["entity_id"],
-                actor=kw["actor"],
-                tenant=kw.get("tenant"),
-                expected_version=parse_if_match(kw.get("if_match")),
-                idempotency_key=kw.get("idempotency_key"),
+            await _write(
+                manager,
+                kw,
+                lambda: manager.delete(
+                    name,
+                    kw["entity_id"],
+                    actor=kw["actor"],
+                    tenant=kw.get("tenant"),
+                    expected_version=parse_if_match(kw.get("if_match")),
+                    idempotency_key=kw.get("idempotency_key"),
+                    dry_run=kw.get("dry_run", False),
+                ),
             )
-            return Response(status_code=status.HTTP_204_NO_CONTENT)
+            done = Response(status_code=status.HTTP_204_NO_CONTENT)
+            _mark_dry_run(done, kw)
+            return done
 
         router.add_api_route(
             "/{entity_id}",
@@ -732,15 +785,20 @@ def build_resource_router(
             instance: bool = action.instance,
         ) -> Callable[..., Any]:
             async def action_endpoint(**kw: Any) -> Any:
-                result = await manager.run_action(
-                    name,
-                    kw.get("entity_id"),
-                    action_name,
-                    kw.get("payload"),
-                    actor=kw["actor"],
-                    tenant=kw.get("tenant"),
-                    expected_version=parse_if_match(kw.get("if_match")),
-                    idempotency_key=kw.get("idempotency_key"),
+                result = await _write(
+                    manager,
+                    kw,
+                    lambda: manager.run_action(
+                        name,
+                        kw.get("entity_id"),
+                        action_name,
+                        kw.get("payload"),
+                        actor=kw["actor"],
+                        tenant=kw.get("tenant"),
+                        expected_version=parse_if_match(kw.get("if_match")),
+                        idempotency_key=kw.get("idempotency_key"),
+                        dry_run=kw.get("dry_run", False),
+                    ),
                 )
                 return reply(result, kw)
 
@@ -880,19 +938,27 @@ def _transition_endpoint(
     schema = definition.transition_schemas.get(event)
 
     async def transition_endpoint(**kw: Any) -> Any:
-        result = await manager.transition(
-            definition.name,
-            kw["entity_id"],
-            event,
-            kw.get("payload"),
-            actor=kw["actor"],
-            tenant=kw.get("tenant"),
-            expected_version=parse_if_match(kw.get("if_match")),
-            idempotency_key=kw.get("idempotency_key"),
+        result = await _write(
+            manager,
+            kw,
+            lambda: manager.transition(
+                definition.name,
+                kw["entity_id"],
+                event,
+                kw.get("payload"),
+                actor=kw["actor"],
+                tenant=kw.get("tenant"),
+                expected_version=parse_if_match(kw.get("if_match")),
+                idempotency_key=kw.get("idempotency_key"),
+                dry_run=kw.get("dry_run", False),
+            ),
         )
         if reply is not None:
             return reply(result, kw)
-        return _respond(result, version_field=definition.version_field, response=kw.get("response"))
+        return _mark_dry_run(
+            _respond(result, version_field=definition.version_field, response=kw.get("response")),
+            kw,
+        )
 
     params = [id_param]
     if schema is not None:

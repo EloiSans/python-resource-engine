@@ -150,9 +150,11 @@ class InMemoryRepository[E](Repository[E]):
 
     def _compare(self, entity_id: Any, expected: int) -> None:
         """Against the committed store; re-checked by the unit of work on commit.
-        A record this unit of work already wrote compares with its own version
-        (the first write's check covers the commit), as SQL and document stores do."""
-        if any(r == self._resource and i == entity_id for r, i, _ in self._checks):
+        A record this unit of work created or already wrote compares with its
+        own version (the first write's check covers the commit), as SQL and
+        document stores do."""
+        created_here = entity_id not in self._store.tables.get(self._resource, {})
+        if created_here or any(r == self._resource and i == entity_id for r, i, _ in self._checks):
             mine = getattr(self._table.get(entity_id), self._version_field, None)
             if mine != expected:
                 raise _version_conflict(self._resource, entity_id, expected, mine)

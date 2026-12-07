@@ -146,7 +146,7 @@
     var line = result.status ? result.status + " " + result.statusText + " · " + result.ms + " ms"
       : result.statusText;
     target.appendChild(el("p", { className: "console-status " + (result.ok ? "ok" : "fail"), text: line }));
-    var shown = ["content-language", "etag", "x-request-id", "retry-after", "location"]
+    var shown = ["content-language", "etag", "dry-run", "dry-run-events", "x-request-id", "retry-after", "location"]
       .filter(function (h) { return result.headers.get(h); })
       .map(function (h) { return h + ": " + result.headers.get(h); });
     if (shown.length) target.appendChild(el("pre", { className: "console-headers", text: shown.join("\n") }));
@@ -164,7 +164,9 @@
     var inputs = {};
     var bodyField = null;
 
-    op.params.forEach(function (p) {
+    // dry_run is the "Try without saving" button, not a field
+    var canTry = op.params.some(function (p) { return p.name === "dry_run" && p.in === "query"; });
+    op.params.filter(function (p) { return p.name !== "dry_run"; }).forEach(function (p) {
       var input = el("input", { type: "text", "aria-label": p.name, placeholder: p.description || "" });
       if (p.in === "path" && /id$/.test(p.name)) input.value = load("re-console-id-" + resource);
       inputs[p.name] = { param: p, input: input };
@@ -183,7 +185,14 @@
     send.addEventListener("click", function () { submit(); });
     var curl = el("button", { type: "button", className: "secondary", text: L.copy_curl });
     curl.addEventListener("click", function () { copyCurl(); });
-    var actions = el("div", { className: "wide" }, [send, curl]);
+    var actions = el("div", { className: "wide" }, [send]);
+    if (canTry && !reads) {
+      // nothing is saved, so it needs no "Allow changes"
+      var tryIt = el("button", { type: "button", className: "secondary", text: L.try_change });
+      tryIt.addEventListener("click", function () { submit(true); });
+      actions.appendChild(tryIt);
+    }
+    actions.appendChild(curl);
     if (!reads && !allowed()) actions.appendChild(el("span", { className: "note", text: " " + L.changes_off }));
     form.appendChild(actions);
 
@@ -240,11 +249,12 @@
       }
     }
 
-    function submit() {
-      if (op.method !== "GET" && !op.safe && !allowed()) { output.textContent = L.changes_off; return; }
+    function submit(dry) {
+      if (!dry && op.method !== "GET" && !op.safe && !allowed()) { output.textContent = L.changes_off; return; }
       var req = request();
       if (!req) return;
       var target = req.target, headers = req.headers, body = req.body, path = target.split("?")[0];
+      if (dry) target += (target.indexOf("?") < 0 ? "?" : "&") + "dry_run=true";
       output.textContent = L.sending;
       extra.textContent = "";
       if (op.download) {
@@ -256,6 +266,10 @@
       }
       call(op.method, target, body, headers).then(function (result) {
         show(output, result);
+        if (dry) {
+          output.insertBefore(el("p", { className: "note", text: L.dry_run_note }), output.firstChild);
+          return;  // its record doesn't exist: don't offer its id or next steps
+        }
         // a record just created or read: its id fills the next forms
         if (result.ok && result.data && result.data.id !== undefined && result.data.id !== null) {
           save("re-console-id-" + resource, String(result.data.id));

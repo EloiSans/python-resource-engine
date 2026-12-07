@@ -25,6 +25,8 @@ LABELS: dict[str, str] = {
     "body": "Body (JSON)",
     "send": "Send",
     "send_change": "Send the change",
+    "try_change": "Try without saving",
+    "dry_run_note": "Dry run: the change ran and was rolled back. Nothing was saved.",
     "sending": "Sending…",
     "missing": "Fill in",
     "bad_json": "The body is not valid JSON",

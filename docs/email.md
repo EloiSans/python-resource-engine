@@ -54,6 +54,9 @@ async def request_approval_email(ctx: OperationContext) -> None:
 - **Declaring:** `EmailRequested` is an engine event. It needs no entry in
   `Resource.events` (RE-C006) and isn't part of the module's AsyncAPI
   contract.
+- **Dry runs:** the request rolls back with the change, so nothing is sent.
+  The caller sees `EmailRequested` among the events the real call would
+  publish ([dry runs](dry-runs.md#what-it-would-publish)).
 
 ## Attachments
 

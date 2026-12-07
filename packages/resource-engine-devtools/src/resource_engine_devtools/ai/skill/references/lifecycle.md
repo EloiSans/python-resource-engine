@@ -65,6 +65,7 @@ Choosing the point:
 | `entity_id`, `entity` | Target record (loaded or newly built) |
 | `previous_state`, `new_state` | Around a transition |
 | `services` | `ResourceManager(services={...})`: notifiers, clients… |
+| `dry_run` | `True` in a dry run: skip costly work that would be rolled back anyway |
 | `correlation_id` | Shared by logs, audit and events of the operation |
 | `repository(name=None)` | Repository in the current transaction (not after commit) |
 | `record_event(event)` | Publish after commit |
@@ -105,6 +106,17 @@ Writes take `idempotency_key=` (HTTP: the `Idempotency-Key` header). A retry
 with the same key and request returns the first result without running again;
 the record is stored in the operation's transaction, so a failed write keeps no
 key. Use them for anything a client may retry: payments, actions, creates.
+
+## Dry runs
+
+Writes take `dry_run=True` (HTTP `?dry_run=true`, GraphQL `dryRun`, MCP
+`dry_run`): the operation runs in full (permissions, validation, hooks,
+follow-ups) and rolls back. The answer and errors are the real call's; nothing
+is saved, audited or published, and `after_commit` hooks don't run. The
+caller gets the names of the events it would publish (HTTP `Dry-Run-Events`,
+GraphQL `extensions.dryRun`, the MCP note): `EmailRequested` means an email.
+`async with manager.dry_run() as rehearsal:` rolls back several writes
+(`rehearsal.events`). Stores that can't roll back refuse with RE-E013.
 
 ## Several operations in one transaction
 

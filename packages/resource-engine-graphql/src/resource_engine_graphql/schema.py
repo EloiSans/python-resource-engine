@@ -695,7 +695,11 @@ class SchemaBuilder:
                     GraphQLNonNull(self.graphql_type(d.id_type, input=True, hint="id"))
                 )
             }
-            common = {"idempotencyKey": GraphQLArgument(GraphQLString, out_name="idempotency_key")}
+            common = {
+                "idempotencyKey": GraphQLArgument(GraphQLString, out_name="idempotency_key"),
+                # try the change: it runs in full, then rolls back (docs/dry-runs.md)
+                "dryRun": GraphQLArgument(GraphQLBoolean, out_name="dry_run"),
+            }
             if d.tenant_field:
                 common["tenant"] = GraphQLArgument(GraphQLString)
             version = (
@@ -996,12 +1000,24 @@ class SchemaBuilder:
         self, resource: str, operation: str, target: str | None = None
     ) -> Callable[..., Any]:
         async def resolve(_root: Any, info: Any, **kw: Any) -> Any:
+            if not kw.get("dry_run"):
+                return await run(info, **kw)
+            c = self._ctx(info)
+            async with c.manager.dry_run() as rehearsal:
+                result = await run(info, **kw)
+            if c.dry_runs is None:
+                c.dry_runs = {}
+            c.dry_runs[info.path.key] = rehearsal.event_names
+            return result
+
+        async def run(info: Any, **kw: Any) -> Any:
             c = self._ctx(info)
             m = c.manager
             options: dict[str, Any] = {
                 "actor": c.actor,
                 "tenant": kw.get("tenant"),
                 "idempotency_key": kw.get("idempotency_key"),
+                "dry_run": bool(kw.get("dry_run")),
             }
             entity_id = self._id(resource, kw["id"]) if "id" in kw else None
             version = kw.get("expected_version")

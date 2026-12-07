@@ -46,6 +46,12 @@ msgstr "Envia"
 msgid "Send the change"
 msgstr "Envia el canvi"
 
+msgid "Try without saving"
+msgstr "Prova sense desar"
+
+msgid "Dry run: the change ran and was rolled back. Nothing was saved."
+msgstr "Prova: el canvi s'ha executat i s'ha desfet. No s'ha desat res."
+
 msgid "Sending…"
 msgstr "Enviant…"
 

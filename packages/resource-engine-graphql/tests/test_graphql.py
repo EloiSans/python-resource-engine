@@ -244,3 +244,24 @@ def test_http(manager):
         assert client.post("/graphql", content=b"nope").status_code == 400
         assert client.post("/graphql", json={"variables": {}}).status_code == 400
         assert "type Customer" in client.get("/graphql/schema.graphql").text
+
+
+async def test_a_dry_run_mutation_saves_nothing(adapter, manager):
+    tried = await run(
+        adapter,
+        """mutation($data: InvoiceCreateInput!) {
+             createInvoice(data: $data, dryRun: true) { status amount }
+           }""",
+        data={"customer": "ACME", "amount": "10"},
+    )
+    assert "errors" not in tried, tried
+    assert tried["data"]["createInvoice"]["status"] == "draft"
+    assert tried["extensions"] == {"dryRun": {"events": {"createInvoice": ["ResourceCreated"]}}}
+    assert (await manager.list("invoices", actor=ADMIN)).total == 0
+    real = await run(
+        adapter,
+        """mutation($data: InvoiceCreateInput!) { createInvoice(data: $data) { id } }""",
+        data={"customer": "ACME", "amount": "10"},
+    )
+    assert "extensions" not in real
+    assert "dryRun: Boolean" in adapter.sdl()

@@ -56,7 +56,7 @@ from resource_engine.application.relations import (
     split_filters,
 )
 from resource_engine.application.resource import Resource, ResourceDefinition
-from resource_engine.application.transaction import Transaction
+from resource_engine.application.transaction import DryRun, Transaction, rehearsable
 from resource_engine.application.transaction import current as current_transaction
 from resource_engine.audit.history import StateChange
 from resource_engine.errors import (
@@ -64,6 +64,7 @@ from resource_engine.errors import (
     AuthenticationFailed,
     ConditionNotSupported,
     ConfigurationError,
+    DryRunNotSupported,
     EntityNotFound,
     FieldNotReadable,
     FieldNotWritable,
@@ -228,6 +229,8 @@ class ResourceManager:
         ctx = OperationContext(
             resource=definition, operation=operation, services=self.services, **kw
         )
+        joined = self._joined()
+        ctx.dry_run = joined is not None and joined.dry_run
         ctx.extras["requested_tenant"] = tenant
         ctx.extras["expected_version"] = expected_version
         pending_for(ctx)  # bind an idempotency key to this operation, if one was sent
@@ -634,7 +637,7 @@ class ResourceManager:
     async def _audit_alone(self, ctx: OperationContext, **kw: Any) -> None:
         """Entries outside the operation's transaction (denials, reads): best
         effort, never changes the operation's outcome."""
-        if not self._audited(ctx):
+        if not self._audited(ctx) or ctx.dry_run:  # a dry run leaves no trace
             return
         from resource_engine.audit.recorder import entry_for
 
@@ -885,6 +888,52 @@ class ResourceManager:
         started = {id(ctx): n for n, ctx in enumerate(tx.contexts)}
         for ctx, qualifier in sorted(tx.after_commit, key=lambda p: started.get(id(p[0]), 0)):
             await self._after_commit(ctx, qualifier)
+
+    @asynccontextmanager
+    async def dry_run(self) -> AsyncIterator[DryRun]:
+        """Run the writes inside in full, then roll back (docs/dry-runs.md).
+
+        Permissions, validation, hooks, guards and follow-ups run as for real,
+        and errors are the real ones; nothing is saved, audited or published,
+        and ``after_commit`` hooks don't run. Writes also take ``dry_run=True``
+        for one call. Raises ``DryRunNotSupported`` (RE-E013) inside a real
+        ``transaction()``, or when the store writes at once."""
+        joined = self._joined()
+        if joined is not None:
+            if joined.dry_run:
+                yield DryRun(joined)
+                return
+            raise DryRunNotSupported(
+                "A dry run can't start inside manager.transaction(): it can't roll back "
+                "only its part",
+                hint="Start the dry run outside the transaction, or wrap the whole "
+                "transaction's work in manager.dry_run().",
+                doc="docs/dry-runs.md",
+            )
+        from resource_engine.capabilities import capabilities
+
+        async with self.uow_factory() as uow:
+            scope = capabilities(None, uow).transaction_scope
+            if scope in ("none", "compensated"):
+                raise DryRunNotSupported(
+                    f"The store writes at once (transaction_scope={scope!r}): a dry run "
+                    "can't roll back",
+                    hint="Dry runs need a store with transactions (SQL, the document stores).",
+                    details={"transaction_scope": scope},
+                    doc="docs/dry-runs.md",
+                )
+            tx = Transaction(self, uow, dry_run=True)
+            token = current_transaction.set(tx)
+            try:
+                yield DryRun(tx)
+            finally:
+                tx.finished = True
+                current_transaction.reset(token)
+                try:
+                    for ctx in reversed(tx.contexts):
+                        await _run_callbacks(reversed(ctx._on_rollback), "rollback", ctx)
+                finally:
+                    await uow.rollback()
 
     @asynccontextmanager
     async def _reading(self, ctx: OperationContext | None = None) -> AsyncIterator[Any]:
@@ -1596,6 +1645,7 @@ class ResourceManager:
     # -------------------------------------------------------------------- write
 
     @traced("create")
+    @rehearsable
     @idempotent("create")
     async def create(
         self,
@@ -1605,6 +1655,7 @@ class ResourceManager:
         actor: Any = None,
         tenant: str | None = None,
         idempotency_key: str | None = None,
+        dry_run: bool = False,
     ) -> Any:
         """Validate ``data``, run the create hooks and store a new record; returns its read
         model."""
@@ -1642,6 +1693,7 @@ class ResourceManager:
         return ctx.result
 
     @traced("update")
+    @rehearsable
     @idempotent("update")
     async def update(
         self,
@@ -1653,6 +1705,7 @@ class ResourceManager:
         tenant: str | None = None,
         expected_version: int | None = None,
         idempotency_key: str | None = None,
+        dry_run: bool = False,
     ) -> Any:
         """Apply ``data`` to the record ``entity_id`` (checking ``expected_version`` when given);
         returns its read model."""
@@ -1697,6 +1750,7 @@ class ResourceManager:
         return ctx.result
 
     @traced("delete")
+    @rehearsable
     @idempotent("delete")
     async def delete(
         self,
@@ -1707,6 +1761,7 @@ class ResourceManager:
         tenant: str | None = None,
         expected_version: int | None = None,
         idempotency_key: str | None = None,
+        dry_run: bool = False,
     ) -> None:
         """Delete the record ``entity_id`` (checking ``expected_version`` when given)."""
         definition = self.registry.get(resource)
@@ -1750,6 +1805,7 @@ class ResourceManager:
         await self._after_commit(ctx)
 
     @traced("transition")
+    @rehearsable
     @idempotent("transition")
     async def transition(
         self,
@@ -1762,6 +1818,7 @@ class ResourceManager:
         tenant: str | None = None,
         expected_version: int | None = None,
         idempotency_key: str | None = None,
+        dry_run: bool = False,
     ) -> Any:
         """Fire ``event`` on the record's state machine, with ``data`` as the payload; returns its
         read model (after any follow-up transitions it set off)."""
@@ -2018,6 +2075,7 @@ class ResourceManager:
         return name is not None and name in {d.name for d in self.registry}
 
     @traced("action")
+    @rehearsable
     @idempotent("action")
     async def run_action(
         self,
@@ -2030,6 +2088,7 @@ class ResourceManager:
         tenant: str | None = None,
         expected_version: int | None = None,
         idempotency_key: str | None = None,
+        dry_run: bool = False,
     ) -> Any:
         """Run ``action`` on the record ``entity_id`` (``None`` for a collection action); returns
         the action's response. The arguments come in the order of ``transition``."""

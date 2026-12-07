@@ -11,6 +11,8 @@ have written part of its changes.
 
 from __future__ import annotations
 
+import functools
+from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, override
@@ -19,6 +21,7 @@ from resource_engine.ports.unit_of_work import UnitOfWork
 
 if TYPE_CHECKING:
     from resource_engine.application.context import OperationContext
+    from resource_engine.domain.events import DomainEvent
     from resource_engine.ports.unit_of_work import UnitOfWork
 
 
@@ -29,6 +32,7 @@ class Transaction:
     Attributes:
         uow: The unit of work (repositories, ``outbox()``, ``inbox()``).
         doomed: The first failure of a joined operation, if any.
+        dry_run: A ``manager.dry_run()``: it always rolls back.
     """
 
     owner: Any
@@ -37,11 +41,55 @@ class Transaction:
     contexts: list[OperationContext] = field(default_factory=list)
     after_commit: list[tuple[OperationContext, str | None]] = field(default_factory=list)
     finished: bool = False
+    dry_run: bool = False
 
     @property
     def view(self) -> JoinedUnitOfWork:
         """The unit of work joined operations see, without commit."""
         return joined_view(self.uow)
+
+
+@dataclass(eq=False)
+class DryRun:
+    """What ``async with manager.dry_run() as rehearsal:`` gives: the
+    operations inside run in full, then roll back (docs/dry-runs.md).
+
+    Attributes:
+        result: The value of the last write called with ``dry_run=True``.
+    """
+
+    transaction: Transaction
+    result: Any = None
+
+    @property
+    def events(self) -> list[DomainEvent]:
+        """The events the operations recorded, in the order they started
+        (follow-ups after the transition that set them off); none is published."""
+        return [event for ctx in self.transaction.contexts for event in ctx.events]
+
+    @property
+    def event_names(self) -> list[str]:
+        """The type names of :attr:`events`, as published (``EmailRequested``):
+        what the HTTP, GraphQL and MCP adapters tell a remote caller. Payloads
+        stay out, since they may hold data the caller can't read."""
+        return [event.name for event in self.events]
+
+
+def rehearsable[F: Callable[..., Any]](fn: F) -> F:
+    """Give a manager write ``dry_run=``: with ``True`` the call runs inside
+    ``manager.dry_run()`` and returns what it would return. Its idempotency
+    key is left out: a dry run neither replays nor records a result."""
+
+    @functools.wraps(fn)
+    async def wrapper(manager: Any, *args: Any, **kwargs: Any) -> Any:
+        if not kwargs.pop("dry_run", False):
+            return await fn(manager, *args, **kwargs)
+        kwargs["idempotency_key"] = None
+        async with manager.dry_run() as rehearsal:
+            rehearsal.result = await fn(manager, *args, **kwargs)
+        return rehearsal.result
+
+    return wrapper  # type: ignore[return-value]
 
 
 class JoinedUnitOfWork(UnitOfWork):

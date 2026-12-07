@@ -79,6 +79,9 @@ class OperationContext:
         decision: The last authorization ``Decision`` for this operation.
         tenant: Tenant the operation is confined to (tenant-scoped resources);
             ``None`` for cross-tenant callers acting on all tenants.
+        dry_run: The operation runs inside ``manager.dry_run()`` (or with
+            ``dry_run=True``): it will roll back. Hooks that call out before
+            commit should skip then (docs/dry-runs.md).
     """
 
     resource: ResourceDefinition
@@ -103,6 +106,7 @@ class OperationContext:
     documents: Any = None
     decision: Any = None
     tenant: str | None = None
+    dry_run: bool = False
     _tenant_scope: Any = field(default=None, repr=False)
     _on_rollback: list[Callback] = field(default_factory=list, repr=False)
     _on_commit: list[Callback] = field(default_factory=list, repr=False)

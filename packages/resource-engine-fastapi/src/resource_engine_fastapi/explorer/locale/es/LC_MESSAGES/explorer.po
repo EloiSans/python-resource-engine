@@ -46,6 +46,12 @@ msgstr "Enviar"
 msgid "Send the change"
 msgstr "Enviar el cambio"
 
+msgid "Try without saving"
+msgstr "Probar sin guardar"
+
+msgid "Dry run: the change ran and was rolled back. Nothing was saved."
+msgstr "Prueba: el cambio se ha ejecutado y se ha deshecho. No se ha guardado nada."
+
 msgid "Sending…"
 msgstr "Enviando…"
 

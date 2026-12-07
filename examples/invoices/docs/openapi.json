@@ -608,6 +608,18 @@
             "description": "Tenant to act on (cross-tenant callers)"
           },
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
@@ -1363,6 +1375,18 @@
             "description": "Tenant to act on (cross-tenant callers)"
           },
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
@@ -1448,6 +1472,18 @@
               "title": "Tenant"
             },
             "description": "Tenant to act on (cross-tenant callers)"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
           },
           {
             "name": "Idempotency-Key",
@@ -2310,6 +2346,18 @@
               "title": "Tenant"
             },
             "description": "Tenant to act on (cross-tenant callers)"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
           },
           {
             "name": "Idempotency-Key",
@@ -3459,6 +3507,18 @@
             "description": "Tenant to act on (cross-tenant callers)"
           },
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "If-Match",
             "in": "header",
             "required": false,
@@ -3562,6 +3622,18 @@
               "title": "Tenant"
             },
             "description": "Tenant to act on (cross-tenant callers)"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
           },
           {
             "name": "If-Match",
@@ -3897,6 +3969,18 @@
             "description": "Tenant to act on (cross-tenant callers)"
           },
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "If-Match",
             "in": "header",
             "required": false,
@@ -3994,6 +4078,18 @@
             "description": "Tenant to act on (cross-tenant callers)"
           },
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "If-Match",
             "in": "header",
             "required": false,
@@ -4089,6 +4185,18 @@
               "title": "Tenant"
             },
             "description": "Tenant to act on (cross-tenant callers)"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
           },
           {
             "name": "If-Match",
@@ -4198,6 +4306,18 @@
             "description": "Tenant to act on (cross-tenant callers)"
           },
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "If-Match",
             "in": "header",
             "required": false,
@@ -4293,6 +4413,18 @@
               "title": "Tenant"
             },
             "description": "Tenant to act on (cross-tenant callers)"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
           },
           {
             "name": "If-Match",
@@ -4392,6 +4524,18 @@
             "description": "Tenant to act on (cross-tenant callers)"
           },
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "If-Match",
             "in": "header",
             "required": false,
@@ -4487,6 +4631,18 @@
               "title": "Tenant"
             },
             "description": "Tenant to act on (cross-tenant callers)"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
           },
           {
             "name": "If-Match",
@@ -4586,6 +4742,18 @@
             "description": "Tenant to act on (cross-tenant callers)"
           },
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "If-Match",
             "in": "header",
             "required": false,
@@ -4681,6 +4849,18 @@
               "title": "Tenant"
             },
             "description": "Tenant to act on (cross-tenant callers)"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
           },
           {
             "name": "If-Match",
@@ -4788,6 +4968,18 @@
               "title": "Tenant"
             },
             "description": "Tenant to act on (cross-tenant callers)"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
           },
           {
             "name": "If-Match",
@@ -5551,6 +5743,18 @@
             "description": "Tenant to act on (cross-tenant callers)"
           },
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
@@ -6026,6 +6230,18 @@
             "description": "Tenant to act on (cross-tenant callers)"
           },
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
@@ -6111,6 +6327,18 @@
               "title": "Tenant"
             },
             "description": "Tenant to act on (cross-tenant callers)"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
           },
           {
             "name": "Idempotency-Key",
@@ -6839,6 +7067,18 @@
               "title": "Tenant"
             },
             "description": "Tenant to act on (cross-tenant callers)"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
           },
           {
             "name": "Idempotency-Key",
@@ -7922,6 +8162,18 @@
               "title": "Tenant"
             },
             "description": "Tenant to act on (cross-tenant callers)"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
           },
           {
             "name": "Idempotency-Key",
@@ -11465,6 +11717,18 @@
         "operationId": "create_authz_policies_authz_policies_post",
         "parameters": [
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
@@ -12058,6 +12322,18 @@
             }
           },
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
@@ -12125,6 +12401,18 @@
               "type": "string",
               "title": "Entity Id"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
           },
           {
             "name": "Idempotency-Key",
@@ -12244,6 +12532,18 @@
         "description": "Creates a custom role.",
         "operationId": "create_authz_roles_authz_roles_post",
         "parameters": [
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
@@ -12490,6 +12790,18 @@
             }
           },
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
@@ -12557,6 +12869,18 @@
               "type": "string",
               "title": "Entity Id"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
           },
           {
             "name": "Idempotency-Key",
@@ -12886,6 +13210,18 @@
         "description": "Gives a role to a principal or a group.",
         "operationId": "create_authz_role_assignments_authz_role_assignments_post",
         "parameters": [
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
@@ -13552,6 +13888,18 @@
             }
           },
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
@@ -13879,6 +14227,18 @@
         "description": "Creates an API key; the response carries the full key, once.",
         "operationId": "create_authz_api_keys_authz_api_keys_post",
         "parameters": [
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
@@ -14545,6 +14905,18 @@
             }
           },
           {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
@@ -14707,6 +15079,18 @@
               "type": "string",
               "title": "Entity Id"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
           },
           {
             "name": "Idempotency-Key",

@@ -149,6 +149,11 @@ Idempotency-Key: 6f1c2e4a-...
   timeout or double click, returns the first result instead of acting twice.
   Reusing a key for a different request is a 422, code `RE-E107`. See
   [idempotency](idempotency.md).
+- **Check before acting.** `?dry_run=true` on any write runs it and rolls it
+  back: the answer is the real one (the record as it would be, or the error),
+  with the header `Dry-Run: true`, and nothing is saved. `Dry-Run-Events`
+  names what it would publish (`EmailRequested`: an email would go out). Use
+  it to preview a transition or validate a form on the server. See [dry runs](dry-runs.md).
 - **Don't overwrite other people's changes.** Versioned resources answer
   reads and writes with `ETag: "3"`. Send it back as `If-Match: "3"` when
   writing:

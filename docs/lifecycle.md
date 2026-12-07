@@ -58,6 +58,7 @@ together:
   record, tenancy) and failed reads don't doom it.
 
 Message consumers use it for [exactly-once effects](messaging.md#exactly-once-effects).
+`manager.dry_run()` is the same, but always rolls back: see [dry runs](dry-runs.md).
 
 ## Hook points
 

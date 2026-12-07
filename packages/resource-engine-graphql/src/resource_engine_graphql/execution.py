@@ -73,6 +73,9 @@ class GraphQLContext:
     manager: ResourceManager
     actor: Any = None
     loaders: dict[str, BatchLoader] = field(default_factory=dict)
+    #: the events the request's dry-run mutations would have published, by
+    #: response key; ``None`` when none ran (``extensions.dryRun``)
+    dry_runs: dict[str, list[str]] | None = None
 
     def loader(self, resource: str) -> BatchLoader:
         """The batch loader of ``resource``'s records, created on first use."""
@@ -427,16 +430,20 @@ class GraphQLAdapter:
             return document
         if self.is_subscription(document, operation_name):
             return {"errors": [{"message": "Subscriptions need the WebSocket endpoint"}]}
+        context = GraphQLContext(self.manager, actor)
         result = execute(
             self.schema,
             document,
-            context_value=GraphQLContext(self.manager, actor),
+            context_value=context,
             variable_values=dict(variables) if variables else None,
             operation_name=operation_name,
         )
         if inspect.isawaitable(result):
             result = await result
-        return await self._response(result, actor)
+        out = await self._response(result, actor)
+        if context.dry_runs is not None:  # what each dry-run mutation would publish
+            out["extensions"] = {"dryRun": {"events": context.dry_runs}}
+        return out
 
     async def _response(self, result: Any, actor: Any) -> dict[str, Any]:
         out: dict[str, Any] = {"data": result.data}

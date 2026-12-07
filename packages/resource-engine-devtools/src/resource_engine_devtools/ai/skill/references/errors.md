@@ -24,6 +24,7 @@ and a `doc` link. Read the hint first.
 | RE-E002 | `ResourceNotRegistered` | 404 | Unknown resource name |
 | RE-E003 | `OperationNotEnabled` | 405 | The operation is not in `operations` |
 | RE-E007 | `TransactionDoomed` | 500 | An operation failed inside `manager.transaction()` |
+| RE-E013 | `DryRunNotSupported` | 422 | `dry_run=True` on a store that can't roll back (`transaction_scope` `none` or `compensated`), or inside `manager.transaction()` |
 | RE-E101 | `ValidationFailed` | 422 | Input does not match the schema (`details`: Pydantic errors) |
 | RE-E102 | `EntityNotFound` | 404 | No record with that id (or not visible) |
 | RE-E103 | `InvalidQuery`, `QueryNotSupported` | 400 | Filter or order field not in `Listing(filterable=)` / `sortable`, an unknown filter operator or a value of the wrong type, a search on a resource without `searchable` fields; `QueryNotSupported`: the store has no index for it (NoSQL capability flags) or can't apply operators or a search |

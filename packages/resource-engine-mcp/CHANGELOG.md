@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- Dry runs: Write tools take a `dry_run` argument, and their answer says nothing was saved and which events the real call would publish ([dry runs](https://eloisans.github.io/python-resource-engine/dry-runs.html))
+
 First release (0.1.0.dev0 is a development version, not on PyPI yet).
 
 - MCP server: every operation as a tool for AI agents, over stdio or Streamable HTTP with bearer tokens

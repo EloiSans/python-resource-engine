@@ -273,6 +273,15 @@ class _Builder:
                     "runs it once and returns the first result",
                 },
             )
+            schema.add(
+                "dry_run",
+                {
+                    "type": "boolean",
+                    "description": "Try the change without saving it: it runs in full "
+                    "(permissions, validation, hooks) and returns what the real call would, "
+                    "then rolls back",
+                },
+            )
 
     def _data(self, schema: _Schema, model: type[BaseModel] | None, what: str) -> None:
         if model is None:

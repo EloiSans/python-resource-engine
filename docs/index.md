@@ -87,6 +87,7 @@ composite
 versioning
 concurrency
 idempotency
+dry-runs
 errors
 ```
 

@@ -119,6 +119,15 @@ async def test_the_page_config_and_assets_need_no_build_step():
         data = json.loads(config.text.removeprefix("window.CONSOLE = ").rstrip(";\n"))
         assert data["labels"]["connect"] == "Conectar"
         assert {o["path"] for o in data["resources"]["notes"]} >= {"/notes", "/notes/{entity_id}"}
+        # writes can be tried: the console turns dry_run into its "Try without saving" button
+        create = next(o for o in data["resources"]["notes"] if o["method"] == "POST")
+        assert {"name": "dry_run", "in": "query"}.items() <= next(
+            p for p in create["params"] if p["name"] == "dry_run"
+        ).items()
+        assert data["labels"]["try_change"] == "Probar sin guardar"
+        console = (await api.get("/explorer/assets/console.js")).text
+        assert "dry_run=true" in console and "L.dry_run_note" in console
+        assert '"dry-run-events"' in console  # the would-be events are shown
         assert data["events"]["stream"] == "/_explorer/events/stream"
         assert data["events"]["deliveries"] == "/_explorer/events/{message_id}/deliveries"
         assert {"type": "ResourceCreated", "versions": ["1"]} in data["events"]["types"]

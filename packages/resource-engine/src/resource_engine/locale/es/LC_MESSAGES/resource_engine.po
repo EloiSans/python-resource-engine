@@ -53,6 +53,10 @@ msgctxt "RE-E012"
 msgid "There are too many changes to save together."
 msgstr "Hay demasiados cambios para guardarlos juntos."
 
+msgctxt "RE-E013"
+msgid "This change can't be tried without saving it."
+msgstr "Este cambio no se puede probar sin guardarlo."
+
 msgctxt "RE-E101"
 msgid "Some fields are not valid."
 msgstr "Algunos campos no son válidos."

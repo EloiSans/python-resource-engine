@@ -7,7 +7,15 @@ from dataclasses import dataclass
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Machine, Resource, ResourceManager, ResourceRegistry, Then, hook
+from resource_engine import (
+    ListQuery,
+    Machine,
+    Resource,
+    ResourceManager,
+    ResourceRegistry,
+    Then,
+    hook,
+)
 from resource_engine.messaging import MessageProcessor, OutboxDelivery, Outcome
 from resource_engine.ports.messaging import ReceivedMessage
 from resource_engine.testing.contracts import contract_envelope
@@ -151,3 +159,18 @@ async def test_operations_of_a_handler_store_the_deeper_depth(world):
     assert result.outcome is Outcome.ACK
     [created] = await pending(uow)
     assert (created.correlation_id, created.depth) == ("c-7", 6)
+
+
+async def test_a_dry_run_leaves_the_rows_and_the_outbox(world):
+    manager, uow = world
+    shipment = await manager.create("shipments", {"item": "book"})
+    before = len(await pending(uow))
+    tried = await manager.transition("shipments", shipment.id, "approve", dry_run=True)
+    assert (tried.status, tried.delivery) == ("approved", "sent")
+    created = await manager.create("shipments", {"item": "pen"}, dry_run=True)
+    assert created.item == "pen"
+    stored = await manager.get("shipments", shipment.id)
+    assert (stored.status, stored.delivery) == ("draft", "waiting")
+    assert len(await pending(uow)) == before
+    async with uow() as unit:
+        assert len((await unit.repository("shipments").list(ListQuery())).items) == 1

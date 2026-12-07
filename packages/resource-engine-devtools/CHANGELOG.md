@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- The AI skill explains dry runs (`dry_run=True`, `ctx.dry_run`) and lists RE-E013
+
 ## 0.1.2 (2026-12-06)
 
 - Needs `resource-engine` 0.1.3 or later
