@@ -12,6 +12,10 @@ in CI instead of in production.
 | REST API | `resource-engine docs openapi --check published.json` (`openapi_breaking_changes`) | an operation is removed before its sunset, a response field is removed or changes type, a request field or parameter becomes required |
 | GraphQL API | `resource-engine docs graphql --check schema.graphql` (`graphql_breaking_changes`) | a type or field is removed before its sunset, a field or argument changes type, an argument becomes required or a required one is added |
 
+A TypeScript front end that uses the [generated client](typescript-client.md)
+gets these changes as type errors too: `resource-engine client typescript
+--check` tells when its copy is out of date.
+
 ## Consumer: scaffold from the provider's document
 
 ```bash

@@ -13,10 +13,12 @@ GET  /authz/me          what the signed-in user may do (with an authorizer)
 Prefer GraphQL? `mount_graphql` serves the same resources at `/graphql`, with
 the same permissions and error codes (see [GraphQL](graphql.md)).
 
-Generate types and a client from `/openapi.json` (for example
-`openapi-typescript` or `orval`) and regenerate them in CI. The schemas come
-straight from the backend's Pydantic models, so a breaking change shows up as a
-type error.
+For a TypeScript front end, `resource-engine client typescript` writes a
+client that also knows the states, the transitions and the filters of each
+resource (see [TypeScript client](typescript-client.md)). Any other generator
+works from `/openapi.json` too (for example `openapi-typescript` or `orval`).
+Regenerate the client in CI. The schemas come straight from the backend's
+Pydantic models, so a breaking change shows up as a type error.
 
 ## Routes
 

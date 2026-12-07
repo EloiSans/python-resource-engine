@@ -1,0 +1,12 @@
+{
+  "name": "invoices-client-check",
+  "private": true,
+  "description": "Checks the generated TypeScript client of the invoices example: it compiles (tsc) and works against the API (e2e.ts, run by the devtools tests).",
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p ."
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}

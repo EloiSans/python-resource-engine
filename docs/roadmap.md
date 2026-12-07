@@ -624,6 +624,12 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   of the records. After every step the store, the allowed transitions, the
   outbox and the history must match the model, and a failed or dry-run call
   must leave everything as it was.
+- TypeScript client, unreleased: `resource-engine client typescript` writes
+  a dependency-free client from the OpenAPI document and the resources. It
+  types the states and the transitions each state has, the filters each list
+  allows, transition and action inputs, dry runs, versions and the error
+  codes. CI compiles the example's client with a pinned TypeScript and the
+  tests run it against the API ([TypeScript client](typescript-client.md)).
 
 ## Next
 
@@ -669,7 +675,6 @@ Lean into what sets the project apart: an execution model that developers and
 AI agents can both read, and that agents can use to check their own work. The
 framework must stay useful without AI.
 
-- A generated TypeScript client from the OpenAPI document and the resources.
 - Upgrade tooling for applications moving to a new engine version.
 
 #### Phase 4: integrations

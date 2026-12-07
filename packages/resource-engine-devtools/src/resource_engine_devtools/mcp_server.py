@@ -6,7 +6,8 @@
 
 - **Tools:** the project catalogue, ``inspect``, ``graph``, ``check``,
   ``docs validate``, the AsyncAPI document and the GraphQL schema with their
-  compatibility checks, ``explain_error`` and the scaffold commands.
+  compatibility checks, the TypeScript client, ``explain_error`` and the
+  scaffold commands.
 - **Fresh runs:** each project tool runs the CLI with ``--json`` in a new
   process in the project directory, so it sees the code as it is now (agents
   edit it between calls), and nothing the application prints can corrupt the
@@ -309,6 +310,12 @@ async def _graphql(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
     return await server.cli("docs", "graphql")
 
 
+async def _typescript_client(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
+    if args.get("check_against"):
+        return await server.cli("client", "typescript", "--json", "--check", args["check_against"])
+    return await server.cli("client", "typescript")
+
+
 async def _explain(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
     return explain_error(args["code"])
 
@@ -488,6 +495,16 @@ TOOLS = [
         "are some) and the dangerous ones, such as new enum values.",
         _schema({"check_against": {"type": "string", "description": "Published schema.graphql"}}),
         _graphql,
+    ),
+    DevTool(
+        "typescript_client",
+        "TypeScript client",
+        "The TypeScript client of the app's HTTP API (docs/typescript-client.md): "
+        "typed records, states, transitions, filters, dry runs and errors, in one "
+        "dependency-free file to write into the front end. With check_against (a "
+        "generated client.ts), whether it is up to date (exit_code 1 when it isn't).",
+        _schema({"check_against": {"type": "string", "description": "A generated client.ts"}}),
+        _typescript_client,
     ),
     DevTool(
         "explain_error",

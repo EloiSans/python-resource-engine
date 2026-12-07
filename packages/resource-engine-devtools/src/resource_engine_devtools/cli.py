@@ -277,6 +277,43 @@ def cmd_docs_openapi(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_client_typescript(args: argparse.Namespace) -> int:
+    """``resource-engine client typescript``: a TypeScript client of the API,
+    from its OpenAPI document and the resources (docs/typescript-client.md)."""
+    from resource_engine_devtools.client import render_typescript
+    from resource_engine_devtools.loader import add_paths
+
+    add_paths(find_config(Path.cwd()), Path.cwd())
+    document = _api_documents().get("openapi")
+    if document is None:
+        _emit(
+            args,
+            {"error": "no app"},
+            "error: set [tool.resource-engine] app (a FastAPI app or a factory)",
+        )
+        return 2
+    text = render_typescript(document, introspect(_registry(args)))
+    if args.check:
+        target = Path(args.check)
+        current = target.is_file() and target.read_text(encoding="utf-8") == text
+        _emit(
+            args,
+            {"current": current, "file": str(target)},
+            f"{target} is up to date."
+            if current
+            else f"{target} is out of date: run resource-engine client typescript --out {target}",
+        )
+        return 0 if current else 1
+    if args.out:
+        target = Path(args.out)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+        print(json.dumps({"written": [str(target)]}) if args.json else f"wrote {target}")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
 def cmd_docs_graphql(args: argparse.Namespace) -> int:
     """``resource-engine docs graphql``: write the GraphQL schema (SDL), or
     compare it with the published one (``--check``)."""
@@ -1030,6 +1067,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="EventRouter as module:attribute (repeatable; default: pyproject consumers)",
     )
     p.set_defaults(func=cmd_graph)
+
+    client = sub.add_parser("client", help="clients of the HTTP API").add_subparsers(
+        dest="client_command", required=True
+    )
+    p = client.add_parser(
+        "typescript",
+        parents=[common],
+        help="a TypeScript client from the OpenAPI document and the resources",
+    )
+    p.add_argument("--out", help="file to write (default: standard output)")
+    p.add_argument(
+        "--check",
+        metavar="FILE",
+        help="compare with a generated file; exit 1 when it is out of date",
+    )
+    p.set_defaults(func=cmd_client_typescript)
 
     ai = sub.add_parser("ai", help="context for AI coding agents").add_subparsers(
         dest="ai_command", required=True

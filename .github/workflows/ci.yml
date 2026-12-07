@@ -35,6 +35,16 @@ jobs:
         run: uv run resource-engine docs asyncapi --check examples/invoices/docs/asyncapi.json
       - name: The GraphQL schema stays compatible
         run: uv run resource-engine docs graphql --check examples/invoices/docs/schema.graphql
+      - name: The TypeScript client is up to date
+        run: uv run resource-engine client typescript --check examples/invoices/client/client.ts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: The TypeScript client compiles (its end-to-end run is in the tests)
+        working-directory: examples/invoices/client
+        run: |
+          npm ci --no-audit --no-fund
+          npx tsc -p .
       - name: Generated example docs are up to date
         run: |
           uv run resource-engine docs generate --out examples/invoices/docs

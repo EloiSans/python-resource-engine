@@ -123,6 +123,7 @@ security-review
 :caption: Interfaces and events
 
 frontend
+typescript-client
 graphql
 mcp
 explorer
