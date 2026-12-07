@@ -10,6 +10,7 @@ in CI instead of in production.
 | Consumer | the generated `test_<name>_consumer.py::test_contract` (`assert_consumer_contract`) | the provider stops sending a handled event, stops sending or requiring a field the model requires, changes a type, adds enum values, or its examples no longer parse |
 | Provider | `resource-engine docs asyncapi --check published.json` (`breaking_changes`) | an event or field is removed, a required field becomes optional or nullable, a type changes, or an enum gains values; compared per event version, and a version may go once its sunset has passed ([versioning](versioning.md)) |
 | REST API | `resource-engine docs openapi --check published.json` (`openapi_breaking_changes`) | an operation is removed before its sunset, a response field is removed or changes type, a request field or parameter becomes required |
+| GraphQL API | `resource-engine docs graphql --check schema.graphql` (`graphql_breaking_changes`) | a type or field is removed before its sunset, a field or argument changes type, an argument becomes required or a required one is added |
 
 ## Consumer: scaffold from the provider's document
 
@@ -126,6 +127,37 @@ BREAKING TransitionExecuted.transition: new values "archive"
 To ship a breaking change on purpose, publish it as a new event type or a new
 channel, and keep the old one until consumers have moved.
 
+## GraphQL: never break your clients
+
+The same check works for the GraphQL schema. Point
+`[tool.resource-engine] graphql` at the schema (a `GraphQLSchema`, or a
+function that builds one), commit the SDL that `docs generate` writes
+(`schema.graphql`, or `docs graphql --out`), and check every change against it:
+
+```bash
+resource-engine docs graphql --check docs/schema.graphql
+```
+
+```text
+BREAKING Field Invoice.amount changed type from Decimal to String
+BREAKING A required argument Query.invoices(status:) was added
+WARNING Enum value InvoiceStatus.ARCHIVED was added
+Compatible changes only: publish the new schema.
+```
+
+- **Breaking:** what fails a query that worked before: a removed type or
+  field, a changed field or argument type, an argument that became required
+  or a new required one. The command exits 1.
+- **Deprecated fields:** a field of a deprecated resource carries its sunset
+  in the deprecation reason (`removed on 2027-03-01`). Once that date has
+  passed, removing it is allowed, as for REST operations
+  ([versioning](versioning.md)).
+- **Warnings:** changes that don't break a valid query but may surprise a
+  client, such as a new enum value that an exhaustive `switch` misses or a
+  changed default. They are listed and don't fail the check.
+- **Output:** `--json` gives `{"breaking": [...], "dangerous": [...],
+  "changed": bool}`.
+
 ## In Python
 
 ```python
@@ -133,10 +165,12 @@ from resource_engine_devtools.contracts import (
     assert_consumer_contract,
     breaking_changes,
     consumer_problems,
+    graphql_breaking_changes,
 )
 
 problems = consumer_problems(router, "contracts/payments.asyncapi.json", channels=["payments"])
 changes = breaking_changes("published.json", current_document)  # paths or dicts
+schema_changes = graphql_breaking_changes("schema.graphql", current_schema)  # SDL, file or schema
 ```
 
 Each finding is a `Problem` with `event_type`, `path` (the field, dotted for

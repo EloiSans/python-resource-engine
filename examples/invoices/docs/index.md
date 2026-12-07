@@ -31,3 +31,4 @@ Descripcions de l'API llegibles per màquina:
 
 - [`openapi.json`](openapi.json): OpenAPI: l'API HTTP
 - [`asyncapi.json`](asyncapi.json): AsyncAPI: els esdeveniments publicats i consumits
+- [`schema.graphql`](schema.graphql): Esquema GraphQL

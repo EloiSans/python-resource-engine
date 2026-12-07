@@ -277,6 +277,56 @@ def cmd_docs_openapi(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_docs_graphql(args: argparse.Namespace) -> int:
+    """``resource-engine docs graphql``: write the GraphQL schema (SDL), or
+    compare it with the published one (``--check``)."""
+    from resource_engine_devtools.loader import add_paths
+
+    add_paths(find_config(Path.cwd()), Path.cwd())
+    sdl = _api_documents().get("graphql")
+    if sdl is None:
+        _emit(
+            args,
+            {"error": "no graphql"},
+            "error: set [tool.resource-engine] graphql (a GraphQLSchema or a factory)",
+        )
+        return 2
+    text = sdl.rstrip("\n") + "\n"
+    if args.check:
+        from resource_engine_devtools.contracts import (
+            graphql_breaking_changes,
+            graphql_dangerous_changes,
+        )
+
+        published = Path(args.check).read_text(encoding="utf-8")
+        problems = graphql_breaking_changes(published, text)
+        warnings = graphql_dangerous_changes(published, text)
+        current = published.strip() == text.strip()
+        lines = [f"BREAKING {p.message}" for p in problems]
+        lines += [f"WARNING {w.message}" for w in warnings]
+        if not problems:
+            lines.append(
+                "Same as the published schema."
+                if current
+                else "Compatible changes only: publish the new schema."
+            )
+        data = {
+            "breaking": [p.to_dict() for p in problems],
+            "dangerous": [w.to_dict() for w in warnings],
+            "changed": not current,
+        }
+        _emit(args, data, "\n".join(lines))
+        return 1 if problems else 0
+    if args.out:
+        target = Path(args.out)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+        print(json.dumps({"written": [str(target)]}) if args.json else f"wrote {target}")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
 def _templates() -> dict[str, Any]:
     """The renderer named in ``[tool.resource-engine] templates``, for the docs."""
     config = find_config(Path.cwd())
@@ -925,6 +975,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="compare with the published document; exit 1 on changes that break clients",
     )
     p.set_defaults(func=cmd_docs_openapi)
+    p = docs.add_parser(
+        "graphql",
+        parents=[common],
+        help="GraphQL schema (SDL) of the app ([tool.resource-engine] graphql)",
+    )
+    p.add_argument("--out", help="file to write (default: standard output)")
+    p.add_argument(
+        "--check",
+        metavar="PUBLISHED",
+        help="compare with the published schema; exit 1 on changes that break clients",
+    )
+    p.set_defaults(func=cmd_docs_graphql)
     from resource_engine_devtools.documentation.generators.site import MERMAID_URL
 
     p = docs.add_parser(

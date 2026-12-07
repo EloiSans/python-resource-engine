@@ -121,6 +121,7 @@ same command:
 | `check` | Architecture, hook/effect, gate and event lints (RE-C001…C006) |
 | `docs_validate` | Documentation rules (RE-D001…D011), strict by default; only the findings |
 | `asyncapi` | The AsyncAPI document, or with `check_against` the changes that would break consumers |
+| `graphql` | The GraphQL schema, or with `check_against` the changes that would break clients |
 | `explain_error` | What an `RE-E`, `RE-C` or `RE-D` code means and what to change |
 | `scaffold_resource`, `scaffold_action`, `scaffold_state_machine`, `scaffold_consumer`, `scaffold_hook`, `scaffold_event`, `scaffold_slot`, `scaffold_reference`, `scaffold_policy` | The [scaffold](scaffold.md) commands, with `dry_run` |
 

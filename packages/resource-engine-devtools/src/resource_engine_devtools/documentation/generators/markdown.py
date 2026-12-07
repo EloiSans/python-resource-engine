@@ -771,8 +771,10 @@ def _kind(kind: str) -> str:
 
 def _words() -> dict[str, str]:
     """Edge and node kinds for the diagrams, in the docs language."""
-    kinds = ("references", "links", "view_of", "extends", "publishes", "reacts", "consumes")
-    kinds += ("emails", "documents", "reads", "writes")
+    kinds = (
+        *("references", "links", "view_of", "extends", "publishes", "reacts", "consumes"),
+        *("emails", "documents", "reads", "writes"),
+    )
     words = {kind: _kind(kind) for kind in kinds}
     words |= {"email": t("email"), "document": t("document"), "consumer": t("consumer")}
     # in a diagram the arrow goes from the event: it sets the process or consumer off

@@ -139,6 +139,7 @@ authz = "invoices.bootstrap:authz"
 policies = "invoices.authz:SEED_POLICIES"
 templates = "invoices.notifications:templates"
 app = "invoices.app:create_app"   # its OpenAPI next to the docs (openapi.json)
+graphql = "invoices.graphql_api:schema"   # its SDL next to the docs (schema.graphql)
 metadata = "invoices.infrastructure.persistence:metadata"
 paths = ["examples"]
 

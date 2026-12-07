@@ -18,7 +18,10 @@ This order is part of the public contract and is covered by tests
 | 9 | Build the result (read schema, without the fields the caller may not read), store it under the idempotency key if one was sent ([idempotency](idempotency.md)), write the audit entry, stage events (outbox), commit | yes | |
 | 10 | Post-commit | no | `ctx.on_commit` callbacks, `after_commit` hooks, then event delivery |
 
-Before a transition's hooks (step 6), slots with `required_for` that event need an
+On a transition, the record's current state must have that transition before
+step 6 (RE-E201), so `before_transition` hooks don't run for a transition that
+can't happen. Guards run later, when the machine fires in step 7, so they can
+read what the hooks set. Then slots with `required_for` that event need an
 available document (RE-E606); deleting an entity discards its documents in step 7.
 See [documents](documents.md).
 

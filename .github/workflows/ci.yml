@@ -33,6 +33,8 @@ jobs:
         run: uv run resource-engine i18n status --strict
       - name: Published events stay compatible (AsyncAPI)
         run: uv run resource-engine docs asyncapi --check examples/invoices/docs/asyncapi.json
+      - name: The GraphQL schema stays compatible
+        run: uv run resource-engine docs graphql --check examples/invoices/docs/schema.graphql
       - name: Generated example docs are up to date
         run: |
           uv run resource-engine docs generate --out examples/invoices/docs

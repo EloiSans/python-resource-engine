@@ -100,6 +100,9 @@ type Mutation {
 - **Exports:** with a blob store, `exportInvoices(format, orderBy, filter)`
   queues a background export and `export(id)` follows it (see
   [exports](exports.md#graphql-and-mcp)).
+- **Its SDL:** `resource-engine docs graphql` prints it, and `--check` compares
+  it with the published one, so a change that breaks clients fails CI
+  ([contracts](contracts.md#graphql-never-break-your-clients)).
 
 ## Relations
 

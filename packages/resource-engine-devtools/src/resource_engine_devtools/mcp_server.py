@@ -4,9 +4,9 @@
 {"mcpServers": {"resource-engine": {"command": "uv", "args": ["run", "resource-engine", "mcp"]}}}
 ```
 
-- **Tools:** the project catalogue, ``inspect``, ``check``, ``docs validate``,
-  the AsyncAPI document and its compatibility check, ``explain_error`` and the
-  scaffold commands.
+- **Tools:** the project catalogue, ``inspect``, ``graph``, ``check``,
+  ``docs validate``, the AsyncAPI document and the GraphQL schema with their
+  compatibility checks, ``explain_error`` and the scaffold commands.
 - **Fresh runs:** each project tool runs the CLI with ``--json`` in a new
   process in the project directory, so it sees the code as it is now (agents
   edit it between calls), and nothing the application prints can corrupt the
@@ -303,6 +303,12 @@ async def _asyncapi(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
     return await server.cli("docs", "asyncapi")
 
 
+async def _graphql(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
+    if args.get("check_against"):
+        return await server.cli("docs", "graphql", "--json", "--check", args["check_against"])
+    return await server.cli("docs", "graphql")
+
+
 async def _explain(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
     return explain_error(args["code"])
 
@@ -473,6 +479,15 @@ TOOLS = [
         "(exit_code 1 when there are some).",
         _schema({"check_against": {"type": "string", "description": "Published asyncapi.json"}}),
         _asyncapi,
+    ),
+    DevTool(
+        "graphql",
+        "GraphQL schema",
+        "The GraphQL schema (SDL) of the app. With check_against (the published "
+        "schema.graphql), the changes that would break clients (exit_code 1 when there "
+        "are some) and the dangerous ones, such as new enum values.",
+        _schema({"check_against": {"type": "string", "description": "Published schema.graphql"}}),
+        _graphql,
     ),
     DevTool(
         "explain_error",

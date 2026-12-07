@@ -47,7 +47,11 @@ uv run pytest --cov                     # coverage: 90% overall, 93% core
   on it: filter keys and values, search, the condition language, and SQL
   keeping exactly the rows the in-memory store keeps (`test_properties.py`
   in the core and in the SQLAlchemy adapter). A store that compiles
-  conditions gets the same kind of test.
+  conditions gets the same kind of test. A stateful test
+  (`test_lifecycle_properties.py`) runs random sequences of writes,
+  transitions, follow-ups, dry runs and failing calls against a model: the
+  store, the allowed transitions, the outbox and the history must always
+  match it.
 - **The architecture.** Ports and neutral logic live in the core
   (`resource-engine`); vendor specifics live in adapters, which depend on the
   core and never the other way round. See [architecture](docs/architecture.md).

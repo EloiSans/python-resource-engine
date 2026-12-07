@@ -1,0 +1,1321 @@
+"""A decimal number as a string ("120.50"), never a float."""
+scalar Decimal
+
+"""An ISO 8601 date (2026-11-25)."""
+scalar Date
+
+"""An ISO 8601 timestamp with a time zone."""
+scalar DateTime
+
+"""Any JSON value."""
+scalar JSON
+
+type Query {
+  """Consulta un client."""
+  customer(id: Int!, tenant: String): Customer
+
+  """Llista els clients, filtrables per país i nom."""
+  customers(
+    offset: Int = 0
+    limit: Int = 50
+
+    """Fields to sort by (id, name); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: CustomerFilter
+    tenant: String
+  ): CustomerPage!
+
+  """Consulta una factura."""
+  invoice(id: Int!, tenant: String): Invoice
+
+  """Llista les factures, filtrables per estat i client."""
+  invoices(
+    offset: Int = 0
+    limit: Int = 50
+
+    """Fields to sort by (id, amount, issueDate); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: InvoiceFilter
+    tenant: String
+  ): InvoicePage!
+
+  """Consulta una etiqueta."""
+  tag(id: Int!, tenant: String): Tag
+
+  """Llista les etiquetes."""
+  tags(
+    offset: Int = 0
+    limit: Int = 50
+
+    """Fields to sort by (name); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: TagFilter
+    tenant: String
+  ): TagPage!
+
+  """Consulta una assignació."""
+  invoiceTag(id: Int!, tenant: String): InvoiceTag
+
+  """Llista les assignacions d'etiquetes."""
+  invoiceTags(
+    offset: Int = 0
+    limit: Int = 50
+
+    """Fields to sort by (); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: InvoiceTagFilter
+    tenant: String
+  ): InvoiceTagPage!
+
+  """Consulta el cobrament d'una factura."""
+  invoicePayment(id: Int!, tenant: String): InvoicePayment
+
+  """Llista els cobraments en curs i acabats."""
+  invoicePayments(
+    offset: Int = 0
+    limit: Int = 50
+
+    """Fields to sort by (id); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: InvoicePaymentFilter
+    tenant: String
+  ): InvoicePaymentPage!
+
+  """Consulta el saldo d'un client."""
+  customerBalance(id: Int!, tenant: String): CustomerBalance
+
+  """Llista els saldos dels clients amb factures, ordenables per import."""
+  customerBalances(
+    offset: Int = 0
+    limit: Int = 50
+
+    """
+    Fields to sort by (total, outstanding, paid, lastIssueDate); prefix '-' for descending
+    """
+    orderBy: [String!]
+    filter: CustomerBalanceFilter
+    tenant: String
+  ): CustomerBalancePage!
+
+  """Returns a document's metadata."""
+  document(id: String!): Document
+
+  """Lists documents, filterable by owner, slot and status."""
+  documents(
+    offset: Int = 0
+    limit: Int = 50
+
+    """
+    Fields to sort by (createdAt, filename, size); prefix '-' for descending
+    """
+    orderBy: [String!]
+    filter: DocumentFilter
+  ): DocumentPage!
+
+  """Returns an access policy."""
+  authzPolicy(id: String!): AuthzPolicy
+
+  """Lists the access policies."""
+  authzPolicies(
+    offset: Int = 0
+    limit: Int = 50
+
+    """
+    Fields to sort by (name, createdAt, updatedAt); prefix '-' for descending
+    """
+    orderBy: [String!]
+    filter: AuthzPolicyFilter
+  ): AuthzPolicyPage!
+
+  """Returns a custom role."""
+  authzRole(id: String!): AuthzRole
+
+  """Lists the custom roles."""
+  authzRoles(
+    offset: Int = 0
+    limit: Int = 50
+
+    """Fields to sort by (name); prefix '-' for descending"""
+    orderBy: [String!]
+  ): AuthzRolePage!
+
+  """Returns a role assignment."""
+  authzRoleAssignment(id: String!): AuthzRoleAssignment
+
+  """Lists role assignments, filterable by role, principal or group."""
+  authzRoleAssignments(
+    offset: Int = 0
+    limit: Int = 50
+
+    """Fields to sort by (); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: AuthzRoleAssignmentFilter
+  ): AuthzRoleAssignmentPage!
+
+  """Returns an API key (never its secret)."""
+  authzApiKey(id: String!): AuthzApiKey
+
+  """Lists the API keys (never their secrets)."""
+  authzApiKeys(
+    offset: Int = 0
+    limit: Int = 50
+
+    """
+    Fields to sort by (name, createdAt, lastUsedAt, expiresAt); prefix '-' for descending
+    """
+    orderBy: [String!]
+    filter: AuthzApiKeyFilter
+  ): AuthzApiKeyPage!
+
+  """Returns an audit entry."""
+  auditLogById(id: String!): AuditLog
+
+  """
+  Lists audit entries; filter by resource and entity_id for a record's history.
+  """
+  auditLog(
+    offset: Int = 0
+    limit: Int = 50
+
+    """Fields to sort by (at); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: AuditLogFilter
+  ): AuditLogPage!
+
+  """A background export of yours"""
+  export(id: String!): Export
+}
+
+"""Clients als quals l'organització emet factures."""
+type Customer {
+  id: Int!
+
+  """Organització propietària (tenant); la posa el motor a partir del token"""
+  organization: String
+  name: String
+  taxId: String
+  country: String
+  email: String
+
+  """
+  The invoices records whose customer_id is this record (null when they cannot be listed)
+  """
+  invoices(
+    offset: Int = 0
+    limit: Int = 50
+
+    """Fields to sort by (id, amount, issueDate); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: InvoiceFilter
+    tenant: String
+  ): InvoicePage
+
+  """
+  The customer_balances records whose customer_id is this record (null when they cannot be listed)
+  """
+  balance(
+    offset: Int = 0
+    limit: Int = 50
+
+    """
+    Fields to sort by (total, outstanding, paid, lastIssueDate); prefix '-' for descending
+    """
+    orderBy: [String!]
+    filter: CustomerBalanceFilter
+    tenant: String
+  ): CustomerBalancePage
+}
+
+"""A page of invoices: items, total (every match), offset, limit"""
+type InvoicePage {
+  items: [Invoice!]!
+  total: Int!
+  offset: Int!
+  limit: Int!
+}
+
+"""Gestió de factures de l'organització."""
+type Invoice {
+  id: Int!
+  customer: String
+  amount: Decimal
+  issueDate: Date
+
+  """
+  Client registrat (customers); el nom de `customer` es manté per compatibilitat
+  """
+  customerId: Int
+  notes: String
+  status: String
+  rejectionReason: String
+
+  """Quan va entrar a l'estat actual (el posa el motor)"""
+  statusChangedAt: DateTime
+
+  """Estat de l'enviament al client (màquina delivery)"""
+  deliveryStatus: String
+
+  """Versió del registre (ETag); envia-la a If-Match"""
+  version: Int
+
+  """Organització propietària (tenant); la posa el motor a partir del token"""
+  organization: String
+
+  """Client registrat al qual s'emet la factura."""
+  customerRecord: Customer
+
+  """
+  The invoice_payments records whose invoice_id is this record (null when they cannot be listed)
+  """
+  payments(
+    offset: Int = 0
+    limit: Int = 50
+
+    """Fields to sort by (id); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: InvoicePaymentFilter
+    tenant: String
+  ): InvoicePaymentPage
+
+  """The tags linked through invoice_tags (null when they cannot be listed)"""
+  tags(
+    offset: Int = 0
+    limit: Int = 50
+
+    """Fields to sort by (name); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: TagFilter
+    tenant: String
+  ): TagPage
+
+  """Transitions the caller may run on the record now"""
+  allowedTransitions: [String!]
+}
+
+"""A page of invoice_payments: items, total (every match), offset, limit"""
+type InvoicePaymentPage {
+  items: [InvoicePayment!]!
+  total: Int!
+  offset: Int!
+  limit: Int!
+}
+
+"""Cobrament de les factures aprovades."""
+type InvoicePayment {
+  """Factura aprovada"""
+  invoiceId: Int
+
+  """Import a cobrar"""
+  amount: Decimal
+  id: Int!
+
+  """awaiting, overdue o settled"""
+  status: String
+
+  """Últim canvi d'estat"""
+  statusChangedAt: DateTime
+
+  """Organització propietària (tenant); la posa el motor a partir del token"""
+  organization: String
+
+  """The invoices record of invoice_id (null when unreadable)"""
+  invoice: Invoice
+}
+
+input InvoicePaymentFilter {
+  status: String
+  statusNe: String
+  statusIn: [String!]
+  statusNin: [String!]
+  invoiceId: Int
+  invoiceIdNe: Int
+  invoiceIdLt: Int
+  invoiceIdLte: Int
+  invoiceIdGt: Int
+  invoiceIdGte: Int
+  invoiceIdIn: [Int!]
+  invoiceIdNin: [Int!]
+  invoice: InvoiceFieldFilter
+}
+
+input InvoiceFieldFilter {
+  status: String
+  deliveryStatus: String
+  customer: String
+  customerId: Int
+}
+
+"""A page of tags: items, total (every match), offset, limit"""
+type TagPage {
+  items: [Tag!]!
+  total: Int!
+  offset: Int!
+  limit: Int!
+}
+
+"""Etiquetes per classificar factures."""
+type Tag {
+  """Nom visible"""
+  name: String
+
+  """Color a la interfície"""
+  color: String
+  id: Int!
+
+  """Organització propietària (tenant); la posa el motor a partir del token"""
+  organization: String
+
+  """
+  The invoices linked through invoice_tags (null when they cannot be listed)
+  """
+  invoices(
+    offset: Int = 0
+    limit: Int = 50
+
+    """Fields to sort by (id, amount, issueDate); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: InvoiceFilter
+    tenant: String
+  ): InvoicePage
+}
+
+input InvoiceFilter {
+  status: String
+  statusNe: String
+  statusIn: [String!]
+  statusNin: [String!]
+  deliveryStatus: String
+  deliveryStatusNe: String
+  deliveryStatusIn: [String!]
+  deliveryStatusNin: [String!]
+  customer: String
+  customerNe: String
+  customerIn: [String!]
+  customerNin: [String!]
+  customerId: Int
+  customerIdNe: Int
+  customerIdLt: Int
+  customerIdLte: Int
+  customerIdGt: Int
+  customerIdGte: Int
+  customerIdIn: [Int!]
+  customerIdNin: [Int!]
+  customerRecord: CustomerFieldFilter
+}
+
+input CustomerFieldFilter {
+  country: String
+  name: String
+  taxId: String
+}
+
+input TagFilter {
+  name: String
+  nameNe: String
+  nameIn: [String!]
+  nameNin: [String!]
+}
+
+"""A page of customer_balances: items, total (every match), offset, limit"""
+type CustomerBalancePage {
+  items: [CustomerBalance!]!
+  total: Int!
+  offset: Int!
+  limit: Int!
+}
+
+"""Saldo de facturació de cada client, calculat a partir de les factures."""
+type CustomerBalance {
+  """Client (customers)"""
+  customerId: Int!
+
+  """Organització propietària (tenant); la posa el motor a partir del token"""
+  organization: String
+
+  """Nombre de factures"""
+  invoices: Int
+
+  """Import total de les factures"""
+  total: Decimal
+
+  """Import pendent d'aprovar o de cobrar"""
+  outstanding: Decimal
+
+  """Import cobrat"""
+  paid: Decimal
+
+  """Data d'emissió més recent"""
+  lastIssueDate: Date
+
+  """El client."""
+  customer: Customer
+}
+
+input CustomerBalanceFilter {
+  customerId: Int
+  customerIdNe: Int
+  customerIdLt: Int
+  customerIdLte: Int
+  customerIdGt: Int
+  customerIdGte: Int
+  customerIdIn: [Int!]
+  customerIdNin: [Int!]
+  customer: CustomerFieldFilter
+}
+
+"""A page of customers: items, total (every match), offset, limit"""
+type CustomerPage {
+  items: [Customer!]!
+  total: Int!
+  offset: Int!
+  limit: Int!
+}
+
+input CustomerFilter {
+  country: String
+  countryNe: String
+  countryIn: [String!]
+  countryNin: [String!]
+  name: String
+  nameNe: String
+  nameIn: [String!]
+  nameNin: [String!]
+  taxId: String
+  taxIdNe: String
+  taxIdIn: [String!]
+  taxIdNin: [String!]
+}
+
+"""Etiquetes assignades a factures (molts a molts)."""
+type InvoiceTag {
+  """Factura"""
+  invoiceId: Int
+
+  """Etiqueta"""
+  tagId: Int
+  id: Int!
+
+  """Organització propietària (tenant); la posa el motor a partir del token"""
+  organization: String
+
+  """The invoices record of invoice_id (null when unreadable)"""
+  invoice: Invoice
+
+  """The tags record of tag_id (null when unreadable)"""
+  tag: Tag
+}
+
+"""A page of invoice_tags: items, total (every match), offset, limit"""
+type InvoiceTagPage {
+  items: [InvoiceTag!]!
+  total: Int!
+  offset: Int!
+  limit: Int!
+}
+
+input InvoiceTagFilter {
+  invoiceId: Int
+  invoiceIdNe: Int
+  invoiceIdLt: Int
+  invoiceIdLte: Int
+  invoiceIdGt: Int
+  invoiceIdGte: Int
+  invoiceIdIn: [Int!]
+  invoiceIdNin: [Int!]
+  tagId: Int
+  tagIdNe: Int
+  tagIdLt: Int
+  tagIdLte: Int
+  tagIdGt: Int
+  tagIdGte: Int
+  tagIdIn: [Int!]
+  tagIdNin: [Int!]
+  invoice: InvoiceFieldFilter
+  tag: TagFieldFilter
+}
+
+input TagFieldFilter {
+  name: String
+}
+
+"""Files attached to entities of other resources."""
+type Document {
+  """Document identifier"""
+  id: String!
+
+  """Resource the document belongs to"""
+  ownerResource: String
+
+  """Identifier of the owning entity"""
+  ownerId: String
+
+  """Slot of the owning resource"""
+  slot: String
+
+  """pending, processing, available, rejected or deleted"""
+  status: String
+
+  """Original file name (sanitised)"""
+  filename: String
+
+  """MIME type"""
+  contentType: String
+
+  """Size in bytes"""
+  size: Int
+
+  """SHA-256 of the content, hex"""
+  sha256: String
+
+  """When it was attached"""
+  createdAt: DateTime
+
+  """Actor that attached it"""
+  createdBy: String
+
+  """Data from processing"""
+  metadata: JSON
+
+  """Why processing rejected it"""
+  error: String
+}
+
+"""A page of documents: items, total (every match), offset, limit"""
+type DocumentPage {
+  items: [Document!]!
+  total: Int!
+  offset: Int!
+  limit: Int!
+}
+
+input DocumentFilter {
+  ownerResource: String
+  ownerResourceNe: String
+  ownerResourceIn: [String!]
+  ownerResourceNin: [String!]
+  ownerId: String
+  ownerIdNe: String
+  ownerIdIn: [String!]
+  ownerIdNin: [String!]
+  slot: String
+  slotNe: String
+  slotIn: [String!]
+  slotNin: [String!]
+  status: String
+  statusNe: String
+  statusIn: [String!]
+  statusNin: [String!]
+}
+
+"""Access policies (ABAC), managed from the front end."""
+type AuthzPolicy {
+  """Policy id"""
+  id: String!
+
+  """Short name"""
+  name: String
+
+  """What it allows or denies"""
+  description: String
+
+  """allow or deny"""
+  effect: String
+
+  """Who it applies to"""
+  subjects: JSON
+
+  """Action patterns"""
+  actions: [String]
+
+  """Condition (JSON)"""
+  condition: JSON
+
+  """Whether it is evaluated"""
+  enabled: Boolean
+
+  """Creation time"""
+  createdAt: DateTime
+
+  """Who created it"""
+  createdBy: String
+
+  """Last change"""
+  updatedAt: DateTime
+
+  """Who changed it last"""
+  updatedBy: String
+}
+
+"""A page of authz_policies: items, total (every match), offset, limit"""
+type AuthzPolicyPage {
+  items: [AuthzPolicy!]!
+  total: Int!
+  offset: Int!
+  limit: Int!
+}
+
+input AuthzPolicyFilter {
+  effect: String
+  effectNe: String
+  effectIn: [String!]
+  effectNin: [String!]
+  enabled: Boolean
+  enabledNe: Boolean
+  name: String
+  nameNe: String
+  nameIn: [String!]
+  nameNin: [String!]
+}
+
+"""
+Custom roles, created from the front end. System roles are defined in code.
+"""
+type AuthzRole {
+  """Role name"""
+  name: String!
+
+  """What the role is for"""
+  description: String
+
+  """Creation time"""
+  createdAt: DateTime
+}
+
+"""A page of authz_roles: items, total (every match), offset, limit"""
+type AuthzRolePage {
+  items: [AuthzRole!]!
+  total: Int!
+  offset: Int!
+  limit: Int!
+}
+
+"""
+Roles given to principals or groups from the front end (used by     ``StoredRoleSource``).
+"""
+type AuthzRoleAssignment {
+  """Assignment id"""
+  id: String!
+
+  """Role name"""
+  role: String
+
+  """Principal id"""
+  principal: String
+
+  """Group"""
+  group: String
+
+  """Creation time"""
+  createdAt: DateTime
+
+  """Who assigned it"""
+  createdBy: String
+}
+
+"""
+A page of authz_role_assignments: items, total (every match), offset, limit
+"""
+type AuthzRoleAssignmentPage {
+  items: [AuthzRoleAssignment!]!
+  total: Int!
+  offset: Int!
+  limit: Int!
+}
+
+input AuthzRoleAssignmentFilter {
+  role: String
+  roleNe: String
+  roleIn: [String!]
+  roleNin: [String!]
+  principal: String
+  principalNe: String
+  principalIn: [String!]
+  principalNin: [String!]
+  group: String
+  groupNe: String
+  groupIn: [String!]
+  groupNin: [String!]
+}
+
+"""API keys for machine clients that cannot use OAuth."""
+type AuthzApiKey {
+  """Key id: the key starts with rek_<id>_"""
+  id: String!
+  name: String
+  roles: [String]
+  tenant: String
+
+  """active or revoked"""
+  status: String
+  expiresAt: DateTime
+
+  """Last request (to a minute)"""
+  lastUsedAt: DateTime
+  createdAt: DateTime
+  createdBy: String
+
+  """
+  The full key, only in the create response: store it now, it is not shown again
+  """
+  key: String
+
+  """Transitions the caller may run on the record now"""
+  allowedTransitions: [String!]
+}
+
+"""A page of authz_api_keys: items, total (every match), offset, limit"""
+type AuthzApiKeyPage {
+  items: [AuthzApiKey!]!
+  total: Int!
+  offset: Int!
+  limit: Int!
+}
+
+input AuthzApiKeyFilter {
+  status: String
+  statusNe: String
+  statusIn: [String!]
+  statusNin: [String!]
+  tenant: String
+  tenantNe: String
+  tenantIn: [String!]
+  tenantNin: [String!]
+  createdBy: String
+  createdByNe: String
+  createdByIn: [String!]
+  createdByNin: [String!]
+}
+
+"""Audit trail: committed changes and refused attempts."""
+type AuditLog {
+  """Entry id"""
+  id: String!
+
+  """When it happened (UTC)"""
+  at: DateTime
+
+  """Principal id, system:<job> or null (anonymous)"""
+  actor: String
+
+  """Application roles of the actor at the time"""
+  actorRoles: [String]
+
+  """Resource name"""
+  resource: String
+
+  """Target record"""
+  entityId: String
+
+  """Tenant of the record or operation"""
+  tenant: String
+
+  """create, update, delete, transition, action, attach..."""
+  operation: String
+
+  """Permission action, e.g. transition:approve"""
+  action: String
+
+  """ok, denied or failed"""
+  outcome: String
+
+  """field → {from, to}; masked fields → {changed: true}"""
+  changes: JSON
+
+  """Transition, input, documents, denial reason"""
+  details: JSON
+
+  """Shared with logs and events"""
+  correlationId: String
+
+  """Seal covering the entry; null until sealed"""
+  seal: Int
+}
+
+"""A page of audit_log: items, total (every match), offset, limit"""
+type AuditLogPage {
+  items: [AuditLog!]!
+  total: Int!
+  offset: Int!
+  limit: Int!
+}
+
+input AuditLogFilter {
+  resource: String
+  resourceNe: String
+  resourceIn: [String!]
+  resourceNin: [String!]
+  entityId: String
+  entityIdNe: String
+  entityIdIn: [String!]
+  entityIdNin: [String!]
+  tenant: String
+  tenantNe: String
+  tenantIn: [String!]
+  tenantNin: [String!]
+  actor: String
+  actorNe: String
+  actorIn: [String!]
+  actorNin: [String!]
+  outcome: String
+  outcomeNe: String
+  outcomeIn: [String!]
+  outcomeNin: [String!]
+  operation: String
+  operationNe: String
+  operationIn: [String!]
+  operationNin: [String!]
+  correlationId: String
+  correlationIdNe: String
+  correlationIdIn: [String!]
+  correlationIdNin: [String!]
+  seal: Int
+  sealNe: Int
+  sealLt: Int
+  sealLte: Int
+  sealGt: Int
+  sealGte: Int
+  sealIn: [Int!]
+  sealNin: [Int!]
+}
+
+"""A background export"""
+type Export {
+  id: String!
+  resource: String!
+  format: ExportFormat!
+
+  """pending, running, done or failed"""
+  status: String!
+
+  """Rows that matched when requested"""
+  rows: Int
+  filename: String
+  size: Int
+  createdAt: String
+  startedAt: String
+  finishedAt: String
+  expiresAt: String
+  error: JSON
+
+  """HTTP path of the file, once done"""
+  contentPath: String!
+
+  """A presigned URL of the file, once done (stores that sign URLs)"""
+  downloadUrl: String
+}
+
+"""Export file format"""
+enum ExportFormat {
+  CSV
+  XLSX
+}
+
+type Mutation {
+  """Dona d'alta un client."""
+  createCustomer(data: CustomerCreateInput!, idempotencyKey: String, dryRun: Boolean, tenant: String): Customer
+
+  """Modifica les dades d'un client."""
+  updateCustomer(id: Int!, data: CustomerUpdateInput!, idempotencyKey: String, dryRun: Boolean, tenant: String): Customer
+
+  """Elimina un client que no té factures."""
+  deleteCustomer(id: Int!, idempotencyKey: String, dryRun: Boolean, tenant: String): Boolean
+
+  """
+  Export customers as CSV or XLSX in the background, with the list's filters, sorting and permissions; follow it with export(id)
+  """
+  exportCustomers(
+    """Fields to sort by (id, name); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: CustomerFilter
+    tenant: String
+    format: ExportFormat! = CSV
+  ): Export!
+
+  """Crea una factura en estat esborrany."""
+  createInvoice(data: InvoiceCreateInput!, idempotencyKey: String, dryRun: Boolean, tenant: String): Invoice
+
+  """Modifica una factura mentre és un esborrany."""
+  updateInvoice(id: Int!, data: InvoiceUpdateInput!, expectedVersion: Int, idempotencyKey: String, dryRun: Boolean, tenant: String): Invoice
+
+  """Elimina una factura en esborrany."""
+  deleteInvoice(id: Int!, expectedVersion: Int, idempotencyKey: String, dryRun: Boolean, tenant: String): Boolean
+
+  """Run the submit transition"""
+  submitInvoice(id: Int!, expectedVersion: Int, idempotencyKey: String, dryRun: Boolean, tenant: String): Invoice
+
+  """Run the approve transition"""
+  approveInvoice(id: Int!, expectedVersion: Int, idempotencyKey: String, dryRun: Boolean, tenant: String): Invoice
+
+  """Run the reject transition"""
+  rejectInvoice(id: Int!, data: RejectInvoiceInput!, expectedVersion: Int, idempotencyKey: String, dryRun: Boolean, tenant: String): Invoice
+
+  """Run the pay transition"""
+  payInvoice(id: Int!, expectedVersion: Int, idempotencyKey: String, dryRun: Boolean, tenant: String): Invoice
+
+  """Run the reopen transition"""
+  reopenInvoice(id: Int!, expectedVersion: Int, idempotencyKey: String, dryRun: Boolean, tenant: String): Invoice
+
+  """Run the send transition"""
+  sendInvoice(id: Int!, expectedVersion: Int, idempotencyKey: String, dryRun: Boolean, tenant: String): Invoice
+
+  """Run the bounce transition"""
+  bounceInvoice(id: Int!, expectedVersion: Int, idempotencyKey: String, dryRun: Boolean, tenant: String): Invoice
+
+  """Run the resend transition"""
+  resendInvoice(id: Int!, expectedVersion: Int, idempotencyKey: String, dryRun: Boolean, tenant: String): Invoice
+
+  """Aplica un descompte percentual a l'import d'una factura."""
+  recalculateTotalsInvoice(id: Int!, data: ApplyDiscountInput!, expectedVersion: Int, idempotencyKey: String, dryRun: Boolean, tenant: String): Invoice
+
+  """
+  Genera un resum en Markdown de la factura i l'adjunta a la ranura ``summary``.
+  """
+  renderSummaryInvoice(id: Int!, expectedVersion: Int, idempotencyKey: String, dryRun: Boolean, tenant: String): Invoice
+
+  """
+  Export invoices as CSV or XLSX in the background, with the list's filters, sorting and permissions; follow it with export(id)
+  """
+  exportInvoices(
+    """Fields to sort by (id, amount, issueDate); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: InvoiceFilter
+    tenant: String
+    format: ExportFormat! = CSV
+  ): Export!
+
+  """Crea una etiqueta."""
+  createTag(data: TagCreateInput!, idempotencyKey: String, dryRun: Boolean, tenant: String): Tag
+
+  """Canvia el nom o el color d'una etiqueta."""
+  updateTag(id: Int!, data: TagCreateInput!, idempotencyKey: String, dryRun: Boolean, tenant: String): Tag
+
+  """Elimina una etiqueta i les seves assignacions."""
+  deleteTag(id: Int!, idempotencyKey: String, dryRun: Boolean, tenant: String): Boolean
+
+  """
+  Export tags as CSV or XLSX in the background, with the list's filters, sorting and permissions; follow it with export(id)
+  """
+  exportTags(
+    """Fields to sort by (name); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: TagFilter
+    tenant: String
+    format: ExportFormat! = CSV
+  ): Export!
+
+  """Assigna una etiqueta a una factura."""
+  createInvoiceTag(data: InvoiceTagCreateInput!, idempotencyKey: String, dryRun: Boolean, tenant: String): InvoiceTag
+
+  """Treu una etiqueta d'una factura."""
+  deleteInvoiceTag(id: Int!, idempotencyKey: String, dryRun: Boolean, tenant: String): Boolean
+
+  """
+  Export invoice_tags as CSV or XLSX in the background, with the list's filters, sorting and permissions; follow it with export(id)
+  """
+  exportInvoiceTags(
+    """Fields to sort by (); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: InvoiceTagFilter
+    tenant: String
+    format: ExportFormat! = CSV
+  ): Export!
+
+  """
+  Export invoice_payments as CSV or XLSX in the background, with the list's filters, sorting and permissions; follow it with export(id)
+  """
+  exportInvoicePayments(
+    """Fields to sort by (id); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: InvoicePaymentFilter
+    tenant: String
+    format: ExportFormat! = CSV
+  ): Export!
+
+  """
+  Export customer_balances as CSV or XLSX in the background, with the list's filters, sorting and permissions; follow it with export(id)
+  """
+  exportCustomerBalances(
+    """
+    Fields to sort by (total, outstanding, paid, lastIssueDate); prefix '-' for descending
+    """
+    orderBy: [String!]
+    filter: CustomerBalanceFilter
+    tenant: String
+    format: ExportFormat! = CSV
+  ): Export!
+
+  """
+  Export documents as CSV or XLSX in the background, with the list's filters, sorting and permissions; follow it with export(id)
+  """
+  exportDocuments(
+    """
+    Fields to sort by (createdAt, filename, size); prefix '-' for descending
+    """
+    orderBy: [String!]
+    filter: DocumentFilter
+    format: ExportFormat! = CSV
+  ): Export!
+
+  """Creates an access policy (validated against the catalogue)."""
+  createAuthzPolicy(data: PolicyCreateInput!, idempotencyKey: String, dryRun: Boolean): AuthzPolicy
+
+  """Changes an access policy."""
+  updateAuthzPolicy(id: String!, data: PolicyUpdateInput!, idempotencyKey: String, dryRun: Boolean): AuthzPolicy
+
+  """Deletes an access policy."""
+  deleteAuthzPolicy(id: String!, idempotencyKey: String, dryRun: Boolean): Boolean
+
+  """
+  Export authz_policies as CSV or XLSX in the background, with the list's filters, sorting and permissions; follow it with export(id)
+  """
+  exportAuthzPolicies(
+    """
+    Fields to sort by (name, createdAt, updatedAt); prefix '-' for descending
+    """
+    orderBy: [String!]
+    filter: AuthzPolicyFilter
+    format: ExportFormat! = CSV
+  ): Export!
+
+  """Creates a custom role."""
+  createAuthzRole(data: RoleCreateInput!, idempotencyKey: String, dryRun: Boolean): AuthzRole
+
+  """Changes a custom role's description."""
+  updateAuthzRole(id: String!, data: RoleUpdateInput!, idempotencyKey: String, dryRun: Boolean): AuthzRole
+
+  """Deletes a custom role."""
+  deleteAuthzRole(id: String!, idempotencyKey: String, dryRun: Boolean): Boolean
+
+  """
+  Export authz_roles as CSV or XLSX in the background, with the list's filters, sorting and permissions; follow it with export(id)
+  """
+  exportAuthzRoles(
+    """Fields to sort by (name); prefix '-' for descending"""
+    orderBy: [String!]
+    format: ExportFormat! = CSV
+  ): Export!
+
+  """Gives a role to a principal or a group."""
+  createAuthzRoleAssignment(data: AssignmentCreateInput!, idempotencyKey: String, dryRun: Boolean): AuthzRoleAssignment
+
+  """Removes a role assignment."""
+  deleteAuthzRoleAssignment(id: String!, idempotencyKey: String, dryRun: Boolean): Boolean
+
+  """
+  Export authz_role_assignments as CSV or XLSX in the background, with the list's filters, sorting and permissions; follow it with export(id)
+  """
+  exportAuthzRoleAssignments(
+    """Fields to sort by (); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: AuthzRoleAssignmentFilter
+    format: ExportFormat! = CSV
+  ): Export!
+
+  """Creates an API key; the response carries the full key, once."""
+  createAuthzApiKey(data: ApiKeyCreateInput!, idempotencyKey: String, dryRun: Boolean): AuthzApiKey
+
+  """Renames a key or changes its expiry."""
+  updateAuthzApiKey(id: String!, data: ApiKeyUpdateInput!, idempotencyKey: String, dryRun: Boolean): AuthzApiKey
+
+  """Run the revoke transition"""
+  revokeAuthzApiKey(id: String!, idempotencyKey: String, dryRun: Boolean): AuthzApiKey
+
+  """
+  Export authz_api_keys as CSV or XLSX in the background, with the list's filters, sorting and permissions; follow it with export(id)
+  """
+  exportAuthzApiKeys(
+    """
+    Fields to sort by (name, createdAt, lastUsedAt, expiresAt); prefix '-' for descending
+    """
+    orderBy: [String!]
+    filter: AuthzApiKeyFilter
+    format: ExportFormat! = CSV
+  ): Export!
+
+  """
+  Export audit_log as CSV or XLSX in the background, with the list's filters, sorting and permissions; follow it with export(id)
+  """
+  exportAuditLog(
+    """Fields to sort by (at); prefix '-' for descending"""
+    orderBy: [String!]
+    filter: AuditLogFilter
+    format: ExportFormat! = CSV
+  ): Export!
+}
+
+"""Dades per donar d'alta un client."""
+input CustomerCreateInput {
+  """Raó social"""
+  name: String!
+
+  """NIF"""
+  taxId: String!
+
+  """País (ISO 3166)"""
+  country: String
+
+  """Adreça de facturació"""
+  email: String
+}
+
+"""Camps modificables d'un client."""
+input CustomerUpdateInput {
+  name: String
+  country: String
+  email: String
+}
+
+"""Dades per crear una factura."""
+input InvoiceCreateInput {
+  """Nom del client"""
+  customer: String!
+
+  """Import total"""
+  amount: Decimal!
+
+  """Data d'emissió"""
+  issueDate: Date
+
+  """
+  Client registrat (customers); el nom de `customer` es manté per compatibilitat
+  """
+  customerId: Int
+  notes: String
+}
+
+"""Camps modificables d'una factura en esborrany."""
+input InvoiceUpdateInput {
+  customer: String
+  amount: Decimal
+  issueDate: Date
+  customerId: Int
+  notes: String
+}
+
+input RejectInvoiceInput {
+  """Motiu del rebuig"""
+  reason: String!
+}
+
+input ApplyDiscountInput {
+  percent: Decimal!
+}
+
+"""Dades d'una etiqueta nova."""
+input TagCreateInput {
+  """Nom visible"""
+  name: String!
+
+  """Color a la interfície"""
+  color: String
+}
+
+"""Etiqueta assignada a una factura."""
+input InvoiceTagCreateInput {
+  """Factura"""
+  invoiceId: Int!
+
+  """Etiqueta"""
+  tagId: Int!
+}
+
+"""A new access policy."""
+input PolicyCreateInput {
+  """Short name"""
+  name: String!
+
+  """What it allows or denies"""
+  description: String
+
+  """allow or deny"""
+  effect: String!
+
+  """Who it applies to"""
+  subjects: SubjectsInput!
+
+  """Action patterns, e.g. invoices:*"""
+  actions: [String]!
+
+  """Condition (JSON), see GET /authz/catalog"""
+  condition: JSON
+
+  """Disabled policies are ignored"""
+  enabled: Boolean
+}
+
+"""
+Who a policy applies to. Empty means nobody, ``everyone`` any authenticated     principal.
+"""
+input SubjectsInput {
+  """Application roles"""
+  roles: [String]
+
+  """Identity provider groups"""
+  groups: [String]
+
+  """Principal ids (provider:subject)"""
+  users: [String]
+
+  """Any authenticated principal"""
+  everyone: Boolean
+}
+
+"""Changes to a policy."""
+input PolicyUpdateInput {
+  name: String
+  description: String
+  effect: String
+  subjects: SubjectsInput
+  actions: [String]
+  condition: JSON
+  enabled: Boolean
+}
+
+"""A new custom role."""
+input RoleCreateInput {
+  """Role name"""
+  name: String!
+
+  """What the role is for"""
+  description: String
+}
+
+"""Changes to a custom role."""
+input RoleUpdateInput {
+  description: String
+}
+
+"""Give a role to a principal or a group (exactly one of them)."""
+input AssignmentCreateInput {
+  """Role name (system or custom)"""
+  role: String!
+
+  """Principal id (provider:subject)"""
+  principal: String
+
+  """Identity provider group"""
+  group: String
+}
+
+"""A new key for a machine client."""
+input ApiKeyCreateInput {
+  """What the key is for"""
+  name: String!
+
+  """Roles the key acts with (at most the creator's)"""
+  roles: [String]!
+
+  """When it stops working"""
+  expiresAt: DateTime
+
+  """Tenant it acts in (default: the creator's)"""
+  tenant: String
+}
+
+"""
+Rename a key or move its expiry (roles never change: create another key).
+"""
+input ApiKeyUpdateInput {
+  name: String
+  expiresAt: DateTime
+}

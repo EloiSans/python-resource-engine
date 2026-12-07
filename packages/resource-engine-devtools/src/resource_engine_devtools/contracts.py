@@ -16,6 +16,11 @@
 - **REST API:** ``openapi_breaking_changes(old, new)`` does the same for the
   OpenAPI document: removed operations (unless deprecated and past their
   sunset), response fields removed or changed, request fields newly required.
+- **GraphQL API:** ``graphql_breaking_changes(old, new)`` compares two
+  versions of the schema (SDL): removed types and fields (unless deprecated and
+  past the sunset in their deprecation reason), changed types, newly required
+  arguments. ``graphql_dangerous_changes`` lists what may surprise clients
+  without failing (a new enum value, a changed default).
 
 See docs/contracts.md.
 """
@@ -23,6 +28,7 @@ See docs/contracts.md.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -467,5 +473,85 @@ __all__ = [
     "breaking_changes",
     "compare",
     "consumer_problems",
+    "graphql_breaking_changes",
+    "graphql_dangerous_changes",
     "openapi_breaking_changes",
 ]
+
+
+# ------------------------------------------------------------------ GraphQL
+
+_SUNSET = re.compile(r"removed on (\d{4}-\d{2}-\d{2})")
+_COORDINATE = re.compile(r"\b([A-Za-z_]\w*\.\w+)")
+_REMOVED = re.compile(r"^(?:\w+ )?([A-Za-z_][\w.]*) was removed\.$")
+
+
+def _graphql_schema(schema: Any) -> Any:
+    """A ``GraphQLSchema`` from a schema, SDL text or a ``.graphql`` file."""
+    from graphql import GraphQLSchema, build_schema
+
+    if isinstance(schema, GraphQLSchema):
+        return schema
+    if isinstance(schema, Path) or (
+        "\n" not in schema and schema.endswith((".graphql", ".graphqls"))
+    ):
+        schema = Path(schema).read_text(encoding="utf-8")
+    return build_schema(schema)
+
+
+def _graphql_problem(change: Any) -> Problem:
+    description = change.description.rstrip(".")
+    found = _COORDINATE.search(description) or _REMOVED.match(change.description)
+    return Problem(found.group(1) if found else "", "", description)
+
+
+def _past_sunset(reason: str | None, today: date) -> bool:
+    found = _SUNSET.search(reason or "")
+    return found is not None and date.fromisoformat(found.group(1)) <= today
+
+
+def _removed_after_sunset(change: Any, old: Any, today: date) -> bool:
+    """A field or type that was deprecated, and whose sunset (``removed on
+    <date>`` in its deprecation reason) has passed, may go."""
+    found = _REMOVED.match(change.description)
+    if found is None:
+        return False
+    type_name, _, field_name = found.group(1).partition(".")
+    named = old.type_map.get(type_name)
+    fields = getattr(named, "fields", None)
+    if not fields:
+        return False
+    if field_name:
+        field = fields.get(field_name)
+        return field is not None and _past_sunset(field.deprecation_reason, today)
+    return all(_past_sunset(f.deprecation_reason, today) for f in fields.values())
+
+
+def graphql_breaking_changes(old: Any, new: Any) -> list[Problem]:
+    """Changes from ``old`` to ``new`` (GraphQL schemas, SDL text or ``.graphql``
+    files of the same API) that break clients written against ``old``: removed
+    types and fields, changed types, arguments that became required or new
+    required arguments. A field (or a type whose fields all are) deprecated
+    with a sunset that has passed may be removed. Each problem's
+    ``event_type`` is the schema coordinate (``Invoice.amount``)."""
+    from graphql.utilities import find_breaking_changes
+
+    old_schema, new_schema = _graphql_schema(old), _graphql_schema(new)
+    today = datetime.now(UTC).date()
+    return [
+        _graphql_problem(change)
+        for change in find_breaking_changes(old_schema, new_schema)
+        if not _removed_after_sunset(change, old_schema, today)
+    ]
+
+
+def graphql_dangerous_changes(old: Any, new: Any) -> list[Problem]:
+    """Changes that don't break a valid query but may surprise clients: a new
+    enum value (an exhaustive ``switch`` misses it), a changed argument
+    default, a new member in a union or interface."""
+    from graphql.utilities import find_dangerous_changes
+
+    return [
+        _graphql_problem(change)
+        for change in find_dangerous_changes(_graphql_schema(old), _graphql_schema(new))
+    ]

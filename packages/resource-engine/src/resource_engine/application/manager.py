@@ -1919,11 +1919,9 @@ class ResourceManager:
             await self._gate_record(ctx, f"transition:{event}", entity, input=ctx.data)
             await self._check_version(ctx, entity)
             ctx.previous_state = machine.current(entity)
-            if (
-                self.documents is not None
-                and definition.document_slots
-                and event in machine.allowed_events(entity)
-            ):
+            # the state first: hooks don't run for a transition that can't happen
+            machine.check_allowed(entity, event)
+            if self.documents is not None and definition.document_slots:
                 await self.documents.check_required(ctx, event)
             await hooks.run(HookPoint.BEFORE_TRANSITION, ctx, event)
             payload = (

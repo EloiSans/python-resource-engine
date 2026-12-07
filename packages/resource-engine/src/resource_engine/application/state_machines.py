@@ -153,26 +153,40 @@ class MachineRunner:
             return allowed
         return [e for e in allowed if e in enabled]
 
+    def _unknown(self, event: str) -> UnknownTransition:
+        return UnknownTransition(
+            f"Resource {self.resource!r} has no transition {event!r}",
+            hint=f"Available transitions: {', '.join(self.info.events) or '(none)'}",
+        )
+
+    def _not_allowed(self, event: str, state: Any, allowed: list[str]) -> TransitionNotAllowed:
+        return TransitionNotAllowed(
+            f"Transition {event!r} is not allowed for {self.resource!r} in state {state!r}",
+            hint=(
+                f"Allowed transitions from {state!r}: {', '.join(allowed) or '(none)'}. "
+                "If the transition has guard conditions, they returned False."
+            ),
+            details={"state": state, "allowed": allowed},
+        )
+
+    def check_allowed(self, entity: Any, event: str) -> None:
+        """Refuse ``event`` if the current state has no transition for it.
+        Guards are not run: they may read what ``before_transition`` hooks set."""
+        if event not in self.info.events:
+            raise self._unknown(event)
+        allowed = self.allowed_events(entity)
+        if event not in allowed:
+            raise self._not_allowed(event, self.current(entity), allowed)
+
     async def fire(self, entity: Any, event: str, payload: dict[str, Any]) -> tuple[Any, Any]:
         """Fire ``event`` on ``entity``. Returns ``(previous_state, new_state)``."""
         if event not in self.info.events:
-            raise UnknownTransition(
-                f"Resource {self.resource!r} has no transition {event!r}",
-                hint=f"Available transitions: {', '.join(self.info.events) or '(none)'}",
-            )
+            raise self._unknown(event)
         previous = self.current(entity)
         sm = self._bind(entity)
         try:
             # the class's send: an event named "send" replaces sm.send on the instance
             await _maybe_await(StateMachine.send(sm, event, **payload))
         except _SMTransitionNotAllowed as exc:
-            allowed = [e.id for e in sm.allowed_events]
-            raise TransitionNotAllowed(
-                f"Transition {event!r} is not allowed for {self.resource!r} in state {previous!r}",
-                hint=(
-                    f"Allowed transitions from {previous!r}: {', '.join(allowed) or '(none)'}. "
-                    "If the transition has guard conditions, they returned False."
-                ),
-                details={"state": previous, "allowed": allowed},
-            ) from exc
+            raise self._not_allowed(event, previous, [e.id for e in sm.allowed_events]) from exc
         return previous, self.current(entity)

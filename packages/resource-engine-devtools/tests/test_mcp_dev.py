@@ -66,7 +66,9 @@ async def test_tools_run_against_the_code_as_it_is_now(tmp_path):
     project = _project(tmp_path)
     async with Client(DevServer(project).build()) as client:
         names = {t.name for t in (await client.list_tools()).tools}
-        assert {"check", "inspect", "docs_validate", "scaffold_resource"} <= names
+        assert {"check", "inspect", "docs_validate", "scaffold_resource", "graphql"} <= names
+        no_schema = await client.call_tool("graphql", {})  # no [tool.resource-engine] graphql
+        assert no_schema.structured_content["exit_code"] == 2
         first = await client.call_tool("inspect", {})
         assert first.structured_content["output"][0]["operations"] == ["get"]
         _project(tmp_path, '["get", "create"]')  # the agent edits the code

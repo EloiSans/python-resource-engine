@@ -8,6 +8,7 @@ Notable changes to this package, newest first. Versions follow
 
 - Dry runs: `create`, `update`, `delete`, `transition` and `run_action` take `dry_run=True`. The write runs in full (permissions, validation, hooks, follow-up transitions) and rolls back, and the caller gets the real result or error. Nothing is saved, audited or published, `after_commit` hooks don't run, and idempotency keys are ignored. `async with manager.dry_run() as rehearsal:` rolls back a block of writes and lists their events (`rehearsal.events`, `rehearsal.event_names`). Hooks can read `ctx.dry_run`. Stores that can't roll back, and dry runs inside `manager.transaction()`, raise `DryRunNotSupported` (RE-E013) ([dry runs](https://eloisans.github.io/python-resource-engine/dry-runs.html))
 - Fixed: the in-memory store refused a second write to a versioned record created in the same transaction
+- Changed: a transition the record's current state doesn't have is refused (`TransitionNotAllowed`, RE-E201) before the `before_transition` hooks run, so their errors no longer hide it. Guards still run after the hooks ([lifecycle](https://eloisans.github.io/python-resource-engine/lifecycle.html))
 
 ## 0.1.3 (2026-12-06)
 

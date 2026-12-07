@@ -613,6 +613,17 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   what hooks, actions and handlers read or write in other resources, read from
   the code. It is in the generated docs and site, the AI context and the
   development MCP server ([dependency graph](dependencies.md)).
+- GraphQL contract check, unreleased: `resource-engine docs graphql --check`
+  fails on changes that break clients (removed fields before their sunset,
+  changed types, newly required arguments) and warns about dangerous ones,
+  like the OpenAPI and AsyncAPI checks; CI runs it on the example
+  ([contracts](contracts.md#graphql-never-break-your-clients)).
+- Property-based tests of the lifecycle and state machines, unreleased: a
+  stateful Hypothesis test runs random creates, updates, deletes,
+  transitions, follow-ups, dry runs and failing transactions against a model
+  of the records. After every step the store, the allowed transitions, the
+  outbox and the history must match the model, and a failed or dry-run call
+  must leave everything as it was.
 
 ## Next
 
@@ -659,10 +670,6 @@ AI agents can both read, and that agents can use to check their own work. The
 framework must stay useful without AI.
 
 - A generated TypeScript client from the OpenAPI document and the resources.
-- Property-based tests for the lifecycle and state machines. Filters, search
-  and permission conditions have them since 0.1.2.
-- Contract checks extended where they are missing (GraphQL next to the
-  OpenAPI and AsyncAPI ones).
 - Upgrade tooling for applications moving to a new engine version.
 
 #### Phase 4: integrations

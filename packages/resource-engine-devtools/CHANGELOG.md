@@ -6,6 +6,7 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- GraphQL contract check: `resource-engine docs graphql [--out FILE] [--check PUBLISHED]` prints the schema from `[tool.resource-engine] graphql` and compares it with the published SDL. Removed types and fields (unless deprecated and past their sunset), changed types and newly required arguments fail; new enum values and changed defaults are warnings. In Python, `graphql_breaking_changes` and `graphql_dangerous_changes`; the development MCP server has a `graphql` tool ([contracts](https://eloisans.github.io/python-resource-engine/contracts.html#graphql-never-break-your-clients))
 - Dependency graph: `resource-engine graph [--around RESOURCE] [--depth N] [--format text|mermaid|json]` shows how resources depend on each other, on events, consumers and templates: references, many-to-many links, views, subtypes, process reactions, consumers, emails and documents, plus what hooks, actions and handlers read or write in other resources (read from the code). The generated docs and site get a Dependencies page and a diagram on each resource page, in English, Catalan and Spanish; the AI context gets `uses:` and `used_by:` lines; the development MCP server offers a `graph` tool and the `resource-engine://graph` resource ([dependency graph](https://eloisans.github.io/python-resource-engine/dependencies.html))
 - The AI skill explains dry runs (`dry_run=True`, `ctx.dry_run`) and lists RE-E013
 
