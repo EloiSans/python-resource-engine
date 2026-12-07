@@ -36,6 +36,7 @@ RUNTIME_NAMES = frozenset(
         "ClientOptions",
         "DryRun",
         "ErrorCode",
+        "ExportQuery",
         "Filter",
         "FilterOp",
         "FilterOps",
@@ -43,9 +44,16 @@ RUNTIME_NAMES = frozenset(
         "Page",
         "Transport",
         "WriteOptions",
+        "PresignedUpload",
+        "UploadOptions",
+        "WaitOptions",
         "createClient",
+        "exportQuery",
+        "fileForm",
+        "fileName",
         "listQuery",
         "path",
+        "poll",
     }
 )
 
@@ -105,6 +113,9 @@ class ResourceClient:
     endpoints: dict[str, Endpoint] = field(default_factory=dict)  # list, get, create...
     transitions: dict[str, Endpoint] = field(default_factory=dict)
     actions: dict[str, tuple[Endpoint, bool]] = field(default_factory=dict)  # (endpoint, instance)
+    #: exportFile, startExport; the documents' list, attach, requestUpload, detach
+    files: dict[str, Endpoint] = field(default_factory=dict)
+    printouts: dict[str, Endpoint] = field(default_factory=dict)
 
 
 class _Paths:
@@ -134,6 +145,25 @@ class _Paths:
         operation = (self.paths.get(path) or {}).get(method.lower())
         return Endpoint(method.upper(), path, operation) if operation else None
 
+    def ending(self, method: str, suffix: str) -> Endpoint | None:
+        """The operation whose path ends with ``suffix`` (the shortest, if several)."""
+        found = [p for p, ops in self.paths.items() if p.endswith(suffix) and method.lower() in ops]
+        return self.at(method, min(found, key=len)) if found else None
+
+
+#: path parameters of a slot's routes
+_ID_SLOT = {"entity_id": "id", "slot": "slot"}
+#: the options of a write that has no dry run
+_NO_DRY_RUN = 'Omit<WriteOptions, "dryRun">'
+
+#: the engine's routes every resource shares: (name, method, path suffix)
+_SHARED = (
+    ("exportJob", "GET", "/exports/{export_id}"),
+    ("exportContent", "GET", "/exports/{export_id}/content"),
+    ("documentContent", "GET", "/documents/{document_id}/content"),
+    ("documentConfirm", "POST", "/documents/{document_id}/confirm"),
+)
+
 
 def render_typescript(openapi: Mapping[str, Any], model: DocumentationModel) -> str:
     """The client as TypeScript source."""
@@ -147,7 +177,9 @@ def render_typescript(openapi: Mapping[str, Any], model: DocumentationModel) -> 
             if read:
                 overrides[(read, machine.state_field)] = _state_type(client, machine)
     converter = Converter(components, overrides, taken=RUNTIME_NAMES)
-    sections = [_resource_section(c, converter) for c in clients]
+    shared = {name: e for name, m, suffix in _SHARED if (e := paths.ending(m, suffix))}
+    sections = [_resource_section(c, converter, shared) for c in clients]
+    sections.append(_shared_section(shared, clients, converter))
     info = openapi.get("info") or {}
     title = " ".join(str(info.get(k, "")) for k in ("title", "version")).strip()
     header = (
@@ -161,7 +193,7 @@ def render_typescript(openapi: Mapping[str, Any], model: DocumentationModel) -> 
     errors = (
         f"/** The engine's error codes (docs/errors.md). */\nexport type ErrorCode = {codes};\n"
     )
-    entry = _client(clients)
+    entry = _client(clients, shared)
     schemas = converter.declarations()
     parts = [
         header,
@@ -196,16 +228,49 @@ def _resource(doc: ResourceDoc, paths: _Paths) -> ResourceClient | None:
         elif op.kind == "action":
             instance = "{id}" in op.path
             client.actions[op.name] = (endpoint, instance)
-    item = client.endpoints.get("get") or next(iter(client.transitions.values()), None)
-    if item is not None:
-        item_path = item.path[: item.path.index("{entity_id}") + len("{entity_id}")]
+    collection, item_path = _collection_paths(client)
+    if item_path:
         for name, suffix in (("allowed", "/transitions"), ("history", "/history")):
             found = paths.at("GET", item_path + suffix)
             if found:
                 client.endpoints[name] = found
+        for name, method, suffix in (
+            ("documents", "GET", "/documents"),
+            ("attach", "POST", "/documents/{slot}"),
+            ("requestUpload", "POST", "/documents/{slot}/uploads"),
+            ("detach", "DELETE", "/documents/{document_id}"),
+        ):
+            if found := paths.at(method, item_path + suffix):
+                client.files[name] = found
+        for printout in doc.printouts:
+            if found := paths.at("GET", f"{item_path}/printouts/{printout.name}"):
+                client.printouts[printout.name] = found
+    if collection:
+        for name, method, suffix in (
+            ("exportFile", "GET", "/export"),
+            ("startExport", "POST", "/exports"),
+        ):
+            if found := paths.at(method, collection + suffix):
+                client.files[name] = found
     if not (client.endpoints or client.transitions or client.actions):
         return None
     return client
+
+
+def _collection_paths(client: ResourceClient) -> tuple[str | None, str | None]:
+    """The API's paths of the resource's collection and of one record."""
+    e = client.endpoints
+    single = [e.get(n) for n in ("get", "update", "delete")] + list(client.transitions.values())
+    item = next((x for x in single if x is not None), None)
+    item_path = None
+    if item is not None and "{entity_id}" in item.path:
+        item_path = item.path[: item.path.index("{entity_id}") + len("{entity_id}")]
+    collection = next((e[n].path for n in ("list", "create") if n in e), None)
+    if collection is None and item_path:
+        collection = item_path.rsplit("/", 1)[0]
+    if item_path is None and collection:
+        item_path = collection + "/{entity_id}"
+    return collection, item_path
 
 
 def _read_schema(client: ResourceClient) -> str | None:
@@ -246,7 +311,9 @@ def _not_null(schema: Mapping[str, Any]) -> Mapping[str, Any]:
     return schema
 
 
-def _resource_section(client: ResourceClient, converter: Converter) -> str:
+def _resource_section(
+    client: ResourceClient, converter: Converter, shared: Mapping[str, Endpoint]
+) -> str:
     doc = client.doc
     out = [
         f"\n// ------------------------------------------------------------------ {doc.name}\n\n"
@@ -278,13 +345,297 @@ def _resource_section(client: ResourceClient, converter: Converter) -> str:
     if events:
         unique = list(dict.fromkeys(events))
         out.append(f"export type {client.base}Transition = {_union(unique)};\n")
-    listing = client.endpoints.get("list")
+    f = client.files
+    listing = client.endpoints.get("list") or f.get("exportFile") or f.get("startExport")
     if listing:
         out.append(_where(client, listing, converter))
         out.append(f"export type {client.base}SortField = {_union(doc.sortable)};\n")
-    out.append(_interface(client, converter))
-    out.append(_implementation(client, converter))
+    slot = _slot_type(client, converter)
+    if slot:
+        out.append(jsdoc([f"The document slots of `{doc.name}`."]))
+        out.append(f"export type {client.base}DocumentSlot = {slot};\n")
+    out.append(_interface(client, converter, shared))
+    out.append(_implementation(client, converter, shared))
     return "".join(out)
+
+
+def _slot_type(client: ResourceClient, converter: Converter) -> str | None:
+    for name in ("attach", "requestUpload", "documents"):
+        endpoint = client.files.get(name)
+        param = endpoint.parameters.get("slot") if endpoint else None
+        if param:
+            return converter.type_of(_not_null(param.get("schema", {})))
+    return None
+
+
+def _format_type(endpoint: Endpoint, converter: Converter) -> str:
+    param = endpoint.parameters.get("format")
+    return converter.type_of(_not_null(param.get("schema", {}))) if param else "string"
+
+
+def _export_query(client: ResourceClient, converter: Converter) -> str:
+    endpoint = client.files.get("exportFile") or client.files["startExport"]
+    fmt = _format_type(endpoint, converter)
+    return f"ExportQuery<{client.base}Where, {client.base}SortField, {fmt}>"
+
+
+def _file_interface(
+    client: ResourceClient, converter: Converter, shared: Mapping[str, Endpoint], ids: str
+) -> list[str]:
+    """Exports, documents and printouts: the interface's members."""
+    f, out = client.files, []
+    if "exportFile" in f or "startExport" in f:
+        query = _export_query(client, converter)
+    if "exportFile" in f:
+        out.append(jsdoc(["The records the query matches, as a file (CSV or XLSX)."], "  "))
+        out.append(f"  exportFile(query?: {query}, options?: CallOptions): Promise<Blob>;\n")
+    if "startExport" in f:
+        job = _response(f["startExport"], converter)
+        out.append(jsdoc(["Exports in the background: follow it with `client.exports`."], "  "))
+        out.append(f"  startExport(query?: {query}, options?: CallOptions): Promise<{job}>;\n")
+    docs = [n for n in ("documents", "attach", "requestUpload", "detach") if n in f]
+    if docs:
+        slot = f"{client.base}DocumentSlot"
+        out.append(jsdoc(["The files attached to a record."], "  "))
+        out.append("  documents: {\n")
+        if "documents" in f:
+            result = _response(f["documents"], converter)
+            out.append(
+                f"    list(id: {ids}, options?: CallOptions & {{ slot?: {slot} }}): "
+                f"Promise<{result}>;\n"
+            )
+        if "attach" in f:
+            result = _response(f["attach"], converter)
+            out.append(jsdoc(["Sends the file through the API (multipart)."], "    "))
+            out.append(
+                f"    attach(id: {ids}, slot: {slot}, file: Blob, options?: UploadOptions): "
+                f"Promise<{result}>;\n"
+            )
+        if "requestUpload" in f:
+            body = _body_param(f["requestUpload"], converter) or "data: unknown"
+            result = _response(f["requestUpload"], converter)
+            out.append(jsdoc(["Asks where to send a file straight to the store."], "    "))
+            out.append(
+                f"    requestUpload(id: {ids}, slot: {slot}, {body}, "
+                f'options?: Omit<WriteOptions, "dryRun">): Promise<{result}>;\n'
+            )
+            if "documentConfirm" in shared:
+                done = _response(shared["documentConfirm"], converter)
+                out.append(
+                    jsdoc(
+                        [
+                            "Sends the file straight to the store: asks for the upload, "
+                            "sends it, then confirms it."
+                        ],
+                        "    ",
+                    )
+                )
+                out.append(
+                    f"    upload(id: {ids}, slot: {slot}, file: Blob, options?: UploadOptions): "
+                    f"Promise<{done}>;\n"
+                )
+        if "detach" in f:
+            out.append(
+                f"    detach(id: {ids}, documentId: string, "
+                'options?: Omit<WriteOptions, "dryRun">): Promise<void>;\n'
+            )
+        out.append("  };\n")
+    if client.printouts:
+        out.append(jsdoc(["Documents rendered from the record on request."], "  "))
+        out.append("  printouts: {\n")
+        for name, endpoint in client.printouts.items():
+            described = next((p.description for p in client.doc.printouts if p.name == name), None)
+            out.append(jsdoc([described] if described else [], "    "))
+            options = _printout_options(endpoint, converter)
+            kind = "string" if _is_text(endpoint) else "Blob"
+            out.append(f"    {_key(name)}(id: {ids}, options?: {options}): Promise<{kind}>;\n")
+        out.append("  };\n")
+    return out
+
+
+def _is_text(endpoint: Endpoint) -> bool:
+    """Whether every successful answer is text (HTML, Markdown), not a PDF."""
+    for status, answer in (endpoint.operation.get("responses") or {}).items():
+        if str(status).startswith("2"):
+            types = list(((answer or {}).get("content") or {}).keys())
+            return bool(types) and all(t.startswith("text/") for t in types)
+    return False
+
+
+def _read_file(endpoint: Endpoint, **call: Any) -> str:
+    if _is_text(endpoint):
+        return f"t.read<string>({_call(endpoint, as_='text', **call)})"
+    return f"t.read<Blob>({_call(endpoint, as_='blob', **call)})"
+
+
+def _printout_options(endpoint: Endpoint, converter: Converter) -> str:
+    extra = []
+    if endpoint.has("format"):
+        extra.append(f"format?: {_format_type(endpoint, converter)}")
+    if endpoint.has("locale"):
+        extra.append("locale?: string")
+    return "CallOptions" + (f" & {{ {'; '.join(extra)} }}" if extra else "")
+
+
+def _file_implementation(
+    client: ResourceClient, converter: Converter, shared: Mapping[str, Endpoint], ids: str
+) -> list[str]:
+    """Exports, documents and printouts: the implementation's members."""
+    f, lines = client.files, []
+    if "exportFile" in f or "startExport" in f:
+        query = _export_query(client, converter)
+    if "exportFile" in f:
+        call = _call(f["exportFile"], query="exportQuery(query)", as_="blob")
+        lines.append(
+            f"    exportFile: (query?: {query}, options?: CallOptions) =>\n"
+            f"      t.read<Blob>({call}),"
+        )
+    if "startExport" in f:
+        job = _response(f["startExport"], converter)
+        lines.append(
+            f"    startExport: (query?: {query}, options?: CallOptions) =>\n"
+            f"      t.read<{job}>({_call(f['startExport'], query='exportQuery(query)')}),"
+        )
+    docs = [n for n in ("documents", "attach", "requestUpload", "detach") if n in f]
+    if docs:
+        slot = f"{client.base}DocumentSlot"
+        lines.append("    documents: {")
+        if "documents" in f:
+            result = _response(f["documents"], converter)
+            lines.append(
+                f"      list: (id: {ids}, options?: CallOptions & {{ slot?: {slot} }}) =>\n"
+                f"        t.read<{result}>"
+                f"({_call(f['documents'], id_=True, query='{ slot: options?.slot }')}),"
+            )
+        if "attach" in f:
+            call = _call(f["attach"], params=_ID_SLOT, body="fileForm(file, options?.filename)")
+            lines.append(
+                f"      attach: (id: {ids}, slot: {slot}, file: Blob, options?: UploadOptions) =>\n"
+                f"        t.write({call}),"
+            )
+        if "requestUpload" in f:
+            call = _call(f["requestUpload"], params=_ID_SLOT, body="data")
+            lines.append(
+                f"      requestUpload: (id: {ids}, slot: {slot}, data: any, "
+                f"options?: {_NO_DRY_RUN}) =>\n"
+                f"        t.write({call}),"
+            )
+            if "documentConfirm" in shared:
+                request = _call(
+                    f["requestUpload"],
+                    params=_ID_SLOT,
+                    body=(
+                        "{ filename: options?.filename ?? fileName(file), content_type: "
+                        'options?.contentType || file.type || "application/octet-stream", '
+                        "size: file.size }"
+                    ),
+                )
+                confirm = _call(
+                    shared["documentConfirm"], params={"document_id": "ticket.document.id"}
+                )
+                lines.append(
+                    f"      upload: async (id: {ids}, slot: {slot}, file: Blob, "
+                    "options?: UploadOptions) => {\n"
+                    f"        const ticket = await t.write({request});\n"
+                    "        await t.upload(ticket.upload, file, options?.signal);\n"
+                    f"        return t.write({confirm});\n"
+                    "      },"
+                )
+        if "detach" in f:
+            call = _call(f["detach"], params={"entity_id": "id", "document_id": "documentId"})
+            lines.append(
+                f"      detach: (id: {ids}, documentId: string, options?: {_NO_DRY_RUN}) =>\n"
+                f"        t.write({call}),"
+            )
+        lines.append("    },")
+    if client.printouts:
+        lines.append("    printouts: {")
+        for name, endpoint in client.printouts.items():
+            given: list[str] = []
+            if endpoint.has("format"):
+                given.append("format: options?.format")
+            if endpoint.has("locale"):
+                given.append("locale: options?.locale")
+            q = "{ " + ", ".join(given) + " }" if given else ""
+            options = _printout_options(endpoint, converter)
+            lines.append(
+                f"      {_key(name)}: (id: {ids}, options?: {options}) =>\n"
+                f"        {_read_file(endpoint, id_=True, query=q)},"
+            )
+        lines.append("    },")
+    return lines
+
+
+def _shared_section(
+    shared: Mapping[str, Endpoint], clients: list[ResourceClient], converter: Converter
+) -> str:
+    """``client.exports`` and ``client.documents``: the engine's routes for any resource."""
+    names = {c.doc.name for c in clients}
+    out = []
+    if "exportJob" in shared and "exports" not in names:
+        job = _response(shared["exportJob"], converter)
+        read = _call(shared["exportJob"], params={"export_id": "id"})
+        finished = '["done", "failed"].includes(String((job as { status?: unknown }).status))'
+        members = [
+            "  /** A background export: its status, rows and file. */\n",
+            f"  get(id: string, options?: CallOptions): Promise<{job}>;\n",
+            "  /** Asks until the export is done or failed. */\n",
+            f"  wait(id: string, options?: WaitOptions): Promise<{job}>;\n",
+        ]
+        impl = [
+            f"    get: (id: string, options?: CallOptions) =>\n      t.read<{job}>({read}),",
+            "    wait: (id: string, options?: WaitOptions) =>\n"
+            f"      poll(() => t.read<{job}>({read}),\n"
+            f"        (job) => {finished}, options),",
+        ]
+        if "exportContent" in shared:
+            members.append("  /** The file of a finished export. */\n")
+            members.append("  download(id: string, options?: CallOptions): Promise<Blob>;\n")
+            call = _call(shared["exportContent"], params={"export_id": "id"}, as_="blob")
+            impl.append(
+                f"    download: (id: string, options?: CallOptions) =>\n      t.read<Blob>({call}),"
+            )
+        out.append(_shared_api("ExportsApi", "exportsApi", "Background exports.", members, impl))
+    files = [n for n in ("documentContent", "documentConfirm") if n in shared]
+    if files and "documents" not in names:
+        members, impl = [], []
+        if "documentContent" in shared:
+            members.append("  /** A document's content. */\n")
+            members.append("  content(id: string, options?: CallOptions): Promise<Blob>;\n")
+            call = _call(shared["documentContent"], params={"document_id": "id"}, as_="blob")
+            impl.append(
+                f"    content: (id: string, options?: CallOptions) =>\n      t.read<Blob>({call}),"
+            )
+        if "documentConfirm" in shared:
+            done = _response(shared["documentConfirm"], converter)
+            members.append("  /** Confirms a file sent straight to the store. */\n")
+            members.append(
+                f'  confirm(id: string, options?: Omit<WriteOptions, "dryRun">): Promise<{done}>;\n'
+            )
+            impl.append(
+                '    confirm: (id: string, options?: Omit<WriteOptions, "dryRun">) =>\n'
+                f"      t.write({_call(shared['documentConfirm'], params={'document_id': 'id'})}),"
+            )
+        out.append(
+            _shared_api(
+                "DocumentsApi", "documentsApi", "Attached files, by their id.", members, impl
+            )
+        )
+    if not out:
+        return ""
+    return (
+        "\n// ------------------------------------------------------------------ shared\n\n"
+        + "".join(out)
+    )
+
+
+def _shared_api(api: str, factory: str, summary: str, members: list[str], impl: list[str]) -> str:
+    return (
+        f"/** {summary} */\nexport interface {api} {{\n{''.join(members)}}}\n\n"
+        f"function {factory}(t: Transport): {api} {{\n  return {{\n"
+        + "\n".join(impl)
+        + "\n  };\n}\n\n"
+    )
 
 
 def _where(client: ResourceClient, listing: Endpoint, converter: Converter) -> str:
@@ -354,7 +705,7 @@ def _body_param(endpoint: Endpoint, converter: Converter) -> str | None:
     return f"data{'' if required else '?'}: {converter.type_of(schema)}"
 
 
-def _interface(client: ResourceClient, converter: Converter) -> str:
+def _interface(client: ResourceClient, converter: Converter, shared: Mapping[str, Endpoint]) -> str:
     doc, ids = client.doc, _id_type(client, converter)
     read = _read_schema(client)
     record = converter.ref(read) if read else "unknown"
@@ -427,27 +778,42 @@ def _interface(client: ResourceClient, converter: Converter) -> str:
             ):
                 members.append(f"    {line}\n")
         members.append("  };\n")
+    members.extend(_file_interface(client, converter, shared, ids))
     summary = doc.doc.summary
     head = jsdoc([f"The `{doc.name}` resource." + (f" {summary}" if summary else "")])
     return f"{head}export interface {client.api} {{\n{''.join(members)}}}\n\n"
 
 
-def _call(endpoint: Endpoint, *, id_: bool, body: bool, query: str = "") -> str:
-    path = (
-        f"path({json.dumps(endpoint.path)}, {{ entity_id: id }})"
-        if id_
-        else json.dumps(endpoint.path)
-    )
+def _call(
+    endpoint: Endpoint,
+    *,
+    id_: bool = False,
+    body: bool | str = False,
+    query: str = "",
+    params: Mapping[str, str] | None = None,
+    as_: str | None = None,
+) -> str:
+    """A ``Call`` literal; ``params`` fills the path, ``body`` is ``data`` or an expression."""
+    filled = dict(params or ({"entity_id": "id"} if id_ else {}))
+    if filled:
+        values = ", ".join(f"{k}: {v}" for k, v in filled.items())
+        path = f"path({json.dumps(endpoint.path)}, {{ {values} }})"
+    else:
+        path = json.dumps(endpoint.path)
     parts = [f'method: "{endpoint.method}"', f"path: {path}"]
     if query:
         parts.append(f"query: {query}")
     if body:
-        parts.append("body: data")
+        parts.append("body: data" if body is True else f"body: {body}")
+    if as_:
+        parts.append(f'as: "{as_}"')
     parts.append("options")
     return "{ " + ", ".join(parts) + " }"
 
 
-def _implementation(client: ResourceClient, converter: Converter) -> str:
+def _implementation(
+    client: ResourceClient, converter: Converter, shared: Mapping[str, Endpoint]
+) -> str:
     ids = _id_type(client, converter)
     read = _read_schema(client)
     record = converter.ref(read) if read else "unknown"
@@ -512,6 +878,7 @@ def _implementation(client: ResourceClient, converter: Converter) -> str:
             f"      t.read<{result}>"
             f"({_call(e['history'], id_=True, body=False, query='{ machine: options?.machine }')}),"
         )
+    lines.extend(_file_implementation(client, converter, shared, ids))
     members = "\n".join(lines)
     return (
         f"function {_factory(client)}(t: Transport): {client.api} {{\n"
@@ -523,9 +890,15 @@ def _factory(client: ResourceClient) -> str:
     return f"{client.doc.name.replace('-', '_')}Api"
 
 
-def _client(clients: list[ResourceClient]) -> str:
-    members = "".join(f"  {_key(c.doc.name)}: {c.api};\n" for c in clients)
-    built = "".join(f"    {_key(c.doc.name)}: {_factory(c)}(t),\n" for c in clients)
+def _client(clients: list[ResourceClient], shared: Mapping[str, Endpoint]) -> str:
+    names = {c.doc.name for c in clients}
+    entries = [(_key(c.doc.name), c.api, _factory(c)) for c in clients]
+    if "exportJob" in shared and "exports" not in names:
+        entries.append(("exports", "ExportsApi", "exportsApi"))
+    if ("documentContent" in shared or "documentConfirm" in shared) and "documents" not in names:
+        entries.append(("documents", "DocumentsApi", "documentsApi"))
+    members = "".join(f"  {key}: {api};\n" for key, api, _ in entries)
+    built = "".join(f"    {key}: {factory}(t),\n" for key, _, factory in entries)
     return (
         "\n// ------------------------------------------------------------------ the client\n\n"
         "/** The API, one object per resource. */\n"

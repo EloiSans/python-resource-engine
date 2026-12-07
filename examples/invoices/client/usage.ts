@@ -38,7 +38,16 @@ export async function correct(): Promise<void> {
   } catch (error) {
     if (error instanceof ApiError && error.code === "RE-E201") error.hint?.trim();
   }
-  void [status, events, page.total, next, allowed];
+  const file = new File(["%PDF-1.7"], "signed.pdf", { type: "application/pdf" });
+  await api.invoices.documents.upload(invoice.id, "signed_pdf", file);
+  const [first] = await api.invoices.documents.list(invoice.id, { slot: "signed_pdf" });
+  const content: Blob = await api.documents.content(first.id);
+  const html: string = await api.invoices.printouts.invoice(invoice.id, { locale: "es" });
+  const csv: Blob = await api.invoices.exportFile({ where: { status: "paid" } });
+  const job = await api.invoices.startExport({ format: "xlsx", orderBy: ["-issue_date"] });
+  const finished = await api.exports.wait(job.id, { interval: 2000 });
+  if (finished.status === "done") await api.exports.download(job.id);
+  void [status, events, page.total, next, allowed, content, html, csv];
 }
 
 export async function refused(id: number): Promise<void> {
@@ -58,5 +67,13 @@ export async function refused(id: number): Promise<void> {
   const none: InvoiceStatusTransitions["paid"] = "reopen";
   // @ts-expect-error: payments are read-only here
   await api.invoice_payments.create({});
+  // @ts-expect-error: invoices have no such document slot
+  await api.invoices.documents.attach(id, "photos", new Blob([]));
+  // @ts-expect-error: the printout comes as html or md
+  await api.invoices.printouts.invoice(id, { format: "pdf" });
+  // @ts-expect-error: exports are csv or xlsx
+  await api.invoices.exportFile({ format: "json" });
+  // @ts-expect-error: customers have no documents
+  await api.customers.documents.list(id);
   void none;
 }

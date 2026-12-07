@@ -69,6 +69,35 @@ as for `docs openapi`) and the registry.
   - `allowedTransitions(id)`, the transitions the record allows now, guards
     included;
   - `history(id, { machine })`.
+- **Files** ([documents](documents.md)), on resources with document slots.
+  The slot is typed (`"signed_pdf" | "attachments" | "summary"`):
+  - `documents.list(id, { slot })`;
+  - `documents.attach(id, slot, file)` sends the file through the API
+    (multipart);
+  - `documents.upload(id, slot, file)` sends it straight to the store: it asks
+    for a presigned upload, sends the file there and confirms it;
+    `documents.requestUpload(id, slot, data)` is the first step alone;
+  - `documents.detach(id, documentId)`;
+  - `client.documents.content(documentId)` gives the content as a `Blob`.
+
+  ```ts
+  const file = input.files[0]; // a File keeps its name and type
+  const doc = await api.invoices.documents.upload(invoice.id, "signed_pdf", file);
+  ```
+
+- **Printouts** ([printouts](documents.md#printouts)): `printouts.<name>(id,
+  { format, locale })` gives the rendered text (HTML or Markdown), or a `Blob`
+  when the printout can also be a PDF.
+- **Exports** ([exports](exports.md)):
+  - `exportFile({ where, orderBy, format })` gives the file as a `Blob`;
+  - `startExport(...)` queues a background export, and `client.exports`
+    follows it: `get(id)`, `wait(id)` (asks until it's done or failed) and
+    `download(id)`.
+
+  ```ts
+  const job = await api.invoices.startExport({ format: "xlsx", where: { status: "paid" } });
+  if ((await api.exports.wait(job.id)).status === "done") save(await api.exports.download(job.id));
+  ```
 
 ### Options of a write
 
@@ -80,6 +109,9 @@ as for `docs openapi`) and the registry.
 | `tenant` | `?tenant=`, for callers that act on several tenants | [tenancy](tenancy.md) |
 | `signal` | Cancels the request | |
 
+Uploads take `filename` (for a plain `Blob`; a `File` keeps its own) and
+`contentType`. They have no dry run.
+
 ### The client
 
 ```ts
@@ -88,7 +120,7 @@ createClient({
   token: () => session.token,         // Authorization: Bearer …, read on each request
   apiKey: "rek_…",                     // or X-API-Key, for machine clients
   headers: { "Accept-Language": "ca" }, // error messages in the user's language
-  fetch: myFetch,                      // tests, server-side rendering, retries
+  fetch: myFetch,                      // tests, server-side rendering, retries; uploads to the store too
 });
 ```
 
@@ -125,9 +157,6 @@ See [errors](errors.md).
 
 The client doesn't cover these yet; call them with `fetch` from their
 OpenAPI description:
-- document uploads ([documents](documents.md));
-- exports ([exports](exports.md));
-- printouts;
 - live subscriptions;
 - the engine's own resources (the audit log, roles, policies, API keys).
 

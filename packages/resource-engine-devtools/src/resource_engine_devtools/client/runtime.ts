@@ -99,7 +99,10 @@ interface Call {
   method: string;
   path: string;
   query?: Query;
+  /** JSON, or `FormData` for a multipart upload. */
   body?: unknown;
+  /** How to read a successful answer: JSON (the default), a `Blob` or text. */
+  as?: "json" | "blob" | "text";
   options?: WriteOptions;
 }
 
@@ -118,31 +121,27 @@ export class Transport {
       if (value !== undefined && value !== null) url.searchParams.append(key, String(value));
     }
     if (options.dryRun) url.searchParams.set("dry_run", "true");
-    const headers: Record<string, string> = { Accept: "application/json", ...this.config.headers };
+    const accept = call.as && call.as !== "json" ? "*/*" : "application/json";
+    const headers: Record<string, string> = { Accept: accept, ...this.config.headers };
     const token =
       typeof this.config.token === "function" ? await this.config.token() : this.config.token;
     if (token) headers.Authorization = `Bearer ${token}`;
     if (this.config.apiKey) headers["X-API-Key"] = this.config.apiKey;
     if (options.version !== undefined) headers["If-Match"] = `"${options.version}"`;
     if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
-    let body: string | undefined;
-    if (call.body !== undefined) {
+    let body: string | FormData | undefined;
+    if (call.body instanceof FormData) {
+      body = call.body; // fetch sets the multipart Content-Type and its boundary
+    } else if (call.body !== undefined) {
       headers["Content-Type"] = "application/json";
       body = JSON.stringify(call.body);
     }
     const send = this.config.fetch ?? fetch;
     const response = await send(url, { method: call.method, headers, body, signal: options.signal });
+    if (!response.ok) throw new ApiError(response.status, parse(await response.text()));
+    if (call.as === "blob") return { data: await response.blob(), response };
     const text = await response.text();
-    let data: unknown = undefined;
-    if (text) {
-      try {
-        data = JSON.parse(text);
-      } catch {
-        data = text;
-      }
-    }
-    if (!response.ok) throw new ApiError(response.status, data);
-    return { data, response };
+    return { data: call.as === "text" ? text : parse(text), response };
   }
 
   /** A read: the answer's body. */
@@ -176,6 +175,94 @@ export class Transport {
       if (page.items.length === 0 || offset >= page.total) return;
     }
   }
+
+  /** Sends a file to a presigned URL, straight to the store: no credentials of the API. */
+  async upload(target: PresignedUpload, file: Blob, signal?: AbortSignal): Promise<void> {
+    const send = this.config.fetch ?? fetch;
+    const response = await send(target.url, {
+      method: target.method,
+      headers: target.headers,
+      body: file,
+      signal,
+    });
+    if (!response.ok) throw new ApiError(response.status, parse(await response.text()));
+  }
+}
+
+function parse(text: string): unknown {
+  if (!text) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+/** Where a presigned upload goes: the store's URL, method and headers. */
+export interface PresignedUpload {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+}
+
+/** A file to upload: a `File` keeps its name; a plain `Blob` needs `filename`. */
+export interface UploadOptions extends Omit<WriteOptions, "dryRun"> {
+  /** The file's name; defaults to the `File`'s own. */
+  filename?: string;
+  /** The MIME type; defaults to the `Blob`'s own. */
+  contentType?: string;
+}
+
+/** The form of a multipart upload: the file under `file`. */
+export function fileForm(file: Blob, filename?: string): FormData {
+  const form = new FormData();
+  form.append("file", file, filename ?? fileName(file));
+  return form;
+}
+
+/** The name of a `File`, or `upload` for a plain `Blob`. */
+export function fileName(file: Blob): string {
+  return "name" in file && typeof file.name === "string" && file.name ? file.name : "upload";
+}
+
+/** Options of waiting for a background export. */
+export interface WaitOptions extends CallOptions {
+  /** Milliseconds between checks (1000). */
+  interval?: number;
+}
+
+/** Asks for a job until `done` returns true for it. */
+export async function poll<T>(
+  read: () => Promise<T>,
+  done: (job: T) => boolean,
+  options?: WaitOptions,
+): Promise<T> {
+  for (;;) {
+    const job = await read();
+    if (done(job)) return job;
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(resolve, options?.interval ?? 1000);
+      options?.signal?.addEventListener("abort", () => {
+        clearTimeout(timer);
+        reject(options.signal?.reason);
+      });
+    });
+  }
+}
+
+/** What an export takes: the list's sorting and filters, and the file's format. */
+export interface ExportQuery<Where, Sort extends string, Format extends string> {
+  /** The file's format. */
+  format?: Format;
+  /** Fields to sort by; `-field` for descending. */
+  orderBy?: (Sort | `-${Sort}`)[];
+  /** Filters, as in the list. */
+  where?: Where;
+}
+
+/** The query string of an export. */
+export function exportQuery(query: ExportQuery<object, string, string> = {}): Query {
+  return { ...listQuery({ orderBy: query.orderBy, where: query.where }), format: query.format };
 }
 
 /** The list query of a resource: paging, sorting, expansion and filters. */

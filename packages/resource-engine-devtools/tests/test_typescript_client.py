@@ -11,10 +11,13 @@ import socket
 import subprocess
 import threading
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from fastapi import Request, Response
 from invoices.bootstrap import registry
+from resource_engine.ports.storage import PresignedRequest
 from resource_engine_devtools.cli import main
 from resource_engine_devtools.client import render_typescript
 from resource_engine_devtools.client.json_schema import Converter, property_key, type_name
@@ -145,10 +148,57 @@ def test_operations(source):
     assert "list(" in payments and "create(" not in payments and "transitions" not in payments
 
 
+def test_files_printouts_and_exports(source):
+    invoices = source.split("export interface InvoicesApi {")[1].split("\n}\n")[0]
+    assert 'export type InvoiceDocumentSlot = "signed_pdf" | "attachments" | "summary";' in source
+    assert (
+        "attach(id: number, slot: InvoiceDocumentSlot, file: Blob, options?: UploadOptions): "
+        "Promise<DocumentRead>;" in invoices
+    )
+    assert "upload(id: number, slot: InvoiceDocumentSlot, file: Blob," in invoices
+    assert 'invoice(id: number, options?: CallOptions & { format?: "html" | "md"; ' in invoices
+    assert "/** La factura per enviar o imprimir. */" in invoices  # the app's description
+    assert (
+        'exportFile(query?: ExportQuery<InvoiceWhere, InvoiceSortField, "csv" | "xlsx">, '
+        "options?: CallOptions): Promise<Blob>;" in invoices
+    )
+    assert "startExport(" in invoices and "Promise<ExportJobOut>;" in invoices
+    # a resource without slots or printouts has neither
+    customers = source.split("export interface CustomersApi {")[1].split("\n}\n")[0]
+    assert "documents:" not in customers and "printouts:" not in customers
+    assert "exportFile(" in customers
+    # the routes every resource shares
+    assert "wait(id: string, options?: WaitOptions): Promise<ExportJobOut>;" in source
+    assert "content(id: string, options?: CallOptions): Promise<Blob>;" in source
+
+
+def test_a_pdf_printout_is_a_blob():
+    paths = json.loads(json.dumps(OPENAPI["paths"]))
+    answer = paths["/invoices/{entity_id}/printouts/invoice"]["get"]["responses"]["200"]
+    answer["content"]["application/pdf"] = {}
+    text = render_typescript({**OPENAPI, "paths": paths}, introspect(registry))
+    assert 'format?: "html" | "md"; locale?: string }): Promise<Blob>;' in text
+    assert 'as: "blob"' in text.split("printouts: {")[2]
+
+
+def test_without_documents_or_exports(source):
+    """An API without the engine's document and export routes has no such members."""
+    kept = {
+        p: o
+        for p, o in OPENAPI["paths"].items()
+        if "/documents" not in p and "/export" not in p and "/printouts" not in p
+    }
+    text = render_typescript({**OPENAPI, "paths": kept}, introspect(registry))
+    for gone in ("DocumentsApi", "ExportsApi", "exportFile(", "printouts:", "DocumentSlot"):
+        assert gone not in text
+
+
 def test_the_engines_resources_stay_out(source):
     client = source.split("export interface Client {")[1].split("}")[0]
     assert "invoices: InvoicesApi;" in client
-    assert "audit_log" not in client and "authz_roles" not in client and "documents" not in client
+    assert "audit_log" not in client and "authz_roles" not in client
+    # documents and exports are the engine's shared routes, not its documents resource
+    assert "  documents: DocumentsApi;" in client and "  exports: ExportsApi;" in client
 
 
 def test_errors(source):
@@ -233,6 +283,16 @@ def test_against_the_api():
         connect_args={"check_same_thread": False},
     )
     app = create_app(engine, authenticator=tokens.authenticator())
+
+    # the in-memory store presigns memory:// URLs: e2e.ts sends those uploads here
+    @app.put("/_memory/put/{token}", include_in_schema=False)
+    async def _memory_put(token: str, request: Request) -> Response:
+        store = app.state.manager.documents.store
+        ticket = PresignedRequest(f"memory://put/{token}", "PUT", datetime.now(UTC))
+        ticket.headers["Content-Type"] = request.headers.get("content-type", "")
+        await store.upload(ticket, await request.body())
+        return Response(status_code=200)
+
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]

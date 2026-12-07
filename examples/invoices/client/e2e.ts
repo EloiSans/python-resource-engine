@@ -5,7 +5,13 @@ import { ApiError, createClient } from "./client.ts";
 declare const process: { argv: string[]; exitCode?: number };
 
 const [baseUrl, token] = process.argv.slice(2);
-const api = createClient({ baseUrl, token });
+// the test's store presigns memory:// URLs; the test app takes those uploads
+const api = createClient({
+  baseUrl,
+  token,
+  fetch: (input, init) =>
+    fetch(String(input).replace("memory://put/", `${baseUrl}/_memory/put/`), init),
+});
 
 function check(ok: boolean, what: string): void {
   if (!ok) throw new Error(`failed: ${what}`);
@@ -65,6 +71,32 @@ async function main(): Promise<void> {
   check(removed.result === undefined, "dry delete");
   await api.invoices.delete(all[2]);
   check((await api.invoices.list()).total === 2, "delete");
+
+  // files: attached through the API, sent straight to the store, read back
+  const note = new Blob(["paid by transfer"], { type: "text/plain" });
+  const attached = await api.invoices.documents.attach(globex.id, "attachments", note, {
+    filename: "note.txt",
+  });
+  check(attached.filename === "note.txt" && attached.status === "available", "attach");
+  const sent = await api.invoices.documents.upload(globex.id, "attachments", note, {
+    filename: "direct.txt",
+  });
+  check(sent.filename === "direct.txt" && sent.status === "available", `upload: ${sent.status}`);
+  const files = await api.invoices.documents.list(globex.id, { slot: "attachments" });
+  check(files.length === 2, `documents: ${files.length}`);
+  const content = await api.documents.content(sent.id);
+  check((await content.text()) === "paid by transfer", "document content");
+  await api.invoices.documents.detach(globex.id, attached.id);
+  check((await api.invoices.documents.list(globex.id)).length === 1, "detach");
+
+  // printouts and exports
+  const printed = await api.invoices.printouts.invoice(globex.id, { format: "md" });
+  check(printed.includes("Globex"), "printout");
+  const csv = await (await api.invoices.exportFile({ where: { customer: "Globex" } })).text();
+  check(csv.includes("Globex") && !csv.includes("ACME"), `export with a filter: ${csv}`);
+  const job = await api.invoices.startExport({ format: "xlsx", orderBy: ["amount"] });
+  check(job.status === "pending" && job.format === "xlsx", "background export queued");
+  check((await api.exports.get(job.id)).id === job.id, "export status");
 }
 
 main().then(

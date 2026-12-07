@@ -104,7 +104,10 @@ interface Call {
   method: string;
   path: string;
   query?: Query;
+  /** JSON, or `FormData` for a multipart upload. */
   body?: unknown;
+  /** How to read a successful answer: JSON (the default), a `Blob` or text. */
+  as?: "json" | "blob" | "text";
   options?: WriteOptions;
 }
 
@@ -123,31 +126,27 @@ export class Transport {
       if (value !== undefined && value !== null) url.searchParams.append(key, String(value));
     }
     if (options.dryRun) url.searchParams.set("dry_run", "true");
-    const headers: Record<string, string> = { Accept: "application/json", ...this.config.headers };
+    const accept = call.as && call.as !== "json" ? "*/*" : "application/json";
+    const headers: Record<string, string> = { Accept: accept, ...this.config.headers };
     const token =
       typeof this.config.token === "function" ? await this.config.token() : this.config.token;
     if (token) headers.Authorization = `Bearer ${token}`;
     if (this.config.apiKey) headers["X-API-Key"] = this.config.apiKey;
     if (options.version !== undefined) headers["If-Match"] = `"${options.version}"`;
     if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
-    let body: string | undefined;
-    if (call.body !== undefined) {
+    let body: string | FormData | undefined;
+    if (call.body instanceof FormData) {
+      body = call.body; // fetch sets the multipart Content-Type and its boundary
+    } else if (call.body !== undefined) {
       headers["Content-Type"] = "application/json";
       body = JSON.stringify(call.body);
     }
     const send = this.config.fetch ?? fetch;
     const response = await send(url, { method: call.method, headers, body, signal: options.signal });
+    if (!response.ok) throw new ApiError(response.status, parse(await response.text()));
+    if (call.as === "blob") return { data: await response.blob(), response };
     const text = await response.text();
-    let data: unknown = undefined;
-    if (text) {
-      try {
-        data = JSON.parse(text);
-      } catch {
-        data = text;
-      }
-    }
-    if (!response.ok) throw new ApiError(response.status, data);
-    return { data, response };
+    return { data: call.as === "text" ? text : parse(text), response };
   }
 
   /** A read: the answer's body. */
@@ -181,6 +180,94 @@ export class Transport {
       if (page.items.length === 0 || offset >= page.total) return;
     }
   }
+
+  /** Sends a file to a presigned URL, straight to the store: no credentials of the API. */
+  async upload(target: PresignedUpload, file: Blob, signal?: AbortSignal): Promise<void> {
+    const send = this.config.fetch ?? fetch;
+    const response = await send(target.url, {
+      method: target.method,
+      headers: target.headers,
+      body: file,
+      signal,
+    });
+    if (!response.ok) throw new ApiError(response.status, parse(await response.text()));
+  }
+}
+
+function parse(text: string): unknown {
+  if (!text) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+/** Where a presigned upload goes: the store's URL, method and headers. */
+export interface PresignedUpload {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+}
+
+/** A file to upload: a `File` keeps its name; a plain `Blob` needs `filename`. */
+export interface UploadOptions extends Omit<WriteOptions, "dryRun"> {
+  /** The file's name; defaults to the `File`'s own. */
+  filename?: string;
+  /** The MIME type; defaults to the `Blob`'s own. */
+  contentType?: string;
+}
+
+/** The form of a multipart upload: the file under `file`. */
+export function fileForm(file: Blob, filename?: string): FormData {
+  const form = new FormData();
+  form.append("file", file, filename ?? fileName(file));
+  return form;
+}
+
+/** The name of a `File`, or `upload` for a plain `Blob`. */
+export function fileName(file: Blob): string {
+  return "name" in file && typeof file.name === "string" && file.name ? file.name : "upload";
+}
+
+/** Options of waiting for a background export. */
+export interface WaitOptions extends CallOptions {
+  /** Milliseconds between checks (1000). */
+  interval?: number;
+}
+
+/** Asks for a job until `done` returns true for it. */
+export async function poll<T>(
+  read: () => Promise<T>,
+  done: (job: T) => boolean,
+  options?: WaitOptions,
+): Promise<T> {
+  for (;;) {
+    const job = await read();
+    if (done(job)) return job;
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(resolve, options?.interval ?? 1000);
+      options?.signal?.addEventListener("abort", () => {
+        clearTimeout(timer);
+        reject(options.signal?.reason);
+      });
+    });
+  }
+}
+
+/** What an export takes: the list's sorting and filters, and the file's format. */
+export interface ExportQuery<Where, Sort extends string, Format extends string> {
+  /** The file's format. */
+  format?: Format;
+  /** Fields to sort by; `-field` for descending. */
+  orderBy?: (Sort | `-${Sort}`)[];
+  /** Filters, as in the list. */
+  where?: Where;
+}
+
+/** The query string of an export. */
+export function exportQuery(query: ExportQuery<object, string, string> = {}): Query {
+  return { ...listQuery({ orderBy: query.orderBy, where: query.where }), format: query.format };
 }
 
 /** The list query of a resource: paging, sorting, expansion and filters. */
@@ -255,6 +342,27 @@ export interface CustomerUpdate {
   name?: string | null;
   country?: string | null;
   email?: string | null;
+}
+
+/** A background export. */
+export interface ExportJobOut {
+  /** Export id */
+  id: string;
+  resource: string;
+  format: "csv" | "xlsx";
+  /** pending, running, done (download it) or failed (see error) */
+  status: "pending" | "running" | "done" | "failed";
+  /** Rows that matched when requested */
+  rows?: number | null;
+  filename?: string | null;
+  /** Size of the file in bytes */
+  size?: number | null;
+  created_at: string;
+  started_at?: string | null;
+  finished_at?: string | null;
+  /** When the file is deleted */
+  expires_at?: string | null;
+  error?: ExportError | null;
 }
 
 /** Representació pública d'una factura. */
@@ -340,6 +448,55 @@ export interface ApplyDiscount {
   percent: number | string;
 }
 
+/** Public representation of a document. */
+export interface DocumentRead {
+  /** Document identifier */
+  id: string;
+  /** Resource the document belongs to */
+  owner_resource: string;
+  /** Identifier of the owning entity */
+  owner_id: string;
+  /** Slot of the owning resource */
+  slot: string;
+  /** pending, processing, available, rejected or deleted */
+  status: string;
+  /** Original file name (sanitised) */
+  filename: string;
+  /** MIME type */
+  content_type: string;
+  /** Size in bytes */
+  size?: number | null;
+  /** SHA-256 of the content, hex */
+  sha256?: string | null;
+  /**
+   * When it was attached
+   * Format: date-time.
+   */
+  created_at?: string | null;
+  /** Actor that attached it */
+  created_by?: string | null;
+  /** Data from processing */
+  metadata?: Record<string, unknown>;
+  /** Why processing rejected it */
+  error?: string | null;
+}
+
+/** Body of an upload request: the file's name, type and size. */
+export interface UploadRequest {
+  /** Original file name */
+  filename: string;
+  /** MIME type */
+  content_type: string;
+  /** Size in bytes, if known */
+  size?: number | null;
+}
+
+/** Answer to an upload request: the pending document and where to upload its content. */
+export interface UploadTicketOut {
+  document: DocumentRead;
+  upload: PresignedUploadSchema;
+}
+
 /** Representació pública d'una etiqueta. */
 export interface TagRead {
   /** Nom visible */
@@ -417,6 +574,21 @@ export interface CustomerBalanceRead {
   last_issue_date: string | null;
 }
 
+/** Why a background export failed. */
+export interface ExportError {
+  code: string;
+  message: string;
+}
+
+/** A presigned request the client sends the file with, straight to the store. */
+export interface PresignedUploadSchema {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  /** Format: date-time. */
+  expires_at: string;
+}
+
 // ------------------------------------------------------------------ customers
 
 export interface CustomerWhere {
@@ -438,6 +610,10 @@ export interface CustomersApi {
   update(id: number, data: CustomerUpdate, options?: WriteOptions & { dryRun?: false }): Promise<CustomerRead>;
   delete(id: number, options: WriteOptions & { dryRun: true }): Promise<DryRun<void>>;
   delete(id: number, options?: WriteOptions & { dryRun?: false }): Promise<void>;
+  /** The records the query matches, as a file (CSV or XLSX). */
+  exportFile(query?: ExportQuery<CustomerWhere, CustomerSortField, "csv" | "xlsx">, options?: CallOptions): Promise<Blob>;
+  /** Exports in the background: follow it with `client.exports`. */
+  startExport(query?: ExportQuery<CustomerWhere, CustomerSortField, "csv" | "xlsx">, options?: CallOptions): Promise<ExportJobOut>;
 }
 
 function customersApi(t: Transport): CustomersApi {
@@ -454,6 +630,10 @@ function customersApi(t: Transport): CustomersApi {
       t.write({ method: "PATCH", path: path("/customers/{entity_id}", { entity_id: id }), body: data, options }),
     delete: (id: number, options?: WriteOptions) =>
       t.write({ method: "DELETE", path: path("/customers/{entity_id}", { entity_id: id }), options }),
+    exportFile: (query?: ExportQuery<CustomerWhere, CustomerSortField, "csv" | "xlsx">, options?: CallOptions) =>
+      t.read<Blob>({ method: "GET", path: "/customers/export", query: exportQuery(query), as: "blob", options }),
+    startExport: (query?: ExportQuery<CustomerWhere, CustomerSortField, "csv" | "xlsx">, options?: CallOptions) =>
+      t.read<ExportJobOut>({ method: "POST", path: "/customers/exports", query: exportQuery(query), options }),
   };
 }
 
@@ -493,6 +673,8 @@ export interface InvoiceWhere {
   "customer_record.tax_id"?: string;
 }
 export type InvoiceSortField = "id" | "amount" | "issue_date";
+/** The document slots of `invoices`. */
+export type InvoiceDocumentSlot = "signed_pdf" | "attachments" | "summary";
 /** The `invoices` resource. Gestió de factures de l'organització. */
 export interface InvoicesApi {
   /** One page of invoices. */
@@ -534,6 +716,26 @@ export interface InvoicesApi {
     recalculate_totals(id: number, data: ApplyDiscount, options?: WriteOptions & { dryRun?: false }): Promise<InvoiceRead>;
     render_summary(id: number, options: WriteOptions & { dryRun: true }): Promise<DryRun<InvoiceRead>>;
     render_summary(id: number, options?: WriteOptions & { dryRun?: false }): Promise<InvoiceRead>;
+  };
+  /** The records the query matches, as a file (CSV or XLSX). */
+  exportFile(query?: ExportQuery<InvoiceWhere, InvoiceSortField, "csv" | "xlsx">, options?: CallOptions): Promise<Blob>;
+  /** Exports in the background: follow it with `client.exports`. */
+  startExport(query?: ExportQuery<InvoiceWhere, InvoiceSortField, "csv" | "xlsx">, options?: CallOptions): Promise<ExportJobOut>;
+  /** The files attached to a record. */
+  documents: {
+    list(id: number, options?: CallOptions & { slot?: InvoiceDocumentSlot }): Promise<DocumentRead[]>;
+    /** Sends the file through the API (multipart). */
+    attach(id: number, slot: InvoiceDocumentSlot, file: Blob, options?: UploadOptions): Promise<DocumentRead>;
+    /** Asks where to send a file straight to the store. */
+    requestUpload(id: number, slot: InvoiceDocumentSlot, data: UploadRequest, options?: Omit<WriteOptions, "dryRun">): Promise<UploadTicketOut>;
+    /** Sends the file straight to the store: asks for the upload, sends it, then confirms it. */
+    upload(id: number, slot: InvoiceDocumentSlot, file: Blob, options?: UploadOptions): Promise<DocumentRead>;
+    detach(id: number, documentId: string, options?: Omit<WriteOptions, "dryRun">): Promise<void>;
+  };
+  /** Documents rendered from the record on request. */
+  printouts: {
+    /** La factura per enviar o imprimir. */
+    invoice(id: number, options?: CallOptions & { format?: "html" | "md"; locale?: string }): Promise<string>;
   };
 }
 
@@ -579,6 +781,29 @@ function invoicesApi(t: Transport): InvoicesApi {
       t.read<InvoiceTransition[]>({ method: "GET", path: path("/invoices/{entity_id}/transitions", { entity_id: id }), options }),
     history: (id: number, options?: CallOptions & { machine?: "approval" | "delivery" }) =>
       t.read<StateChange[]>({ method: "GET", path: path("/invoices/{entity_id}/history", { entity_id: id }), query: { machine: options?.machine }, options }),
+    exportFile: (query?: ExportQuery<InvoiceWhere, InvoiceSortField, "csv" | "xlsx">, options?: CallOptions) =>
+      t.read<Blob>({ method: "GET", path: "/invoices/export", query: exportQuery(query), as: "blob", options }),
+    startExport: (query?: ExportQuery<InvoiceWhere, InvoiceSortField, "csv" | "xlsx">, options?: CallOptions) =>
+      t.read<ExportJobOut>({ method: "POST", path: "/invoices/exports", query: exportQuery(query), options }),
+    documents: {
+      list: (id: number, options?: CallOptions & { slot?: InvoiceDocumentSlot }) =>
+        t.read<DocumentRead[]>({ method: "GET", path: path("/invoices/{entity_id}/documents", { entity_id: id }), query: { slot: options?.slot }, options }),
+      attach: (id: number, slot: InvoiceDocumentSlot, file: Blob, options?: UploadOptions) =>
+        t.write({ method: "POST", path: path("/invoices/{entity_id}/documents/{slot}", { entity_id: id, slot: slot }), body: fileForm(file, options?.filename), options }),
+      requestUpload: (id: number, slot: InvoiceDocumentSlot, data: any, options?: Omit<WriteOptions, "dryRun">) =>
+        t.write({ method: "POST", path: path("/invoices/{entity_id}/documents/{slot}/uploads", { entity_id: id, slot: slot }), body: data, options }),
+      upload: async (id: number, slot: InvoiceDocumentSlot, file: Blob, options?: UploadOptions) => {
+        const ticket = await t.write({ method: "POST", path: path("/invoices/{entity_id}/documents/{slot}/uploads", { entity_id: id, slot: slot }), body: { filename: options?.filename ?? fileName(file), content_type: options?.contentType || file.type || "application/octet-stream", size: file.size }, options });
+        await t.upload(ticket.upload, file, options?.signal);
+        return t.write({ method: "POST", path: path("/documents/{document_id}/confirm", { document_id: ticket.document.id }), options });
+      },
+      detach: (id: number, documentId: string, options?: Omit<WriteOptions, "dryRun">) =>
+        t.write({ method: "DELETE", path: path("/invoices/{entity_id}/documents/{document_id}", { entity_id: id, document_id: documentId }), options }),
+    },
+    printouts: {
+      invoice: (id: number, options?: CallOptions & { format?: "html" | "md"; locale?: string }) =>
+        t.read<string>({ method: "GET", path: path("/invoices/{entity_id}/printouts/invoice", { entity_id: id }), query: { format: options?.format, locale: options?.locale }, as: "text", options }),
+    },
   };
 }
 
@@ -601,6 +826,10 @@ export interface TagsApi {
   update(id: number, data: TagCreate, options?: WriteOptions & { dryRun?: false }): Promise<TagRead>;
   delete(id: number, options: WriteOptions & { dryRun: true }): Promise<DryRun<void>>;
   delete(id: number, options?: WriteOptions & { dryRun?: false }): Promise<void>;
+  /** The records the query matches, as a file (CSV or XLSX). */
+  exportFile(query?: ExportQuery<TagWhere, TagSortField, "csv" | "xlsx">, options?: CallOptions): Promise<Blob>;
+  /** Exports in the background: follow it with `client.exports`. */
+  startExport(query?: ExportQuery<TagWhere, TagSortField, "csv" | "xlsx">, options?: CallOptions): Promise<ExportJobOut>;
 }
 
 function tagsApi(t: Transport): TagsApi {
@@ -617,6 +846,10 @@ function tagsApi(t: Transport): TagsApi {
       t.write({ method: "PATCH", path: path("/tags/{entity_id}", { entity_id: id }), body: data, options }),
     delete: (id: number, options?: WriteOptions) =>
       t.write({ method: "DELETE", path: path("/tags/{entity_id}", { entity_id: id }), options }),
+    exportFile: (query?: ExportQuery<TagWhere, TagSortField, "csv" | "xlsx">, options?: CallOptions) =>
+      t.read<Blob>({ method: "GET", path: "/tags/export", query: exportQuery(query), as: "blob", options }),
+    startExport: (query?: ExportQuery<TagWhere, TagSortField, "csv" | "xlsx">, options?: CallOptions) =>
+      t.read<ExportJobOut>({ method: "POST", path: "/tags/exports", query: exportQuery(query), options }),
   };
 }
 
@@ -648,6 +881,10 @@ export interface InvoiceTagsApi {
   create(data: InvoiceTagCreate, options?: WriteOptions & { dryRun?: false }): Promise<InvoiceTagRead>;
   delete(id: number, options: WriteOptions & { dryRun: true }): Promise<DryRun<void>>;
   delete(id: number, options?: WriteOptions & { dryRun?: false }): Promise<void>;
+  /** The records the query matches, as a file (CSV or XLSX). */
+  exportFile(query?: ExportQuery<InvoiceTagWhere, InvoiceTagSortField, "csv" | "xlsx">, options?: CallOptions): Promise<Blob>;
+  /** Exports in the background: follow it with `client.exports`. */
+  startExport(query?: ExportQuery<InvoiceTagWhere, InvoiceTagSortField, "csv" | "xlsx">, options?: CallOptions): Promise<ExportJobOut>;
 }
 
 function invoice_tagsApi(t: Transport): InvoiceTagsApi {
@@ -662,6 +899,10 @@ function invoice_tagsApi(t: Transport): InvoiceTagsApi {
       t.write({ method: "POST", path: "/invoice_tags", body: data, options }),
     delete: (id: number, options?: WriteOptions) =>
       t.write({ method: "DELETE", path: path("/invoice_tags/{entity_id}", { entity_id: id }), options }),
+    exportFile: (query?: ExportQuery<InvoiceTagWhere, InvoiceTagSortField, "csv" | "xlsx">, options?: CallOptions) =>
+      t.read<Blob>({ method: "GET", path: "/invoice_tags/export", query: exportQuery(query), as: "blob", options }),
+    startExport: (query?: ExportQuery<InvoiceTagWhere, InvoiceTagSortField, "csv" | "xlsx">, options?: CallOptions) =>
+      t.read<ExportJobOut>({ method: "POST", path: "/invoice_tags/exports", query: exportQuery(query), options }),
   };
 }
 
@@ -697,6 +938,10 @@ export interface InvoicePaymentsApi {
   /** Every invoice_payments record the query matches, page by page. */
   listAll(query?: ListQuery<PaymentWhere, PaymentSortField>, options?: CallOptions): AsyncGenerator<PaymentRead>;
   get(id: number, options?: CallOptions & { expand?: string[] }): Promise<PaymentRead>;
+  /** The records the query matches, as a file (CSV or XLSX). */
+  exportFile(query?: ExportQuery<PaymentWhere, PaymentSortField, "csv" | "xlsx">, options?: CallOptions): Promise<Blob>;
+  /** Exports in the background: follow it with `client.exports`. */
+  startExport(query?: ExportQuery<PaymentWhere, PaymentSortField, "csv" | "xlsx">, options?: CallOptions): Promise<ExportJobOut>;
 }
 
 function invoice_paymentsApi(t: Transport): InvoicePaymentsApi {
@@ -707,6 +952,10 @@ function invoice_paymentsApi(t: Transport): InvoicePaymentsApi {
       t.all<PaymentRead>("/invoice_payments", listQuery(query), options),
     get: (id: number, options?: CallOptions & { expand?: string[] }) =>
       t.read<PaymentRead>({ method: "GET", path: path("/invoice_payments/{entity_id}", { entity_id: id }), query: { expand: options?.expand?.join(",") }, options }),
+    exportFile: (query?: ExportQuery<PaymentWhere, PaymentSortField, "csv" | "xlsx">, options?: CallOptions) =>
+      t.read<Blob>({ method: "GET", path: "/invoice_payments/export", query: exportQuery(query), as: "blob", options }),
+    startExport: (query?: ExportQuery<PaymentWhere, PaymentSortField, "csv" | "xlsx">, options?: CallOptions) =>
+      t.read<ExportJobOut>({ method: "POST", path: "/invoice_payments/exports", query: exportQuery(query), options }),
   };
 }
 
@@ -729,6 +978,10 @@ export interface CustomerBalancesApi {
   /** Every customer_balances record the query matches, page by page. */
   listAll(query?: ListQuery<CustomerBalanceWhere, CustomerBalanceSortField>, options?: CallOptions): AsyncGenerator<CustomerBalanceRead>;
   get(id: number, options?: CallOptions & { expand?: string[] }): Promise<CustomerBalanceRead>;
+  /** The records the query matches, as a file (CSV or XLSX). */
+  exportFile(query?: ExportQuery<CustomerBalanceWhere, CustomerBalanceSortField, "csv" | "xlsx">, options?: CallOptions): Promise<Blob>;
+  /** Exports in the background: follow it with `client.exports`. */
+  startExport(query?: ExportQuery<CustomerBalanceWhere, CustomerBalanceSortField, "csv" | "xlsx">, options?: CallOptions): Promise<ExportJobOut>;
 }
 
 function customer_balancesApi(t: Transport): CustomerBalancesApi {
@@ -739,6 +992,51 @@ function customer_balancesApi(t: Transport): CustomerBalancesApi {
       t.all<CustomerBalanceRead>("/customer_balances", listQuery(query), options),
     get: (id: number, options?: CallOptions & { expand?: string[] }) =>
       t.read<CustomerBalanceRead>({ method: "GET", path: path("/customer_balances/{entity_id}", { entity_id: id }), query: { expand: options?.expand?.join(",") }, options }),
+    exportFile: (query?: ExportQuery<CustomerBalanceWhere, CustomerBalanceSortField, "csv" | "xlsx">, options?: CallOptions) =>
+      t.read<Blob>({ method: "GET", path: "/customer_balances/export", query: exportQuery(query), as: "blob", options }),
+    startExport: (query?: ExportQuery<CustomerBalanceWhere, CustomerBalanceSortField, "csv" | "xlsx">, options?: CallOptions) =>
+      t.read<ExportJobOut>({ method: "POST", path: "/customer_balances/exports", query: exportQuery(query), options }),
+  };
+}
+
+// ------------------------------------------------------------------ shared
+
+/** Background exports. */
+export interface ExportsApi {
+  /** A background export: its status, rows and file. */
+  get(id: string, options?: CallOptions): Promise<ExportJobOut>;
+  /** Asks until the export is done or failed. */
+  wait(id: string, options?: WaitOptions): Promise<ExportJobOut>;
+  /** The file of a finished export. */
+  download(id: string, options?: CallOptions): Promise<Blob>;
+}
+
+function exportsApi(t: Transport): ExportsApi {
+  return {
+    get: (id: string, options?: CallOptions) =>
+      t.read<ExportJobOut>({ method: "GET", path: path("/exports/{export_id}", { export_id: id }), options }),
+    wait: (id: string, options?: WaitOptions) =>
+      poll(() => t.read<ExportJobOut>({ method: "GET", path: path("/exports/{export_id}", { export_id: id }), options }),
+        (job) => ["done", "failed"].includes(String((job as { status?: unknown }).status)), options),
+    download: (id: string, options?: CallOptions) =>
+      t.read<Blob>({ method: "GET", path: path("/exports/{export_id}/content", { export_id: id }), as: "blob", options }),
+  };
+}
+
+/** Attached files, by their id. */
+export interface DocumentsApi {
+  /** A document's content. */
+  content(id: string, options?: CallOptions): Promise<Blob>;
+  /** Confirms a file sent straight to the store. */
+  confirm(id: string, options?: Omit<WriteOptions, "dryRun">): Promise<DocumentRead>;
+}
+
+function documentsApi(t: Transport): DocumentsApi {
+  return {
+    content: (id: string, options?: CallOptions) =>
+      t.read<Blob>({ method: "GET", path: path("/documents/{document_id}/content", { document_id: id }), as: "blob", options }),
+    confirm: (id: string, options?: Omit<WriteOptions, "dryRun">) =>
+      t.write({ method: "POST", path: path("/documents/{document_id}/confirm", { document_id: id }), options }),
   };
 }
 
@@ -752,6 +1050,8 @@ export interface Client {
   invoice_tags: InvoiceTagsApi;
   invoice_payments: InvoicePaymentsApi;
   customer_balances: CustomerBalancesApi;
+  exports: ExportsApi;
+  documents: DocumentsApi;
 }
 
 /** A client of the API: `createClient({ baseUrl: "https://api.example.com", token })`. */
@@ -764,5 +1064,7 @@ export function createClient(options: ClientOptions): Client {
     invoice_tags: invoice_tagsApi(t),
     invoice_payments: invoice_paymentsApi(t),
     customer_balances: customer_balancesApi(t),
+    exports: exportsApi(t),
+    documents: documentsApi(t),
   };
 }

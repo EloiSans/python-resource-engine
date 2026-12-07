@@ -629,7 +629,8 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   types the states and the transitions each state has, the filters each list
   allows, transition and action inputs, dry runs, versions and the error
   codes. CI compiles the example's client with a pinned TypeScript and the
-  tests run it against the API ([TypeScript client](typescript-client.md)).
+  tests run it against the API, files, printouts and exports included
+  ([TypeScript client](typescript-client.md)).
 
 ## Next
 
