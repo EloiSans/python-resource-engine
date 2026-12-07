@@ -6,6 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.1.4 (2026-12-07)
+
+- Needs `resource-engine` 0.1.4 or later
 - `PostgresSearch`: full-text search on PostgreSQL for `Listing(full_text=True)`, with `to_tsvector` over the resource's own table (no separate index to keep up to date), `websearch_to_tsquery` for what the caller types, `ts_rank` for the order, and a text search configuration (`simple`, `english`, `catalan`…). `search_index(table, fields)` declares the GIN index it uses ([full-text search](https://eloisans.github.io/python-resource-engine/search.html))
 
 ## 0.1.3 (2026-12-06)

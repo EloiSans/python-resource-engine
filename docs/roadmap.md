@@ -4,8 +4,8 @@
 
 The core tier (`resource-engine`, `-sqlalchemy`, `-fastapi`, `-devtools`)
 was released as 0.1.0 on 5 December 2026. The latest releases are
-`resource-engine` and `-sqlalchemy` 0.1.3, and `-fastapi` and `-devtools`
-0.1.2 (6 December 2026). The other packages are still `0.1.0.dev0`.
+`resource-engine` and `-sqlalchemy` 0.1.4, and `-fastapi` and `-devtools`
+0.1.3 (7 December 2026). The other packages are still `0.1.0.dev0`.
 
 - Declarative `Resource`, validated at registration; `ResourceRegistry`.
 - `ResourceManager` with the [lifecycle contract](lifecycle.md): CRUD, transitions,

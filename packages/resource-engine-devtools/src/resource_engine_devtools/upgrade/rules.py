@@ -122,7 +122,7 @@ RULES: list[Rule] = [
     Review(
         id="transition-order",
         package="resource-engine",
-        version=UNRELEASED,
+        version="0.1.4",
         summary=(
             "A transition the record's state doesn't have is refused with "
             "TransitionNotAllowed (RE-E201) before the before_transition hooks run. "

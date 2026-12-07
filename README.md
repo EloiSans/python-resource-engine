@@ -29,7 +29,7 @@ resource over HTTP from a single file, with nothing else to install. The
 every guide and the API reference.
 
 > Status: the core tier is released: `resource-engine` and `-sqlalchemy`
-> `0.1.3`, `-fastapi` and `-devtools` `0.1.2`. The other packages are not released
+> `0.1.4`, `-fastapi` and `-devtools` `0.1.3`. The other packages are not released
 > yet. Before 1.0 the public API can change in a minor release; see
 > [stability](docs/stability.md) for the rules and what each part was tested
 > against.
