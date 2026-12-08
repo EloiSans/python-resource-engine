@@ -15,33 +15,33 @@ Documents
 
 ## Operacions
 
-| Operació | Tipus | Descripció |
-|---|---|---|
-| `list` | crud | Lists documents, filterable by owner, slot and status. |
-| `get` | crud | Returns a document's metadata. |
-| `confirm` | transition | The content is stored and needs no processing. |
-| `start_processing` | transition | The content is stored and goes to the pipeline. |
-| `reject` | transition | The pipeline or the upload check refused it. |
-| `discard` | transition | The document is detached or its upload expired. |
-| `complete` | transition | The pipeline accepted the document. |
+| Operació | Tipus | Descripció | Passos |
+|---|---|---|---|
+| `list` | crud | Lists documents, filterable by owner, slot and status. | — |
+| `get` | crud | Returns a document's metadata. | — |
+| `confirm` | transition | The content is stored and needs no processing. | només valida, canvia l'estat i confirma |
+| `start_processing` | transition | The content is stored and goes to the pipeline. | només valida, canvia l'estat i confirma |
+| `reject` | transition | The pipeline or the upload check refused it. | només valida, canvia l'estat i confirma |
+| `discard` | transition | The document is detached or its upload expired. | només valida, canvia l'estat i confirma |
+| `complete` | transition | The pipeline accepted the document. | només valida, canvia l'estat i confirma |
 
 ## Camps
 
-| Camp | Tipus | En crear | Descripció |
-|---|---|---|---|
-| `id` | `str` | — | Document identifier |
-| `owner_resource` | `str` | — | Resource the document belongs to |
-| `owner_id` | `str` | — | Identifier of the owning entity |
-| `slot` | `str` | — | Slot of the owning resource |
-| `status` | `str` | — | pending, processing, available, rejected or deleted |
-| `filename` | `str` | — | Original file name (sanitised) |
-| `content_type` | `str` | — | MIME type |
-| `size` | `int \| None` | — | Size in bytes |
-| `sha256` | `str \| None` | — | SHA-256 of the content, hex |
-| `created_at` | `datetime \| None` | — | When it was attached |
-| `created_by` | `str \| None` | — | Actor that attached it |
-| `metadata` | `dict[str, Any]` | — | Data from processing |
-| `error` | `str \| None` | — | Why processing rejected it |
+| Camp | Tipus | En crear | Notes | Descripció |
+|---|---|---|---|---|
+| `id` | `str` | — | — | Document identifier |
+| `owner_resource` | `str` | — | — | Resource the document belongs to |
+| `owner_id` | `str` | — | — | Identifier of the owning entity |
+| `slot` | `str` | — | — | Slot of the owning resource |
+| `status` | `str` | — | el canvien les transicions | pending, processing, available, rejected or deleted |
+| `filename` | `str` | — | — | Original file name (sanitised) |
+| `content_type` | `str` | — | — | MIME type |
+| `size` | `int \| None` | — | — | Size in bytes |
+| `sha256` | `str \| None` | — | — | SHA-256 of the content, hex |
+| `created_at` | `datetime \| None` | — | — | When it was attached |
+| `created_by` | `str \| None` | — | — | Actor that attached it |
+| `metadata` | `dict[str, Any]` | — | — | Data from processing |
+| `error` | `str \| None` | — | — | Why processing rejected it |
 
 Auditoria: s'auditen els canvis i els intents denegats.
 

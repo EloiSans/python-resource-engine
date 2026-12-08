@@ -663,7 +663,12 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   `docs validate` finds broken links (RE-D012). The home page names the
   application, resource pages open with their contents, and
   `i18n extract --check` keeps the catalogues in step with the code
-  ([documentation site](docs-site.md)).
+  ([documentation site](docs-site.md)). After-commit hooks declare the
+  operations they run after (`@hook.after_commit("transition:approve")`) and
+  effects name their system (`@external_effect("…")`), so the pages say when
+  and what; fields show defaults, limits and who writes them; `docs site
+  --strict` fails on untranslated texts; a test checks the example's pages
+  in every language.
 
 ## Next
 

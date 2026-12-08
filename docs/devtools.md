@@ -122,7 +122,7 @@ RE-C002 billing/hooks.py:14: prepare runs inside the transaction (orders after_c
 |---|---|---|
 | `docs generate --out docs/resources` | The functional documentation in Markdown, from the docstrings, state machines, permissions and events. `--locale` picks the language. | [Documentation site](docs-site.md) |
 | `docs validate --strict` | What the documentation is missing: resources, operations, states, transitions and actions without a description, and links that point nowhere (RE-D001…D012). | [Errors](errors.md#tool-rule-codes) |
-| `docs site --out site` | The same documentation as a static website for product owners, testers and support, with diagrams, an emails page and a permissions matrix. | [Documentation site](docs-site.md) |
+| `docs site --out site` | The same documentation as a static website for product owners, testers and support, with diagrams, an emails page and a permissions matrix. It lists the texts not translated yet; `--strict` fails on them. | [Documentation site](docs-site.md) |
 | `docs openapi`, `docs asyncapi`, `docs graphql` | The OpenAPI document, the AsyncAPI 3.0 document of published and consumed events, and the GraphQL SDL. `--check PUBLISHED` reports breaking changes against the published one. | [Contracts](contracts.md), [AsyncAPI](asyncapi.md) |
 | `client typescript --out client.ts` | A typed TypeScript client with the states, transitions and error codes. `--check FILE` fails when it is out of date. | [TypeScript client](typescript-client.md) |
 

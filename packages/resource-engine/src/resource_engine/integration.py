@@ -14,7 +14,7 @@ against one core version keeps working with that version's patch releases.
 
 from __future__ import annotations
 
-from resource_engine.application.hooks import has_external_effect
+from resource_engine.application.hooks import external_system, has_external_effect
 from resource_engine.application.manager import EXPAND_PAGE_SIZE
 from resource_engine.application.relations import LinkDefinition, dump_read, needs_dump
 from resource_engine.application.searching import like_pattern, operators_for
@@ -69,6 +69,7 @@ __all__ = [
     "dump_read",
     "engine_events",
     "event_doc",
+    "external_system",
     "has_external_effect",
     "like_pattern",
     "names_field",

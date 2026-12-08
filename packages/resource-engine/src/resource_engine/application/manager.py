@@ -1114,7 +1114,8 @@ class ResourceManager:
                 correlation_id=ctx.correlation_id,
             )
         await _run_callbacks(ctx._on_commit, "on_commit", ctx)
-        for hook in ctx.resource.dispatcher.for_point(HookPoint.AFTER_COMMIT, None):
+        name = ctx.transition or ctx.action or ctx.slot
+        for hook in ctx.resource.dispatcher.for_commit(ctx.operation, name):
             try:
                 result = hook(ctx)
                 if inspect.isawaitable(result):

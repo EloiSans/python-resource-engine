@@ -12,23 +12,23 @@ Permissions
 
 ## Operacions
 
-| Operació | Tipus | Descripció |
-|---|---|---|
-| `list` | crud | Lists role assignments, filterable by role, principal or group. |
-| `get` | crud | Returns a role assignment. |
-| `create` | crud | Gives a role to a principal or a group. |
-| `delete` | crud | Removes a role assignment. |
+| Operació | Tipus | Descripció | Passos |
+|---|---|---|---|
+| `list` | crud | Lists role assignments, filterable by role, principal or group. | — |
+| `get` | crud | Returns a role assignment. | — |
+| `create` | crud | Gives a role to a principal or a group. | [vegeu els passos](#crear-create) |
+| `delete` | crud | Removes a role assignment. | [vegeu els passos](#eliminar-delete) |
 
 ## Camps
 
-| Camp | Tipus | En crear | Descripció |
-|---|---|---|---|
-| `id` | `str` | — | Assignment id |
-| `role` | `str` | obligatori | Role name |
-| `principal` | `str \| None` | opcional | Principal id |
-| `group` | `str \| None` | opcional | Group |
-| `created_at` | `datetime \| None` | — | Creation time |
-| `created_by` | `str \| None` | — | Who assigned it |
+| Camp | Tipus | En crear | Límits | Notes | Descripció |
+|---|---|---|---|---|---|
+| `id` | `str` | — | — | només lectura | Assignment id |
+| `role` | `str` | obligatori | llargada ≥ 1 | — | Role name |
+| `principal` | `str \| None` | opcional | — | — | Principal id |
+| `group` | `str \| None` | opcional | — | — | Group |
+| `created_at` | `datetime \| None` | — | — | només lectura | Creation time |
+| `created_by` | `str \| None` | — | — | només lectura | Who assigned it |
 
 Auditoria: s'auditen els canvis i els intents denegats.
 
@@ -47,7 +47,7 @@ Policies or role assignments changed: caches must be refreshed.
 
 Els passos **abans de confirmar** són dins la transacció: si un falla, el canvi es rebutja i no es desa res. Els passos **després de confirmar** s'executen amb el canvi ja desat: un error queda registrat, però no el desfà.
 
-Després de qualsevol canvi confirmat d'aquest recurs:
+Després de cada canvi confirmat d'aquest recurs; cadascun decideix en el seu codi si actua:
 
 - Refreshes this instance's policy and role caches after the commit.
 

@@ -20,21 +20,21 @@ Els actors són les persones que intervenen en el procés. El que pot fer cadasc
 
 ## Operacions
 
-| Operació | Tipus | Descripció |
-|---|---|---|
-| `list` | crud | Llista les assignacions d'etiquetes. |
-| `get` | crud | Consulta una assignació. |
-| `create` | crud | Assigna una etiqueta a una factura. |
-| `delete` | crud | Treu una etiqueta d'una factura. |
+| Operació | Tipus | Descripció | Passos |
+|---|---|---|---|
+| `list` | crud | Llista les assignacions d'etiquetes. | — |
+| `get` | crud | Consulta una assignació. | — |
+| `create` | crud | Assigna una etiqueta a una factura. | [vegeu els passos](#crear-create) |
+| `delete` | crud | Treu una etiqueta d'una factura. | només elimina i confirma |
 
 ## Camps
 
-| Camp | Tipus | En crear | Descripció |
-|---|---|---|---|
-| `invoice_id` | `int` | obligatori | Factura |
-| `tag_id` | `int` | obligatori | Etiqueta |
-| `id` | `int` | — | — |
-| `organization` | `str \| None` | — | Organització propietària (tenant); la posa el motor a partir del token |
+| Camp | Tipus | En crear | Notes | Descripció |
+|---|---|---|---|---|
+| `invoice_id` | `int` | obligatori | — | Factura |
+| `tag_id` | `int` | obligatori | — | Etiqueta |
+| `id` | `int` | — | només lectura | — |
+| `organization` | `str \| None` | — | només lectura | Organització propietària (tenant); la posa el motor a partir del token |
 
 Multi-inquilí: cada registre pertany a l'inquilí del camp `organization`; les operacions es limiten a l'inquilí de qui crida.
 

@@ -20,10 +20,10 @@ Els actors són les persones que intervenen en el procés. El que pot fer cadasc
 
 ## Operacions
 
-| Operació | Tipus | Descripció |
-|---|---|---|
-| `list` | crud | Llista els saldos dels clients amb factures, ordenables per import. |
-| `get` | crud | Consulta el saldo d'un client. |
+| Operació | Tipus | Descripció | Passos |
+|---|---|---|---|
+| `list` | crud | Llista els saldos dels clients amb factures, ordenables per import. | — |
+| `get` | crud | Consulta el saldo d'un client. | — |
 
 ## Camps
 

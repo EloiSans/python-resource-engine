@@ -587,8 +587,9 @@ def cmd_docs_generate(args: argparse.Namespace) -> int:
     model = _docs_model(args, registry)
     locale = _docs_locale(args)
     config = _i18n_config()
-    if locale and config:
-        model = translate_model(model, po_gettext(config, locale))
+    gettext = po_gettext(config, locale) if locale and config else None
+    if gettext:
+        model = translate_model(model, gettext)
     out = Path(args.out)
     asyncapi = _asyncapi(args, registry)
     with docs_locale(locale):
@@ -596,7 +597,7 @@ def cmd_docs_generate(args: argparse.Namespace) -> int:
             files = {"documentation.json": render_json(model)}
         else:
             files = render_markdown(model)
-        pages, documents = api_pages(asyncapi, **_api_documents())
+        pages, documents = api_pages(asyncapi, **_api_documents(), gettext=gettext)
         section = documents_section(documents)
     if args.format != "json":
         files.update(pages)
@@ -625,13 +626,18 @@ def cmd_docs_site(args: argparse.Namespace) -> int:
     asyncapi = _asyncapi(args, registry)
     config = _i18n_config()
     locales = list(iter_docs_locales(config, args.locale))
+    missing: dict[str, set[str]] = {}
     files = render_site(
         model,
         asyncapi=asyncapi,
         title=args.title,
         mermaid_url=args.mermaid_url,
         locales=locales or None,
-        translate=(lambda locale: po_gettext(config, locale)) if config else None,
+        translate=(
+            (lambda locale: po_gettext(config, locale, missing.setdefault(locale, set())))
+            if config
+            else None
+        ),
         **_api_documents(),
     )
     out = Path(args.out)
@@ -639,12 +645,26 @@ def cmd_docs_site(args: argparse.Namespace) -> int:
         target = out / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
+    untranslated = {locale: sorted(texts) for locale, texts in missing.items() if texts}
+    for locale, texts in untranslated.items():
+        print(f"{len(texts)} texts not translated to {locale}:", file=sys.stderr)
+        for text in texts:
+            print(f"  - {text.splitlines()[0][:100]}", file=sys.stderr)
+    if untranslated:
+        print(
+            "Add them with `resource-engine i18n extract` and translate the .po files.",
+            file=sys.stderr,
+        )
     _emit(
         args,
-        {"written": sorted(str(out / f) for f in files), "index": str(out / "index.html")},
+        {
+            "written": sorted(str(out / f) for f in files),
+            "index": str(out / "index.html"),
+            "untranslated": untranslated,
+        },
         f"wrote {len(files)} files to {out}; open {out / 'index.html'}",
     )
-    return 0
+    return 1 if args.strict and untranslated else 0
 
 
 def cmd_docs_validate(args: argparse.Namespace) -> int:
@@ -1234,6 +1254,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--source-url",
         help="links to the code: https://host/repo/blob/main/{path}#L{line} "
         "(default: [tool.resource-engine] source_url)",
+    )
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="fail when a text of the application has no translation in a language of the site",
     )
     p.set_defaults(func=cmd_docs_site)
     p = docs.add_parser("validate", parents=[common])

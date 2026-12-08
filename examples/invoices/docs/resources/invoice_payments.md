@@ -21,24 +21,24 @@ Els actors són les persones que intervenen en el procés. El que pot fer cadasc
 
 ## Operacions
 
-| Operació | Tipus | Descripció |
-|---|---|---|
-| `list` | crud | Llista els cobraments en curs i acabats. |
-| `get` | crud | Consulta el cobrament d'una factura. |
-| `create` | crud | El crea el procés quan s'aprova una factura. |
-| `receive` | transition | El servei de pagaments ha cobrat la factura. |
-| `expire` | transition | Han passat 15 dies sense cobrament. |
+| Operació | Tipus | Descripció | Passos |
+|---|---|---|---|
+| `list` | crud | Llista els cobraments en curs i acabats. | — |
+| `get` | crud | Consulta el cobrament d'una factura. | — |
+| `create` | crud | El crea el procés quan s'aprova una factura. | només valida, desa i confirma |
+| `receive` | transition | El servei de pagaments ha cobrat la factura. | només valida, canvia l'estat i confirma |
+| `expire` | transition | Han passat 15 dies sense cobrament. | [vegeu els passos](#transició-expire) |
 
 ## Camps
 
-| Camp | Tipus | En crear | Descripció |
-|---|---|---|---|
-| `invoice_id` | `int` | obligatori | Factura aprovada |
-| `amount` | `Decimal` | obligatori | Import a cobrar |
-| `id` | `int` | — | — |
-| `status` | `str` | — | awaiting, overdue o settled |
-| `status_changed_at` | `datetime \| None` | — | Últim canvi d'estat |
-| `organization` | `str \| None` | — | Organització propietària (tenant); la posa el motor a partir del token |
+| Camp | Tipus | En crear | Notes | Descripció |
+|---|---|---|---|---|
+| `invoice_id` | `int` | obligatori | — | Factura aprovada |
+| `amount` | `Decimal` | obligatori | — | Import a cobrar |
+| `id` | `int` | — | només lectura | — |
+| `status` | `str` | — | el canvien les transicions | awaiting, overdue o settled |
+| `status_changed_at` | `datetime \| None` | — | només lectura | Últim canvi d'estat |
+| `organization` | `str \| None` | — | només lectura | Organització propietària (tenant); la posa el motor a partir del token |
 
 Multi-inquilí: cada registre pertany a l'inquilí del camp `organization`; les operacions es limiten a l'inquilí de qui crida.
 

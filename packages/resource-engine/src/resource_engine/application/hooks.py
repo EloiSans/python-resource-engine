@@ -7,7 +7,7 @@ import types
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, overload
 
 from resource_engine.errors import ConfigurationError, ExternalEffectInTransaction
 
@@ -64,20 +64,60 @@ QUALIFIABLE = {
 }
 
 
-def external_effect[F: Callable[..., Any]](fn: F) -> F:
+#: What an ``after_commit`` hook can be limited to: ``after_commit:create``,
+#: ``after_commit:transition`` (any) or ``after_commit:transition:approve``.
+COMMIT_TARGETS = ("create", "update", "delete", "transition", "action", "attach", "detach")
+
+
+def commit_targets(operation: str, name: str | None) -> tuple[str, ...]:
+    """The ``after_commit`` qualifiers an operation matches: ``("transition",
+    "transition:approve")`` for the ``approve`` transition."""
+    if operation not in COMMIT_TARGETS:
+        return ()
+    return (operation, f"{operation}:{name}") if name else (operation,)
+
+
+@overload
+def external_effect[F: Callable[..., Any]](fn: F, /) -> F: ...
+@overload
+def external_effect[F: Callable[..., Any]](system: str, /) -> Callable[[F], F]: ...
+def external_effect(target: Any, /) -> Any:
     """Mark a hook as producing external effects (emails, HTTP calls, messages).
 
     Such hooks may only be registered at ``after_commit``; the engine refuses any
     other point at bootstrap with RE-E104.
+
+    Bare, ``@external_effect``, or naming the other system,
+    ``@external_effect("Customer notifications")``: the documentation then
+    names it where the hook is listed, instead of "another system".
     """
-    setattr(fn, _EXTERNAL_EFFECT_ATTR, True)
-    return fn
+    if isinstance(target, str):
+        system = target.strip()
+        if not system:
+            raise ConfigurationError(
+                "@external_effect() needs the other system's name, or no parentheses",
+                doc="docs/lifecycle.md#hook-points",
+            )
+
+        def mark(fn: Any) -> Any:
+            setattr(fn, _EXTERNAL_EFFECT_ATTR, system)
+            return fn
+
+        return mark
+    setattr(target, _EXTERNAL_EFFECT_ATTR, True)
+    return target
 
 
 def has_external_effect(fn: Callable[..., Any]) -> bool:
     """Whether ``fn`` was marked as having an effect outside the transaction
     (``external_effect``)."""
     return bool(getattr(fn, _EXTERNAL_EFFECT_ATTR, False))
+
+
+def external_system(fn: Callable[..., Any]) -> str | None:
+    """The other system ``fn`` acts on, as ``@external_effect("…")`` names it."""
+    value = getattr(fn, _EXTERNAL_EFFECT_ATTR, None)
+    return value if isinstance(value, str) else None
 
 
 @dataclass(frozen=True)
@@ -105,6 +145,16 @@ class HookKey:
                 hint=f"Use one of: {valid}",
                 doc="docs/lifecycle.md#hook-points",
             ) from None
+        if qualifier and point is HookPoint.AFTER_COMMIT:
+            target, _, named = qualifier.partition(":")
+            if target not in COMMIT_TARGETS or (named and target in ("create", "update", "delete")):
+                raise ConfigurationError(
+                    f"after_commit can't be limited to {qualifier!r} ({raw!r})",
+                    hint="Use create, update, delete, transition[:<event>], action[:<name>], "
+                    "attach[:<slot>] or detach[:<slot>].",
+                    doc="docs/lifecycle.md#hook-points",
+                )
+            return cls(point, qualifier)
         if qualifier and point not in QUALIFIABLE:
             raise ConfigurationError(
                 f"Hook point {name!r} does not accept a qualifier ({raw!r})",
@@ -137,9 +187,29 @@ class HookMarks:
         """Run the hook after each target (inside the transaction, except validate)."""
         return self._mark("after", targets)
 
-    def after_commit[F: Callable[..., Any]](self, fn: F) -> F:
-        """Run the hook once the transaction has committed (external effects go here)."""
-        return _add_points(fn, (HookKey(HookPoint.AFTER_COMMIT),))
+    @overload
+    def after_commit[F: Callable[..., Any]](self, fn: F, /) -> F: ...
+    @overload
+    def after_commit[F: Callable[..., Any]](self, *targets: str) -> Callable[[F], F]: ...
+    def after_commit(self, *targets: Any) -> Any:
+        """Run the hook once the transaction has committed (external effects go here).
+
+        Bare, ``@hook.after_commit``, it runs after every committed change of
+        the resource. With targets it runs only after those:
+        ``@hook.after_commit("transition:approve")``, ``("create", "update")``,
+        ``("action:recalculate")``; ``"transition"`` alone is any transition.
+        The condition is then declared, so the documentation shows it.
+        """
+        if len(targets) == 1 and callable(targets[0]):
+            return _add_points(targets[0], (HookKey(HookPoint.AFTER_COMMIT),))
+        if not targets:
+            raise ConfigurationError(
+                "@hook.after_commit() needs a target, or no parentheses",
+                hint='For example @hook.after_commit("transition:approve").',
+                doc="docs/lifecycle.md#hook-points",
+            )
+        keys = tuple(HookKey.parse(f"after_commit:{target}") for target in targets)
+        return lambda fn: _add_points(fn, keys)
 
     def _mark[F: Callable[..., Any]](
         self, prefix: str, targets: tuple[str, ...]
@@ -252,6 +322,14 @@ class HookDispatcher:
         hooks = list(self._hooks.get(HookKey(point), ()))
         if qualifier:
             hooks.extend(self._hooks.get(HookKey(point, qualifier), ()))
+        return hooks
+
+    def for_commit(self, operation: str, name: str | None) -> list[Hook]:
+        """The ``after_commit`` hooks for an operation: the unlimited ones,
+        then those limited to it (``after_commit:transition:approve``)."""
+        hooks = list(self._hooks.get(HookKey(HookPoint.AFTER_COMMIT), ()))
+        for target in commit_targets(operation, name):
+            hooks.extend(self._hooks.get(HookKey(HookPoint.AFTER_COMMIT, target), ()))
         return hooks
 
     async def run(

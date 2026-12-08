@@ -10,21 +10,21 @@ Permissions
 
 ## Operacions
 
-| Operació | Tipus | Descripció |
-|---|---|---|
-| `list` | crud | Lists the custom roles. |
-| `get` | crud | Returns a custom role. |
-| `create` | crud | Creates a custom role. |
-| `update` | crud | Changes a custom role's description. |
-| `delete` | crud | Deletes a custom role. |
+| Operació | Tipus | Descripció | Passos |
+|---|---|---|---|
+| `list` | crud | Lists the custom roles. | — |
+| `get` | crud | Returns a custom role. | — |
+| `create` | crud | Creates a custom role. | [vegeu els passos](#crear-create) |
+| `update` | crud | Changes a custom role's description. | només valida, desa i confirma |
+| `delete` | crud | Deletes a custom role. | només elimina i confirma |
 
 ## Camps
 
-| Camp | Tipus | En crear | Descripció |
-|---|---|---|---|
-| `name` | `str` | obligatori | Role name |
-| `description` | `str \| None` | opcional | What the role is for |
-| `created_at` | `datetime \| None` | — | Creation time |
+| Camp | Tipus | En crear | Límits | Notes | Descripció |
+|---|---|---|---|---|---|
+| `name` | `str` | obligatori | llargada ≤ 100; segueix `^[a-z][a-z0-9_.-]*$` | — | Role name |
+| `description` | `str \| None` | opcional | — | — | What the role is for |
+| `created_at` | `datetime \| None` | — | — | només lectura | Creation time |
 
 Auditoria: s'auditen els canvis i els intents denegats.
 

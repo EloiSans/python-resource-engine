@@ -176,14 +176,17 @@ def test_hooks_are_described_per_operation_in_lifecycle_order():
     assert steps[2] == "Canvia l'estat."
     assert steps[3].startswith("Abans de confirmar: Demana el correu d'aprovació")
     assert steps[4].startswith("Es confirma el canvi")
-    assert steps[5].startswith("Després de confirmar: s'envia el correu")
+    # the hook declared for approve (@hook.after_commit("transition:approve"))
+    assert steps[5] == (
+        "Després de confirmar: Notifica el client que la factura ha estat aprovada. (efecte extern)"
+    )
+    assert steps[6].startswith("Després de confirmar: s'envia el correu")
     assert 's4{{"Confirmar"}}' in approve  # the commit in the diagram
     update = section.split("### Modificar (`update`)")[1].split("###")[0]
     assert "Abans de desar: Només es poden modificar o eliminar factures" in update
     assert "Abans de confirmar: Rebutja factures amb import negatiu." in update
     assert "### Transició `submit`" not in section  # nothing of its own to show
-    assert "Després de qualsevol canvi confirmat" in section
-    assert "Notifica el client que la factura ha estat aprovada. (efecte extern)" in section
+    assert "Després de cada canvi confirmat" not in section  # no hook runs after every change
 
 
 def test_the_site_is_functional_and_links_the_api_documents():
@@ -321,3 +324,42 @@ def test_generated_documents_are_documented():
     [doc] = model.documents
     assert doc.template == "receipt" and doc.used_by == ["sales action:receipt"]
     assert doc.variants[0].html == "<p>$id</p>"
+
+
+def test_untranslated_texts_are_reported_and_fail_with_strict(tmp_path, capsys):
+    out = tmp_path / "site"
+    args = ["docs", "site", "--out", str(out), "--app", "invoices.bootstrap:registry", "--json"]
+    assert main([*args, "--strict"]) == 0  # the example translates every text
+    assert json.loads(capsys.readouterr().out)["untranslated"] == {}
+
+    from resource_engine_devtools.i18n import I18nConfig, po_gettext
+
+    directory = tmp_path / "locale"
+    (directory / "es" / "LC_MESSAGES").mkdir(parents=True)
+    (directory / "messages.pot").write_text('msgid "Hola"\nmsgstr ""\n\nmsgid "Adéu"\nmsgstr ""\n')
+    (directory / "es" / "LC_MESSAGES" / "messages.po").write_text('msgid "Hola"\nmsgstr "Hola!"\n')
+    config = I18nConfig(directory, source_locale="ca", locales=["ca", "es"])
+    missing: set[str] = set()
+    gettext = po_gettext(config, "es", missing)
+    assert [gettext("Hola"), gettext("Adéu"), gettext("Engine text")] == [
+        "Hola!",
+        "Adéu",
+        "Engine text",
+    ]
+    assert missing == {"Adéu"}  # the engine's own texts aren't the application's to translate
+    assert po_gettext(config, "ca", missing)("Adéu") == "Adéu"  # the source language
+
+
+def test_docs_site_strict_fails_on_an_untranslated_text(tmp_path, monkeypatch, capsys):
+    from resource_engine_devtools import cli
+
+    def gettext(config, locale, missing=None):
+        if missing is not None and locale == "es":
+            missing.add("Factures")
+        return lambda text: text
+
+    monkeypatch.setattr("resource_engine_devtools.i18n.po_gettext", gettext)
+    args = ["docs", "site", "--out", str(tmp_path / "s"), "--app", "invoices.bootstrap:registry"]
+    assert cli.main(args) == 0
+    assert "1 texts not translated to es:\n  - Factures" in capsys.readouterr().err
+    assert cli.main([*args, "--strict"]) == 1

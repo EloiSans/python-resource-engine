@@ -99,11 +99,12 @@ def render_resource(
         "",
         f"## {t('Operations')}",
         "",
-        f"| {t('Operation')} | {t('Kind')} | {t('Description')} |",
-        "|---|---|---|",
+        f"| {t('Operation')} | {t('Kind')} | {t('Description')} | {t('Steps')} |",
+        "|---|---|---|---|",
     ]
     for op in r.operations:
-        out.append(f"| `{op.name}` | {op.kind} | {_cell(op.doc.summary) or '—'} |")
+        summary = _cell(op.doc.summary) or "—"
+        out.append(f"| `{op.name}` | {op.kind} | {summary} | {_steps_cell(r, op)} |")
     out += _fields(r)
     if r.view == "custom":
         out += ["", t("Read-only view: the records are computed by a query.")]
@@ -434,30 +435,102 @@ def _contents(lines: list[str]) -> list[str]:
 
 
 def _fields(r: ResourceDoc) -> list[str]:
-    """The record's fields (its read schema), and which ones creating it needs."""
+    """The record's fields (its read schema): which ones creating it needs, their
+    defaults and limits, and those nobody writes directly or only some roles see.
+    The Default, Limits and Notes columns are shown only when a field has one."""
     read = next((s for s in r.schemas if s.role == "read"), None)
     if read is None or not read.fields:
         return []
-    create = next((s for s in r.schemas if s.role == "create"), None)
+    writes = [s for s in r.schemas if s.role in ("create", "update")]
+    create = next((s for s in writes if s.role == "create"), None)
     on_create = {f.name: f.required for f in create.fields} if create else {}
+    # the default and the limits as the input declares them (the record's are looser)
+    order = {"read": 0, "update": 1, "create": 2}  # the create input wins
+    ranked = sorted([read, *writes], key=lambda s: order[s.role])
+    declared = {f.name: f for s in ranked for f in s.fields}
+    written = {f.name for s in writes for f in s.fields}
+    states = {sm.state_field for sm in r.state_machines}
 
     def given(name: str) -> str:
         if name not in on_create:
             return "—"
         return t("required") if on_create[name] else t("optional")
 
+    def notes(name: str) -> str:
+        found = []
+        if name in states:
+            found.append(t("changed by transitions"))
+        elif writes and name not in written:
+            found.append(t("read-only"))
+        if name in r.restricted_fields:
+            found.append(t("restricted"))
+        return ", ".join(found)
+
+    rows = [
+        (
+            f"`{f.name}`",
+            f"`{_cell(f.type)}`",
+            given(f.name),
+            _default_text(declared[f.name].default),
+            _limits(declared[f.name].constraints),
+            notes(f.name),
+            _cell(f.description or declared[f.name].description) or "—",
+        )
+        for f in read.fields
+    ]
+    headers = [t("Field"), t("Type"), t("On create"), t("Default"), t("Limits"), t("Notes")]
+    headers.append(t("Description"))
+    shown = [i for i in range(len(headers)) if i < 3 or i == 6 or any(row[i] for row in rows)]
     out = [
         "",
         f"## {t('Fields')}",
         "",
-        f"| {t('Field')} | {t('Type')} | {t('On create')} | {t('Description')} |",
-        "|---|---|---|---|",
+        "| " + " | ".join(headers[i] for i in shown) + " |",
+        "|" + "---|" * len(shown),
     ]
-    for f in read.fields:
-        out.append(
-            f"| `{f.name}` | `{_cell(f.type)}` | {given(f.name)} | {_cell(f.description) or '—'} |"
-        )
+    out += ["| " + " | ".join(row[i] or "—" for i in shown) + " |" for row in rows]
     return out
+
+
+def _default_text(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return f"`{str(value).lower()}`"
+    return f"`{_cell(str(value))}`"
+
+
+def _limits(constraints: dict[str, Any]) -> str:
+    """A field's constraints as they read: ``ge=0`` → "≥ 0", ``min_length=3,
+    max_length=20`` → "length 3–20"."""
+    found = dict(constraints)
+    low, high = found.pop("min_length", None), found.pop("max_length", None)
+    texts = [_limit(k, v) for k, v in found.items()]
+    if low is not None or high is not None:
+        if low == high:
+            size = str(low)
+        elif low is None:
+            size = f"≤ {high}"
+        else:
+            size = f"≥ {low}" if high is None else f"{low}–{high}"
+        texts.insert(0, t("length {size}", size=size))
+    return "; ".join(texts)
+
+
+def _limit(name: str, value: Any) -> str:
+    """One constraint as it reads: ``ge=0`` → "≥ 0"."""
+    signs = {"gt": ">", "ge": "≥", "lt": "<", "le": "≤"}
+    if name in signs:
+        return f"{signs[name]} {value}"
+    texts = {
+        "multiple_of": t("multiple of {n}", n=value),
+        "max_digits": t("at most {n} digits", n=value),
+        "decimal_places": t("at most {n} decimals", n=value),
+    }
+    if name == "pattern":
+        pattern = "`" + _cell(str(value)) + "`"
+        return t("matches {pattern}", pattern=pattern)
+    return texts.get(name, f"{name} {value}")
 
 
 def where(source: str | None, source_url: str | None) -> str | None:
@@ -500,6 +573,8 @@ def _point_label(point: str) -> str:
     if point.startswith("action:"):
         return t("on the `{name}` action", name=point[7:])
     base, _, q = point.partition(":")
+    if base == "after_commit" and q:
+        return _commit_label(q)
     kind = base.split("_", 1)[1] if "_" in base else base
     if kind == "transition":
         return t("on the `{name}` transition", name=q) if q else t("on any transition")
@@ -519,6 +594,28 @@ def _point_label(point: str) -> str:
     return labels.get(kind, f"`{point}`")
 
 
+def _commit_label(target: str) -> str:
+    """``transition:approve`` → "after the `approve` transition is committed"."""
+    kind, _, name = target.partition(":")
+    named = {
+        "transition": t("after the `{name}` transition is committed", name=name),
+        "action": t("after the `{name}` action is committed", name=name),
+        "attach": t("after a document attached to `{name}` is committed", name=name),
+        "detach": t("after a document removed from `{name}` is committed", name=name),
+    }
+    if name and kind in named:
+        return named[kind]
+    return {
+        "create": t("after a create is committed"),
+        "update": t("after an update is committed"),
+        "delete": t("after a delete is committed"),
+        "transition": t("after any transition is committed"),
+        "action": t("after any action is committed"),
+        "attach": t("after any attached document is committed"),
+        "detach": t("after any removed document is committed"),
+    }.get(kind, f"`{target}`")
+
+
 def _steps_for(r: ResourceDoc) -> list[tuple[str, str, str | None, str | None]]:
     """``(kind, title, qualifier, input schema)`` of every write operation."""
     titles = {"create": t("Create"), "update": t("Update"), "delete": t("Delete")}
@@ -535,6 +632,31 @@ def _steps_for(r: ResourceDoc) -> list[tuple[str, str, str | None, str | None]]:
         out.append(("attach", t("Attach to `{name}`", name=slot.name), slot.name, None))
         out.append(("detach", t("Remove from `{name}`", name=slot.name), slot.name, None))
     return out
+
+
+def _steps_anchor(r: ResourceDoc, kind: str, name: str) -> str | None:
+    """The anchor of the operation's steps on the resource page, if it has any
+    besides the change itself."""
+    for step_kind, title, qualifier, _ in _steps_for(r):
+        if step_kind == kind and (qualifier or step_kind) == name:
+            return _slug(title) if _steps(r, kind, qualifier) else None
+    return None
+
+
+def _steps_cell(r: ResourceDoc, op: Any) -> str:
+    """The operations table's Steps column: a link to what runs, or what the
+    operation does when nothing else runs."""
+    kind = op.name if op.kind == "crud" else op.kind
+    if kind not in ("create", "update", "delete", "transition", "action"):
+        return "—"  # list, get: reads
+    anchor = _steps_anchor(r, kind, op.name)
+    if anchor:
+        return f"[{t('see the steps')}](#{anchor})"
+    return {
+        "delete": t("only delete and commit"),
+        "transition": t("only validate, change the state and commit"),
+        "action": t("only validate, run and commit"),
+    }.get(kind, t("only validate, save and commit"))
 
 
 def _hooks_at(r: ResourceDoc, point: str, qualifier: str | None) -> list[Any]:
@@ -576,7 +698,14 @@ def _lifecycle(r: ResourceDoc) -> list[str]:
     ]
     commit = [h for h in r.hooks if h.point == "after_commit"]
     if commit:
-        out += ["", t("After any committed change of this resource:"), ""]
+        out += [
+            "",
+            t(
+                "After every committed change of this resource; each of these decides in "
+                "its code whether it acts:"
+            ),
+            "",
+        ]
         out += [f"- {_hook_text(h)}" for h in commit]
     shown = [(kind, title, qualifier) for kind, title, qualifier, _ in _steps_for(r)]
     shown = [step for step in shown if _steps(r, step[0], step[2])]
@@ -619,7 +748,11 @@ def _steps(r: ResourceDoc, kind: str, qualifier: str | None) -> list[tuple[str, 
         or (point_key and e.point == point_key)
     ]
     required = [s.name for s in r.documents if qualifier and qualifier in s.required_for]
-    if not (before or after or checks or mails or required):
+    targets = {f"after_commit:{kind}"} | (
+        {f"after_commit:{kind}:{qualifier}"} if qualifier else set()
+    )
+    committed_hooks = [h for h in r.hooks if h.point in targets]
+    if not (before or after or checks or mails or required or committed_hooks):
         return []
     # (sentence for the list, short label for the diagram)
     steps: list[tuple[str, str]] = []
@@ -636,6 +769,9 @@ def _steps(r: ResourceDoc, kind: str, qualifier: str | None) -> list[tuple[str, 
     steps += [(t("Before the commit: {hook}", hook=_hook_text(h)), _hook_label(h)) for h in after]
     committed = t("The change is committed, with the audit entry and the events.")
     steps.append((committed, _commit()))
+    steps += [
+        (t("After the commit: {hook}", hook=_hook_text(h)), _hook_label(h)) for h in committed_hooks
+    ]
     for e in mails:
         link = f"[`{e.template}`](../emails.md#{_slug(e.template)})" if e.template else ""
         sent = t("After the commit: the email {email} is sent to `{to}`.", email=link, to=e.to)
@@ -923,7 +1059,9 @@ def render_integrations(model: DocumentationModel) -> str:
             if i.point.startswith("event:")
             else _point_label(i.point)
         )
-        if i.marked and i.target == i.function:  # the hook itself is the call
+        if i.system:  # named by @external_effect("…")
+            calls = _cell(i.system)
+        elif i.marked and i.target == i.function:  # the hook itself is the call
             calls = t("another system (marked `@external_effect`)")
         elif i.marked:
             calls = t("`{name}` (marked `@external_effect`)", name=i.target)
@@ -987,6 +1125,8 @@ def render_state_machines(model: DocumentationModel) -> str:
             if sm.doc.summary:
                 out += [sm.doc.summary, ""]
             out += ["```mermaid", render_state_machine(sm), "```"]
+            if sm.transitions:
+                out += ["", t("Transitions: {events}.", events=_transition_links(r, sm))]
             if sm.timers:
                 timers = ", ".join(
                     t("`{event}` after {after}", event=timer.event, after=timer.after)
@@ -999,6 +1139,17 @@ def render_state_machines(model: DocumentationModel) -> str:
                 )
                 out += ["", t("Follow-up transitions: {rules}.", rules=rules)]
     return "\n".join(out) + "\n"
+
+
+def _transition_links(r: ResourceDoc, sm: Any) -> str:
+    """Each event of the machine, linked to its steps on the resource page, or
+    to the resource's operations when it only changes the state."""
+    page = f"resources/{r.name}.md"
+    links = []
+    for event in dict.fromkeys(tr.event for tr in sm.transitions):
+        anchor = _steps_anchor(r, "transition", event) or _slug(t("Operations"))
+        links.append(f"[`{event}`]({page}#{anchor})")
+    return ", ".join(links)
 
 
 def _follow_up_trigger(rule: FollowUpDoc) -> str:

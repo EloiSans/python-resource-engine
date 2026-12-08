@@ -76,7 +76,9 @@ def test_cli_json_outputs(capsys, tmp_path):
     assert main(["inspect", "invoices", "--json", "--app", "invoices.bootstrap:registry"]) == 0
     data = json.loads(capsys.readouterr().out)
     assert data[0]["state_machines"][0]["initial"] == "draft"
-    assert data[0]["hooks"]["after_commit"] == ["invoices.application.hooks.notify_approval"]
+    hooks = data[0]["hooks"]
+    approve = "after_commit:transition:approve"
+    assert hooks[approve] == ["invoices.application.hooks.notify_approval"]
 
     assert main(["docs", "validate", "--json", "--app", "invoices.bootstrap:registry"]) == 0
     assert json.loads(capsys.readouterr().out)["passed"] is True

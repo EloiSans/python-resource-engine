@@ -70,6 +70,37 @@ def test_the_record_fields_and_what_creating_one_needs():
     assert "| `amount` | `Decimal` | required |" in fields
     assert "| `notes` | `str \\| None` | optional |" in fields
     assert "| `status` | `str` | — |" in fields  # the engine sets it
+    header = fields.strip().splitlines()[0]
+    assert header == "| Field | Type | On create | Default | Limits | Notes | Description |"
+    assert "| `customer` | `str` | required | — | length ≥ 1 | — |" in fields
+    assert "| `status` | `str` | — | — | — | changed by transitions |" in fields
+    assert "| `notes` | `str \\| None` | optional | — | — | restricted |" in fields
+    assert "| `id` | `int` | — | — | — | read-only |" in fields
+    assert "| `delivery_status` | `str` | — | `unsent` |" in fields
+
+
+def test_field_defaults_and_limits_come_from_the_create_input():
+    page = _pages()["resources/customers.md"]
+    fields = page.split("## Fields")[1].split("\n## ")[0]
+    assert "| Default | Limits | Notes |" in fields
+    assert "| `tax_id` | `str` | required | — | length 3–20 | — | NIF |" in fields
+    assert "| `country` | `str` | optional | `ES` | length 2 | — |" in fields
+    assert "| `name` | `str` | required | — | length ≥ 1 |" in fields
+
+
+def test_the_operations_table_links_each_write_to_its_steps():
+    page = _pages()["resources/invoices.md"]
+    table = page.split("## Operations")[1].split("\n## ")[0]
+    rows = {
+        line.split(" | ")[0][3:-1]: line for line in table.splitlines() if line.startswith("| `")
+    }
+    assert rows["approve"].endswith("| [see the steps](#transition-approve) |")
+    assert rows["submit"].endswith("| only validate, change the state and commit |")
+    assert rows["recalculate_totals"].endswith("| only validate, run and commit |")
+    assert rows["list"].endswith("| — |")  # a read
+    machines = _pages()["state-machines.md"]
+    assert "[`approve`](resources/invoices.md#transition-approve)" in machines
+    assert "[`submit`](resources/invoices.md#operations)" in machines  # only changes the state
 
 
 def test_transitions_link_their_permission_and_their_steps():
@@ -92,7 +123,10 @@ def test_the_code_section_only_with_links_to_the_code():
         and "](https://example.test/repo/blob/main/examples/invoices/application/resource.py#L"
         in code
     )
-    assert "| Hook `after_commit` | `invoices.application.hooks.notify_approval` |" in code
+    hook = (
+        "| Hook `after_commit:transition:approve` | `invoices.application.hooks.notify_approval` |"
+    )
+    assert hook in code
 
 
 def test_docs_generate_takes_the_source_url(tmp_path, capsys):
@@ -133,8 +167,8 @@ def test_the_cli_documents_the_configured_worker(tmp_path):
 def test_integrations_are_read_from_the_code():
     page = _pages()["integrations.md"]
     row = next(line for line in page.splitlines() if line.startswith("| [invoices]"))
-    assert "after any committed change" in row
-    assert "another system (marked `@external_effect`)" in row
+    assert "after the `approve` transition is committed" in row  # its declared condition
+    assert row.endswith("| Notificacions als clients |")  # @external_effect("…") names it
     assert "notify_approval" not in page  # what it does, not the function's name
 
 
@@ -147,16 +181,39 @@ def _notify(text):
     return text
 
 
+@external_effect("Payroll")
+def _pay(amount):
+    return amount
+
+
 def _marked_hook(ctx):
     _notify("x")
 
 
+def _named_hook(ctx):
+    _pay(1)
+
+
 def test_external_calls_find_clients_and_marked_functions():
-    [(target, marked, path, line)] = external_calls(_client_hook)
+    [(target, marked, path, line, system)] = external_calls(_client_hook)
     assert (target, marked) == ("httpx", False) and path.endswith("test_docs_reference.py")
     assert line == inspect.getsourcelines(_client_hook)[1] + 1  # the httpx.post call
-    [(target, marked, _, _)] = external_calls(_marked_hook)
-    assert target == "_notify" and marked
+    assert system is None
+    [(target, marked, _, _, system)] = external_calls(_marked_hook)
+    assert target == "_notify" and marked and system is None
+    [(target, marked, _, _, system)] = external_calls(_named_hook)
+    assert (target, marked, system) == ("_pay", True, "Payroll")  # @external_effect("Payroll")
+
+
+def test_external_effect_names_the_other_system():
+    import pytest
+    from resource_engine.errors import ConfigurationError
+    from resource_engine.integration import external_system, has_external_effect
+
+    assert has_external_effect(_pay) and external_system(_pay) == "Payroll"
+    assert has_external_effect(_notify) and external_system(_notify) is None
+    with pytest.raises(ConfigurationError, match="needs the other system"):
+        external_effect(" ")
 
 
 # ------------------------------------------------------------------ validation

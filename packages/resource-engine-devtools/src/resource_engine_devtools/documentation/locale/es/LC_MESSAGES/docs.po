@@ -298,9 +298,6 @@ msgstr "al eliminar"
 msgid "when validating the input"
 msgstr "al validar la entrada"
 
-msgid "after any committed change"
-msgstr "después de cualquier cambio confirmado"
-
 msgid "Create"
 msgstr "Crear"
 
@@ -412,9 +409,6 @@ msgstr "Después de confirmar: se envía el correo {email} a `{to}`."
 #, python-brace-format
 msgid "Email {name}"
 msgstr "Correo {name}"
-
-msgid "After any committed change of this resource:"
-msgstr "Después de cualquier cambio confirmado de este recurso:"
 
 msgid "external effect"
 msgstr "efecto externo"
@@ -921,4 +915,108 @@ msgstr "matriz de permisos"
 
 msgid "state machines"
 msgstr "máquinas de estados"
+
+msgid "After every committed change of this resource; each of these decides in its code whether it acts:"
+msgstr "Después de cada cambio confirmado de este recurso; cada uno decide en su código si actúa:"
+
+#, python-brace-format
+msgid "After the commit: {hook}"
+msgstr "Después de confirmar: {hook}"
+
+msgid "Default"
+msgstr "Por defecto"
+
+msgid "Limits"
+msgstr "Límites"
+
+msgid "Notes"
+msgstr "Notas"
+
+#, python-brace-format
+msgid "Transitions: {events}."
+msgstr "Transiciones: {events}."
+
+msgid "after a create is committed"
+msgstr "después de confirmar una creación"
+
+msgid "after a delete is committed"
+msgstr "después de confirmar una eliminación"
+
+#, python-brace-format
+msgid "after a document attached to `{name}` is committed"
+msgstr "después de confirmar un documento adjuntado a `{name}`"
+
+#, python-brace-format
+msgid "after a document removed from `{name}` is committed"
+msgstr "después de confirmar un documento quitado de `{name}`"
+
+msgid "after an update is committed"
+msgstr "después de confirmar una modificación"
+
+msgid "after any action is committed"
+msgstr "después de confirmar cualquier acción"
+
+msgid "after any attached document is committed"
+msgstr "después de confirmar cualquier documento adjuntado"
+
+msgid "after any removed document is committed"
+msgstr "después de confirmar cualquier documento quitado"
+
+msgid "after any transition is committed"
+msgstr "después de confirmar cualquier transición"
+
+#, python-brace-format
+msgid "after the `{name}` action is committed"
+msgstr "después de confirmar la acción `{name}`"
+
+#, python-brace-format
+msgid "after the `{name}` transition is committed"
+msgstr "después de confirmar la transición `{name}`"
+
+#, python-brace-format
+msgid "at most {n} decimals"
+msgstr "como máximo {n} decimales"
+
+#, python-brace-format
+msgid "at most {n} digits"
+msgstr "como máximo {n} cifras"
+
+msgid "changed by transitions"
+msgstr "lo cambian las transiciones"
+
+#, python-brace-format
+msgid "length {size}"
+msgstr "longitud {size}"
+
+#, python-brace-format
+msgid "matches {pattern}"
+msgstr "sigue {pattern}"
+
+#, python-brace-format
+msgid "multiple of {n}"
+msgstr "múltiplo de {n}"
+
+msgid "only delete and commit"
+msgstr "solo elimina y confirma"
+
+msgid "only validate, change the state and commit"
+msgstr "solo valida, cambia el estado y confirma"
+
+msgid "only validate, run and commit"
+msgstr "solo valida, ejecuta y confirma"
+
+msgid "only validate, save and commit"
+msgstr "solo valida, guarda y confirma"
+
+msgid "read-only"
+msgstr "solo lectura"
+
+msgid "restricted"
+msgstr "restringido"
+
+msgid "see the steps"
+msgstr "ver los pasos"
+
+msgid "after any committed change"
+msgstr "después de cualquier cambio confirmado"
 

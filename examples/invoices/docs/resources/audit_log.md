@@ -11,10 +11,10 @@ Audit
 
 ## Operacions
 
-| Operació | Tipus | Descripció |
-|---|---|---|
-| `list` | crud | Lists audit entries; filter by resource and entity_id for a record's history. |
-| `get` | crud | Returns an audit entry. |
+| Operació | Tipus | Descripció | Passos |
+|---|---|---|---|
+| `list` | crud | Lists audit entries; filter by resource and entity_id for a record's history. | — |
+| `get` | crud | Returns an audit entry. | — |
 
 ## Camps
 

@@ -14,30 +14,30 @@ Permissions
 
 ## Operacions
 
-| Operació | Tipus | Descripció |
-|---|---|---|
-| `list` | crud | Lists the access policies. |
-| `get` | crud | Returns an access policy. |
-| `create` | crud | Creates an access policy (validated against the catalogue). |
-| `update` | crud | Changes an access policy. |
-| `delete` | crud | Deletes an access policy. |
+| Operació | Tipus | Descripció | Passos |
+|---|---|---|---|
+| `list` | crud | Lists the access policies. | — |
+| `get` | crud | Returns an access policy. | — |
+| `create` | crud | Creates an access policy (validated against the catalogue). | [vegeu els passos](#crear-create) |
+| `update` | crud | Changes an access policy. | [vegeu els passos](#modificar-update) |
+| `delete` | crud | Deletes an access policy. | [vegeu els passos](#eliminar-delete) |
 
 ## Camps
 
-| Camp | Tipus | En crear | Descripció |
-|---|---|---|---|
-| `id` | `str` | — | Policy id |
-| `name` | `str` | obligatori | Short name |
-| `description` | `str \| None` | opcional | What it allows or denies |
-| `effect` | `str` | obligatori | allow or deny |
-| `subjects` | `dict[str, Any]` | obligatori | Who it applies to |
-| `actions` | `list[str]` | obligatori | Action patterns |
-| `condition` | `Any` | opcional | Condition (JSON) |
-| `enabled` | `bool` | opcional | Whether it is evaluated |
-| `created_at` | `datetime \| None` | — | Creation time |
-| `created_by` | `str \| None` | — | Who created it |
-| `updated_at` | `datetime \| None` | — | Last change |
-| `updated_by` | `str \| None` | — | Who changed it last |
+| Camp | Tipus | En crear | Per defecte | Límits | Notes | Descripció |
+|---|---|---|---|---|---|---|
+| `id` | `str` | — | — | — | només lectura | Policy id |
+| `name` | `str` | obligatori | — | llargada 1–200 | — | Short name |
+| `description` | `str \| None` | opcional | — | — | — | What it allows or denies |
+| `effect` | `str` | obligatori | — | — | — | allow or deny |
+| `subjects` | `dict[str, Any]` | obligatori | — | — | — | Who it applies to |
+| `actions` | `list[str]` | obligatori | — | llargada ≥ 1 | — | Action patterns |
+| `condition` | `Any` | opcional | — | — | — | Condition (JSON) |
+| `enabled` | `bool` | opcional | `true` | — | — | Whether it is evaluated |
+| `created_at` | `datetime \| None` | — | — | — | només lectura | Creation time |
+| `created_by` | `str \| None` | — | — | — | només lectura | Who created it |
+| `updated_at` | `datetime \| None` | — | — | — | només lectura | Last change |
+| `updated_by` | `str \| None` | — | — | — | només lectura | Who changed it last |
 
 Auditoria: s'auditen els canvis i els intents denegats.
 
@@ -56,7 +56,7 @@ Policies or role assignments changed: caches must be refreshed.
 
 Els passos **abans de confirmar** són dins la transacció: si un falla, el canvi es rebutja i no es desa res. Els passos **després de confirmar** s'executen amb el canvi ja desat: un error queda registrat, però no el desfà.
 
-Després de qualsevol canvi confirmat d'aquest recurs:
+Després de cada canvi confirmat d'aquest recurs; cadascun decideix en el seu codi si actua:
 
 - Refreshes this instance's policy and role caches after the commit.
 

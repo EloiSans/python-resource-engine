@@ -24,6 +24,8 @@ stateDiagram-v2
     paid --> [*]
 ```
 
+Transicions: [`submit`](resources/invoices.md#operacions), [`approve`](resources/invoices.md#transició-approve), [`reject`](resources/invoices.md#operacions), [`pay`](resources/invoices.md#operacions), [`reopen`](resources/invoices.md#operacions).
+
 Transicions automàtiques: `reject` després de 30d.
 
 ## invoices: delivery
@@ -42,6 +44,8 @@ stateDiagram-v2
     sent --> returned: bounce
     returned --> sent: resend
 ```
+
+Transicions: [`send`](resources/invoices.md#operacions), [`bounce`](resources/invoices.md#operacions), [`resend`](resources/invoices.md#operacions).
 
 Transicions encadenades: `send` després de `approve`.
 
@@ -62,6 +66,8 @@ stateDiagram-v2
     overdue --> settled: receive
     settled --> [*]
 ```
+
+Transicions: [`receive`](resources/invoice_payments.md#operacions), [`expire`](resources/invoice_payments.md#transició-expire).
 
 Transicions automàtiques: `expire` després de 15d.
 
@@ -91,6 +97,8 @@ stateDiagram-v2
     deleted --> [*]
 ```
 
+Transicions: [`confirm`](resources/documents.md#operacions), [`start_processing`](resources/documents.md#operacions), [`reject`](resources/documents.md#operacions), [`discard`](resources/documents.md#operacions), [`complete`](resources/documents.md#operacions).
+
 ## authz_api_keys: status
 
 Recurs [authz_api_keys](resources/authz_api_keys.md)
@@ -105,3 +113,5 @@ stateDiagram-v2
     active --> revoked: revoke
     revoked --> [*]
 ```
+
+Transicions: [`revoke`](resources/authz_api_keys.md#operacions).

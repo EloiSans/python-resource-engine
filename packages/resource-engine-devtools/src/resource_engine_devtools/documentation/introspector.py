@@ -14,7 +14,7 @@ from typing import Any
 from pydantic import BaseModel
 from resource_engine import ResourceDefinition, ResourceRegistry
 from resource_engine import __version__ as engine_version
-from resource_engine.integration import event_doc, has_external_effect
+from resource_engine.integration import event_doc, external_system, has_external_effect
 
 from resource_engine_devtools.documentation.docstrings import DocText, parse_doc
 from resource_engine_devtools.documentation.model import (
@@ -89,6 +89,33 @@ def _type_name(annotation: Any) -> str:
     return str(annotation).replace("typing.", "")
 
 
+#: Constraints of a field, as they are named in ``Field(...)``.
+CONSTRAINTS = (
+    "gt", "ge", "lt", "le", "multiple_of", "min_length", "max_length",
+    "pattern", "max_digits", "decimal_places",
+)  # fmt: skip
+
+
+def _constraints(info: Any) -> dict[str, Any]:
+    """``{"ge": 0, "max_length": 20}`` from a pydantic field's metadata."""
+    found: dict[str, Any] = {}
+    for item in info.metadata:
+        for name in CONSTRAINTS:
+            value = getattr(item, name, None)
+            if value is not None:
+                found[name] = value if isinstance(value, int | float | str) else str(value)
+    return {name: found[name] for name in CONSTRAINTS if name in found}
+
+
+def _default(info: Any) -> Any:
+    """The field's default as JSON, or ``None`` (required, computed or ``None``)."""
+    if info.is_required() or info.default_factory is not None or info.default is None:
+        return None
+    value = info.default
+    value = getattr(value, "value", value)  # an Enum member
+    return value if isinstance(value, bool | int | float | str) else str(value)
+
+
 def _schema_doc(role: str, schema: type[BaseModel]) -> SchemaDoc:
     fields = [
         FieldDoc(
@@ -96,6 +123,8 @@ def _schema_doc(role: str, schema: type[BaseModel]) -> SchemaDoc:
             type=_type_name(info.annotation),
             required=info.is_required(),
             description=info.description,
+            default=_default(info),
+            constraints=_constraints(info),
         )
         for name, info in schema.model_fields.items()
     ]
@@ -476,17 +505,28 @@ def _integrations(
             summary = _summary(fn, extra)
             if has_external_effect(fn):  # the hook itself is the call to another system
                 found.append(
-                    IntegrationDoc(d.name, point, name, name, True, _source(fn, root), summary)
+                    IntegrationDoc(
+                        d.name,
+                        point,
+                        name,
+                        name,
+                        True,
+                        _source(fn, root),
+                        summary,
+                        external_system(fn),
+                    )
                 )
-            for target, marked, path, line in external_calls(fn, extra):
+            for target, marked, path, line, system in external_calls(fn, extra):
                 found.append(
-                    IntegrationDoc(d.name, point, name, target, marked, where(path, line), summary)
+                    IntegrationDoc(
+                        d.name, point, name, target, marked, where(path, line), summary, system
+                    )
                 )
     for index, router in enumerate(consumers, start=1):
         consumer = getattr(router, "name", None) or f"consumer {index}"
         for event in router.event_types:
             for handler in router.handlers(event):
-                for target, marked, path, line in external_calls(handler):
+                for target, marked, path, line, system in external_calls(handler):
                     name = str(getattr(handler, "__qualname__", None) or repr(handler))
                     found.append(
                         IntegrationDoc(
@@ -497,6 +537,7 @@ def _integrations(
                             marked,
                             where(path, line),
                             parse_doc(handler).summary,
+                            system,
                         )
                     )
     return found

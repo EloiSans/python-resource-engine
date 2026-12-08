@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: application VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-08 14:41+0100\n"
+"POT-Creation-Date: 2026-12-08 15:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -548,6 +548,10 @@ msgstr "Solo se pueden modificar o eliminar facturas en borrador."
 #. docs:invoices notify_approval
 msgid "Notifica el client que la factura ha estat aprovada."
 msgstr "Notifica al cliente que la factura ha sido aprobada."
+
+#. docs:integration
+msgid "Notificacions als clients"
+msgstr "Notificaciones a los clientes"
 
 #. docs:customers CustomerRead organization
 msgid "Organització propietària (tenant); la posa el motor a partir del token"

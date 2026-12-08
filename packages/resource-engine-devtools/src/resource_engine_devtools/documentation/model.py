@@ -17,6 +17,10 @@ class FieldDoc:
     type: str
     required: bool
     description: str | None = None
+    #: The default when the field is left out, as JSON (``None``: no default).
+    default: Any = None
+    #: What the value must meet: ``{"ge": 0, "max_length": 20, "pattern": "^A"}``.
+    constraints: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -450,6 +454,8 @@ class IntegrationDoc:
     marked: bool  # True: an @external_effect function
     source: str | None = None
     description: str | None = None  # what the hook or action does (its summary)
+    #: The other system, as ``@external_effect("…")`` names it.
+    system: str | None = None
 
 
 @dataclass

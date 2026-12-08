@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, TypeGuard
 
 from resource_engine import HookPoint, ResourceRegistry
-from resource_engine.integration import has_external_effect
+from resource_engine.integration import external_system, has_external_effect
 
 from resource_engine_devtools.check import Violation
 
@@ -142,20 +142,21 @@ def _effects(
 
 def external_calls(
     fn: Callable[..., Any], extra: dict[str, Any] | None = None
-) -> list[tuple[str, bool, str, int]]:
-    """``(target, marked, path, line)`` of every call to another system that
-    ``fn`` makes, directly or through the application's functions it calls:
-    a client module (``httpx``, ``boto3``…) or an ``@external_effect``
-    function (``marked``). One entry per target, at its first call."""
-    found: dict[str, tuple[str, bool, str, int]] = {}
-    for target, marked, path, line in _calls(fn, depth=0, seen=set(), extra=extra):
-        found.setdefault(target, (target, marked, path, line))
+) -> list[tuple[str, bool, str, int, str | None]]:
+    """``(target, marked, path, line, system)`` of every call to another system
+    that ``fn`` makes, directly or through the application's functions it
+    calls: a client module (``httpx``, ``boto3``…) or an ``@external_effect``
+    function (``marked``; ``system``: the name it gives the other system).
+    One entry per target, at its first call."""
+    found: dict[str, tuple[str, bool, str, int, str | None]] = {}
+    for call in _calls(fn, depth=0, seen=set(), extra=extra):
+        found.setdefault(call[0], call)
     return list(found.values())
 
 
 def _calls(
     fn: Callable[..., Any], *, depth: int, seen: set[int], extra: dict[str, Any] | None
-) -> Iterator[tuple[str, bool, str, int]]:
+) -> Iterator[tuple[str, bool, str, int, str | None]]:
     fn = inspect.unwrap(fn)
     if id(fn) in seen or depth > MAX_DEPTH:
         return
@@ -173,12 +174,12 @@ def _calls(
             continue
         line = first_line + node.lineno - 1
         if callable(target) and has_external_effect(target):
-            yield _name(target), True, path, line
+            yield _name(target), True, path, line, external_system(target)
             continue
         module = _module_of(target)
         if module and _is_io(module):
             root = next(m for m in IO_MODULES if module == m or module.startswith(f"{m}."))
-            yield root, False, path, line
+            yield root, False, path, line, None
             continue
         if isinstance(target, types.FunctionType | types.MethodType) and _is_application(target):
             inner = {"self": extra["self"]} if extra and "self" in extra else None

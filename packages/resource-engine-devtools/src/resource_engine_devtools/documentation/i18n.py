@@ -89,6 +89,10 @@ def t(message: str, **values: Any) -> str:
 #: Model fields that hold the application's own prose.
 TEXT_FIELDS = {"summary", "description", "name", "body"}
 
+#: Plain text fields of the model's dataclasses translated as they are: what
+#: a part does, and the other system an ``@external_effect("…")`` names.
+PROSE_FIELDS = ("description", "system")
+
 
 def translate_model(model: Any, gettext: Callable[[str], str]) -> Any:
     """A copy of ``model`` with every docstring, description and state name
@@ -116,7 +120,7 @@ def _translate(value: Any, gettext: Callable[[str], str]) -> Any:
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         for f in dataclasses.fields(value):
             current = getattr(value, f.name)
-            if f.name == "description" and isinstance(current, str):
+            if f.name in PROSE_FIELDS and isinstance(current, str):
                 setattr(value, f.name, _tr(current, gettext))
             elif isinstance(current, list | dict) or dataclasses.is_dataclass(current):
                 setattr(value, f.name, _translate(current, gettext))
@@ -161,7 +165,7 @@ def model_texts(model: Any) -> Iterator[tuple[str, str]]:
             here = f"{where} {label}".strip() if isinstance(label, str) else where
             for f in dataclasses.fields(value):
                 current = getattr(value, f.name)
-                if f.name == "description" and isinstance(current, str) and current:
+                if f.name in PROSE_FIELDS and isinstance(current, str) and current:
                     if current not in seen:
                         seen.add(current)
                         yield current, here
@@ -181,6 +185,7 @@ def model_texts(model: Any) -> Iterator[tuple[str, str]]:
     resources = [r for r in getattr(model, "resources", []) if not _engine(r)]
     yield from visit(resources, "")
     yield from visit(getattr(model, "system_roles", []), "role")
+    yield from visit(getattr(model, "integrations", []), "integration")
 
 
 def _engine(resource: Any) -> bool:

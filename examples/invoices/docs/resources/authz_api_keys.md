@@ -10,28 +10,28 @@ Permissions
 
 ## Operacions
 
-| Operació | Tipus | Descripció |
-|---|---|---|
-| `list` | crud | Lists the API keys (never their secrets). |
-| `get` | crud | Returns an API key (never its secret). |
-| `create` | crud | Creates an API key; the response carries the full key, once. |
-| `update` | crud | Renames a key or changes its expiry. |
-| `revoke` | transition | Withdraw the key at once. |
+| Operació | Tipus | Descripció | Passos |
+|---|---|---|---|
+| `list` | crud | Lists the API keys (never their secrets). | — |
+| `get` | crud | Returns an API key (never its secret). | — |
+| `create` | crud | Creates an API key; the response carries the full key, once. | [vegeu els passos](#crear-create) |
+| `update` | crud | Renames a key or changes its expiry. | només valida, desa i confirma |
+| `revoke` | transition | Withdraw the key at once. | només valida, canvia l'estat i confirma |
 
 ## Camps
 
-| Camp | Tipus | En crear | Descripció |
-|---|---|---|---|
-| `id` | `str` | — | Key id: the key starts with rek_<id>_ |
-| `name` | `str` | obligatori | — |
-| `roles` | `list[str]` | obligatori | — |
-| `tenant` | `str \| None` | opcional | — |
-| `status` | `str` | — | active or revoked |
-| `expires_at` | `datetime \| None` | opcional | — |
-| `last_used_at` | `datetime \| None` | — | Last request (to a minute) |
-| `created_at` | `datetime \| None` | — | — |
-| `created_by` | `str \| None` | — | — |
-| `key` | `str \| None` | — | The full key, only in the create response: store it now, it is not shown again |
+| Camp | Tipus | En crear | Límits | Notes | Descripció |
+|---|---|---|---|---|---|
+| `id` | `str` | — | — | només lectura | Key id: the key starts with rek_<id>_ |
+| `name` | `str` | obligatori | llargada 1–200 | — | What the key is for |
+| `roles` | `list[str]` | obligatori | llargada ≥ 1 | — | Roles the key acts with (at most the creator's) |
+| `tenant` | `str \| None` | opcional | — | — | Tenant it acts in (default: the creator's) |
+| `status` | `str` | — | — | el canvien les transicions | active or revoked |
+| `expires_at` | `datetime \| None` | opcional | — | — | When it stops working |
+| `last_used_at` | `datetime \| None` | — | — | només lectura | Last request (to a minute) |
+| `created_at` | `datetime \| None` | — | — | només lectura | — |
+| `created_by` | `str \| None` | — | — | només lectura | — |
+| `key` | `str \| None` | — | — | només lectura | The full key, only in the create response: store it now, it is not shown again |
 
 Auditoria: s'auditen els canvis i els intents denegats.
 

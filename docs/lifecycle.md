@@ -90,8 +90,8 @@ def ensure_editable(ctx: OperationContext) -> None:
     ctx.entity.ensure_editable()
 
 
-@hook.after_commit
-@external_effect
+@hook.after_commit("transition:approve")
+@external_effect("Customer notifications")
 async def notify_approval(ctx: OperationContext) -> None: ...
 ```
 
@@ -114,6 +114,17 @@ class InvoiceResource(Resource):
   listed without a mark is refused at registration.
 - The mapping `hooks = {"before_create": [fn], "after_transition:approve": fn}`
   still works, for hooks shared by several resources or wired in one place.
+- `@hook.after_commit` alone runs after every committed change of the
+  resource. Give it targets to run only after some:
+  `@hook.after_commit("transition:approve")`, `("create", "update")`,
+  `("action:recalculate")`, `("transition")` for any transition. The targets
+  are `create`, `update`, `delete`, and `transition`, `action`, `attach`,
+  `detach`, each alone or with a name; an unknown name is refused at
+  registration. Declare the condition rather than testing `ctx.transition`
+  in the hook: the generated documentation then lists the hook in that
+  operation's steps ("after the `approve` transition is committed"), while an
+  unlimited hook is listed as running after every change, deciding in its
+  code whether it acts. In the mapping: `"after_commit:transition:approve"`.
 
 Hooks are for lifecycle concerns: checks before saving, stamping fields,
 recording events and emails. A business operation is an `Action`, work across
@@ -142,6 +153,10 @@ Hooks before commit must not produce irreversible external effects (emails, HTTP
 calls, messages). Mark such hooks with `@external_effect`: registering them
 anywhere but `after_commit` fails at bootstrap with RE-E104. Prefer recording a
 domain event (`ctx.record_event`) and handling it in the publisher.
+
+Name the other system, `@external_effect("Customer notifications")`, and the
+documentation's [calls to other systems](docs-site.md) page shows that name
+instead of "another system". The name is translated like the docstrings.
 
 Failures in `after_commit` hooks or in the publisher are logged and do **not**
 undo the committed operation. For guaranteed delivery, use the outbox

@@ -21,40 +21,40 @@ Els actors són les persones que intervenen en el procés. El que pot fer cadasc
 
 ## Operacions
 
-| Operació | Tipus | Descripció |
-|---|---|---|
-| `list` | crud | Llista les factures, filtrables per estat i client. |
-| `get` | crud | Consulta una factura. |
-| `create` | crud | Crea una factura en estat esborrany. |
-| `update` | crud | Modifica una factura mentre és un esborrany. |
-| `delete` | crud | Elimina una factura en esborrany. |
-| `submit` | transition | Envia l'esborrany a aprovació. |
-| `approve` | transition | Aprova una factura pendent. |
-| `reject` | transition | Rebutja una factura pendent indicant-ne el motiu. |
-| `pay` | transition | Registra el cobrament d'una factura aprovada. |
-| `reopen` | transition | Torna una factura rebutjada a esborrany. |
-| `send` | transition | Envia al client una factura aprovada o cobrada. |
-| `bounce` | transition | El correu d'enviament ha rebotat. |
-| `resend` | transition | Torna a enviar una factura retornada. |
-| `recalculate_totals` | action | Aplica un descompte percentual a l'import d'una factura. |
-| `render_summary` | action | Genera un resum en Markdown de la factura i l'adjunta a la ranura ``summary``. |
+| Operació | Tipus | Descripció | Passos |
+|---|---|---|---|
+| `list` | crud | Llista les factures, filtrables per estat i client. | — |
+| `get` | crud | Consulta una factura. | — |
+| `create` | crud | Crea una factura en estat esborrany. | [vegeu els passos](#crear-create) |
+| `update` | crud | Modifica una factura mentre és un esborrany. | [vegeu els passos](#modificar-update) |
+| `delete` | crud | Elimina una factura en esborrany. | [vegeu els passos](#eliminar-delete) |
+| `submit` | transition | Envia l'esborrany a aprovació. | només valida, canvia l'estat i confirma |
+| `approve` | transition | Aprova una factura pendent. | [vegeu els passos](#transició-approve) |
+| `reject` | transition | Rebutja una factura pendent indicant-ne el motiu. | només valida, canvia l'estat i confirma |
+| `pay` | transition | Registra el cobrament d'una factura aprovada. | només valida, canvia l'estat i confirma |
+| `reopen` | transition | Torna una factura rebutjada a esborrany. | només valida, canvia l'estat i confirma |
+| `send` | transition | Envia al client una factura aprovada o cobrada. | només valida, canvia l'estat i confirma |
+| `bounce` | transition | El correu d'enviament ha rebotat. | només valida, canvia l'estat i confirma |
+| `resend` | transition | Torna a enviar una factura retornada. | només valida, canvia l'estat i confirma |
+| `recalculate_totals` | action | Aplica un descompte percentual a l'import d'una factura. | només valida, executa i confirma |
+| `render_summary` | action | Genera un resum en Markdown de la factura i l'adjunta a la ranura ``summary``. | només valida, executa i confirma |
 
 ## Camps
 
-| Camp | Tipus | En crear | Descripció |
-|---|---|---|---|
-| `id` | `int` | — | — |
-| `customer` | `str` | obligatori | — |
-| `amount` | `Decimal` | obligatori | — |
-| `issue_date` | `date \| None` | opcional | — |
-| `customer_id` | `int \| None` | opcional | Client registrat (customers); el nom de `customer` es manté per compatibilitat |
-| `notes` | `str \| None` | opcional | — |
-| `status` | `str` | — | — |
-| `rejection_reason` | `str \| None` | — | — |
-| `status_changed_at` | `datetime \| None` | — | Quan va entrar a l'estat actual (el posa el motor) |
-| `delivery_status` | `str` | — | Estat de l'enviament al client (màquina delivery) |
-| `version` | `int` | — | Versió del registre (ETag); envia-la a If-Match |
-| `organization` | `str \| None` | — | Organització propietària (tenant); la posa el motor a partir del token |
+| Camp | Tipus | En crear | Per defecte | Límits | Notes | Descripció |
+|---|---|---|---|---|---|---|
+| `id` | `int` | — | — | — | només lectura | — |
+| `customer` | `str` | obligatori | — | llargada ≥ 1 | — | Nom del client |
+| `amount` | `Decimal` | obligatori | — | — | — | Import total |
+| `issue_date` | `date \| None` | opcional | — | — | — | Data d'emissió |
+| `customer_id` | `int \| None` | opcional | — | — | — | Client registrat (customers); el nom de `customer` es manté per compatibilitat |
+| `notes` | `str \| None` | opcional | — | — | restringit | — |
+| `status` | `str` | — | — | — | el canvien les transicions | — |
+| `rejection_reason` | `str \| None` | — | — | — | només lectura | — |
+| `status_changed_at` | `datetime \| None` | — | — | — | només lectura | Quan va entrar a l'estat actual (el posa el motor) |
+| `delivery_status` | `str` | — | `unsent` | — | el canvien les transicions | Estat de l'enviament al client (màquina delivery) |
+| `version` | `int` | — | — | — | només lectura | Versió del registre (ETag); envia-la a If-Match |
+| `organization` | `str \| None` | — | — | — | només lectura | Organització propietària (tenant); la posa el motor a partir del token |
 
 Multi-inquilí: cada registre pertany a l'inquilí del camp `organization`; les operacions es limiten a l'inquilí de qui crida.
 
@@ -227,10 +227,6 @@ Els documents a demanda es generen a partir del registre tal com és en el momen
 
 Els passos **abans de confirmar** són dins la transacció: si un falla, el canvi es rebutja i no es desa res. Els passos **després de confirmar** s'executen amb el canvi ja desat: un error queda registrat, però no el desfà.
 
-Després de qualsevol canvi confirmat d'aquest recurs:
-
-- Notifica el client que la factura ha estat aprovada. (efecte extern)
-
 Les operacions que no surten aquí no executen res més: validen l'entrada, desen el canvi i el confirmen.
 
 ### Crear (`create`)
@@ -294,7 +290,8 @@ flowchart LR
 3. Canvia l'estat.
 4. Abans de confirmar: Demana el correu d'aprovació per al client registrat, si té adreça.
 5. Es confirma el canvi, amb l'auditoria i els esdeveniments.
-6. Després de confirmar: s'envia el correu [`invoice_approved`](../emails.md#invoice_approved) a `[customer.email]`.
+6. Després de confirmar: Notifica el client que la factura ha estat aprovada. (efecte extern)
+7. Després de confirmar: s'envia el correu [`invoice_approved`](../emails.md#invoice_approved) a `[customer.email]`.
 
 ```mermaid
 flowchart LR
@@ -307,8 +304,10 @@ flowchart LR
     s2 --> s3
     s4{{"Confirmar"}}
     s3 --> s4
-    s5["Correu invoice_approved"]
+    s5["Notifica el client que la factura ha es…"]
     s4 --> s5
+    s6["Correu invoice_approved"]
+    s5 --> s6
 ```
 
 ## Dependències

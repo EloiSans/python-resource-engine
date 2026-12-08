@@ -20,24 +20,24 @@ Els actors són les persones que intervenen en el procés. El que pot fer cadasc
 
 ## Operacions
 
-| Operació | Tipus | Descripció |
-|---|---|---|
-| `list` | crud | Llista els clients, filtrables per país i nom. |
-| `get` | crud | Consulta un client. |
-| `create` | crud | Dona d'alta un client. |
-| `update` | crud | Modifica les dades d'un client. |
-| `delete` | crud | Elimina un client que no té factures. |
+| Operació | Tipus | Descripció | Passos |
+|---|---|---|---|
+| `list` | crud | Llista els clients, filtrables per país i nom. | — |
+| `get` | crud | Consulta un client. | — |
+| `create` | crud | Dona d'alta un client. | només valida, desa i confirma |
+| `update` | crud | Modifica les dades d'un client. | només valida, desa i confirma |
+| `delete` | crud | Elimina un client que no té factures. | només elimina i confirma |
 
 ## Camps
 
-| Camp | Tipus | En crear | Descripció |
-|---|---|---|---|
-| `id` | `int` | — | — |
-| `organization` | `str \| None` | — | Organització propietària (tenant); la posa el motor a partir del token |
-| `name` | `str` | obligatori | — |
-| `tax_id` | `str` | obligatori | — |
-| `country` | `str` | opcional | — |
-| `email` | `str \| None` | opcional | — |
+| Camp | Tipus | En crear | Per defecte | Límits | Notes | Descripció |
+|---|---|---|---|---|---|---|
+| `id` | `int` | — | — | — | només lectura | — |
+| `organization` | `str \| None` | — | — | — | només lectura | Organització propietària (tenant); la posa el motor a partir del token |
+| `name` | `str` | obligatori | — | llargada ≥ 1 | — | Raó social |
+| `tax_id` | `str` | obligatori | — | llargada 3–20 | — | NIF |
+| `country` | `str` | opcional | `ES` | llargada 2 | — | País (ISO 3166) |
+| `email` | `str \| None` | opcional | — | — | — | Adreça de facturació |
 
 Multi-inquilí: cada registre pertany a l'inquilí del camp `organization`; les operacions es limiten a l'inquilí de qui crida.
 

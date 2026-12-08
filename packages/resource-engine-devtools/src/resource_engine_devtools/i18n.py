@@ -265,11 +265,34 @@ def _compiled(mo: Path, messages: list[Any]) -> bool:
 # ------------------------------------------------------------- application
 
 
-def po_gettext(config: I18nConfig, locale: str) -> Callable[[str], str]:
+def po_gettext(
+    config: I18nConfig, locale: str, missing: set[str] | None = None
+) -> Callable[[str], str]:
     """The application's texts in ``locale``, read from its ``.po`` (no compile
-    step needed for the docs). The source locale returns texts unchanged."""
+    step needed for the docs). The source locale returns texts unchanged.
+
+    With ``missing``, every text of the application's template (``.pot``)
+    asked for that the catalogue doesn't translate is added to it (``docs
+    site`` reports them). The engine's own texts aren't in the template, so
+    they aren't reported.
+    """
     if locale == config.source_locale or locale.split("-")[0] == config.source_locale:
         return lambda text: text
+    texts = _po_texts(config, locale)
+    known: set[str] = set()
+    if missing is not None and config.pot.is_file():
+        with config.pot.open("rb") as handle:
+            known = {str(m.id) for m in read_po(handle) if m.id and isinstance(m.id, str)}
+
+    def gettext(text: str) -> str:
+        if missing is not None and text in known and text not in texts:
+            missing.add(text)
+        return texts.get(text, text)
+
+    return gettext
+
+
+def _po_texts(config: I18nConfig, locale: str) -> dict[str, str]:
     texts: dict[str, str] = {}
     for candidate in (locale, locale.split("-")[0]):
         path = config.po(candidate)
@@ -278,7 +301,7 @@ def po_gettext(config: I18nConfig, locale: str) -> Callable[[str], str]:
                 for m in read_po(handle, locale=candidate):
                     if m.id and m.string and not m.fuzzy and isinstance(m.id, str):
                         texts.setdefault(m.id, str(m.string))
-    return lambda text: texts.get(text, text)
+    return texts
 
 
 def export(config: I18nConfig, out: Path) -> list[Path]:

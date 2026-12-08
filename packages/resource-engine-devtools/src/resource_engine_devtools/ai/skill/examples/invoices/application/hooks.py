@@ -46,16 +46,14 @@ async def request_approval_email(ctx: OperationContext) -> None:
     )
 
 
-@hook.after_commit
-@external_effect
+@hook.after_commit("transition:approve")
+@external_effect("Notificacions als clients")
 async def notify_approval(ctx: OperationContext) -> None:
     """Notifica el client que la factura ha estat aprovada.
 
     Effects:
         Envia una notificació mitjançant el servei ``notifier``.
     """
-    if ctx.transition != "approve":
-        return
     notifier = ctx.services.get("notifier")
     if notifier is not None:
         await notifier.send(f"Invoice {ctx.entity_id} approved")

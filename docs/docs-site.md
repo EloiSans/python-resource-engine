@@ -23,12 +23,12 @@ resource and state-machine docstrings, permissions and events.
 | Page | Contents |
 |---|---|
 | `index.html` | The application's name and description (`title` and `description` of `[tool.resource-engine.asyncapi]`; `--title` overrides the name), links to its business areas and to the other pages, the application in numbers (resources, operations, state machines, events, consumers, emails, jobs, calls to other systems), then the catalogue of resources grouped by business area, with their description and operations, and links to the API documents. |
-| `resources/<name>.html` | Description, business area and actors; operations; the record's fields and which ones creating it needs; tenancy and restricted fields; references and relations; state machines with their diagram, states, and transitions with their permission and a link to their steps; timers; documents; the emails it sends; what happens in each operation, in plain words; with a `source_url`, where each part is in the code. |
+| `resources/<name>.html` | Description, business area and actors; operations, each with a link to its steps or what it does when nothing else runs; the record's fields: which ones creating it needs, their default and limits (`ge`, `max_length`, `pattern`…), which ones are read-only, changed by transitions or restricted (the Default, Limits and Notes columns appear only when a field has one); tenancy and restricted fields; references and relations; state machines with their diagram, states, and transitions with their permission and a link to their steps; timers; documents; the emails it sends; what happens in each operation, in plain words; with a `source_url`, where each part is in the code. |
 | `emails.html` | Every email template set, with a preview per locale (with `[tool.resource-engine] templates`). |
 | `documents.html` | Every document template (`documents/`), previewed per locale with its variables highlighted, and which resource generates it: on request (`Resource.printouts`) or from an action or hook (`DocumentGenerator.attach`, read from the code). |
 | `dependencies.html` | How resources depend on each other, in two parts: the data relations (references, many-to-many relations, views, subtypes) and the events and code (events and who reacts, emails and documents requested, records read or written by other resources' code). Each part has its diagram and its edges; each resource page also draws its own part ([dependency graph](dependencies.md)). |
 | `jobs.html` | The worker's jobs and services with their schedule (with `[tool.resource-engine] worker`). |
-| `integrations.html` | The calls to other systems, read from the code of hooks, actions and consumers: the clients they use (`httpx`, `boto3`…) and the functions marked `@external_effect`. |
+| `integrations.html` | The calls to other systems, read from the code of hooks, actions and consumers: the clients they use (`httpx`, `boto3`…) and the functions marked `@external_effect`, by the name `@external_effect("…")` gives the other system. |
 | `permissions.html` | The system roles and the matrix of actions each one grants (with an authorization config). |
 | `events.html` | The published events per channel, with their data. |
 | `openapi.json`, `asyncapi.json`, `schema.graphql` | The API's machine-readable documents (see [API documents](#api-documents)). |
@@ -98,7 +98,9 @@ list `check` uses for RE-C002) or call a function marked `@external_effect`,
 up to three calls deep into your own functions. It shows when each runs and
 what it does, from its docstring. Calls the code makes in other ways (a
 client handed in through `ctx.services`, for example) don't appear, so mark
-the function that makes them with `@external_effect`.
+the function that makes them with `@external_effect`. Name the system it
+calls, `@external_effect("Customer notifications")`, and the page shows that
+name instead of "another system".
 
 ## What happens in each operation
 
@@ -107,12 +109,18 @@ which order: input validation, required documents, the hooks before and after
 the change, the commit, and the emails sent after it. Each step uses the
 hook's docstring summary, and a small diagram shows the same sequence. Steps
 before the commit are inside the transaction (a failure refuses the change);
-steps after it run with the change saved. `after_commit` hooks run after
-every change of the resource, so they are listed once; say in their
-docstring which operations they act on.
+steps after it run with the change saved. An `after_commit` hook limited to
+some operations (`@hook.after_commit("transition:approve")`, see
+[declaring hooks](lifecycle.md#declaring-hooks)) is listed in their steps,
+after the commit. One that isn't runs after every change of the resource, so
+it is listed once, as deciding in its code whether it acts: limit it, rather
+than testing `ctx.transition` inside, and the page says when it runs.
 
 Only the operations that run something besides the change itself are listed;
 the page says so, since the others only validate the input, save and commit.
+The operations table links each write to its steps, or says what it does when
+nothing else runs, and the state machines page links each transition the same
+way.
 
 The `Actors:` docstring section names the people who take part in the
 process. They aren't the system roles: the page says so and links to the
@@ -178,7 +186,11 @@ root page that opens the visitor's language. Docstrings and descriptions
 come from the application's catalogues. Headings and tables are the
 generator's own texts, shipped in English, Catalan and Spanish. A text
 missing from a catalogue stays as written in the code, so run
-`i18n extract --check` in CI to catch texts the catalogues don't have yet. See
+`i18n extract --check` in CI to catch texts the catalogues don't have yet.
+`docs site` lists on stderr, per language, the application's texts it used
+that have no translation yet (`untranslated` with `--json`); with `--strict`
+it fails when there are any. The engine's own texts, which your catalogues
+don't hold, aren't listed. See
 [translations](i18n.md#documentation-in-several-languages).
 
 ## Publishing
@@ -196,7 +208,7 @@ documentation checks so it always matches the code:
 
 ```yaml
 - run: uv run resource-engine docs validate --strict
-- run: uv run resource-engine docs site --out site
+- run: uv run resource-engine docs site --strict --out site
 - uses: actions/upload-pages-artifact@v3
   with: {path: site}
 ```

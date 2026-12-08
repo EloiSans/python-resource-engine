@@ -110,7 +110,10 @@ events, and hooks or handlers elsewhere that read or write it.
   checks inside hooks.
 - **`after_commit` cannot change the operation.** The transaction is over: no
   `ctx.record_event`, `ctx.repository()`, `ctx.uow` or changes to `ctx.entity`
-  (`check`: RE-C003).
+  (`check`: RE-C003). Limit it to the operations it acts on,
+  `@hook.after_commit("transition:approve")`, instead of testing
+  `ctx.transition` inside, and name the system:
+  `@external_effect("Customer notifications")`. The docs then say when and what.
 - **Document every functional element** (resource, operations, state machine,
   states, transitions, actions) with docstrings in the convention.
 

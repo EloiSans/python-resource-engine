@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `@hook.after_commit("transition:approve")`: an `after_commit` hook can be limited to some operations (`create`, `update`, `delete`, and `transition`, `action`, `attach`, `detach`, each alone or with a name; several at once: `("create", "update")`). It runs only after those, so the condition is declared instead of tested in the hook, and the generated documentation lists the hook in those operations' steps. The mapping takes `"after_commit:transition:approve"`. Unknown targets and names are refused at registration. Bare `@hook.after_commit` runs after every change, as before ([lifecycle](https://eloisans.github.io/python-resource-engine/lifecycle.html#declaring-hooks))
+- `@external_effect("Customer notifications")` names the other system the hook acts on; `external_system(fn)` (`resource_engine.integration`) reads it. Bare `@external_effect` works as before
 - Document slots take `extensions=[".pdf"]`: the file name must end in one of them (any case, on the cleaned name), or the upload is refused with `FileExtensionNotAllowed` (RE-E609) before anything is stored, for API and presigned uploads and documents made by code. Slots without `extensions` take any name, as before. `ContentTypeCheck` also reads the name: a name ending in a known type's extension must hold that type (`report.pdf` that is an image is rejected), and names ending in `.exe`, `.js`, `.bat` and other endings that run code are rejected (`EXECUTABLE_EXTENSIONS`, or `refused_extensions=`) ([documents](https://eloisans.github.io/python-resource-engine/documents.html))
 ## 0.1.4 (2026-12-07)
 

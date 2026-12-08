@@ -90,20 +90,29 @@ def render_site(
         files: dict[str, str] = {}
         for locale in locales:
             localised = translate_model(model, translate(locale)) if translate else model
+            gettext = translate(locale) if translate else None
             with docs_locale(locale):
-                part = _render_site(localised, options, locale=locale, others=locales)
+                part = _render_site(
+                    localised, options, locale=locale, others=locales, gettext=gettext
+                )
             files.update({f"{locale}/{path}": text for path, text in part.items()})
         files["index.html"] = _redirect(list(locales))
         return files
     only = locales[0] if locales else None
-    if only and translate:
-        model = translate_model(model, translate(only))
+    gettext = translate(only) if only and translate else None
+    if gettext:
+        model = translate_model(model, gettext)
     with docs_locale(only):
-        return _render_site(model, options, locale=only, others=())
+        return _render_site(model, options, locale=only, others=(), gettext=gettext)
 
 
 def _render_site(
-    model: DocumentationModel, options: SiteOptions, *, locale: str | None, others: Sequence[str]
+    model: DocumentationModel,
+    options: SiteOptions,
+    *,
+    locale: str | None,
+    others: Sequence[str],
+    gettext: Callable[[str], str] | None = None,
 ) -> dict[str, str]:
     from resource_engine_devtools.documentation.generators.api import (
         api_pages,
@@ -113,7 +122,7 @@ def _render_site(
     LABELS = labels()
     asyncapi = options.asyncapi
     pages = render_markdown(model)
-    extra, documents = api_pages(asyncapi, options.openapi, options.graphql)
+    extra, documents = api_pages(asyncapi, options.openapi, options.graphql, gettext=gettext)
     pages.update(extra)
     pages["index.md"] = pages.get("index.md", "") + documents_section(documents)
     title = (
@@ -153,8 +162,14 @@ def _render_site(
     return files
 
 
-def render_events(asyncapi: Mapping[str, Any]) -> str:
-    """The published events (AsyncAPI) as a page: one section per channel."""
+def render_events(asyncapi: Mapping[str, Any], gettext: Callable[[str], str] | None = None) -> str:
+    """The published events (AsyncAPI) as a page: one section per channel.
+    ``gettext`` translates the descriptions (the resources' and events'
+    docstrings) like the rest of the pages."""
+
+    def tr(text: str) -> str:
+        return (gettext(text) or text) if gettext and text else text
+
     components = asyncapi.get("components", {})
     messages = components.get("messages", {})
     schemas = components.get("schemas", {})
@@ -166,14 +181,14 @@ def render_events(asyncapi: Mapping[str, Any]) -> str:
     for name, channel in asyncapi.get("channels", {}).items():
         out += ["", f"## {name}", ""]
         if channel.get("description"):
-            out += [channel["description"].strip().splitlines()[0], ""]
+            out += [tr(channel["description"].strip().splitlines()[0]), ""]
         out += [f"| {t('Event')} | {t('Description')} | {t('Data')} |", "|---|---|---|"]
         for event, ref in channel.get("messages", {}).items():
             message = messages.get(_ref_name(ref), {})
             schema = schemas.get(_ref_name(message.get("payload", {})), {})
             payload = schema.get("properties", {}).get("payload", {}).get("properties", {})
             fields = ", ".join(f"`{f}`{_describe(s)}" for f, s in payload.items()) or "—"
-            summary = _cell(message.get("summary") or "")
+            summary = _cell(tr(message.get("summary") or ""))
             out.append(f"| `{event}` | {summary or '—'} | {fields} |")
     return "\n".join(out) + "\n"
 

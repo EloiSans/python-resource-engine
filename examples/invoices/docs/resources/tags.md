@@ -16,22 +16,22 @@ Els actors són les persones que intervenen en el procés. El que pot fer cadasc
 
 ## Operacions
 
-| Operació | Tipus | Descripció |
-|---|---|---|
-| `list` | crud | Llista les etiquetes. |
-| `get` | crud | Consulta una etiqueta. |
-| `create` | crud | Crea una etiqueta. |
-| `update` | crud | Canvia el nom o el color d'una etiqueta. |
-| `delete` | crud | Elimina una etiqueta i les seves assignacions. |
+| Operació | Tipus | Descripció | Passos |
+|---|---|---|---|
+| `list` | crud | Llista les etiquetes. | — |
+| `get` | crud | Consulta una etiqueta. | — |
+| `create` | crud | Crea una etiqueta. | només valida, desa i confirma |
+| `update` | crud | Canvia el nom o el color d'una etiqueta. | només valida, desa i confirma |
+| `delete` | crud | Elimina una etiqueta i les seves assignacions. | només elimina i confirma |
 
 ## Camps
 
-| Camp | Tipus | En crear | Descripció |
-|---|---|---|---|
-| `name` | `str` | obligatori | Nom visible |
-| `color` | `str` | opcional | Color a la interfície |
-| `id` | `int` | — | — |
-| `organization` | `str \| None` | — | Organització propietària (tenant); la posa el motor a partir del token |
+| Camp | Tipus | En crear | Per defecte | Límits | Notes | Descripció |
+|---|---|---|---|---|---|---|
+| `name` | `str` | obligatori | — | llargada 1–50 | — | Nom visible |
+| `color` | `str` | opcional | `grey` | llargada ≤ 20 | — | Color a la interfície |
+| `id` | `int` | — | — | — | només lectura | — |
+| `organization` | `str \| None` | — | — | — | només lectura | Organització propietària (tenant); la posa el motor a partir del token |
 
 Multi-inquilí: cada registre pertany a l'inquilí del camp `organization`; les operacions es limiten a l'inquilí de qui crida.
 

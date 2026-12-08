@@ -468,6 +468,20 @@ class ResourceDefinition:
         for key in hooks:
             if key.qualifier is None:
                 continue
+            if key.point is HookPoint.AFTER_COMMIT:
+                target, _, named = key.qualifier.partition(":")
+                names = {
+                    "transition": tuple(events_of),
+                    "action": tuple(actions),
+                    "attach": tuple(slots),
+                    "detach": tuple(slots),
+                }.get(target, ())
+                if named and named not in names:
+                    raise ConfigurationError(
+                        f"{owner}: hook {str(key)!r} references unknown {named!r}",
+                        hint=f"Known names: {', '.join(names) or '(none)'}",
+                    )
+                continue
             if key.point in (HookPoint.BEFORE_TRANSITION, HookPoint.AFTER_TRANSITION):
                 known: tuple[str, ...] = tuple(events_of)
             elif key.point in (
@@ -970,11 +984,12 @@ def _check_family(
 def _merge_hooks(
     base: Mapping[HookKey, tuple[Hook, ...]], own: Mapping[HookKey, tuple[Hook, ...]]
 ) -> dict[HookKey, tuple[Hook, ...]]:
-    """A subtype runs the base's unqualified CRUD and commit hooks first, then its own."""
+    """A subtype runs the base's unqualified CRUD hooks and its commit hooks
+    first, then its own."""
     shared = {
         key: hooks
         for key, hooks in base.items()
-        if key.qualifier is None
+        if (key.qualifier is None or key.point is HookPoint.AFTER_COMMIT)
         and key.point
         not in (
             HookPoint.BEFORE_TRANSITION,

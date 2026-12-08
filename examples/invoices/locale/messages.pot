@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: application VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-08 14:41+0100\n"
+"POT-Creation-Date: 2026-12-08 15:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -528,6 +528,10 @@ msgstr ""
 
 #. docs:invoices notify_approval
 msgid "Notifica el client que la factura ha estat aprovada."
+msgstr ""
+
+#. docs:integration
+msgid "Notificacions als clients"
 msgstr ""
 
 #. docs:customers CustomerRead organization
