@@ -1,0 +1,171 @@
+# The `resource-engine` command
+
+`resource-engine-devtools` installs the `resource-engine` command. Every
+resource is a declaration, so the command can read the whole application:
+- what each resource offers;
+- its states, permissions and events;
+- the emails it sends and the API it serves.
+
+It uses that to check the code, write the documentation, generate contracts
+and clients, and give coding agents their context. It's a development tool:
+the running application doesn't need it, so it belongs in your dev
+dependencies. The one exception is `worker`, which runs your background jobs
+in production.
+
+```bash
+pip install resource-engine-devtools
+pip install "resource-engine-devtools[mcp]"  # to serve the commands to coding agents
+```
+
+## Configuration
+
+The command finds the nearest `pyproject.toml` and reads
+`[tool.resource-engine]`. Each entry points at an object of your application
+as `module:attribute`. Only `registry` is needed; the others turn on the
+commands and checks that use them.
+
+```toml
+[tool.resource-engine]
+registry = "billing.bootstrap:registry"      # the ResourceRegistry
+app = "billing.app:create_app"               # the FastAPI app (or a function returning it)
+graphql = "billing.graphql_api:schema"       # the GraphQL schema
+authz = "billing.bootstrap:authz"            # the AuthzConfig
+policies = "billing.authz:SEED_POLICIES"     # the seed policies
+templates = "billing.notifications:templates"  # the email template renderer
+metadata = "billing.infrastructure.persistence:metadata"  # SQLAlchemy MetaData
+worker = "billing.worker:build"              # the JobRunner
+consumers = ["billing.consumers:router"]     # EventRouters of the events you consume
+paths = ["src"]                              # folders put on sys.path first
+
+[tool.resource-engine.i18n]
+directory = "billing/locale"
+source_locale = "en"
+locales = ["en", "ca", "es"]
+
+[tool.resource-engine.asyncapi]
+title = "Billing"
+version = "1.0.0"
+```
+
+| Entry | Used by |
+|---|---|
+| `registry` | Every command that reads the resources. `--app` overrides it. |
+| `app` | `docs openapi`, `client typescript`, and the OpenAPI document next to the generated docs. |
+| `graphql` | `docs graphql`, and the SDL next to the generated docs. |
+| `authz` | The permissions in the docs, `check` RE-C004, the AI context and `authz opa-bundle`. |
+| `policies` | `check` RE-C004 (operations nobody but `admin` can perform), and the permissions matrix of the docs site. |
+| `templates` | `check` RE-C007 (emails without a template), and the emails page of the docs site. `email_prefix` changes the template folder (default `email/`). |
+| `metadata` | `db init`. |
+| `worker` | `worker`. |
+| `consumers` | `graph`, `docs asyncapi` and `docs site`, for the events your application consumes. |
+| `paths` | Every command, to import your code. |
+| `i18n` | `i18n`, and the languages of the docs. See [translations](i18n.md). |
+| `asyncapi` | The title, version, servers and channels of the AsyncAPI document. See [AsyncAPI](asyncapi.md). |
+
+## Commands
+
+Every command accepts `--json` for agents and CI. The commands that compare
+with something published (`--check`, `--strict`) exit with 1 when it differs
+or fails.
+
+### Read the application
+
+| Command | What it does | More |
+|---|---|---|
+| `inspect [resource]` | Each resource as the engine resolved it: operations, schemas, state machines and their transitions, actions, permissions, document slots, hooks. | |
+| `graph` | How resources depend on each other, on events, consumers and templates. `--around invoices --depth 2` keeps the part near one resource; `--format mermaid` draws it. | [Dependency graph](dependencies.md) |
+
+```text
+$ resource-engine inspect invoices
+invoices  (invoices.application.resource.InvoiceResource)
+  operations: list, get, create, update, delete
+  state:      approval: InvoiceStateMachine on 'status' (initial draft)
+    draft --submit--> pending
+    pending --approve--> approved
+  ...
+  document:   signed_pdf (application/pdf; .pdf, required for approve)
+  hook before_create: invoices.application.hooks.validate_amount
+```
+
+### Check the code
+
+`resource-engine check [paths]` reads your modules and reports what the engine
+can't stop at run time. Each finding has a code, the file and line, and a
+hint.
+
+| Code | Finds |
+|---|---|
+| RE-C001 | A `domain/` module importing an infrastructure package. See [architecture](architecture.md). |
+| RE-C002 | Code inside the transaction calling another system. See [lifecycle](lifecycle.md#external-effects). |
+| RE-C003 | An `after_commit` hook doing work that needs the transaction. |
+| RE-C004 | An operation only `admin` can perform. See [permissions](permissions.md#checking-the-gates). |
+| RE-C005 | A declaration the engine refuses, at the line of your code. |
+| RE-C006 | A domain event recorded but not declared on the resource. See [messaging](messaging.md). |
+| RE-C007 | An email requested without a template. See [email](email.md#checks). |
+| RE-C008 | Behaviour, or too many lines, in a resource declaration. See [resources](resources.md#keep-declarations-short). |
+| RE-C009 | A hook or action writing another resource's records. See [resources](resources.md#where-logic-belongs). |
+
+The [errors reference](errors.md#tool-rule-codes) has every code with more
+detail.
+
+```text
+$ resource-engine check
+RE-C002 billing/hooks.py:14: prepare runs inside the transaction (orders after_create) and uses httpx (httpx.post) (via notify_warehouse)
+    Move the effect to an after_commit hook or a consumer of a domain event, ...
+```
+
+### Documentation and contracts
+
+| Command | What it does | More |
+|---|---|---|
+| `docs generate --out docs/resources` | The functional documentation in Markdown, from the docstrings, state machines, permissions and events. `--locale` picks the language. | [Documentation site](docs-site.md) |
+| `docs validate --strict` | What the documentation is missing: resources, operations, states, transitions and actions without a description (RE-D001…D011). | [Errors](errors.md#tool-rule-codes) |
+| `docs site --out site` | The same documentation as a static website for product owners, testers and support, with diagrams, an emails page and a permissions matrix. | [Documentation site](docs-site.md) |
+| `docs openapi`, `docs asyncapi`, `docs graphql` | The OpenAPI document, the AsyncAPI 3.0 document of published and consumed events, and the GraphQL SDL. `--check PUBLISHED` reports breaking changes against the published one. | [Contracts](contracts.md), [AsyncAPI](asyncapi.md) |
+| `client typescript --out client.ts` | A typed TypeScript client with the states, transitions and error codes. `--check FILE` fails when it is out of date. | [TypeScript client](typescript-client.md) |
+
+### Write code
+
+| Command | What it does | More |
+|---|---|---|
+| `scaffold resource` | A new module with one resource, laid out like the reference module. | [Scaffolding](scaffold.md) |
+| `scaffold action`, `state-machine`, `hook`, `event`, `slot`, `reference`, `policy` | One part of an existing module, wired into its declaration. | [Scaffolding](scaffold.md) |
+| `scaffold consumer` | A typed consumer and its contract tests from another application's AsyncAPI document. | [Scaffolding](scaffold.md), [contracts](contracts.md) |
+| `upgrade` | What changes for your application between two engine versions, with the lines it affects. `--fix` rewrites what can be rewritten; `--check` fails while something remains. | [Upgrading](upgrading.md) |
+
+### Coding agents
+
+| Command | What it does | More |
+|---|---|---|
+| `ai install` | Installs the engine's skill and the project instructions for Claude Code, Cursor, GitHub Copilot and any agent that reads `AGENTS.md`. | [AI assistance](ai.md) |
+| `ai sync` | Keeps them in step with the code. `--check` fails when they are out of date. | [AI assistance](ai.md) |
+| `ai context` | The project catalogue the agents read. | [AI assistance](ai.md) |
+| `mcp` | Serves these commands as MCP tools over stdio (`[mcp]` extra). | [AI assistance](ai.md) |
+
+### Operations and integrations
+
+| Command | What it does | More |
+|---|---|---|
+| `db init` | `alembic.ini` and `migrations/` set up for your tables and the engine's. | [Migrations](migrations.md) |
+| `i18n extract`, `update`, `compile`, `status`, `export` | The translation catalogues: extract the texts, update each language, compile them for the runtime, report what is missing (`status --strict`), export JSON for front ends. | [Translations](i18n.md) |
+| `authz cedar-schema`, `authz opa-bundle` | Artefacts for external policy engines: the Cedar schema, an OPA bundle with the catalogue and your Rego. | [Authorizers](authorizers.md) |
+| `worker` | Runs the application's background jobs, relays and consumers until stopped. `--once` runs each job once, for an outside scheduler. | [Jobs](jobs.md) |
+
+## In CI
+
+A typical set of steps, each failing the build when something is wrong or
+out of date:
+
+```bash
+resource-engine check
+resource-engine docs validate --strict
+resource-engine ai sync --check
+resource-engine i18n status --strict
+resource-engine docs openapi --check published/openapi.json
+resource-engine docs asyncapi --check published/asyncapi.json
+resource-engine client typescript --check frontend/src/client.ts
+resource-engine upgrade --check
+```
+
+With `--json`, each command prints one JSON document instead, for tools and
+agents to read.

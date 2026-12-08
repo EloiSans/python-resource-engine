@@ -56,6 +56,10 @@ pip install resource-engine-fastapi resource-engine-sqlalchemy
 pip install resource-engine-devtools  # the resource-engine command, a development tool
 ```
 
+The [`resource-engine` command](devtools.md) checks the code, writes the
+documentation, the contracts and a TypeScript client, and gives coding agents
+their context.
+
 The other packages (GraphQL, MCP, the cloud, identity, policy-engine and
 email adapters) aren't released yet; the
 [packages table](https://github.com/EloiSans/python-resource-engine#packages)
@@ -150,6 +154,7 @@ observability
 :hidden:
 :caption: Tooling
 
+devtools
 scaffold
 ai
 docs-site
