@@ -600,7 +600,7 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   machine's own `send` method; hooks and document slots of resources with
   several machines only knew the first machine's transitions; the in-memory
   store refused two writes to a versioned record in one transaction.
-- Dry runs, unreleased: `dry_run=True` on every write, `?dry_run=true` over
+- Dry runs, in 0.1.4: `dry_run=True` on every write, `?dry_run=true` over
   HTTP (answered with `Dry-Run: true`), `dryRun` in GraphQL, `dry_run` in MCP
   and a "Try without saving" button in the explorer. The write runs in full, follow-ups
   included, and rolls back: the answer and errors are the real ones, and
@@ -608,35 +608,35 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   (an `EmailRequested` among them) the real call would publish. `manager.dry_run()` rolls back a
   block of writes. Stores that can't roll back refuse with RE-E013
   ([dry runs](dry-runs.md)).
-- Dependency graph, unreleased: `resource-engine graph` shows how resources
+- Dependency graph, in `-devtools` 0.1.3: `resource-engine graph` shows how resources
   depend on each other, on events, consumers, emails and documents, including
   what hooks, actions and handlers read or write in other resources, read from
   the code. It is in the generated docs and site, the AI context and the
   development MCP server ([dependency graph](dependencies.md)).
-- GraphQL contract check, unreleased: `resource-engine docs graphql --check`
+- GraphQL contract check, in `-devtools` 0.1.3: `resource-engine docs graphql --check`
   fails on changes that break clients (removed fields before their sunset,
   changed types, newly required arguments) and warns about dangerous ones,
   like the OpenAPI and AsyncAPI checks; CI runs it on the example
   ([contracts](contracts.md#graphql-never-break-your-clients)).
-- Property-based tests of the lifecycle and state machines, unreleased: a
+- Property-based tests of the lifecycle and state machines, in 0.1.4: a
   stateful Hypothesis test runs random creates, updates, deletes,
   transitions, follow-ups, dry runs and failing transactions against a model
   of the records. After every step the store, the allowed transitions, the
   outbox and the history must match the model, and a failed or dry-run call
   must leave everything as it was.
-- Full-text search, unreleased: `Listing(full_text=True)` sends `q` to a
+- Full-text search, in 0.1.4: `Listing(full_text=True)` sends `q` to a
   `SearchEngine` port: whole words, the best matches first, and an index
   instead of a table scan, with filters, tenancy, row rules and hidden fields
   applied as before. `PostgresSearch` reads the table with `tsvector` (and
   `search_index` declares its GIN index); engines with their own index are
   kept up to date after each write and rebuilt by `manager.reindex()`
   ([full-text search](search.md)).
-- Upgrade tooling, unreleased: `resource-engine upgrade` lists the changes
+- Upgrade tooling, in `-devtools` 0.1.3: `resource-engine upgrade` lists the changes
   between two engine versions that affect the application, with where they
   apply. `--fix` rewrites moved modules and names and renamed keyword
   arguments, `--check` fails CI while a rewrite is pending, and the dev MCP
   server has an `upgrade_report` tool ([upgrading](upgrading.md)).
-- TypeScript client, unreleased: `resource-engine client typescript` writes
+- TypeScript client, in `-devtools` 0.1.3: `resource-engine client typescript` writes
   a dependency-free client from the OpenAPI document and the resources. It
   types the states and the transitions each state has, the filters each list
   allows, transition and action inputs, dry runs, versions and the error
