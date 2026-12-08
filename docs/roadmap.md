@@ -232,7 +232,7 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
 - Email and templates: `EmailRequested` recorded in the transaction and sent
   from the outbox after the commit by `Mailer.router()` (inbox, retries,
   permanent refusals settled, stable `Message-ID`); `EmailSender` and
-  `TemplateRenderer` ports; `resource-engine-smtp`, SES in
+  `TemplateRenderer` ports; `SmtpEmailSender` (now `resource-engine-email[smtp]`), SES in
   `resource-engine-aws[ses]`, `resource-engine-jinja` (locale fallback,
   sandbox, autoescaping); `EventRouter.include`; `check` RE-C007; Mailpit in
   the compose stack; the example emails the customer when an invoice is
@@ -281,10 +281,10 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   (`export_table`) with the list's filters, sorting, row filter, tenant and
   hidden fields, up to 10 000 rows; `DocumentGenerator` renders `documents/`
   templates per locale to HTML, Markdown, text or PDF (`PdfConverter`,
-  `GotenbergPdfConverter` in `resource-engine-http`, Gotenberg in compose) and
+  `GotenbergPdfConverter` in `resource-engine-content[gotenberg]`, Gotenberg in compose) and
   attaches them to a slot inside the operation.
 - Email providers and bounces: `PostmarkEmailSender`, `SendGridEmailSender`,
-  `GraphEmailSender` (`resource-engine-http`); `EmailEvent` from webhooks
+  `GraphEmailSender` (`resource-engine-azure[graph]`); `EmailEvent` from webhooks
   (`parse_postmark`, `parse_sendgrid`, `parse_ses`), `mount_email_events` with
   a shared token, `EmailEventHandler` suppressing hard bounces, complaints and
   unsubscribes in a `SuppressionList` (in memory or `SqlAlchemySuppressionList`),
@@ -297,7 +297,7 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
 - Data-lake views (`docs/query-engines.md`): `QueryEngineStore` serves view
   resources from a `QueryEngine`, compiling filters, the row filter, tenancy,
   sorting and paging to parameterised SQL per dialect; `TrinoEngine` and
-  `BigQueryEngine` (`resource-engine-http`), `AthenaEngine` (`[athena]`), each
+  `BigQueryEngine` (`resource-engine-gcp[bigquery]`), `AthenaEngine` (`[athena]`), each
   with a scan or billing limit and a timeout; Trino in compose.
 - Translatable data: `Resource.translatable` fields stored as `{locale: text}`,
   read in the request's language with fallbacks (base language,
@@ -331,10 +331,10 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   event version and for OpenAPI (`docs openapi --check`), letting a version go
   after its sunset.
 - Reference document processors (`docs/documents.md#reference-processors`):
-  `ClamAvScanner` (`resource-engine-clamav`, clamd `INSTREAM`, retried while
+  `ClamAvScanner` (`resource-engine-content[clamav]`, clamd `INSTREAM`, retried while
   clamd is down), `ContentTypeCheck` (magic bytes against the declared type,
   executables refused), `TextExtraction` with `BuiltinTextExtractor` (text,
-  CSV, JSON, XML, `.docx`) and `TikaTextExtractor` (`resource-engine-http`);
+  CSV, JSON, XML, `.docx`) and `TikaTextExtractor` (`resource-engine-content[tika]`);
   ClamAV and Tika in compose.
 - Background exports and printouts (`docs/exports.md#background-exports`,
   `docs/documents.md#printouts`): `ExportJobs` (`manager.exports`) checks the

@@ -4,7 +4,7 @@ paging, row-level permissions and tenancy.
 
 ```python
 from resource_engine.querying import QueryEngineStore
-from resource_engine_http import TrinoEngine
+from resource_engine_trino import TrinoEngine
 
 store = QueryEngineStore(TrinoEngine(http, "http://trino:8080", catalog="lake"), registry,
                          tables={"sales": "lake.sales.daily"})
@@ -18,7 +18,7 @@ manager = ResourceManager(registry, store.unit_of_work)
 - **Read-only:** writes raise ``OperationNotEnabled``; declare the resource
   with ``operations = ["list", "get"]`` (a view).
 - **Engines:** the ``QueryEngine`` port. ``TrinoEngine`` and
-  ``BigQueryEngine`` (``resource-engine-http``), ``AthenaEngine``
+  ``BigQueryEngine`` (``resource-engine-gcp[bigquery]``), ``AthenaEngine``
   (``resource-engine-aws``). Engines with a SQLAlchemy dialect (Synapse
   serverless, Databricks SQL, Snowflake) are already served by
   ``resource-engine-sqlalchemy``'s ``map_view``.

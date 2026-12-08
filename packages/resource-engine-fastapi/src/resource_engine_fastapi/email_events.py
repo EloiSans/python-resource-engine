@@ -3,7 +3,7 @@
 ```python
 from resource_engine.email import EmailEventHandler
 from resource_engine_fastapi import mount_email_events
-from resource_engine_http import parse_postmark
+from resource_engine_email import parse_postmark
 
 mount_email_events(
     app, parse_postmark, EmailEventHandler(suppressions), token=SECRET, path="/webhooks/postmark"

@@ -8,4 +8,4 @@ Notable changes to this package, newest first. Versions follow
 
 First release (0.1.0.dev0 is a development version, not on PyPI yet).
 
-- REST and SOAP repositories, webhook publisher, OAuth2 client credentials
+- REST and SOAP repositories, webhook publisher, audit exporter, OAuth2 client credentials

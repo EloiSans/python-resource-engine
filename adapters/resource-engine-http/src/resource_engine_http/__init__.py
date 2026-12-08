@@ -1,24 +1,20 @@
-"""HTTP adapters for Resource Engine.
+"""Generic HTTP integration for Resource Engine: any HTTP API, not one vendor's.
 
 - ``RestRepository`` / ``rest_unit_of_work_factory``: resources stored in a REST API.
 - ``SoapService`` / ``SoapRepository``: SOAP services (extra ``soap``;
   import from ``resource_engine_http.soap``).
 - ``WebhookMessagePublisher``: events POSTed to an HTTP endpoint.
+- ``HttpAuditExporter``: audit entries POSTed to an HTTP endpoint.
 - ``OAuth2ClientCredentials``: outbound OAuth 2.0 for any of the above.
-- ``TikaTextExtractor``: document text through an Apache Tika server.
+
+Adapters for one service live in their own package, even over HTTP
+(``resource-engine-trino``, ``-postmark``, ``-sendgrid``, ``-gotenberg``,
+``-tika``, BigQuery in ``-gcp``, Microsoft Graph in ``-azure``). They use
+``resource_engine_http.errors`` to report HTTP failures the same way.
 """
 
 from resource_engine_http.audit import HttpAuditExporter
 from resource_engine_http.auth import OAuth2ClientCredentials
-from resource_engine_http.email import (
-    GraphEmailSender,
-    PostmarkEmailSender,
-    SendGridEmailSender,
-    parse_postmark,
-    parse_sendgrid,
-)
-from resource_engine_http.engines import BigQueryEngine, TrinoEngine
-from resource_engine_http.pdf import GotenbergPdfConverter
 from resource_engine_http.rest import (
     RemoteUnitOfWork,
     RestEndpoint,
@@ -27,26 +23,16 @@ from resource_engine_http.rest import (
     default_parse_page,
     rest_unit_of_work_factory,
 )
-from resource_engine_http.tika import TikaTextExtractor
 from resource_engine_http.webhook import WebhookMessagePublisher
 
 __all__ = [
-    "BigQueryEngine",
-    "GotenbergPdfConverter",
-    "GraphEmailSender",
     "HttpAuditExporter",
     "OAuth2ClientCredentials",
-    "PostmarkEmailSender",
     "RemoteUnitOfWork",
     "RestEndpoint",
     "RestRepository",
-    "SendGridEmailSender",
-    "TikaTextExtractor",
-    "TrinoEngine",
     "WebhookMessagePublisher",
     "default_list_params",
     "default_parse_page",
-    "parse_postmark",
-    "parse_sendgrid",
     "rest_unit_of_work_factory",
 ]

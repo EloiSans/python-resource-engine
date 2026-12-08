@@ -103,10 +103,11 @@ pip install resource-engine-devtools  # the resource-engine command, a developme
 | `resource-engine-mcp` | `resource_engine_mcp` | core, mcp | MCP server: every operation as a tool for AI agents, over stdio or Streamable HTTP with bearer tokens |
 | [`resource-engine-sqlalchemy`](https://pypi.org/project/resource-engine-sqlalchemy/) | `resource_engine_sqlalchemy` | core, SQLAlchemy 2 (async) | Persistence adapter: repository, unit of work, outbox, inbox, documents, permission and audit tables, job leases, Alembic setup (`[alembic]`) |
 | [`resource-engine-devtools`](https://pypi.org/project/resource-engine-devtools/) | `resource_engine_devtools` | core, docstring-parser | `resource-engine` CLI: inspect, check (architecture and hook/effect lints), docs and AsyncAPI, AI skill and context (`ai install`, `ai sync`), scaffold (modules and every part of one, consumers), worker, development MCP server (`[mcp]`) |
-| `resource-engine-aws` | `resource_engine_aws` | core, `[sqs,sns,ses,eventbridge]` → aiobotocore | SQS/SNS/EventBridge publishers, SQS consumer source, SES email sender |
-| `resource-engine-azure` | `resource_engine_azure` | core, `[servicebus]`, `[blob]`, `[eventgrid]` | Service Bus publisher and consumer source, Blob Storage documents, Event Grid publisher |
-| `resource-engine-gcp` | `resource_engine_gcp` | core, `[pubsub]`, `[storage]` | Pub/Sub publisher, pull source, push decoder, Cloud Storage documents |
-| `resource-engine-http` | `resource_engine_http` | core, httpx, `[soap]` → zeep | REST and SOAP repositories, webhook publisher, OAuth2 client credentials |
+| `resource-engine-aws` | `resource_engine_aws` | core, `[sqs,sns,ses,eventbridge,athena,dynamodb]` → aiobotocore | SQS/SNS/EventBridge publishers, SQS consumer source, SES email sender, Athena data-lake views, DynamoDB repository |
+| `resource-engine-azure` | `resource_engine_azure` | core, `[servicebus]`, `[blob]`, `[eventgrid]`, `[cosmos]`, `[graph]` | Service Bus publisher and consumer source, Blob Storage documents, Event Grid publisher, Cosmos DB repository, Microsoft Graph email |
+| `resource-engine-gcp` | `resource_engine_gcp` | core, `[pubsub]`, `[storage]`, `[firestore]`, `[bigquery]` | Pub/Sub publisher, pull source, push decoder, Cloud Storage documents, Firestore repository, BigQuery data-lake views |
+| `resource-engine-http` | `resource_engine_http` | core, httpx, `[soap]` → zeep | Generic HTTP integration: REST and SOAP repositories, webhook publisher, audit exporter, OAuth2 client credentials |
+| `resource-engine-trino` | `resource_engine_trino` | core, httpx | Data-lake views through Trino, Presto or Starburst (`TrinoEngine`) |
 | `resource-engine-s3` | `resource_engine_s3` | core, aiobotocore | Document storage on S3-compatible stores (AWS S3, Garage, MinIO, R2) |
 | `resource-engine-rabbitmq` | `resource_engine_rabbitmq` | core, aio-pika | RabbitMQ publisher (confirms) and quorum-queue consumer source |
 | `resource-engine-redis` | `resource_engine_redis` | core, redis | Redis/Valkey: shared rate-limit counters (`RedisRateLimitStore`) and record cache (`RedisCache`) |
@@ -116,8 +117,8 @@ pip install resource-engine-devtools  # the resource-engine command, a developme
 | `resource-engine-openfga` | `resource_engine_openfga` | core, openfga-sdk | OpenFGA relationships (`OpenFgaEngine`, `TupleSync`) |
 | `resource-engine-opentelemetry` | `resource_engine_opentelemetry` | core, opentelemetry-api | Tracing (`OtelTracer`), operation, consumer and job metrics |
 | `resource-engine-jinja` | `resource_engine_jinja` | core, Jinja2 | Templates for emails and documents (`JinjaTemplates`): locales, sandbox, autoescaping |
-| `resource-engine-smtp` | `resource_engine_smtp` | core, aiosmtplib | Email over SMTP (`SmtpEmailSender`) |
-| `resource-engine-clamav` | `resource_engine_clamav` | core | Antivirus scanning of documents with ClamAV (`ClamAvScanner`) |
+| `resource-engine-email` | `resource_engine_email` | core, `[smtp]` → aiosmtplib, `[postmark]`, `[sendgrid]` | Email over SMTP (`SmtpEmailSender`), Postmark and SendGrid, and their bounce webhooks (`parse_postmark`, `parse_sendgrid`) |
+| `resource-engine-content` | `resource_engine_content` | core, `[clamav]`, `[tika]`, `[gotenberg]` | Antivirus scanning with ClamAV (`ClamAvScanner`), text through Apache Tika (`TikaTextExtractor`), HTML to PDF through Gotenberg (`GotenbergPdfConverter`) |
 | `resource-engine-sentry` | `resource_engine_sentry` | core, sentry-sdk | Error reporting to Sentry, GlitchTip, Bugsink (`SentryReporter`) |
 | `resource-engine-sap` | `resource_engine_sap` | core, resource-engine-http | SAP Event Mesh (publisher, queue consumer), advanced event mesh publisher, OData v2/v4 repositories, BTP destinations |
 

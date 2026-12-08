@@ -177,8 +177,7 @@ Ready-made processors for untrusted uploads:
 
 ```python
 from resource_engine.documents import ContentTypeCheck, TextExtraction
-from resource_engine_clamav import ClamAvScanner
-from resource_engine_http import TikaTextExtractor
+from resource_engine_content import ClamAvScanner, TikaTextExtractor
 
 DocumentPipeline(
     manager.documents,
@@ -192,11 +191,11 @@ DocumentPipeline(
 
 | Processor | Package | What it does |
 |---|---|---|
-| `ClamAvScanner` | `resource-engine-clamav` | Streams the content to `clamd` (`INSTREAM`, TCP or a Unix socket). Infected files are rejected with the signature (`virus found: ...`). If clamd is down, the scan is retried and the document stays `processing`, never available unscanned. |
+| `ClamAvScanner` | `resource-engine-content[clamav]` | Streams the content to `clamd` (`INSTREAM`, TCP or a Unix socket). Infected files are rejected with the signature (`virus found: ...`). If clamd is down, the scan is retried and the document stays `processing`, never available unscanned. |
 | `ContentTypeCheck` | `resource-engine` | Compares the first bytes with the declared type: a "PNG" that is a PDF, or anything that is a Windows or Linux executable, is rejected. Content with no signature (text, CSV, JSON) passes. |
 | `TextExtraction` | `resource-engine` | Stores the text as a derived `text/plain` document in `slot`, and `characters`, `pages` and `language` as metadata (`preview=` keeps the first characters too). |
 | `BuiltinTextExtractor` | `resource-engine` | Text, CSV, JSON, XML and Word (`.docx`), no dependencies (the default extractor). |
-| `TikaTextExtractor` | `resource-engine-http` | An Apache Tika server: PDF, Office, OpenDocument, e-mail, HTML, and images with `ocr=True`. |
+| `TikaTextExtractor` | `resource-engine-content[tika]` | An Apache Tika server: PDF, Office, OpenDocument, e-mail, HTML, and images with `ocr=True`. |
 
 Put the scanner first, so no other processor reads malware. Derived text
 documents are not extracted again. Keep clamd's `StreamMaxLength` above the
@@ -226,7 +225,7 @@ example a printed invoice, a delivery note or a certificate:
 
 ```python
 from resource_engine.generation import DocumentGenerator
-from resource_engine_http import GotenbergPdfConverter
+from resource_engine_content import GotenbergPdfConverter
 
 generator = DocumentGenerator(templates, pdf=GotenbergPdfConverter(http, "http://gotenberg:3000"))
 
@@ -244,7 +243,7 @@ class PrintInvoice(Action):
   `.txt` for text. A template gets `record` (the entity's fields), `resource`
   and the `context` you pass, in `locale`, translated like emails.
 - **PDF:** the HTML template is printed by a `PdfConverter`.
-  `GotenbergPdfConverter` (`resource-engine-http`) calls
+  `GotenbergPdfConverter` (`resource-engine-content[gotenberg]`) calls
   [Gotenberg](https://gotenberg.dev), headless Chromium behind an HTTP API,
   which is in the compose stack on port 3010. Keep styles and images inline
   (data URLs), so printing needs no network.

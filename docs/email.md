@@ -98,7 +98,7 @@ attempt and a request isn't sent twice:
 ```python
 from resource_engine.email import Mailer
 from resource_engine_jinja import JinjaTemplates
-from resource_engine_smtp import SmtpEmailSender
+from resource_engine_email import SmtpEmailSender
 
 mailer = Mailer(
     SmtpEmailSender("smtp.example.com", 587, username="api", password=SECRET),
@@ -169,11 +169,11 @@ Markdown or HTML summary).
 
 | Service | Package | Class | Tested against |
 |---|---|---|---|
-| Any SMTP server or relay (Postfix, Microsoft 365, SES/Postmark/SendGrid SMTP) | `resource-engine-smtp` | `SmtpEmailSender` | Mailpit (compose) |
+| Any SMTP server or relay (Postfix, Microsoft 365, SES/Postmark/SendGrid SMTP) | `resource-engine-email[smtp]` | `SmtpEmailSender` | Mailpit (compose) |
 | Amazon SES (v2 API) | `resource-engine-aws[ses]` | `SesEmailSender` | AWS Emulator (refusals; it keeps identities unverified) and a recording client |
-| Postmark | `resource-engine-http` | `PostmarkEmailSender(http, token=...)` | mock transport |
-| SendGrid / Twilio | `resource-engine-http` | `SendGridEmailSender(http, api_key=...)` | mock transport |
-| Microsoft 365 (Graph `sendMail`) | `resource-engine-http` | `GraphEmailSender(http, mailbox=...)`, with `OAuth2ClientCredentials` | mock transport |
+| Postmark | `resource-engine-email[postmark]` | `PostmarkEmailSender(http, token=...)` | mock transport |
+| SendGrid / Twilio | `resource-engine-email[sendgrid]` | `SendGridEmailSender(http, api_key=...)` | mock transport |
+| Microsoft 365 (Graph `sendMail`) | `resource-engine-azure[graph]` | `GraphEmailSender(http, mailbox=...)`, with `OAuth2ClientCredentials` (`resource-engine-http`) | mock transport |
 | In memory | `resource-engine` (`resource_engine.testing`) | `RecordingEmailSender` | – |
 
 - **SMTP:** port 465 uses implicit TLS; other ports upgrade with STARTTLS
@@ -226,7 +226,7 @@ reputation, and some suspend accounts. A suppression list keeps them out:
 ```python
 from resource_engine.email import EmailEventHandler
 from resource_engine_fastapi import mount_email_events
-from resource_engine_http import parse_postmark
+from resource_engine_email import parse_postmark
 from resource_engine_sqlalchemy import SqlAlchemySuppressionList
 
 suppressions = SqlAlchemySuppressionList(
@@ -242,7 +242,7 @@ mount_email_events(
   message with nobody left isn't sent, and that is logged.
 - **Events:** the webhook parsers turn each provider's payload into
   `EmailEvent`s (`bounce`, `complaint`, `delivery`, `unsubscribe`):
-  `parse_postmark` and `parse_sendgrid` (`resource-engine-http`), and
+  `parse_postmark` and `parse_sendgrid` (`resource-engine-email`), and
   `parse_ses` (`resource-engine-aws`) for SNS notifications and
   configuration-set events.
 - **What gets suppressed:** `EmailEventHandler` suppresses hard bounces,

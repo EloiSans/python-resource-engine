@@ -15,8 +15,9 @@ Packages are named after what they talk to:
 | Kind | Name | Examples |
 |---|---|---|
 | A provider's own services | `resource-engine-<provider>` | `aws` (SQS, SNS), `azure` (Service Bus), `gcp` (Pub/Sub), `sap` (Event Mesh) |
-| A protocol many vendors implement | `resource-engine-<protocol>` | `s3` (AWS S3, Garage, MinIO, Ceph, R2), `oidc` (Keycloak, Cognito, Entra ID, Google), `http` (REST, SOAP), `rabbitmq` (AMQP), `redis` (Redis, Valkey) |
-| A product with its own engine | `resource-engine-<product>` | `opa`, `cedar`, `openfga`, `sqlalchemy`, `fastapi` |
+| A protocol many vendors implement | `resource-engine-<protocol>` | `s3` (AWS S3, Garage, MinIO, Ceph, R2), `oidc` (Keycloak, Cognito, Entra ID, Google), `http` (any REST or SOAP API, webhooks), `rabbitmq` (AMQP), `redis` (Redis, Valkey) |
+| A product with its own engine | `resource-engine-<product>` | `opa`, `cedar`, `openfga`, `trino`, `sqlalchemy`, `fastapi` |
+| A kind of service, from small vendors | `resource-engine-<purpose>`, one extra per vendor | `email` (`[smtp]`, `[postmark]`, `[sendgrid]`), `content` (`[clamav]`, `[tika]`, `[gotenberg]`) |
 
 Inside a provider package, each service is an extra and a module:
 `resource-engine-aws[sqs]` installs only what SQS needs, from
@@ -28,6 +29,16 @@ A service gets a package of its own only when it needs a dependency the
 provider's other services don't, or when it is released or maintained apart.
 A protocol package never carries a provider's name: S3 storage works the same
 on MinIO and R2, so it lives in `resource-engine-s3`, not in `aws`.
+
+How an adapter talks to its service doesn't decide its package. Many adapters
+use plain HTTP, but `resource-engine-http` holds only what works with any HTTP
+API (REST and SOAP repositories, webhooks, OAuth2 client credentials); the
+others use its `resource_engine_http.errors` helpers from their own package.
+BigQuery is in `gcp[bigquery]` and Microsoft Graph email in `azure[graph]`,
+next to their provider's other services; Postmark and SendGrid are extras of
+`resource-engine-email`, next to SMTP. A package groups small adapters with
+extras so that installing one never pulls another's dependencies: the extra
+installs them, and the package imports each adapter on first use.
 
 An adapter imports the core only through its
 [public modules](stability.md#public-api): the ports, the first-level modules,
@@ -248,8 +259,8 @@ See [caching](caching.md).
 
 | Processor | Package | Class | Tested against | Status |
 |---|---|---|---|---|
-| ClamAV | `resource-engine-clamav` | `ClamAvScanner` | ClamAV 1.4 (compose), fake clamd | experimental |
-| Apache Tika | `resource-engine-http` | `TikaTextExtractor` | Tika 3.2 (compose) | experimental |
+| ClamAV | `resource-engine-content[clamav]` | `ClamAvScanner` | ClamAV 1.4 (compose), fake clamd | experimental |
+| Apache Tika | `resource-engine-content[tika]` | `TikaTextExtractor` | Tika 3.2 (compose) | experimental |
 | Content type, built-in text | `resource-engine` (`resource_engine.documents.processors`) | `ContentTypeCheck`, `TextExtraction`, `BuiltinTextExtractor` | unit tests | experimental |
 
 See [documents](documents.md#reference-processors).
@@ -258,7 +269,10 @@ See [documents](documents.md#reference-processors).
 
 | Backend | Package | Class | Tested against | Status |
 |---|---|---|---|---|
-| SMTP | `resource-engine-smtp` | `SmtpEmailSender` | Mailpit (compose) | experimental |
+| SMTP | `resource-engine-email[smtp]` | `SmtpEmailSender` | Mailpit (compose) | experimental |
+| Postmark | `resource-engine-email[postmark]` | `PostmarkEmailSender`, `parse_postmark` | mock transport | experimental |
+| SendGrid | `resource-engine-email[sendgrid]` | `SendGridEmailSender`, `parse_sendgrid` | mock transport | experimental |
+| Microsoft Graph (`sendMail`) | `resource-engine-azure[graph]` | `GraphEmailSender` | mock transport | experimental |
 | Amazon SES v2 | `resource-engine-aws[ses]` | `SesEmailSender` | AWS Emulator (refusals), recording client | experimental |
 | In-memory | `resource-engine` (`resource_engine.testing`) | `RecordingEmailSender` | unit tests | experimental |
 | Jinja2 | `resource-engine-jinja` | `JinjaTemplates` | unit tests | experimental |
@@ -387,7 +401,7 @@ uv run pytest -m emulator
 | Garage (S3) | `dxflrs/garage:v2.4.1` | no official UI; S3 on :3910 | Run `uv run python docker/garage/init.py` once (layout, bucket `resource-engine`, dev key); the S3 tests run it too. AGPL, used only as a dev tool. |
 | RabbitMQ | `rabbitmq:4-management` | http://127.0.0.1:15672 (guest/guest) | AMQP on :5672. |
 | Valkey | `valkey/valkey:8-alpine` | no UI; Redis protocol on :6380 | Rate-limit counters (`resource-engine-redis`). |
-| Mailpit | `axllent/mailpit:v1.27.0` | http://127.0.0.1:8026; SMTP on :1026 | Catches every email (`resource-engine-smtp`, the example's worker). Not the usual 1025/8025, so it can run next to another project's Mailpit. |
+| Mailpit | `axllent/mailpit:v1.27.0` | http://127.0.0.1:8026; SMTP on :1026 | Catches every email (`resource-engine-email[smtp]`, the example's worker). Not the usual 1025/8025, so it can run next to another project's Mailpit. |
 | Azurite | `mcr.microsoft.com/azure-storage/azurite:3.34.0` | Blob on :10000 | `AzureBlobStore`, with the well-known development account. |
 | fake-gcs-server | `fsouza/fake-gcs-server:1.52.2` | JSON API on :4443 | `GcsBlobStore`. |
 | Trino | `trinodb/trino:476` | REST on :8088 | Data-lake views (`TrinoEngine`), memory catalog (`docker/trino/catalog`). |

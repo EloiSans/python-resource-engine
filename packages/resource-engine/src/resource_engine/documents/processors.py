@@ -2,8 +2,7 @@
 
 ```python
 from resource_engine.documents import ContentTypeCheck, DocumentPipeline, TextExtraction
-from resource_engine_clamav import ClamAvScanner
-from resource_engine_http import TikaTextExtractor
+from resource_engine_content import ClamAvScanner, TikaTextExtractor
 
 DocumentPipeline(manager.documents, [
     ClamAvScanner("clamav", 3310),                      # first: nothing else reads malware
@@ -20,9 +19,9 @@ DocumentPipeline(manager.documents, [
   document (in ``slot``) and its length, page count and language as metadata,
   for search or classification. Text comes from a ``TextExtractor``:
   ``BuiltinTextExtractor`` reads plain text, CSV, JSON, XML and Word
-  (``.docx``) files without dependencies; Apache Tika (``resource-engine-http``)
+  (``.docx``) files without dependencies; Apache Tika (``resource-engine-content[tika]``)
   reads PDF, Office, images (OCR) and hundreds more.
-- Antivirus: ``ClamAvScanner`` (``resource-engine-clamav``).
+- Antivirus: ``ClamAvScanner`` (``resource-engine-content[clamav]``).
 """
 
 from __future__ import annotations

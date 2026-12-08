@@ -1,7 +1,7 @@
 [project]
 name = "resource-engine-http"
 version = "0.1.0.dev0"
-description = "HTTP adapters for Resource Engine: REST and SOAP repositories, webhook publisher, OAuth2 client credentials."
+description = "Generic HTTP integration for Resource Engine: REST and SOAP repositories, webhook publisher, audit exporter, OAuth2 client credentials."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
@@ -21,7 +21,6 @@ classifiers = [
 dependencies = ["resource-engine>=0.1.0.dev0,<0.2", "httpx>=0.27"]
 
 [project.optional-dependencies]
-rest = []
 soap = ["zeep>=4.3"]
 all = ["zeep>=4.3"]
 

@@ -14,8 +14,9 @@ members = [
     "resource-engine-aws",
     "resource-engine-azure",
     "resource-engine-cedar",
-    "resource-engine-clamav",
+    "resource-engine-content",
     "resource-engine-devtools",
+    "resource-engine-email",
     "resource-engine-fastapi",
     "resource-engine-gcp",
     "resource-engine-graphql",
@@ -31,8 +32,8 @@ members = [
     "resource-engine-s3",
     "resource-engine-sap",
     "resource-engine-sentry",
-    "resource-engine-smtp",
     "resource-engine-sqlalchemy",
+    "resource-engine-trino",
     "resource-engine-workspace",
 ]
 
@@ -3497,6 +3498,7 @@ all = [
     { name = "azure-servicebus" },
     { name = "azure-storage-blob", extra = ["aio"] },
     { name = "httpx" },
+    { name = "resource-engine-http" },
 ]
 blob = [
     { name = "azure-storage-blob", extra = ["aio"] },
@@ -3507,6 +3509,10 @@ cosmos = [
 ]
 eventgrid = [
     { name = "httpx" },
+]
+graph = [
+    { name = "httpx" },
+    { name = "resource-engine-http" },
 ]
 servicebus = [
     { name = "azure-servicebus" },
@@ -3524,9 +3530,12 @@ requires-dist = [
     { name = "azure-storage-blob", extras = ["aio"], marker = "extra == 'blob'", specifier = ">=12.20" },
     { name = "httpx", marker = "extra == 'all'", specifier = ">=0.27" },
     { name = "httpx", marker = "extra == 'eventgrid'", specifier = ">=0.27" },
+    { name = "httpx", marker = "extra == 'graph'", specifier = ">=0.27" },
     { name = "resource-engine", editable = "packages/resource-engine" },
+    { name = "resource-engine-http", marker = "extra == 'all'", editable = "adapters/resource-engine-http" },
+    { name = "resource-engine-http", marker = "extra == 'graph'", editable = "adapters/resource-engine-http" },
 ]
-provides-extras = ["servicebus", "blob", "eventgrid", "cosmos", "all"]
+provides-extras = ["servicebus", "blob", "eventgrid", "cosmos", "graph", "all"]
 
 [[package]]
 name = "resource-engine-cedar"
@@ -3544,15 +3553,34 @@ requires-dist = [
 ]
 
 [[package]]
-name = "resource-engine-clamav"
+name = "resource-engine-content"
 version = "0.1.0.dev0"
-source = { editable = "adapters/resource-engine-clamav" }
+source = { editable = "adapters/resource-engine-content" }
 dependencies = [
     { name = "resource-engine" },
 ]
 
+[package.optional-dependencies]
+all = [
+    { name = "httpx" },
+    { name = "resource-engine-http" },
+]
+gotenberg = [
+    { name = "resource-engine-http" },
+]
+tika = [
+    { name = "httpx" },
+]
+
 [package.metadata]
-requires-dist = [{ name = "resource-engine", editable = "packages/resource-engine" }]
+requires-dist = [
+    { name = "httpx", marker = "extra == 'all'", specifier = ">=0.27" },
+    { name = "httpx", marker = "extra == 'tika'", specifier = ">=0.27" },
+    { name = "resource-engine", editable = "packages/resource-engine" },
+    { name = "resource-engine-http", marker = "extra == 'all'", editable = "adapters/resource-engine-http" },
+    { name = "resource-engine-http", marker = "extra == 'gotenberg'", editable = "adapters/resource-engine-http" },
+]
+provides-extras = ["clamav", "tika", "gotenberg", "all"]
 
 [[package]]
 name = "resource-engine-devtools"
@@ -3579,6 +3607,40 @@ requires-dist = [
     { name = "resource-engine", editable = "packages/resource-engine" },
 ]
 provides-extras = ["mcp"]
+
+[[package]]
+name = "resource-engine-email"
+version = "0.1.0.dev0"
+source = { editable = "adapters/resource-engine-email" }
+dependencies = [
+    { name = "resource-engine" },
+]
+
+[package.optional-dependencies]
+all = [
+    { name = "aiosmtplib" },
+    { name = "resource-engine-http" },
+]
+postmark = [
+    { name = "resource-engine-http" },
+]
+sendgrid = [
+    { name = "resource-engine-http" },
+]
+smtp = [
+    { name = "aiosmtplib" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiosmtplib", marker = "extra == 'all'", specifier = ">=3.0" },
+    { name = "aiosmtplib", marker = "extra == 'smtp'", specifier = ">=3.0" },
+    { name = "resource-engine", editable = "packages/resource-engine" },
+    { name = "resource-engine-http", marker = "extra == 'all'", editable = "adapters/resource-engine-http" },
+    { name = "resource-engine-http", marker = "extra == 'postmark'", editable = "adapters/resource-engine-http" },
+    { name = "resource-engine-http", marker = "extra == 'sendgrid'", editable = "adapters/resource-engine-http" },
+]
+provides-extras = ["smtp", "postmark", "sendgrid", "all"]
 
 [[package]]
 name = "resource-engine-fastapi"
@@ -3611,6 +3673,9 @@ all = [
     { name = "google-cloud-pubsub" },
     { name = "httpx" },
 ]
+bigquery = [
+    { name = "httpx" },
+]
 firestore = [
     { name = "google-auth" },
     { name = "httpx" },
@@ -3631,11 +3696,12 @@ requires-dist = [
     { name = "google-cloud-pubsub", marker = "extra == 'all'", specifier = ">=2.21" },
     { name = "google-cloud-pubsub", marker = "extra == 'pubsub'", specifier = ">=2.21" },
     { name = "httpx", marker = "extra == 'all'", specifier = ">=0.27" },
+    { name = "httpx", marker = "extra == 'bigquery'", specifier = ">=0.27" },
     { name = "httpx", marker = "extra == 'firestore'", specifier = ">=0.27" },
     { name = "httpx", marker = "extra == 'storage'", specifier = ">=0.27" },
     { name = "resource-engine", editable = "packages/resource-engine" },
 ]
-provides-extras = ["pubsub", "storage", "firestore", "all"]
+provides-extras = ["pubsub", "storage", "firestore", "bigquery", "all"]
 
 [[package]]
 name = "resource-engine-graphql"
@@ -3676,7 +3742,7 @@ requires-dist = [
     { name = "zeep", marker = "extra == 'all'", specifier = ">=4.3" },
     { name = "zeep", marker = "extra == 'soap'", specifier = ">=4.3" },
 ]
-provides-extras = ["rest", "soap", "all"]
+provides-extras = ["soap", "all"]
 
 [[package]]
 name = "resource-engine-jinja"
@@ -3847,21 +3913,6 @@ requires-dist = [
 ]
 
 [[package]]
-name = "resource-engine-smtp"
-version = "0.1.0.dev0"
-source = { editable = "adapters/resource-engine-smtp" }
-dependencies = [
-    { name = "aiosmtplib" },
-    { name = "resource-engine" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "aiosmtplib", specifier = ">=3.0" },
-    { name = "resource-engine", editable = "packages/resource-engine" },
-]
-
-[[package]]
 name = "resource-engine-sqlalchemy"
 version = "0.1.4"
 source = { editable = "packages/resource-engine-sqlalchemy" }
@@ -3886,6 +3937,21 @@ requires-dist = [
 provides-extras = ["alembic"]
 
 [[package]]
+name = "resource-engine-trino"
+version = "0.1.0.dev0"
+source = { editable = "adapters/resource-engine-trino" }
+dependencies = [
+    { name = "httpx" },
+    { name = "resource-engine" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "resource-engine", editable = "packages/resource-engine" },
+]
+
+[[package]]
 name = "resource-engine-workspace"
 version = "0.0.0"
 source = { virtual = "." }
@@ -3906,8 +3972,9 @@ dev = [
     { name = "resource-engine-aws", extra = ["all"] },
     { name = "resource-engine-azure", extra = ["all"] },
     { name = "resource-engine-cedar" },
-    { name = "resource-engine-clamav" },
+    { name = "resource-engine-content", extra = ["all"] },
     { name = "resource-engine-devtools" },
+    { name = "resource-engine-email", extra = ["all"] },
     { name = "resource-engine-fastapi" },
     { name = "resource-engine-gcp", extra = ["all"] },
     { name = "resource-engine-graphql" },
@@ -3923,8 +3990,8 @@ dev = [
     { name = "resource-engine-s3" },
     { name = "resource-engine-sap" },
     { name = "resource-engine-sentry" },
-    { name = "resource-engine-smtp" },
     { name = "resource-engine-sqlalchemy", extra = ["alembic"] },
+    { name = "resource-engine-trino" },
     { name = "ruff" },
     { name = "uvicorn" },
 ]
@@ -3958,8 +4025,9 @@ dev = [
     { name = "resource-engine-aws", extras = ["all"], editable = "adapters/resource-engine-aws" },
     { name = "resource-engine-azure", extras = ["all"], editable = "adapters/resource-engine-azure" },
     { name = "resource-engine-cedar", editable = "adapters/resource-engine-cedar" },
-    { name = "resource-engine-clamav", editable = "adapters/resource-engine-clamav" },
+    { name = "resource-engine-content", extras = ["all"], editable = "adapters/resource-engine-content" },
     { name = "resource-engine-devtools", editable = "packages/resource-engine-devtools" },
+    { name = "resource-engine-email", extras = ["all"], editable = "adapters/resource-engine-email" },
     { name = "resource-engine-fastapi", editable = "packages/resource-engine-fastapi" },
     { name = "resource-engine-gcp", extras = ["all"], editable = "adapters/resource-engine-gcp" },
     { name = "resource-engine-graphql", editable = "packages/resource-engine-graphql" },
@@ -3975,8 +4043,8 @@ dev = [
     { name = "resource-engine-s3", editable = "adapters/resource-engine-s3" },
     { name = "resource-engine-sap", extras = ["all"], editable = "adapters/resource-engine-sap" },
     { name = "resource-engine-sentry", editable = "adapters/resource-engine-sentry" },
-    { name = "resource-engine-smtp", editable = "adapters/resource-engine-smtp" },
     { name = "resource-engine-sqlalchemy", extras = ["alembic"], editable = "packages/resource-engine-sqlalchemy" },
+    { name = "resource-engine-trino", editable = "adapters/resource-engine-trino" },
     { name = "ruff", specifier = ">=0.6" },
     { name = "uvicorn", specifier = ">=0.30" },
 ]

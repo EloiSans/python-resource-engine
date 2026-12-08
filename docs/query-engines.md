@@ -7,7 +7,7 @@ the API, GraphQL, MCP tools and the generated docs, like any view.
 
 ```python
 from resource_engine.querying import QueryEngineStore
-from resource_engine_http import TrinoEngine
+from resource_engine_trino import TrinoEngine
 
 
 class DailySalesResource(Resource):
@@ -47,9 +47,9 @@ manager = ResourceManager(registry, store.unit_of_work)
 
 | Engine | Package | Class | Limit | Tested against |
 |---|---|---|---|---|
-| Trino, Presto, Starburst | `resource-engine-http` | `TrinoEngine(client, url, user=, catalog=, schema=)` | `max_scan_bytes` (session property), `timeout` | Trino 476 (compose, memory catalog) |
+| Trino, Presto, Starburst | `resource-engine-trino` | `TrinoEngine(client, url, user=, catalog=, schema=)` | `max_scan_bytes` (session property), `timeout` | Trino 476 (compose, memory catalog) |
 | Amazon Athena | `resource-engine-aws[athena]` | `AthenaEngine(client, database=, workgroup=)` | the workgroup's bytes-scanned cutoff, `timeout` | fake client |
-| Google BigQuery | `resource-engine-http` | `BigQueryEngine(client, project=, token=)` | `maximum_bytes_billed`, `timeout` | fake API |
+| Google BigQuery | `resource-engine-gcp[bigquery]` | `BigQueryEngine(client, project=, token=)` | `maximum_bytes_billed`, `timeout` | fake API |
 | Azure Synapse serverless, Databricks SQL, Snowflake | `resource-engine-sqlalchemy` | `map_view` with their SQLAlchemy dialect | the engine's own | – |
 
 Synapse serverless (T-SQL over ODBC), Databricks SQL and Snowflake have

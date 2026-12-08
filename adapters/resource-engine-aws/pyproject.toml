@@ -1,7 +1,7 @@
 [project]
 name = "resource-engine-aws"
 version = "0.1.0.dev0"
-description = "AWS adapters for Resource Engine: SQS publisher and consumer source, SNS publisher, SES email sender."
+description = "AWS adapters for Resource Engine: SQS, SNS, EventBridge, SES email, Athena data-lake views and DynamoDB."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"

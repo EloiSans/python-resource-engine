@@ -1,5 +1,6 @@
-"""Azure adapters for Resource Engine: Service Bus, Blob Storage, Event Grid and
-Cosmos DB. Install the extras you use: ``resource-engine-azure[servicebus,blob,cosmos]``."""
+"""Azure adapters for Resource Engine: Service Bus, Blob Storage, Event Grid,
+Cosmos DB and Microsoft Graph email. Install the extras you use:
+``resource-engine-azure[servicebus,blob,cosmos,graph]``."""
 
 from resource_engine_azure.servicebus import ServiceBusMessagePublisher
 from resource_engine_azure.servicebus_source import ServiceBusMessageSource
@@ -9,6 +10,7 @@ __all__ = [
     "CosmosContainer",
     "CosmosStore",
     "EventGridPublisher",
+    "GraphEmailSender",
     "ServiceBusMessagePublisher",
     "ServiceBusMessageSource",
 ]
@@ -19,6 +21,7 @@ _LAZY = {
     "CosmosContainer": "resource_engine_azure.cosmos",
     "CosmosStore": "resource_engine_azure.cosmos",
     "EventGridPublisher": "resource_engine_azure.eventgrid",
+    "GraphEmailSender": "resource_engine_azure.graph",
 }
 
 

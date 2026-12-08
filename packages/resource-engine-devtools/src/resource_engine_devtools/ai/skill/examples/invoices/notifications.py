@@ -16,8 +16,8 @@ from pathlib import Path
 from resource_engine.email import Mailer
 from resource_engine.i18n import Translations
 from resource_engine.ports.email import EmailSender
+from resource_engine_email import SmtpEmailSender
 from resource_engine_jinja import JinjaTemplates
-from resource_engine_smtp import SmtpEmailSender
 
 #: The example's catalogues (``resource-engine i18n compile`` writes the .mo files).
 translations = Translations(Path(__file__).parent / "locale", default_locale="ca")

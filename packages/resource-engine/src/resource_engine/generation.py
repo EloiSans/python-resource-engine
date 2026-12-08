@@ -15,7 +15,7 @@ class PrintInvoice(Action):
   ``documents/invoice.md`` or ``.txt`` for text. They get ``record`` (the
   entity's fields), ``resource`` and whatever ``context`` adds, in ``locale``.
 - **PDF** goes through the ``PdfConverter`` port: the HTML template, printed
-  by ``GotenbergPdfConverter`` (``resource-engine-http``, headless Chromium).
+  by ``GotenbergPdfConverter`` (``resource-engine-content[gotenberg]``, headless Chromium).
 - **Attaching** stores the result in the record's slot inside the operation,
   like any upload: it is part of the change and undone if it rolls back.
 - **Printouts** render a record on request without storing anything:
