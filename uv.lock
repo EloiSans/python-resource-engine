@@ -23,6 +23,7 @@ members = [
     "resource-engine-http",
     "resource-engine-jinja",
     "resource-engine-mcp",
+    "resource-engine-memcached",
     "resource-engine-oidc",
     "resource-engine-opa",
     "resource-engine-openfga",
@@ -1072,6 +1073,33 @@ resolution-markers = [
 sdist = { url = "https://files.pythonhosted.org/packages/aa/ff/f2b6db8d41a56842f480de6ee43f5112f5b40981d99327d3733731b1c376/docutils-0.23.1.tar.gz", hash = "sha256:8a83ac8810e41228b6f20e96a183abd2460a1757f78e2603e3d4b31fe7d29622", size = 2304939, upload-time = "2026-12-01T15:56:28.485Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/be/fd/feddc9e9b09e73ae49bca0e684b3ac24527e8d14b19acdebb5d9ca25599d/docutils-0.23.1-py3-none-any.whl", hash = "sha256:08633ce67a7bf227823a363043f0b0e7b6d731e473276349f3a44f5cba39b0e4", size = 634982, upload-time = "2026-12-01T15:56:22.876Z" },
+]
+
+[[package]]
+name = "emcache"
+version = "1.4.0"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/74/c8/22e0b9eac994b958dc134d3a3a0f26906e890d231808cd4148f84dcddc2c/emcache-1.4.0-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:8eedd9dfdb6ce6f89ef11ae28b8481b147ca22c5afb7077793dfed7ae3b1050e", size = 115411, upload-time = "2026-11-16T10:17:04.182Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/ea/2225d5d4a65e8097145da6bdea86826c78dec43380e5d9682f09f01d9490/emcache-1.4.0-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:629ad067c337eaec880f788003fcf3efa99d829e53e8f291594f1c04f6efeff7", size = 74865, upload-time = "2026-11-16T10:17:05.225Z" },
+    { url = "https://files.pythonhosted.org/packages/31/d0/900664bcf91ac8e22b4492e5815ee1cc24a75c22bb6ed8b4c6962bcc5466/emcache-1.4.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:d59efb5bef14437ebfc02405ed44b66bc1d7876466e2a9667120e5c371e48d68", size = 75196, upload-time = "2026-11-16T10:17:06.243Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/b8/3a7302649e204a0e660ab94b716ddad6be9e2676efd6f89bda817867cbe6/emcache-1.4.0-cp312-cp312-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:a9f7d91b6acc3bf09f60183c67c2b46495b5650dd082f78d3ab2a1fbf6d50f26", size = 284524, upload-time = "2026-11-16T10:17:07.338Z" },
+    { url = "https://files.pythonhosted.org/packages/5e/a6/2959049c5e6fc7f05eaf446102d041e4e5c91c2fdcaf805791ef70b6219f/emcache-1.4.0-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:fa256f3c629ff10c48f7f6407b7e8e88add32bce0f7375e90c0f306d1630be54", size = 289668, upload-time = "2026-11-16T10:17:08.624Z" },
+    { url = "https://files.pythonhosted.org/packages/7a/fc/ff86044ce65489c2a2305408f458d0810a8191881b25934099ab1bdcb8d4/emcache-1.4.0-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:53bd831edbb014b92df50d69e836d7b94a85ac8e2b6d58cb6e67bf3f55b23964", size = 114459, upload-time = "2026-11-16T10:17:09.773Z" },
+    { url = "https://files.pythonhosted.org/packages/74/f9/bb0793223f055303b2e4860b67929075735c497fb4de002f36c5acd05150/emcache-1.4.0-cp313-cp313-macosx_10_13_x86_64.whl", hash = "sha256:3b8a2b5694cb66b873ca404df7c323ad02256402173a477a08d5f32dfb9d5386", size = 74345, upload-time = "2026-11-16T10:17:10.781Z" },
+    { url = "https://files.pythonhosted.org/packages/ba/d5/db8d48316a02e3f6afe4777a85d422d012b77b46b2957011a5f49d0115c7/emcache-1.4.0-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:30a7f8ae5ad9ce5dd93e4442497efe001140d294f8f7d6221a0a44933eb722db", size = 74728, upload-time = "2026-11-16T10:17:11.972Z" },
+    { url = "https://files.pythonhosted.org/packages/3a/b8/ea7f888a92a4354d52c86a93febcae9c035b5b6688fdef090342df20d284/emcache-1.4.0-cp313-cp313-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:e51fb8f4481fe527aa0f0eba8a0b263d5ba680dfd082c92e73db7c373a50eb5f", size = 277901, upload-time = "2026-11-16T10:17:13.068Z" },
+    { url = "https://files.pythonhosted.org/packages/18/8d/0700f87434faf2448622d7dba7002437f0e33ff48e64eaf4cf6f921d2bbc/emcache-1.4.0-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:027f90d3e70c0bb565348f8a4dcc8087a3685c1a41fa75e200312c3039e92fdf", size = 282972, upload-time = "2026-11-16T10:17:14.24Z" },
+    { url = "https://files.pythonhosted.org/packages/ff/c3/6d6c0b29a2f6d0ad33e36c2ac7ae2fb794ddd9e0a15cb84c2a22aef98136/emcache-1.4.0-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:6aef61399f8d332e354abe637bd03cb50582449d72f4953434b9de7de8666fe8", size = 115266, upload-time = "2026-11-16T10:17:15.345Z" },
+    { url = "https://files.pythonhosted.org/packages/47/26/f0787ff0baa583fab584f7fae04e78b994220803aa957fced0c3124d9f69/emcache-1.4.0-cp314-cp314-macosx_10_15_x86_64.whl", hash = "sha256:a49e4f3d03c77eeb3d7f2390dd4ae6fc9e7963ff5979d2b4b2315d97a82949ec", size = 74824, upload-time = "2026-11-16T10:17:16.468Z" },
+    { url = "https://files.pythonhosted.org/packages/59/2d/d199c8b6fd90e04b736db724b651baf54c740740d4a48839ac44abfd77ad/emcache-1.4.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:64cd18a214ae90ef000d12efbdba8d4faf73e7fbb330419549ab2b65aaa7b4db", size = 75152, upload-time = "2026-11-16T10:17:17.457Z" },
+    { url = "https://files.pythonhosted.org/packages/f4/94/13711deff7d70596c3158f17f7d857aa7f4faf49890cadc75b592b229213/emcache-1.4.0-cp314-cp314-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:3bd2a0db9433ffe842e31d0df4c3010e6f8e326b510aaa02d3389d72d2323a0b", size = 274552, upload-time = "2026-11-16T10:17:18.599Z" },
+    { url = "https://files.pythonhosted.org/packages/3e/4a/842de8547a2af6efabbca145c51b7c1df19347d83e84ad3cdd4d8fe75686/emcache-1.4.0-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:f4bc078cfc29e3860b313661a07294e9ebca99b8aa761ce30d2909f550ce70c4", size = 282067, upload-time = "2026-11-16T10:17:19.868Z" },
+    { url = "https://files.pythonhosted.org/packages/36/08/e6bed11aec029b9e3583522e6c1deeb6718f7b1e8c455cf2fa464071f731/emcache-1.4.0-cp315-cp315-macosx_10_15_universal2.whl", hash = "sha256:65626804c1b8629757751f92beb0deca245ec4980ccd2882a7973aa59788921d", size = 115199, upload-time = "2026-11-16T10:17:20.979Z" },
+    { url = "https://files.pythonhosted.org/packages/4f/06/a24a15c693c056fb8b944b8dcf3b96e3d8d2b33a3b474e07417bc28a615e/emcache-1.4.0-cp315-cp315-macosx_10_15_x86_64.whl", hash = "sha256:2e71deea1a4a5ec82c2a860d9ab694a5a2d713dff14f9149146d1ae26e524625", size = 74803, upload-time = "2026-11-16T10:17:22.233Z" },
+    { url = "https://files.pythonhosted.org/packages/24/98/b5f2c752e2d7a9dc86cbe5ed47b68a24338efa3276b681688dcb98c396b2/emcache-1.4.0-cp315-cp315-macosx_11_0_arm64.whl", hash = "sha256:251d0a5f85151b9e111d1c7615a16dfbd9a8ab83d5f91e1cbe59bdf6edc4a18e", size = 75109, upload-time = "2026-11-16T10:17:23.294Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/fa/4232b846e62ece3c69b20d707e306148ef9a3cd2601d90092a6b8546e806/emcache-1.4.0-cp315-cp315-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:47fc06ea67305f8a8fd49e5cbc5a74eaea5d0921feba3ff84d2c557a1cb42519", size = 276557, upload-time = "2026-11-16T10:17:24.606Z" },
+    { url = "https://files.pythonhosted.org/packages/c6/b6/d8d6daf457c96fcdaa599fc792c4e693deae91f9945227c6b3a52f259de4/emcache-1.4.0-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:baecd69e85ddc8b99e7382375164e6617e658ca2c83b98395a5b39a8cdc1a5aa", size = 282354, upload-time = "2026-11-16T10:17:25.751Z" },
 ]
 
 [[package]]
@@ -3775,6 +3803,21 @@ requires-dist = [
 ]
 
 [[package]]
+name = "resource-engine-memcached"
+version = "0.1.0.dev0"
+source = { editable = "adapters/resource-engine-memcached" }
+dependencies = [
+    { name = "emcache" },
+    { name = "resource-engine" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "emcache", specifier = ">=1.4,<2" },
+    { name = "resource-engine", editable = "packages/resource-engine" },
+]
+
+[[package]]
 name = "resource-engine-oidc"
 version = "0.1.0.dev0"
 source = { editable = "adapters/resource-engine-oidc" }
@@ -3981,6 +4024,7 @@ dev = [
     { name = "resource-engine-http", extra = ["all"] },
     { name = "resource-engine-jinja" },
     { name = "resource-engine-mcp" },
+    { name = "resource-engine-memcached" },
     { name = "resource-engine-oidc" },
     { name = "resource-engine-opa" },
     { name = "resource-engine-openfga" },
@@ -4034,6 +4078,7 @@ dev = [
     { name = "resource-engine-http", extras = ["all"], editable = "adapters/resource-engine-http" },
     { name = "resource-engine-jinja", editable = "adapters/resource-engine-jinja" },
     { name = "resource-engine-mcp", editable = "packages/resource-engine-mcp" },
+    { name = "resource-engine-memcached", editable = "adapters/resource-engine-memcached" },
     { name = "resource-engine-oidc", editable = "adapters/resource-engine-oidc" },
     { name = "resource-engine-opa", editable = "adapters/resource-engine-opa" },
     { name = "resource-engine-openfga", editable = "adapters/resource-engine-openfga" },

@@ -68,6 +68,10 @@ requests count too, so a client that keeps hammering stays refused.
   cluster-safe keys. If the store can't be reached, requests go through and a
   warning is logged (`fail_open=True`). With `fail_open=False` they fail with
   a 502.
+- `MemcachedRateLimitStore` (`resource-engine-memcached`): the same on
+  Memcached. A check is two calls (`incr`, or `add` with the expiry the first
+  time, then a read of the previous window); both are atomic on the server,
+  so instances never count past a limit together.
 
 ```python
 from redis.asyncio import Redis

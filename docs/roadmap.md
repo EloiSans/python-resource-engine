@@ -643,6 +643,11 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   codes. CI compiles the example's client with a pinned TypeScript and the
   tests run it against the API, files, printouts and exports included
   ([TypeScript client](typescript-client.md)).
+- Memcached, unreleased: `resource-engine-memcached` shares rate-limit
+  counters (`MemcachedRateLimitStore`) and the record cache
+  (`MemcachedCache`, signed entries, `add` for replay checks) between
+  instances, on `emcache` with one or several nodes. Tested against
+  Memcached 1.6 in compose.
 
 ## Next
 

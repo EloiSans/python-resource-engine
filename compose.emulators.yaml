@@ -84,6 +84,17 @@ services:
       interval: 2s
       retries: 30
 
+  memcached:
+    # Memcached: shared rate-limit counters and record cache (resource-engine-memcached).
+    # Port 11212, not 11211, so it can run next to another project's Memcached.
+    image: memcached:1.6.39-alpine
+    ports:
+      - "127.0.0.1:11212:11211"
+    healthcheck:
+      test: ["CMD-SHELL", "echo stats | nc -w 1 127.0.0.1 11211 | grep -q uptime"]
+      interval: 2s
+      retries: 30
+
   mailpit:
     # Catches every email: UI and API at http://127.0.0.1:8026, SMTP on :1026
     # (not the usual 1025/8025, which a Mailpit of another project may hold).

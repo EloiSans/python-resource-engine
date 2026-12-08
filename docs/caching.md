@@ -50,9 +50,10 @@ manager = ResourceManager(..., cache=RedisCache(redis, secret=os.environ["CACHE_
 |---|---|---|
 | `InMemoryCache(max_entries=10_000)` | `resource-engine` | One instance, tests. With several instances, each one forgets only its own writes until entries expire. |
 | `RedisCache(client, secret=...)` | `resource-engine-redis` | Shared by every instance. Entries are pickled and signed with HMAC-SHA256; unsigned or foreign entries are ignored, never unpickled. |
+| `MemcachedCache(client, secret=...)` | `resource-engine-memcached` | The same on Memcached (an `emcache` client, one or several nodes). Keys Memcached doesn't take are hashed; values over its item size (1 MB by default) aren't cached. |
 
 `Cache` (`resource_engine.ports.cache`) is the port: `get`, `set` with a TTL,
-and `delete`. Implement it for Memcached or anything else.
+and `delete`. Implement it for any other store.
 
 ## HTTP caching
 

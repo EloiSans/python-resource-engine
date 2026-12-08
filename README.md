@@ -111,6 +111,7 @@ pip install resource-engine-devtools  # the resource-engine command, a developme
 | `resource-engine-s3` | `resource_engine_s3` | core, aiobotocore | Document storage on S3-compatible stores (AWS S3, Garage, MinIO, R2) |
 | `resource-engine-rabbitmq` | `resource_engine_rabbitmq` | core, aio-pika | RabbitMQ publisher (confirms) and quorum-queue consumer source |
 | `resource-engine-redis` | `resource_engine_redis` | core, redis | Redis/Valkey: shared rate-limit counters (`RedisRateLimitStore`) and record cache (`RedisCache`) |
+| `resource-engine-memcached` | `resource_engine_memcached` | core, emcache | Memcached: shared rate-limit counters (`MemcachedRateLimitStore`) and record cache (`MemcachedCache`) |
 | `resource-engine-oidc` | `resource_engine_oidc` | core, PyJWT, httpx | Bearer-token authentication: Keycloak, Cognito, Entra ID, Google; opaque tokens by introspection (Keycloak, Okta, RFC 7662); DPoP and mTLS-bound tokens |
 | `resource-engine-opa` | `resource_engine_opa` | core, httpx | Open Policy Agent decisions and row filters (`OpaEngine`) |
 | `resource-engine-cedar` | `resource_engine_cedar` | core, cedarpy | Cedar policies in process (`CedarEngine`) |

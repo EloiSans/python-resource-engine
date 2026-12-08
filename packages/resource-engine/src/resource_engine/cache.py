@@ -33,7 +33,7 @@ CLASS = "__class__"
 class InMemoryCache(AtomicCache):
     """A cache in this process: least recently used out after ``max_entries``.
     Each instance has its own, so other instances' writes reach it only when
-    entries expire; use ``RedisCache`` with several instances."""
+    entries expire; use ``RedisCache`` or ``MemcachedCache`` with several instances."""
 
     def __init__(self, *, max_entries: int = 10_000) -> None:
         self.max_entries = max_entries

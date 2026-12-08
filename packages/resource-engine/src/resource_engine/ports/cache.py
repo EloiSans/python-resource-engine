@@ -1,5 +1,6 @@
 """Cache port: values by key with a time to live. ``resource_engine.cache``
-ships ``InMemoryCache``; ``resource-engine-redis`` a shared ``RedisCache``.
+ships ``InMemoryCache``; ``resource-engine-redis`` and ``resource-engine-memcached``
+shared ones (``RedisCache``, ``MemcachedCache``).
 
 Values are plain data (dicts, lists, strings, numbers, dates, decimals);
 implementations serialise them as they need.
@@ -28,7 +29,8 @@ class Cache(Protocol):
 
 class AtomicCache(Cache, Protocol):
     """A cache that can store a key only when it is absent, atomically
-    (``InMemoryCache``, ``RedisCache``). Used to refuse replays (DPoP ``jti``)."""
+    (``InMemoryCache``, ``RedisCache``, ``MemcachedCache``). Used to refuse
+    replays (DPoP ``jti``)."""
 
     async def add(self, key: str, value: Any, ttl: float) -> bool:
         """Store ``value`` unless ``key`` is present; ``True`` when stored."""

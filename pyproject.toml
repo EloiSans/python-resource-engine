@@ -25,6 +25,7 @@ resource-engine-sap = { workspace = true }
 resource-engine-s3 = { workspace = true }
 resource-engine-rabbitmq = { workspace = true }
 resource-engine-redis = { workspace = true }
+resource-engine-memcached = { workspace = true }
 resource-engine-jinja = { workspace = true }
 resource-engine-email = { workspace = true }
 resource-engine-content = { workspace = true }
@@ -52,6 +53,7 @@ dev = [
     "resource-engine-s3",
     "resource-engine-rabbitmq",
     "resource-engine-redis",
+    "resource-engine-memcached",
     "resource-engine-jinja",
     "resource-engine-email[all]",
     "resource-engine-content[all]",

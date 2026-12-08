@@ -15,7 +15,7 @@ Packages are named after what they talk to:
 | Kind | Name | Examples |
 |---|---|---|
 | A provider's own services | `resource-engine-<provider>` | `aws` (SQS, SNS), `azure` (Service Bus), `gcp` (Pub/Sub), `sap` (Event Mesh) |
-| A protocol many vendors implement | `resource-engine-<protocol>` | `s3` (AWS S3, Garage, MinIO, Ceph, R2), `oidc` (Keycloak, Cognito, Entra ID, Google), `http` (any REST or SOAP API, webhooks), `rabbitmq` (AMQP), `redis` (Redis, Valkey) |
+| A protocol many vendors implement | `resource-engine-<protocol>` | `s3` (AWS S3, Garage, MinIO, Ceph, R2), `oidc` (Keycloak, Cognito, Entra ID, Google), `http` (any REST or SOAP API, webhooks), `rabbitmq` (AMQP), `redis` (Redis, Valkey), `memcached` |
 | A product with its own engine | `resource-engine-<product>` | `opa`, `cedar`, `openfga`, `trino`, `sqlalchemy`, `fastapi` |
 | A kind of service, from small vendors | `resource-engine-<purpose>`, one extra per vendor | `email` (`[smtp]`, `[postmark]`, `[sendgrid]`), `content` (`[clamav]`, `[tika]`, `[gotenberg]`) |
 
@@ -242,6 +242,7 @@ See [background jobs](jobs.md#one-worker-at-a-time).
 | Backend | Package | Class | Tested against | Status |
 |---|---|---|---|---|
 | Redis / Valkey | `resource-engine-redis` | `RedisRateLimitStore` | Valkey 8 (compose) | experimental |
+| Memcached | `resource-engine-memcached` | `MemcachedRateLimitStore` | Memcached 1.6 (compose) | experimental |
 | In-memory | `resource-engine` (`resource_engine.ratelimit`) | `InMemoryRateLimitStore` | unit tests | experimental |
 
 See [rate limits](rate-limits.md).
@@ -251,6 +252,7 @@ See [rate limits](rate-limits.md).
 | Backend | Package | Class | Tested against | Status |
 |---|---|---|---|---|
 | Redis / Valkey | `resource-engine-redis` | `RedisCache` (signed entries) | Valkey 8 (compose) | experimental |
+| Memcached | `resource-engine-memcached` | `MemcachedCache` (signed entries) | Memcached 1.6 (compose) | experimental |
 | In-memory | `resource-engine` (`resource_engine.cache`) | `InMemoryCache` | unit tests | experimental |
 
 See [caching](caching.md).
@@ -401,6 +403,7 @@ uv run pytest -m emulator
 | Garage (S3) | `dxflrs/garage:v2.4.1` | no official UI; S3 on :3910 | Run `uv run python docker/garage/init.py` once (layout, bucket `resource-engine`, dev key); the S3 tests run it too. AGPL, used only as a dev tool. |
 | RabbitMQ | `rabbitmq:4-management` | http://127.0.0.1:15672 (guest/guest) | AMQP on :5672. |
 | Valkey | `valkey/valkey:8-alpine` | no UI; Redis protocol on :6380 | Rate-limit counters (`resource-engine-redis`). |
+| Memcached | `memcached:1.6.39-alpine` | no UI; on :11212 | Rate-limit counters and record cache (`resource-engine-memcached`). |
 | Mailpit | `axllent/mailpit:v1.27.0` | http://127.0.0.1:8026; SMTP on :1026 | Catches every email (`resource-engine-email[smtp]`, the example's worker). Not the usual 1025/8025, so it can run next to another project's Mailpit. |
 | Azurite | `mcr.microsoft.com/azure-storage/azurite:3.34.0` | Blob on :10000 | `AzureBlobStore`, with the well-known development account. |
 | fake-gcs-server | `fsouza/fake-gcs-server:1.52.2` | JSON API on :4443 | `GcsBlobStore`. |
