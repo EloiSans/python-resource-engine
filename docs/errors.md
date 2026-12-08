@@ -50,6 +50,7 @@ and in English.
 | <a id="re-e606"></a>RE-E606 | `RequiredDocumentMissing` | 409 | A transition needs an available document in a slot (`required_for`). |
 | <a id="re-e607"></a>RE-E607 | `StorageFailed` | 502 | The blob store failed. |
 | <a id="re-e608"></a>RE-E608 | `BlobNotFound` | 404 | No content stored under the key. |
+| <a id="re-e609"></a>RE-E609 | `FileExtensionNotAllowed` | 415 | The file name doesn't end in one of the slot's `extensions`. |
 | <a id="re-e701"></a>RE-E701 | `AuthenticationFailed` | 401 | Missing or invalid credentials; `details.reason` says why. Nobody signed in where permissions apply gets it too, before tenancy or policies ([permissions](permissions.md#nobody-signed-in)). |
 | <a id="re-e702"></a>RE-E702 | `PermissionDenied` | 403 | The principal may not perform the action; `details.action` and `reason`. |
 | <a id="re-e703"></a>RE-E703 | `InvalidPolicy` | 422 | A policy, role or assignment is not valid; `details.problems` lists JSON paths and messages. |

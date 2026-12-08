@@ -310,7 +310,7 @@ export function path(template: string, params: Record<string, string | number>):
 }
 
 /** The engine's error codes (docs/errors.md). */
-export type ErrorCode = "RE-E000" | "RE-E001" | "RE-E002" | "RE-E003" | "RE-E004" | "RE-E005" | "RE-E007" | "RE-E008" | "RE-E009" | "RE-E010" | "RE-E011" | "RE-E012" | "RE-E013" | "RE-E101" | "RE-E102" | "RE-E103" | "RE-E104" | "RE-E105" | "RE-E106" | "RE-E107" | "RE-E108" | "RE-E109" | "RE-E201" | "RE-E202" | "RE-E203" | "RE-E204" | "RE-E301" | "RE-E401" | "RE-E402" | "RE-E403" | "RE-E404" | "RE-E405" | "RE-E406" | "RE-E501" | "RE-E502" | "RE-E601" | "RE-E602" | "RE-E603" | "RE-E604" | "RE-E605" | "RE-E606" | "RE-E607" | "RE-E608" | "RE-E701" | "RE-E702" | "RE-E703" | "RE-E704" | "RE-E705" | "RE-E706" | "RE-E707" | "RE-E708" | "RE-E709" | "RE-E710";
+export type ErrorCode = "RE-E000" | "RE-E001" | "RE-E002" | "RE-E003" | "RE-E004" | "RE-E005" | "RE-E007" | "RE-E008" | "RE-E009" | "RE-E010" | "RE-E011" | "RE-E012" | "RE-E013" | "RE-E101" | "RE-E102" | "RE-E103" | "RE-E104" | "RE-E105" | "RE-E106" | "RE-E107" | "RE-E108" | "RE-E109" | "RE-E201" | "RE-E202" | "RE-E203" | "RE-E204" | "RE-E301" | "RE-E401" | "RE-E402" | "RE-E403" | "RE-E404" | "RE-E405" | "RE-E406" | "RE-E501" | "RE-E502" | "RE-E601" | "RE-E602" | "RE-E603" | "RE-E604" | "RE-E605" | "RE-E606" | "RE-E607" | "RE-E608" | "RE-E609" | "RE-E701" | "RE-E702" | "RE-E703" | "RE-E704" | "RE-E705" | "RE-E706" | "RE-E707" | "RE-E708" | "RE-E709" | "RE-E710";
 
 // ------------------------------------------------------------------ schemas
 

@@ -78,6 +78,7 @@ class InvoiceResource(Resource):
         DocumentSlot(
             "signed_pdf",
             content_types=["application/pdf"],
+            extensions=[".pdf"],
             max_bytes=10 * 1024 * 1024,
             required_for=["approve"],
             description="Factura signada pel client; cal per aprovar-la.",

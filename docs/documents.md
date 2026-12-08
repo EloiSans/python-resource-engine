@@ -38,6 +38,7 @@ class InvoiceResource(Resource):
         DocumentSlot(
             "signed_pdf",
             content_types=["application/pdf"],
+            extensions=[".pdf"],
             max_bytes=10_000_000,
             required_for=["approve"],
             description="Customer-signed invoice",
@@ -50,6 +51,7 @@ class InvoiceResource(Resource):
 | Option | Meaning |
 |---|---|
 | `content_types` | Accepted MIME types, `*` patterns allowed (RE-E602 otherwise). |
+| `extensions` | Accepted file name endings (`.pdf`, `.tar.gz`), any case; empty takes any name (RE-E609 otherwise). Checked on the cleaned name, as well as the content type, so a file is downloaded under a name that matches what it is: `invoice.pdf.exe` is refused even when declared `application/pdf`. |
 | `max_bytes` | Enforced while streaming and on upload confirmation (RE-E603 / RE-E604). |
 | `multiple` | Otherwise attaching replaces (detaches) the previous document. |
 | `upload` | `api`, `presigned` or `any`. |
@@ -192,7 +194,7 @@ DocumentPipeline(
 | Processor | Package | What it does |
 |---|---|---|
 | `ClamAvScanner` | `resource-engine-content[clamav]` | Streams the content to `clamd` (`INSTREAM`, TCP or a Unix socket). Infected files are rejected with the signature (`virus found: ...`). If clamd is down, the scan is retried and the document stays `processing`, never available unscanned. |
-| `ContentTypeCheck` | `resource-engine` | Compares the first bytes with the declared type: a "PNG" that is a PDF, or anything that is a Windows or Linux executable, is rejected. Content with no signature (text, CSV, JSON) passes. |
+| `ContentTypeCheck` | `resource-engine` | Compares the first bytes with the declared type and the name: a "PNG" that is a PDF, a `report.pdf` that is an image, or anything that is a Windows or Linux executable, is rejected. Names ending in `.exe`, `.js`, `.bat` and other endings that run code (`EXECUTABLE_EXTENSIONS`, or your own `refused_extensions`) are rejected whatever they hold. Content with no signature (text, CSV, JSON) passes. |
 | `TextExtraction` | `resource-engine` | Stores the text as a derived `text/plain` document in `slot`, and `characters`, `pages` and `language` as metadata (`preview=` keeps the first characters too). |
 | `BuiltinTextExtractor` | `resource-engine` | Text, CSV, JSON, XML and Word (`.docx`), no dependencies (the default extractor). |
 | `TikaTextExtractor` | `resource-engine-content[tika]` | An Apache Tika server: PDF, Office, OpenDocument, e-mail, HTML, and images with `ocr=True`. |

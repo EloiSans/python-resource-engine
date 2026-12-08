@@ -658,6 +658,7 @@ TOOLS = [
         {"resource": _RESOURCE, "slot": {"type": "string", "description": "snake_case"}},
         {
             "content_types": _STRINGS,
+            "extensions": {**_STRINGS, "description": "Accepted file name endings (.pdf)"},
             "max_mb": {"type": "integer", "minimum": 1},
             "multiple": {"type": "boolean"},
             "upload": {"type": "string", "enum": ["api", "presigned", "any"]},
@@ -666,6 +667,7 @@ TOOLS = [
         },
         {
             "content_types": "--content-type",
+            "extensions": "--extension",
             "max_mb": "--max-mb",
             "multiple": "--multiple",
             "upload": "--upload",

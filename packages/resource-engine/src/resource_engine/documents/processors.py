@@ -12,9 +12,10 @@ DocumentPipeline(manager.documents, [
 ```
 
 - ``ContentTypeCheck`` reads the first bytes and rejects documents whose
-  content is not what their declared type says (an executable uploaded as
-  ``image/png``). It knows the common signatures (PDF, PNG, JPEG, GIF, WebP,
-  TIFF, ZIP and Office files, Windows and Linux executables).
+  content is not what their declared type or their name says (an executable
+  uploaded as ``image/png``, a PDF named ``invoice.pdf.exe``). It knows the
+  common signatures (PDF, PNG, JPEG, GIF, WebP, TIFF, ZIP and Office files,
+  Windows and Linux executables).
 - ``TextExtraction`` stores the document's text as a derived ``text/plain``
   document (in ``slot``) and its length, page count and language as metadata,
   for search or classification. Text comes from a ``TextExtractor``:
@@ -74,6 +75,35 @@ COMPATIBLE: dict[str, tuple[str, ...]] = {
 
 EXECUTABLES = frozenset({"application/x-msdownload", "application/x-executable"})
 
+#: The file name endings of each detected type. A name with one of these
+#: endings must hold that type: ``.pdf`` on a PNG is rejected.
+EXTENSIONS: dict[str, tuple[str, ...]] = {
+    "application/pdf": (".pdf",),
+    "image/png": (".png",),
+    "image/jpeg": (".jpg", ".jpeg", ".jpe", ".jfif"),
+    "image/gif": (".gif",),
+    "image/webp": (".webp",),
+    "image/tiff": (".tif", ".tiff"),
+    "application/zip": (
+        ".zip", ".docx", ".docm", ".dotx", ".xlsx", ".xlsm", ".xltx", ".pptx", ".pptm",
+        ".potx", ".odt", ".ods", ".odp", ".odg", ".epub", ".jar",
+    ),
+    "application/x-ole-storage": (".doc", ".dot", ".xls", ".xlt", ".ppt", ".pot", ".msg"),
+}  # fmt: skip
+
+#: Endings that run code when opened on a desktop, refused whatever the content.
+EXECUTABLE_EXTENSIONS = frozenset({
+    ".exe", ".dll", ".com", ".scr", ".pif", ".cpl", ".msi", ".msp", ".bat", ".cmd",
+    ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta", ".lnk",
+    ".reg", ".sh", ".app", ".apk", ".elf", ".so", ".dylib",
+})  # fmt: skip
+
+
+def _extension(filename: str) -> str:
+    """The last ending of a name, lowercased (``""`` without one)."""
+    stem, dot, ending = filename.lower().rpartition(".")
+    return f".{ending}" if dot and stem else ""
+
 
 def detect(head: bytes) -> str | None:
     """The type the first bytes show (``None``: no known signature, e.g. text)."""
@@ -102,16 +132,28 @@ async def read_head(content: OpenContent, size: int = 64) -> bytes:
 class ContentTypeCheck(DocumentProcessor):
     """Rejects documents whose bytes don't match their declared type.
 
+    Also rejects names that say otherwise: one ending in a type's extension
+    must hold that type (``report.pdf`` that is a PNG), and names ending in
+    ``refused_extensions`` (``.exe``, ``.js``...) are rejected whatever they hold.
+
     Args:
         allow_unknown: Accept content with no known signature (text, CSV,
             JSON...) whatever its declared type, unless that type is one with
             a signature (a "PDF" that doesn't start with ``%PDF-``).
+        refused_extensions: Name endings always rejected (default
+            ``EXECUTABLE_EXTENSIONS``).
     """
 
     name = "content_type"
 
-    def __init__(self, *, allow_unknown: bool = True) -> None:
+    def __init__(
+        self,
+        *,
+        allow_unknown: bool = True,
+        refused_extensions: frozenset[str] = EXECUTABLE_EXTENSIONS,
+    ) -> None:
         self.allow_unknown = allow_unknown
+        self.refused_extensions = frozenset(e.lower() for e in refused_extensions)
 
     @override
     def accepts(self, document: DocumentRead) -> bool:
@@ -123,6 +165,14 @@ class ContentTypeCheck(DocumentProcessor):
         detected = detect(await read_head(content))
         if detected in EXECUTABLES:
             return ProcessingResult(reject=f"the content is an executable ({detected})")
+        ending = _extension(document.filename)
+        if ending in self.refused_extensions:
+            return ProcessingResult(reject=f"files named *{ending} are not accepted")
+        named = next((kind for kind, endings in EXTENSIONS.items() if ending in endings), None)
+        if named is not None and named != detected:
+            return ProcessingResult(
+                reject=f"the name ends in {ending}, but the content is {detected or 'not ' + named}"
+            )
         if detected is None:
             claimed = {kind for _, _, kind in SIGNATURES}
             if declared in claimed or not self.allow_unknown:
@@ -307,6 +357,7 @@ async def chunks(data: bytes, size: int = 64 * 1024) -> AsyncIterator[bytes]:
 
 
 __all__ = [
+    "EXECUTABLE_EXTENSIONS",
     "BuiltinTextExtractor",
     "ContentTypeCheck",
     "ExtractedText",

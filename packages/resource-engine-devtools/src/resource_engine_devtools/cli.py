@@ -121,6 +121,7 @@ def _describe(registry: ResourceRegistry, name: str | None) -> list[dict[str, An
                     {
                         "slot": s.name,
                         "content_types": list(s.content_types),
+                        "extensions": list(s.extensions),
                         "max_bytes": s.max_bytes,
                         "multiple": s.multiple,
                         "upload": s.upload,
@@ -170,7 +171,10 @@ def cmd_inspect(args: argparse.Namespace) -> int:
             lines.append(f"  audit:      {'; '.join(parts)}")
         for s in r["documents"]:
             required = f", required for {'/'.join(s['required_for'])}" if s["required_for"] else ""
-            lines.append(f"  document:   {s['slot']} ({', '.join(s['content_types'])}{required})")
+            names = f"; {', '.join(s['extensions'])}" if s["extensions"] else ""
+            lines.append(
+                f"  document:   {s['slot']} ({', '.join(s['content_types'])}{names}{required})"
+            )
         for point, fns in r["hooks"].items():
             lines.append(f"  hook {point}: {', '.join(fns)}")
     _emit(args, data, "\n".join(lines))
@@ -815,7 +819,8 @@ def _scaffold_part(args: argparse.Namespace, root: Path, fields: list[Any]) -> A
         case "slot":
             return parts.slot(
                 root, args.package, args.resource, args.slot,
-                content_types=args.content_type, max_mb=args.max_mb, multiple=args.multiple,
+                content_types=args.content_type, extensions=args.extension, max_mb=args.max_mb,
+                multiple=args.multiple,
                 upload=args.upload, required_for=args.required_for, processing=args.processing,
                 **common,
             )  # fmt: skip
@@ -1350,6 +1355,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("resource", help="resource name (orders)")
     p.add_argument("slot", help="slot name, snake_case (delivery_note)")
     p.add_argument("--content-type", action="append", help="accepted MIME type (repeatable)")
+    p.add_argument(
+        "--extension", action="append", help="accepted file name ending, .pdf (repeatable)"
+    )
     p.add_argument("--max-mb", type=int, help="size limit in MiB (default 25)")
     p.add_argument("--multiple", action="store_true", help="several documents at once")
     p.add_argument("--upload", choices=["api", "presigned", "any"], help="how bytes arrive")

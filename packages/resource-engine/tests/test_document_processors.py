@@ -45,6 +45,9 @@ def docx(*paragraphs: str) -> bytes:
 
 
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+PNG = b"\x89PNG\r\n\x1a\n"
+OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+OLE_TYPE = "application/x-ole-storage"
 
 
 @pytest.mark.parametrize(
@@ -64,6 +67,40 @@ async def test_content_type_check(declared, data, reject):
     assert result.reject == reject
     if reject is None:
         assert result.metadata["declared"] == declared
+
+
+NAME_SAYS = "the name ends in {}, but the content is {}"
+
+
+@pytest.mark.parametrize(
+    ("filename", "declared", "data", "reject"),
+    [
+        ("factura.PDF", "application/pdf", b"%PDF-1.7", None),
+        ("foto.jpeg", "image/jpeg", b"\xff\xd8\xff\xe0", None),
+        ("informe.docx", DOCX, docx("a"), None),
+        ("notes.txt", "text/plain", b"hola", None),
+        ("no-ending", "application/pdf", b"%PDF-1.7", None),
+        ("factura.pdf.exe", "application/pdf", b"%PDF-1.7", "files named *.exe are not accepted"),
+        ("run.JS", "text/plain", b"alert(1)", "files named *.js are not accepted"),
+        ("report.pdf", "image/png", PNG, NAME_SAYS.format(".pdf", "image/png")),
+        ("report.pdf", "text/plain", b"words", NAME_SAYS.format(".pdf", "not application/pdf")),
+        ("photo.png", "application/pdf", b"%PDF-1.7", NAME_SAYS.format(".png", "application/pdf")),
+        ("full.xlsx", "application/vnd.ms-excel", OLE, NAME_SAYS.format(".xlsx", OLE_TYPE)),
+    ],
+)
+async def test_content_type_check_reads_the_name(filename, declared, data, reject):
+    result = await ContentTypeCheck().process(doc(declared, filename), opener(data))
+    assert result.reject == reject
+
+
+async def test_refused_extensions_can_be_chosen():
+    check = ContentTypeCheck(refused_extensions=frozenset({".svg"}))
+    svg = doc("image/svg+xml", "logo.SVG")
+    assert (
+        await check.process(svg, opener(b"<svg/>"))
+    ).reject == "files named *.svg are not accepted"
+    script = doc("text/plain", "build.sh")
+    assert (await check.process(script, opener(b"echo hi"))).reject is None
 
 
 def test_detect_webp_and_unknown():

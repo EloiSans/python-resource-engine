@@ -42,6 +42,7 @@ from resource_engine.errors import (
     DocumentSlotNotFound,
     DocumentTooLarge,
     EntityNotFound,
+    FileExtensionNotAllowed,
     OperationNotEnabled,
     RequiredDocumentMissing,
     UploadNotVerified,
@@ -149,12 +150,19 @@ class DocumentManager:
             ) from None
 
     @staticmethod
-    def _check(slot: DocumentSlot, content_type: str, size: int | None) -> None:
+    def _check(slot: DocumentSlot, content_type: str, size: int | None, filename: str) -> None:
         if not slot.accepts(content_type):
             raise ContentTypeNotAllowed(
                 f"Slot {slot.name!r} does not accept {content_type!r}",
                 hint=f"Accepted: {', '.join(slot.content_types)}",
                 details={"accepted": list(slot.content_types)},
+            )
+        name = safe_filename(filename)
+        if not slot.accepts_name(name):
+            raise FileExtensionNotAllowed(
+                f"Slot {slot.name!r} does not accept the file name {name!r}",
+                hint=f"Accepted endings: {', '.join(slot.extensions)}",
+                details={"accepted": list(slot.extensions), "filename": name},
             )
         if size is not None and size > slot.max_bytes:
             raise DocumentTooLarge(
@@ -343,7 +351,7 @@ class DocumentManager:
         )
         await m._gate(ctx, f"attach:{slot}")
         await m._validate(ctx, AttachInput, slot)
-        self._check(slot_def, ctx.data.content_type, ctx.data.size)
+        self._check(slot_def, ctx.data.content_type, ctx.data.size, ctx.data.filename)
         hooks = definition.dispatcher
         async with m._transaction(ctx) as uow:
             await m._load(ctx)
@@ -403,7 +411,7 @@ class DocumentManager:
         )
         await m._gate(ctx, f"attach:{slot}")
         await m._validate(ctx, AttachInput, slot)
-        self._check(slot_def, ctx.data.content_type, ctx.data.size)
+        self._check(slot_def, ctx.data.content_type, ctx.data.size, ctx.data.filename)
         async with m._transaction(ctx) as uow:
             await m._load(ctx)
             await m._gate_record(ctx, f"attach:{slot}", ctx.entity, input=ctx.data)
@@ -633,7 +641,7 @@ class DocumentManager:
                 await repo.update(doc)
                 for new in derived:
                     slot_def = self.slot(ctx.resource, new.slot)
-                    self._check(slot_def, new.content_type, None)
+                    self._check(slot_def, new.content_type, None, new.filename)
                     await self.store_in(
                         ctx,
                         slot_def,
@@ -678,7 +686,7 @@ class ContextDocuments:
         """Attach a new document to the current record, in its transaction."""
         self._require_tx()
         slot = DocumentManager.slot(self._ctx.resource, new.slot)
-        DocumentManager._check(slot, new.content_type, None)
+        DocumentManager._check(slot, new.content_type, None, new.filename)
         doc = await self._documents.store_in(
             self._ctx,
             slot,

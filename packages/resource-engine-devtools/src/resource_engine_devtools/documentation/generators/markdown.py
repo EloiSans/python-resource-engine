@@ -26,6 +26,12 @@ from resource_engine_devtools.documentation.model import (
 _TITLES = {key: title for title, key in FUNCTIONAL_SECTIONS.items()}
 
 
+def _slot_types(slot: Any) -> str:
+    """A slot's content types, then the name endings it takes, if limited."""
+    types = ", ".join(slot.content_types)
+    return f"{types} ({', '.join(f'`{e}`' for e in slot.extensions)})" if slot.extensions else types
+
+
 def _undocumented() -> str:
     return t("_No description._")
 
@@ -319,7 +325,7 @@ def render_resource(
         ]
         for slot in r.documents:
             out.append(
-                f"| `{slot.name}` | {', '.join(slot.content_types)} | {slot.max_bytes} B "
+                f"| `{slot.name}` | {_slot_types(slot)} | {slot.max_bytes} B "
                 f"| {_yes(slot.multiple)} | {slot.upload} | {_codes(slot.required_for) or '—'} "
                 f"| {_yes(slot.processing)} | {_cell(slot.description) or '—'} |"
             )

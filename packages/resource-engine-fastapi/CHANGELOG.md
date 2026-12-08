@@ -6,6 +6,7 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `FileExtensionNotAllowed` (RE-E609) answers 415
 ## 0.1.3 (2026-12-07)
 
 - Needs `resource-engine` 0.1.4 or later

@@ -67,7 +67,7 @@ def test_every_part_is_declared_and_the_module_stays_clean(project, capsys):
     assert run(project, "event", "orders", "OrderShipped", "--field", "carrier:str",
                "--field", "shipped_on:date") == 0  # fmt: skip
     assert run(project, "slot", "orders", "delivery_note", "--content-type", "application/pdf",
-               "--max-mb", "5", "--required-for", "ship") == 0  # fmt: skip
+               "--extension", ".pdf", "--max-mb", "5", "--required-for", "ship") == 0  # fmt: skip
     assert run(project, "slot", "orders", "photos", "--multiple") == 0
     assert run(project, "reference", "orders", "customer_id", "--to", "customers",
                "--relation", "customer") == 0  # fmt: skip
@@ -85,6 +85,8 @@ def test_every_part_is_declared_and_the_module_stays_clean(project, capsys):
     assert {e.__name__ for e in definition.events} == {"OrderShipped"}
     assert set(definition.document_slots) == {"delivery_note", "photos"}
     assert definition.document_slots["delivery_note"].required_for == ("ship",)
+    assert definition.document_slots["delivery_note"].extensions == (".pdf",)
+    assert definition.document_slots["photos"].extensions == ()
     assert set(definition.references) == {"customer"}
     assert set(definition.actions) == {"recalculate"}
     hooks = {str(key): fns for key, fns in definition.hooks.items()}

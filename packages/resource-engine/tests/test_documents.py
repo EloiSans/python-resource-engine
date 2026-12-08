@@ -19,6 +19,7 @@ from resource_engine.errors import (
     DocumentNotAvailable,
     DocumentSlotNotFound,
     DocumentTooLarge,
+    FileExtensionNotAllowed,
     OperationNotEnabled,
     RequiredDocumentMissing,
     UploadNotVerified,
@@ -76,6 +77,7 @@ class ContractResource(Resource):
         DocumentSlot("annexes", multiple=True, upload="presigned", max_bytes=100),
         DocumentSlot("scans", content_types=["image/*"], multiple=True, processing=True),
         DocumentSlot("thumbnails", content_types=["image/png"], multiple=True, upload="api"),
+        DocumentSlot("originals", extensions=[".PDF", ".tar.gz"], multiple=True),
     ]
     hooks = {
         "before_attach:signed": lambda ctx: calls.append(f"before {ctx.slot}"),
@@ -327,3 +329,60 @@ def test_configuration_errors():
 
     with pytest.raises(ConfigurationError):
         Bad.definition()
+
+
+def test_slot_extensions_rule():
+    slot = DocumentSlot("originals", extensions=[".PDF", ".tar.gz"])
+    assert slot.extensions == (".pdf", ".tar.gz")  # any case
+    assert slot.accepts_name("Contracte.Pdf") and slot.accepts_name("backup.TAR.gz")
+    assert not slot.accepts_name("contracte.pdf.exe")
+    assert not slot.accepts_name("backup.gz") and not slot.accepts_name(".pdf")
+    assert DocumentSlot("any").accepts_name("whatever.exe")  # no extensions: any name
+    assert slot.problems() == []
+    problems = DocumentSlot("bad", extensions=["pdf", ".p df", "."]).problems()
+    assert len(problems) == 3 and "must look like '.pdf'" in problems[0]
+
+
+async def test_attach_checks_the_file_name(env):
+    manager, blobs, _ = env
+    cid = await new_contract(manager)
+    docs = manager.documents
+    with pytest.raises(FileExtensionNotAllowed) as refused:
+        await docs.attach(
+            "contracts", cid, "originals", PDF, filename="factura.pdf.exe",
+            content_type="application/pdf",
+        )  # fmt: skip
+    assert refused.value.code == "RE-E609"
+    assert refused.value.details == {"accepted": [".pdf", ".tar.gz"], "filename": "factura.pdf.exe"}
+    assert blobs.blobs == {}  # refused before anything is stored
+    with pytest.raises(FileExtensionNotAllowed):  # presigned: refused before the URL
+        await docs.request_upload(
+            "contracts", cid, "originals", filename="factura.exe", content_type="application/pdf"
+        )
+    kept = await docs.attach(
+        "contracts", cid, "originals", PDF, filename="../dir/Factura.PDF",
+        content_type="application/pdf",
+    )  # fmt: skip
+    assert kept.filename == "Factura.PDF"  # the sanitised name is the one checked
+    ticket = await docs.request_upload(
+        "contracts", cid, "originals", filename="copia.tar.gz", content_type="application/gzip"
+    )
+    assert ticket.document.filename == "copia.tar.gz"
+
+
+async def test_documents_made_by_code_follow_the_rule(env):
+    manager, _, _ = env
+    cid = await new_contract(manager)
+    from resource_engine.application.context import OperationContext
+
+    ctx: OperationContext = manager._context(ContractResource.definition(), "action", entity_id=cid)
+    async with manager._transaction(ctx) as uow:
+        with pytest.raises(FileExtensionNotAllowed):
+            await ctx.documents.attach(
+                NewDocument("originals", PDF, "render.html", "application/pdf")
+            )
+        await ctx.documents.attach(NewDocument("originals", PDF, "render.pdf", "application/pdf"))
+        await uow.commit()
+    assert [d.filename for d in await manager.documents.list("contracts", cid, "originals")] == [
+        "render.pdf"
+    ]

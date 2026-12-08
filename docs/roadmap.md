@@ -332,8 +332,8 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   after its sunset.
 - Reference document processors (`docs/documents.md#reference-processors`):
   `ClamAvScanner` (`resource-engine-content[clamav]`, clamd `INSTREAM`, retried while
-  clamd is down), `ContentTypeCheck` (magic bytes against the declared type,
-  executables refused), `TextExtraction` with `BuiltinTextExtractor` (text,
+  clamd is down), `ContentTypeCheck` (magic bytes against the declared type
+  and the name, executables and executable names refused), `TextExtraction` with `BuiltinTextExtractor` (text,
   CSV, JSON, XML, `.docx`) and `TikaTextExtractor` (`resource-engine-content[tika]`);
   ClamAV and Tika in compose.
 - Background exports and printouts (`docs/exports.md#background-exports`,
@@ -648,6 +648,11 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   (`MemcachedCache`, signed entries, `add` for replay checks) between
   instances, on `emcache` with one or several nodes. Tested against
   Memcached 1.6 in compose.
+- File name endings for document slots, unreleased: `DocumentSlot(extensions=[".pdf"])`
+  refuses other names (RE-E609) before anything is stored, for API and
+  presigned uploads and documents made by code, so a file is downloaded under
+  a name that matches what it is. `ContentTypeCheck` also checks the name
+  against the content and refuses endings that run code (`.exe`, `.js`...).
 
 ## Next
 

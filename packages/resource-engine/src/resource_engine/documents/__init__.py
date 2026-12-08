@@ -31,6 +31,7 @@ from resource_engine.documents.pipeline import (
     ProcessingResult,
 )
 from resource_engine.documents.processors import (
+    EXECUTABLE_EXTENSIONS,
     BuiltinTextExtractor,
     ContentTypeCheck,
     ExtractedText,
@@ -40,6 +41,7 @@ from resource_engine.documents.processors import (
 from resource_engine.documents.resource import DocumentResource
 
 __all__ = [
+    "EXECUTABLE_EXTENSIONS",
     "BuiltinTextExtractor",
     "ContentTypeCheck",
     "ContextDocuments",

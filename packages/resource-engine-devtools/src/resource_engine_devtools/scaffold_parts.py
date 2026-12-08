@@ -330,6 +330,7 @@ def slot(
     name: str,
     *,
     content_types: list[str] | None = None,
+    extensions: list[str] | None = None,
     max_mb: int | None = None,
     multiple: bool = False,
     upload: str | None = None,
@@ -348,6 +349,8 @@ def slot(
     arguments = [_string(name)]
     if content_types:
         arguments.append("content_types=[" + ", ".join(_string(t) for t in content_types) + "]")
+    if extensions:
+        arguments.append("extensions=[" + ", ".join(_string(e) for e in extensions) + "]")
     if max_mb:
         arguments.append(f"max_bytes={max_mb} * 1024 * 1024")
     if multiple:

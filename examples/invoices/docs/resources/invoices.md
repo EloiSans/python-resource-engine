@@ -182,7 +182,7 @@ L'import d'una factura s'ha recalculat aplicant un descompte.
 
 | Ranura | Tipus | Mida màx. | Múltiple | Pujada | Requerit per | Processament | Descripció |
 |---|---|---|---|---|---|---|---|
-| `signed_pdf` | application/pdf | 10485760 B | no | any | `approve` | no | Factura signada pel client; cal per aprovar-la. |
+| `signed_pdf` | application/pdf (`.pdf`) | 10485760 B | no | any | `approve` | no | Factura signada pel client; cal per aprovar-la. |
 | `attachments` | */* | 26214400 B | sí | any | — | no | Justificants i altra documentació de suport. |
 | `summary` | text/markdown | 26214400 B | no | api | — | no | Resum generat per l'acció render_summary. |
 

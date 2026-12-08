@@ -186,6 +186,7 @@ documents = [
     DocumentSlot(
         "signed_pdf",
         content_types=["application/pdf"],
+        extensions=[".pdf"],  # file name endings; RE-E609 otherwise
         required_for=["approve"],
         description="Factura signada pel client; cal per aprovar-la.",
     ),

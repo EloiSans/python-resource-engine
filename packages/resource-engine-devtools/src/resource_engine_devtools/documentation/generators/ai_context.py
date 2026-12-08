@@ -108,6 +108,7 @@ def render_ai_context(model: DocumentationModel) -> str:
                 "  documents: "
                 + ", ".join(
                     f"{s.name}[{'|'.join(s.content_types)}"
+                    f"{', ' + '|'.join(s.extensions) if s.extensions else ''}"
                     f"{', many' if s.multiple else ''}"
                     f"{', required_for=' + '+'.join(s.required_for) if s.required_for else ''}"
                     f"{', processing' if s.processing else ''}]"

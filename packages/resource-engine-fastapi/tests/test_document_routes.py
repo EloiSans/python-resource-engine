@@ -45,6 +45,7 @@ class ClaimResource(Resource):
         DocumentSlot(
             "receipt",
             content_types=["application/pdf", "image/*"],
+            extensions=[".pdf", ".png", ".jpg"],
             max_bytes=64,
             required_for=["submit"],
             upload="api",
@@ -112,6 +113,14 @@ async def test_limits_and_unknown_slot(api):
         f"/claims/{cid}/documents/nope", files={"file": ("a.pdf", b"x", "application/pdf")}
     )
     assert r.status_code == 422  # not in the slot enum
+    r = await client.post(
+        f"/claims/{cid}/documents/receipt",
+        files={"file": ("rebut.pdf.exe", b"%PDF", "application/pdf")},
+    )
+    error = r.json()["error"]
+    assert r.status_code == 415 and error["code"] == "RE-E609"
+    assert error["title"] == "Files with this name are not accepted here."
+    assert error["details"]["accepted"] == [".pdf", ".png", ".jpg"]
 
 
 async def test_presigned_flow_and_hidden_document_transitions(api):

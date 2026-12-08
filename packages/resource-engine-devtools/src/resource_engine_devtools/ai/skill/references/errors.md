@@ -54,6 +54,7 @@ and a `doc` link. Read the hint first.
 | RE-E606 | `RequiredDocumentMissing` | 409 | The transition needs a document (`required_for`) |
 | RE-E607 | `StorageFailed` | 502 | The blob store failed |
 | RE-E608 | `BlobNotFound` | 404 | No content under the key |
+| RE-E609 | `FileExtensionNotAllowed` | 415 | The file name doesn't end in the slot's `extensions` |
 | RE-E701 | `AuthenticationFailed` | 401 | Missing or invalid credentials, or nobody signed in where permissions apply |
 | RE-E702 | `PermissionDenied` | 403 | Not allowed (`details.action`, `reason`) |
 | RE-E703 | `InvalidPolicy` | 422 | Invalid policy, role or assignment (`details.problems`) |

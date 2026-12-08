@@ -320,6 +320,7 @@ def _resource_doc(d: ResourceDefinition) -> ResourceDoc:
                 description=slot.description,
                 content_types=list(slot.content_types),
                 max_bytes=slot.max_bytes,
+                extensions=list(slot.extensions),
                 multiple=slot.multiple,
                 upload=slot.upload,
                 required_for=list(slot.required_for),

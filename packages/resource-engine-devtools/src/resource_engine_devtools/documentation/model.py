@@ -165,6 +165,7 @@ class SlotDoc:
     description: str | None
     content_types: list[str]
     max_bytes: int
+    extensions: list[str]
     multiple: bool
     upload: str
     required_for: list[str]

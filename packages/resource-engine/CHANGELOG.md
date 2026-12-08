@@ -6,6 +6,7 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- Document slots take `extensions=[".pdf"]`: the file name must end in one of them (any case, on the cleaned name), or the upload is refused with `FileExtensionNotAllowed` (RE-E609) before anything is stored, for API and presigned uploads and documents made by code. Slots without `extensions` take any name, as before. `ContentTypeCheck` also reads the name: a name ending in a known type's extension must hold that type (`report.pdf` that is an image is rejected), and names ending in `.exe`, `.js`, `.bat` and other endings that run code are rejected (`EXECUTABLE_EXTENSIONS`, or `refused_extensions=`) ([documents](https://eloisans.github.io/python-resource-engine/documents.html))
 ## 0.1.4 (2026-12-07)
 
 - Full-text search: `Listing(searchable=[...], full_text=True)` searches `q` with the manager's `SearchEngine` (`ResourceManager(search_engine=...)`, port `resource_engine.ports.search`): whole words, the best matches first unless the caller sorts, and an index instead of a table scan. Filters, tenancy, row rules, paging and hidden fields apply as before. The manager keeps an engine's own index up to date after each committed write, and `manager.reindex(resource)` rebuilds it. `InMemorySearch` (`resource_engine.testing`) is the reference, checked by `SearchEngineContract` ([full-text search](https://eloisans.github.io/python-resource-engine/search.html))

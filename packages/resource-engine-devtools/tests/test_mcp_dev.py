@@ -139,7 +139,14 @@ async def test_scaffold(tmp_path):
         for tool, extra in (
             ("scaffold_hook", {"function": "check_total", "on": ["before_create"]}),
             ("scaffold_event", {"event_class": "OrderPlaced", "fields": ["total:Decimal"]}),
-            ("scaffold_slot", {"slot": "receipt", "content_types": ["application/pdf"]}),
+            (
+                "scaffold_slot",
+                {
+                    "slot": "receipt",
+                    "content_types": ["application/pdf"],
+                    "extensions": [".pdf"],
+                },
+            ),
             ("scaffold_reference", {"field": "customer_id", "to": "customers"}),
             ("scaffold_policy", {"role": "clerk", "read_only": True}),
         ):
@@ -148,6 +155,7 @@ async def test_scaffold(tmp_path):
         resource = (tmp_path / "devshop/orders/application/resource.py").read_text()
         hooks = (tmp_path / "devshop/orders/application/hooks.py").read_text()
         assert '@hook.before("create")\ndef check_total' in hooks and '"receipt",' in resource
+        assert 'extensions=[".pdf"]' in resource
         assert "events = [OrderPlaced]" in resource and '"customer_id": Reference(' in resource
         assert "Clerk reads orders" in (tmp_path / "devshop/orders/authz.py").read_text()
 

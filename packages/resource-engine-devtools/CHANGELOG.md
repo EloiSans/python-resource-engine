@@ -6,6 +6,7 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `resource-engine scaffold slot --extension .pdf` (and the `scaffold_slot` MCP tool's `extensions`) limits the slot's file names; `inspect`, the generated docs and the AI context show them. The TypeScript client knows RE-E609
 ## 0.1.3 (2026-12-07)
 
 - Needs `resource-engine` 0.1.4 or later

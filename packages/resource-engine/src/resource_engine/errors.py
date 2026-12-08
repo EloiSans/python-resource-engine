@@ -110,6 +110,7 @@ TITLES: dict[str, str] = {
     "RE-E606": "A required document is missing.",
     "RE-E607": "Files cannot be stored right now. Try again later.",
     "RE-E608": "The file does not exist.",
+    "RE-E609": "Files with this name are not accepted here.",
     "RE-E701": "Sign in to continue.",
     "RE-E702": "You are not allowed to do this.",
     "RE-E703": "The policy is not valid.",
@@ -457,6 +458,12 @@ class BlobNotFound(ResourceEngineError):
     code = "RE-E608"
 
 
+class FileExtensionNotAllowed(ResourceEngineError):
+    """The file's name doesn't end in one of the slot's ``extensions``."""
+
+    code = "RE-E609"
+
+
 # --- Identity (RE-E7xx) ---
 
 
@@ -552,6 +559,7 @@ __all__ = [
     "ExternalEffectInTransaction",
     "FieldNotReadable",
     "FieldNotWritable",
+    "FileExtensionNotAllowed",
     "HistoryNotAvailable",
     "IdempotencyKeyReused",
     "IdempotencyNotSupported",

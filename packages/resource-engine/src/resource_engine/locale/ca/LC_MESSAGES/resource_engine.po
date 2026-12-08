@@ -177,6 +177,10 @@ msgctxt "RE-E608"
 msgid "The file does not exist."
 msgstr "El fitxer no existeix."
 
+msgctxt "RE-E609"
+msgid "Files with this name are not accepted here."
+msgstr "Aquí no s'accepten fitxers amb aquest nom."
+
 msgctxt "RE-E701"
 msgid "Sign in to continue."
 msgstr "Inicia la sessió per continuar."
