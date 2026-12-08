@@ -75,6 +75,21 @@ app = FastAPI(title="Tasks")
 mount_resources(app, registry, manager)
 ```
 
+`Task` is a dataclass and `TaskIn` and `TaskOut` are Pydantic models on
+purpose. They do different jobs:
+
+- **`Task` is the record.** It is a plain class, so the same class works in
+  memory, in a database (SQLAlchemy maps plain classes, not Pydantic models)
+  and in your domain code, with no framework in it.
+- **`TaskIn` and `TaskOut` are the API contract.** They say what a caller may
+  send and what they get back. `TaskIn` has no `id` or `status`: the store
+  sets the id and only the `finish` transition changes the state, so a
+  client can't send either. `TaskOut` shows both.
+
+One model for both would let clients send fields they must not set, unless
+every route excluded them by hand. See [schemas](resources.md#schemas) and
+[architecture](architecture.md).
+
 Run it:
 
 ```bash
