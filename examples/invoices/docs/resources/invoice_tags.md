@@ -6,6 +6,8 @@ Les factures tenen la relació ``tags`` i les etiquetes la relació
 ``invoices``; assignar i treure etiquetes és crear i eliminar aquests
 registres.
 
+**En aquesta pàgina:** [Àmbit de negoci](#àmbit-de-negoci) · [Actors](#actors) · [Operacions](#operacions) · [Camps](#camps) · [Referències](#referències) · [Què passa en cada operació](#què-passa-en-cada-operació) · [Dependències](#dependències)
+
 ## Àmbit de negoci
 
 Facturació
@@ -13,6 +15,8 @@ Facturació
 ## Actors
 
 - Emissor de factures
+
+Els actors són les persones que intervenen en el procés. El que pot fer cadascuna ho determinen els rols que té assignats: vegeu la [matriu de permisos](../permissions.md).
 
 ## Operacions
 
@@ -46,6 +50,8 @@ Auditoria: s'auditen els canvis i els intents denegats.
 ## Què passa en cada operació
 
 Els passos **abans de confirmar** són dins la transacció: si un falla, el canvi es rebutja i no es desa res. Els passos **després de confirmar** s'executen amb el canvi ja desat: un error queda registrat, però no el desfà.
+
+Les operacions que no surten aquí no executen res més: validen l'entrada, desen el canvi i el confirmen.
 
 ### Crear (`create`)
 

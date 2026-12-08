@@ -456,15 +456,6 @@ msgstr "Catálogo de recursos"
 msgid "State machines"
 msgstr "Máquinas de estados"
 
-msgid "Every state diagram: [state machines](state-machines.md)."
-msgstr "Todos los diagramas de estados: [máquinas de estados](state-machines.md)."
-
-msgid "The emails the application sends: [emails](emails.md)."
-msgstr "Los correos que envía la aplicación: [correos](emails.md)."
-
-msgid "See also the [permission matrix](permissions.md)."
-msgstr "Véase también la [matriz de permisos](permissions.md)."
-
 msgid "Permission matrix (system roles)"
 msgstr "Matriz de permisos (roles de sistema)"
 
@@ -614,9 +605,6 @@ msgstr "a demanda, como `{name}`"
 msgid "on request by [{resource}](resources/{resource}.md) (`{name}`)"
 msgstr "a demanda por [{resource}](resources/{resource}.md) (`{name}`)"
 
-msgid "The documents it generates: [documents](documents.md)."
-msgstr "Los documentos que genera: [documents](documents.md)."
-
 msgid ""
 "The documents the application generates from its templates: invoices, delivery notes, "
 "certificates. Variables show as `{{ name }}`: the real content depends on each record."
@@ -672,9 +660,6 @@ msgstr ""
 "Cómo dependen los recursos unos de otros, de los eventos, de los consumidores y de las "
 "plantillas. Las flechas continuas están declaradas; las discontinuas se han leído de los hooks, "
 "las acciones y los manejadores. Cada página de recurso muestra su parte."
-
-msgid "How the resources depend on each other: [dependencies](dependencies.md)."
-msgstr "Cómo dependen los recursos unos de otros: [dependencias](dependencies.md)."
 
 msgid "See [all dependencies](../dependencies.md)."
 msgstr "Consulta [todas las dependencias](../dependencies.md)."
@@ -841,12 +826,6 @@ msgstr "Fuente"
 msgid "Steps"
 msgstr "Pasos"
 
-msgid "The calls to other systems: [integrations](integrations.md)."
-msgstr "Las llamadas a otros sistemas: [integraciones](integrations.md)."
-
-msgid "What runs in the background: [jobs](jobs.md)."
-msgstr "Lo que se ejecuta en segundo plano: [tareas](jobs.md)."
-
 msgid ""
 "What the worker (`resource-engine worker`) runs besides the requests: periodic jobs and long-"
 "running services."
@@ -891,4 +870,55 @@ msgstr "qué pasa"
 
 msgid "another system (marked `@external_effect`)"
 msgstr "otro sistema (marcado con `@external_effect`)"
+
+msgid ""
+"Actors are the people who take part in the process. What each one may do is set by the roles they"
+" are given: see the [permission matrix](../permissions.md)."
+msgstr ""
+"Los actores son las personas que intervienen en el proceso. Lo que puede hacer cada una lo "
+"determinan los roles que tiene asignados: véase la [matriz de permisos](../permissions.md)."
+
+msgid ""
+"Actors are the people who take part in the process; what each one may do is set by the roles they"
+" are given."
+msgstr ""
+"Los actores son las personas que intervienen en el proceso; lo que puede hacer cada una lo "
+"determinan los roles que tiene asignados."
+
+msgid "Business areas"
+msgstr "Ámbitos de negocio"
+
+msgid "On this page"
+msgstr "En esta página"
+
+msgid ""
+"Operations not listed here run nothing else: they validate the input, save the change and commit "
+"it."
+msgstr ""
+"Las operaciones que no aparecen aquí no ejecutan nada más: validan la entrada, guardan el cambio "
+"y lo confirman."
+
+msgid "See also"
+msgstr "Véase también"
+
+msgid "background jobs"
+msgstr "tareas en segundo plano"
+
+msgid "calls to other systems"
+msgstr "llamadas a otros sistemas"
+
+msgid "dependencies"
+msgstr "dependencias"
+
+msgid "documents"
+msgstr "documentos"
+
+msgid "emails"
+msgstr "correos"
+
+msgid "permission matrix"
+msgstr "matriz de permisos"
+
+msgid "state machines"
+msgstr "máquinas de estados"
 

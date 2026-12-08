@@ -62,7 +62,7 @@ version = "1.0.0"
 | `paths` | Every command, to import your code. |
 | `source_url` | `docs generate` and `docs site`: links from each part to its line in the code. See [links to the code](docs-site.md#links-to-the-code). |
 | `i18n` | `i18n`, and the languages of the docs. See [translations](i18n.md). |
-| `asyncapi` | The title, version, servers and channels of the AsyncAPI document. See [AsyncAPI](asyncapi.md). |
+| `asyncapi` | The title, version, servers and channels of the AsyncAPI document. Its `title` and `description` also open the home page of the docs. See [AsyncAPI](asyncapi.md). |
 
 ## Commands
 
@@ -149,7 +149,7 @@ RE-C002 billing/hooks.py:14: prepare runs inside the transaction (orders after_c
 | Command | What it does | More |
 |---|---|---|
 | `db init` | `alembic.ini` and `migrations/` set up for your tables and the engine's. | [Migrations](migrations.md) |
-| `i18n extract`, `update`, `compile`, `status`, `export` | The translation catalogues: extract the texts, update each language, compile them for the runtime, report what is missing (`status --strict`), export JSON for front ends. | [Translations](i18n.md) |
+| `i18n extract`, `update`, `compile`, `status`, `export` | The translation catalogues: extract the texts, update each language, compile them for the runtime, report what is missing (`status --strict`), export JSON for front ends. `extract --check` fails when the template lacks texts of the code. | [Translations](i18n.md) |
 | `authz cedar-schema`, `authz opa-bundle` | Artefacts for external policy engines: the Cedar schema, an OPA bundle with the catalogue and your Rego. | [Authorizers](authorizers.md) |
 | `worker` | Runs the application's background jobs, relays and consumers until stopped. `--once` runs each job once, for an outside scheduler. | [Jobs](jobs.md) |
 
@@ -162,6 +162,7 @@ out of date:
 resource-engine check
 resource-engine docs validate --strict
 resource-engine ai sync --check
+resource-engine i18n extract --check
 resource-engine i18n status --strict
 resource-engine docs openapi --check published/openapi.json
 resource-engine docs asyncapi --check published/asyncapi.json

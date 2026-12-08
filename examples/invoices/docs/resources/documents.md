@@ -7,6 +7,8 @@ engine stores each file's content in the blob store and its metadata here.
 Documents are created, replaced and removed through the owner resource
 (``attach`` / ``detach``), never directly.
 
+**En aquesta pàgina:** [Àmbit de negoci](#àmbit-de-negoci) · [Operacions](#operacions) · [Camps](#camps) · [Màquina d'estats](#màquina-d-estats)
+
 ## Àmbit de negoci
 
 Documents

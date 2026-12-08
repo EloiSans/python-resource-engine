@@ -208,3 +208,99 @@ def test_the_menu_groups_resources_by_area_and_links_the_new_pages():
     spanish = _site(locales=["es"])["index.html"]
     assert ">Tareas en segundo plano</a>" in spanish
     assert "Llamadas a otros sistemas" in _site(locales=["es"])["integrations.html"]
+
+
+# ------------------------------------------------------------------ second review
+
+
+def test_a_stale_catalogue_is_reported(tmp_path):
+    from babel.messages.catalog import Catalog
+    from resource_engine_devtools.i18n import I18nConfig, stale, write_template
+
+    config = I18nConfig(directory=tmp_path, source_locale="ca", locales=["ca", "en"])
+    old = Catalog()
+    old.add("Esborrany")
+    old.add("Ja no s'usa")
+    write_template(config, old)
+    code = Catalog()
+    code.add("Esborrany")
+    code.add("Les factures aprovades s'envien soles.")
+    assert stale(config, code) == (["Les factures aprovades s'envien soles."], ["Ja no s'usa"])
+    assert stale(config, old) == ([], [])
+
+
+def test_i18n_extract_check_passes_on_the_example_and_writes_nothing(capsys):
+    pot = ROOT / "examples" / "invoices" / "locale" / "messages.pot"
+    before = pot.read_text()
+    assert main(["i18n", "extract", "--check", "--json"]) == 0
+    assert capsys.readouterr().out.count('"passed": true') == 1
+    assert pot.read_text() == before
+
+
+def test_every_text_of_the_example_is_translated_on_the_english_pages():
+    english = render_site(_docs_model_like(), locales=["en"], translate=_example_gettext)[
+        "resources/invoices.html"
+    ]
+    assert "Approved invoices are sent on their own." in english
+    assert "s&#x27;envien soles" not in english and "s'envien soles" not in english
+
+
+def _example_gettext(locale):
+    from resource_engine_devtools.i18n import load_config, po_gettext
+    from resource_engine_devtools.loader import find_config
+
+    project = find_config(ROOT)
+    return po_gettext(load_config(project, ROOT), locale)
+
+
+def _docs_model_like():
+    model = introspect(registry, authz)
+    model.title = "Factures"
+    model.description = "Les factures d'una organització."
+    return model
+
+
+def test_the_home_page_names_the_application_and_links_its_areas_and_pages():
+    index = render_markdown(_docs_model_like())["index.md"]
+    assert index.startswith("# Factures\n\nLes factures d'una organització.\n")
+    assert "Business areas: [Facturació](#facturació) · [Documents](#documents)" in index
+    assert "See also: [state machines](state-machines.md) · " in index
+    assert "[permission matrix](permissions.md)" in index
+    assert _pages()["index.md"].startswith("# Resource catalogue")  # without a title
+
+
+def test_resource_pages_open_with_their_contents():
+    page = _pages()["resources/invoices.md"]
+    contents = next(line for line in page.splitlines() if line.startswith("**On this page:**"))
+    assert "[Operations](#operations)" in contents and "[Fields](#fields)" in contents
+    assert "[State machine approval](#state-machine-approval)" in contents
+    assert page.index("**On this page:**") < page.index("## Business area")
+    assert [f.level for f in validate(introspect(registry)) if f.code == "RE-D012"] == ["ok"]
+
+
+def test_actors_are_told_apart_from_roles():
+    with_roles = _pages()["resources/invoices.md"]
+    assert "Actors are the people who take part in the process. What each one may do" in (
+        with_roles
+    )
+    assert "[permission matrix](../permissions.md)" in with_roles
+    without = render_markdown(introspect(registry))["resources/invoices.md"]
+    assert "set by the roles they are given." in without and "permissions.md" not in without
+
+
+def test_the_steps_say_what_operations_not_listed_do():
+    page = _pages()["resources/invoices.md"]
+    steps = page.split("## What happens in each operation")[1]
+    assert "Operations not listed here run nothing else" in steps
+    assert "### Transition `submit`" not in steps  # nothing but the change itself
+
+
+def test_the_new_texts_are_translated():
+    with docs_locale("ca"):
+        page = render_markdown(_docs_model_like())["resources/invoices.md"]
+        index = render_markdown(_docs_model_like())["index.md"]
+    assert "**En aquesta pàgina:**" in page and "Els actors són les persones" in page
+    assert "Vegeu també:" in index and "Àmbits de negoci:" in index
+    with docs_locale("es"):
+        page = render_markdown(_docs_model_like())["resources/invoices.md"]
+    assert "**En esta página:**" in page and "Las operaciones que no aparecen aquí" in page

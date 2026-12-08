@@ -126,6 +126,18 @@ def write_template(config: I18nConfig, catalog: Catalog) -> Path:
     return config.pot
 
 
+def stale(config: I18nConfig, catalog: Catalog) -> tuple[list[str], list[str]]:
+    """``(new, gone)``: texts of the code the template (``.pot``) lacks, and
+    texts it still has that the code no longer uses. Both empty when the
+    template is up to date."""
+    current = {str(m.id) for m in catalog if m.id}
+    if not config.pot.is_file():
+        return sorted(current), []
+    with config.pot.open("rb") as handle:
+        written = {str(m.id) for m in read_po(handle) if m.id}
+    return sorted(current - written), sorted(written - current)
+
+
 # ------------------------------------------------------------------ update
 
 

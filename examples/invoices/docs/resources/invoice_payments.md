@@ -7,6 +7,8 @@ del servei de pagaments i aleshores marca la factura com a cobrada. Si en 15
 dies no arriba, passa a endarrerida i ho anuncia; un cobrament posterior el
 tanca igualment.
 
+**En aquesta pàgina:** [Àmbit de negoci](#àmbit-de-negoci) · [Actors](#actors) · [Operacions](#operacions) · [Camps](#camps) · [Màquina d'estats](#màquina-d-estats) · [Procés](#procés) · [Referències](#referències) · [Esdeveniments de domini](#esdeveniments-de-domini) · [Què passa en cada operació](#què-passa-en-cada-operació) · [Dependències](#dependències)
+
 ## Àmbit de negoci
 
 Facturació
@@ -14,6 +16,8 @@ Facturació
 ## Actors
 
 - Servei de pagaments
+
+Els actors són les persones que intervenen en el procés. El que pot fer cadascuna ho determinen els rols que té assignats: vegeu la [matriu de permisos](../permissions.md).
 
 ## Operacions
 
@@ -104,6 +108,8 @@ Una factura aprovada fa 15 dies que espera el cobrament.
 ## Què passa en cada operació
 
 Els passos **abans de confirmar** són dins la transacció: si un falla, el canvi es rebutja i no es desa res. Els passos **després de confirmar** s'executen amb el canvi ja desat: un error queda registrat, però no el desfà.
+
+Les operacions que no surten aquí no executen res més: validen l'entrada, desen el canvi i el confirmen.
 
 ### Transició `expire`
 

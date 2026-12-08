@@ -5,6 +5,8 @@ Clients als quals l'organització emet factures.
 Les factures hi fan referència amb ``customer_id``; un client amb factures
 no es pot eliminar.
 
+**En aquesta pàgina:** [Àmbit de negoci](#àmbit-de-negoci) · [Actors](#actors) · [Operacions](#operacions) · [Camps](#camps) · [Dependències](#dependències)
+
 ## Àmbit de negoci
 
 Facturació
@@ -13,6 +15,8 @@ Facturació
 
 - Administrador
 - Emissor de factures
+
+Els actors són les persones que intervenen en el procés. El que pot fer cadascuna ho determinen els rols que té assignats: vegeu la [matriu de permisos](../permissions.md).
 
 ## Operacions
 

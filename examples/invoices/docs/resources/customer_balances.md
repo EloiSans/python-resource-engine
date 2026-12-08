@@ -5,6 +5,8 @@ Saldo de facturació de cada client, calculat a partir de les factures.
 És una vista: només es consulta, i cada fila es recalcula amb les factures
 del client (no es desa enlloc).
 
+**En aquesta pàgina:** [Àmbit de negoci](#àmbit-de-negoci) · [Actors](#actors) · [Operacions](#operacions) · [Camps](#camps) · [Referències](#referències) · [Dependències](#dependències)
+
 ## Àmbit de negoci
 
 Facturació
@@ -13,6 +15,8 @@ Facturació
 
 - Administrador
 - Emissor de factures
+
+Els actors són les persones que intervenen en el procés. El que pot fer cadascuna ho determinen els rols que té assignats: vegeu la [matriu de permisos](../permissions.md).
 
 ## Operacions
 

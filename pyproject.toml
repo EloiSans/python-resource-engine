@@ -157,6 +157,7 @@ locales = ["ca", "en", "es"]
 [tool.resource-engine.asyncapi]
 title = "Factures (exemple de Resource Engine)"
 version = "0.1.0"
+description = "Les factures d'una organització: de l'esborrany a l'aprovació, l'enviament al client i el cobrament."
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI dependency markers are meant to be used as defaults.

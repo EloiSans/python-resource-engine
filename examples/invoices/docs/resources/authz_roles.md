@@ -2,6 +2,8 @@
 
 Custom roles, created from the front end. System roles are defined in code.
 
+**En aquesta pàgina:** [Àmbit de negoci](#àmbit-de-negoci) · [Operacions](#operacions) · [Camps](#camps) · [Què passa en cada operació](#què-passa-en-cada-operació)
+
 ## Àmbit de negoci
 
 Permissions
@@ -29,6 +31,8 @@ Auditoria: s'auditen els canvis i els intents denegats.
 ## Què passa en cada operació
 
 Els passos **abans de confirmar** són dins la transacció: si un falla, el canvi es rebutja i no es desa res. Els passos **després de confirmar** s'executen amb el canvi ja desat: un error queda registrat, però no el desfà.
+
+Les operacions que no surten aquí no executen res més: validen l'entrada, desen el canvi i el confirmen.
 
 ### Crear (`create`)
 

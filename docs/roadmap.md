@@ -660,7 +660,9 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   calls to other systems get their own pages, data relations and execution
   are drawn apart, and an opt-in Code section links to the source. On the
   site, diagrams are clickable, sections fold and tables filter.
-  `docs validate` finds broken links (RE-D012)
+  `docs validate` finds broken links (RE-D012). The home page names the
+  application, resource pages open with their contents, and
+  `i18n extract --check` keeps the catalogues in step with the code
   ([documentation site](docs-site.md)).
 
 ## Next

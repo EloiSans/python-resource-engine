@@ -2,6 +2,8 @@
 
 Etiquetes per classificar factures.
 
+**En aquesta pàgina:** [Àmbit de negoci](#àmbit-de-negoci) · [Actors](#actors) · [Operacions](#operacions) · [Camps](#camps) · [Relacions molts a molts](#relacions-molts-a-molts) · [Dependències](#dependències)
+
 ## Àmbit de negoci
 
 Facturació
@@ -9,6 +11,8 @@ Facturació
 ## Actors
 
 - Emissor de factures
+
+Els actors són les persones que intervenen en el procés. El que pot fer cadascuna ho determinen els rols que té assignats: vegeu la [matriu de permisos](../permissions.md).
 
 ## Operacions
 

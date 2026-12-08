@@ -5,6 +5,8 @@ Gestió de factures de l'organització.
 Permet crear, consultar i modificar factures, així com gestionar-ne el
 procés d'aprovació i cobrament.
 
+**En aquesta pàgina:** [Àmbit de negoci](#àmbit-de-negoci) · [Actors](#actors) · [Operacions](#operacions) · [Camps](#camps) · [Màquina d'estats approval](#màquina-d-estats-approval) · [Màquina d'estats delivery](#màquina-d-estats-delivery) · [Accions](#accions) · [Referències](#referències) · [Relacions molts a molts](#relacions-molts-a-molts) · [Esdeveniments de domini](#esdeveniments-de-domini) · [Documents](#documents) · [Correus](#correus) · [Documents generats](#documents-generats) · [Què passa en cada operació](#què-passa-en-cada-operació) · [Dependències](#dependències)
+
 ## Àmbit de negoci
 
 Facturació
@@ -14,6 +16,8 @@ Facturació
 - Administrador
 - Comptable
 - Responsable
+
+Els actors són les persones que intervenen en el procés. El que pot fer cadascuna ho determinen els rols que té assignats: vegeu la [matriu de permisos](../permissions.md).
 
 ## Operacions
 
@@ -226,6 +230,8 @@ Els passos **abans de confirmar** són dins la transacció: si un falla, el canv
 Després de qualsevol canvi confirmat d'aquest recurs:
 
 - Notifica el client que la factura ha estat aprovada. (efecte extern)
+
+Les operacions que no surten aquí no executen res més: validen l'entrada, desen el canvi i el confirmen.
 
 ### Crear (`create`)
 

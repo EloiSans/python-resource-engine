@@ -22,7 +22,7 @@ resource and state-machine docstrings, permissions and events.
 
 | Page | Contents |
 |---|---|
-| `index.html` | The application in numbers (resources, operations, state machines, events, consumers, emails, jobs, calls to other systems), then the catalogue of resources grouped by business area, with their description and operations, and links to the API documents. |
+| `index.html` | The application's name and description (`title` and `description` of `[tool.resource-engine.asyncapi]`; `--title` overrides the name), links to its business areas and to the other pages, the application in numbers (resources, operations, state machines, events, consumers, emails, jobs, calls to other systems), then the catalogue of resources grouped by business area, with their description and operations, and links to the API documents. |
 | `resources/<name>.html` | Description, business area and actors; operations; the record's fields and which ones creating it needs; tenancy and restricted fields; references and relations; state machines with their diagram, states, and transitions with their permission and a link to their steps; timers; documents; the emails it sends; what happens in each operation, in plain words; with a `source_url`, where each part is in the code. |
 | `emails.html` | Every email template set, with a preview per locale (with `[tool.resource-engine] templates`). |
 | `documents.html` | Every document template (`documents/`), previewed per locale with its variables highlighted, and which resource generates it: on request (`Resource.printouts`) or from an action or hook (`DocumentGenerator.attach`, read from the code). |
@@ -45,6 +45,7 @@ phones and print without the menu.
 The pages are built from what the code declares, and the site adds a few
 ways to move through them, with no extra setup:
 
+- **Contents:** each resource page opens with links to its sections.
 - **Business areas:** a resource's `Business area:` docstring section groups
   it in the catalogue and in the menu. Resources without one go under "Other
   resources"; with none at all, the catalogue is one table.
@@ -110,6 +111,13 @@ steps after it run with the change saved. `after_commit` hooks run after
 every change of the resource, so they are listed once; say in their
 docstring which operations they act on.
 
+Only the operations that run something besides the change itself are listed;
+the page says so, since the others only validate the input, save and commit.
+
+The `Actors:` docstring section names the people who take part in the
+process. They aren't the system roles: the page says so and links to the
+permission matrix, where the roles and what they grant are.
+
 ## Emails
 
 With the renderer configured (`templates = "pkg.module:templates"`), the
@@ -168,7 +176,9 @@ With `[tool.resource-engine.i18n]` configured, the site is built once per
 locale (`ca/`, `en/`, `es/`), with a language switcher on every page and a
 root page that opens the visitor's language. Docstrings and descriptions
 come from the application's catalogues. Headings and tables are the
-generator's own texts, shipped in English, Catalan and Spanish. See
+generator's own texts, shipped in English, Catalan and Spanish. A text
+missing from a catalogue stays as written in the code, so run
+`i18n extract --check` in CI to catch texts the catalogues don't have yet. See
 [translations](i18n.md#documentation-in-several-languages).
 
 ## Publishing

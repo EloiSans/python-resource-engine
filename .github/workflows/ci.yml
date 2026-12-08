@@ -29,8 +29,10 @@ jobs:
         run: uv run mypy
       - run: uv run resource-engine check examples packages adapters evals
       - run: uv run resource-engine docs validate --strict
-      - name: Translations are complete and compiled
-        run: uv run resource-engine i18n status --strict
+      - name: Translations are complete and compiled, for every text of the code
+        run: |
+          uv run resource-engine i18n extract --check
+          uv run resource-engine i18n status --strict
       - name: Published events stay compatible (AsyncAPI)
         run: uv run resource-engine docs asyncapi --check examples/invoices/docs/asyncapi.json
       - name: The GraphQL schema stays compatible

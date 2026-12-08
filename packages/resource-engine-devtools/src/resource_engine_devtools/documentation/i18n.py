@@ -174,6 +174,10 @@ def model_texts(model: Any) -> Iterator[tuple[str, str]]:
             for item in value.values():
                 yield from visit(item, where)
 
+    description = getattr(model, "description", None)
+    if description:
+        seen.add(description)
+        yield description, "application"
     resources = [r for r in getattr(model, "resources", []) if not _engine(r)]
     yield from visit(resources, "")
     yield from visit(getattr(model, "system_roles", []), "role")

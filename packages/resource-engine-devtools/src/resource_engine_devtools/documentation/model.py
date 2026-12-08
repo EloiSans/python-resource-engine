@@ -468,6 +468,9 @@ class DocumentationModel:
     integrations: list[IntegrationDoc] = field(default_factory=list)
     #: links to the code: ``https://host/repo/blob/main/{path}#L{line}``
     source_url: str | None = None
+    #: the application's name and what it is for, on the home page
+    title: str | None = None
+    description: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """The model as JSON-ready data."""

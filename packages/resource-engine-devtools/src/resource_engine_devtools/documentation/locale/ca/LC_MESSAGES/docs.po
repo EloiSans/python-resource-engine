@@ -458,15 +458,6 @@ msgstr "Catàleg de recursos"
 msgid "State machines"
 msgstr "Màquines d'estats"
 
-msgid "Every state diagram: [state machines](state-machines.md)."
-msgstr "Tots els diagrames d'estats: [màquines d'estats](state-machines.md)."
-
-msgid "The emails the application sends: [emails](emails.md)."
-msgstr "Els correus que envia l'aplicació: [correus](emails.md)."
-
-msgid "See also the [permission matrix](permissions.md)."
-msgstr "Vegeu també la [matriu de permisos](permissions.md)."
-
 msgid "Permission matrix (system roles)"
 msgstr "Matriu de permisos (rols de sistema)"
 
@@ -616,9 +607,6 @@ msgstr "a demanda, com a `{name}`"
 msgid "on request by [{resource}](resources/{resource}.md) (`{name}`)"
 msgstr "a demanda per [{resource}](resources/{resource}.md) (`{name}`)"
 
-msgid "The documents it generates: [documents](documents.md)."
-msgstr "Els documents que genera: [documents](documents.md)."
-
 msgid ""
 "The documents the application generates from its templates: invoices, delivery notes, "
 "certificates. Variables show as `{{ name }}`: the real content depends on each record."
@@ -673,9 +661,6 @@ msgstr ""
 "Com depenen els recursos els uns dels altres, dels esdeveniments, dels consumidors i de les "
 "plantilles. Les fletxes contínues estan declarades; les discontínues s'han llegit dels hooks, les"
 " accions i els gestors. Cada pàgina de recurs en mostra la seva part."
-
-msgid "How the resources depend on each other: [dependencies](dependencies.md)."
-msgstr "Com depenen els recursos els uns dels altres: [dependències](dependencies.md)."
 
 msgid "See [all dependencies](../dependencies.md)."
 msgstr "Vegeu [totes les dependències](../dependencies.md)."
@@ -840,12 +825,6 @@ msgstr "Font"
 msgid "Steps"
 msgstr "Passos"
 
-msgid "The calls to other systems: [integrations](integrations.md)."
-msgstr "Les crides a altres sistemes: [integracions](integrations.md)."
-
-msgid "What runs in the background: [jobs](jobs.md)."
-msgstr "El que s'executa en segon pla: [tasques](jobs.md)."
-
 msgid ""
 "What the worker (`resource-engine worker`) runs besides the requests: periodic jobs and long-"
 "running services."
@@ -890,4 +869,55 @@ msgstr "què passa"
 
 msgid "another system (marked `@external_effect`)"
 msgstr "un altre sistema (marcat amb `@external_effect`)"
+
+msgid ""
+"Actors are the people who take part in the process. What each one may do is set by the roles they"
+" are given: see the [permission matrix](../permissions.md)."
+msgstr ""
+"Els actors són les persones que intervenen en el procés. El que pot fer cadascuna ho determinen "
+"els rols que té assignats: vegeu la [matriu de permisos](../permissions.md)."
+
+msgid ""
+"Actors are the people who take part in the process; what each one may do is set by the roles they"
+" are given."
+msgstr ""
+"Els actors són les persones que intervenen en el procés; el que pot fer cadascuna ho determinen "
+"els rols que té assignats."
+
+msgid "Business areas"
+msgstr "Àmbits de negoci"
+
+msgid "On this page"
+msgstr "En aquesta pàgina"
+
+msgid ""
+"Operations not listed here run nothing else: they validate the input, save the change and commit "
+"it."
+msgstr ""
+"Les operacions que no surten aquí no executen res més: validen l'entrada, desen el canvi i el "
+"confirmen."
+
+msgid "See also"
+msgstr "Vegeu també"
+
+msgid "background jobs"
+msgstr "tasques en segon pla"
+
+msgid "calls to other systems"
+msgstr "crides a altres sistemes"
+
+msgid "dependencies"
+msgstr "dependències"
+
+msgid "documents"
+msgstr "documents"
+
+msgid "emails"
+msgstr "correus"
+
+msgid "permission matrix"
+msgstr "matriu de permisos"
+
+msgid "state machines"
+msgstr "màquines d'estats"
 

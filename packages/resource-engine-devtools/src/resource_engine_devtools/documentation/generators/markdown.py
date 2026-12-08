@@ -48,7 +48,10 @@ def _on_delete(kind: str) -> str:
     }[kind]
 
 
-def _text(doc: DocText, *, heading: str = "###") -> list[str]:
+def _text(
+    doc: DocText, *, heading: str = "###", after: dict[str, list[str]] | None = None
+) -> list[str]:
+    """A docstring as Markdown; ``after`` adds lines after a named section."""
     out: list[str] = []
     if doc.summary:
         out.append(doc.summary)
@@ -56,6 +59,7 @@ def _text(doc: DocText, *, heading: str = "###") -> list[str]:
         out += ["", doc.description]
     for key, body in doc.sections.items():
         out += ["", f"{heading} {t(_TITLES.get(key, key))}", "", body]
+        out += (after or {}).get(key, [])
     return out or [_undocumented()]
 
 
@@ -72,10 +76,24 @@ def render_resource(
     audit_resource: str | None = None,
     graph: DependencyGraph | None = None,
     source_url: str | None = None,
+    roles: bool = False,
 ) -> str:
     """The Markdown page of one resource."""
     out = [f"# {r.name}", ""]
-    out += _text(r.doc, heading="##")
+    actors = [
+        "",
+        t(
+            "Actors are the people who take part in the process. What each one may do "
+            "is set by the roles they are given: see the [permission matrix]"
+            "(../permissions.md)."
+        )
+        if roles
+        else t(
+            "Actors are the people who take part in the process; what each one may do "
+            "is set by the roles they are given."
+        ),
+    ]
+    out += _text(r.doc, heading="##", after={"actors": actors})
 
     out += [
         "",
@@ -402,7 +420,17 @@ def render_resource(
         out += _dependencies_of(r.name, graph)
     out += _code_section(r, source_url)
 
-    return "\n".join(out) + "\n"
+    return "\n".join(_contents(out)) + "\n"
+
+
+def _contents(lines: list[str]) -> list[str]:
+    """A line of links to the page's sections, before the first of them."""
+    titles = [line[3:] for line in lines if line.startswith("## ")]
+    if len(titles) < 4:
+        return lines
+    first = lines.index(f"## {titles[0]}")
+    links = " · ".join(f"[{title.replace('`', '')}](#{_slug(title)})" for title in titles)
+    return [*lines[:first], f"**{t('On this page')}:** {links}", "", *lines[first:]]
 
 
 def _fields(r: ResourceDoc) -> list[str]:
@@ -550,6 +578,16 @@ def _lifecycle(r: ResourceDoc) -> list[str]:
     if commit:
         out += ["", t("After any committed change of this resource:"), ""]
         out += [f"- {_hook_text(h)}" for h in commit]
+    shown = [(kind, title, qualifier) for kind, title, qualifier, _ in _steps_for(r)]
+    shown = [step for step in shown if _steps(r, step[0], step[2])]
+    if len(shown) < len(_steps_for(r)):
+        out += [
+            "",
+            t(
+                "Operations not listed here run nothing else: they validate the input, "
+                "save the change and commit it."
+            ),
+        ]
     for kind, title, qualifier, _schema in _steps_for(r):
         steps = _steps(r, kind, qualifier)
         if not steps:
@@ -725,42 +763,53 @@ def render_markdown(model: DocumentationModel) -> dict[str, str]:
     """Return ``{relative_path: content}``."""
     pages = {
         f"resources/{r.name}.md": render_resource(
-            r, model.audit_resource, model.dependencies, model.source_url
+            r, model.audit_resource, model.dependencies, model.source_url, bool(model.system_roles)
         )
         for r in model.resources
     }
-    index = [f"# {t('Resource catalogue')}", "", _in_numbers(model)]
+    index = [f"# {model.title or t('Resource catalogue')}", ""]
+    if model.description:
+        index += [model.description.strip(), ""]
+    index.append(_in_numbers(model))
     areas: dict[str | None, list[ResourceDoc]] = {}
     for r in model.resources:
         areas.setdefault(r.area, []).append(r)
+    ordered = sorted(areas.items(), key=lambda item: item[0] is None)
+    if list(areas) != [None]:
+        names = [area or t("Other resources") for area, _ in ordered]
+        links = " · ".join(f"[{name}](#{_slug(name)})" for name in names)
+        index += ["", f"{t('Business areas')}: {links}"]
+    sections: list[tuple[str, str]] = []
+    if any(r.state_machines for r in model.resources):
+        sections.append(("state-machines.md", t("state machines")))
+        pages["state-machines.md"] = render_state_machines(model)
+    if model.emails:
+        sections.append(("emails.md", t("emails")))
+        pages["emails.md"] = render_emails(model)
+    if model.documents:
+        sections.append(("documents.md", t("documents")))
+        pages["documents.md"] = render_documents(model)
+    if model.dependencies.edges:
+        sections.append(("dependencies.md", t("dependencies")))
+        pages["dependencies.md"] = render_dependency_page(model.dependencies)
+    if model.jobs:
+        sections.append(("jobs.md", t("background jobs")))
+        pages["jobs.md"] = render_jobs(model)
+    if model.integrations:
+        sections.append(("integrations.md", t("calls to other systems")))
+        pages["integrations.md"] = render_integrations(model)
+    if model.system_roles:
+        sections.append(("permissions.md", t("permission matrix")))
+        pages["permissions.md"] = render_permissions(model)
+    if sections:
+        links = " · ".join(f"[{label}]({page})" for page, label in sections)
+        index += ["", f"{t('See also')}: {links}"]
     if list(areas) == [None]:
         index += _catalogue(model.resources)
     else:
-        for area, resources in sorted(areas.items(), key=lambda item: item[0] is None):
+        for area, resources in ordered:
             index += ["", f"## {area or t('Other resources')}"]
             index += _catalogue(resources)
-    index.append("")
-    if any(r.state_machines for r in model.resources):
-        index += ["", t("Every state diagram: [state machines](state-machines.md).")]
-        pages["state-machines.md"] = render_state_machines(model)
-    if model.emails:
-        index += ["", t("The emails the application sends: [emails](emails.md).")]
-        pages["emails.md"] = render_emails(model)
-    if model.documents:
-        index += ["", t("The documents it generates: [documents](documents.md).")]
-        pages["documents.md"] = render_documents(model)
-    if model.dependencies.edges:
-        index += ["", t("How the resources depend on each other: [dependencies](dependencies.md).")]
-        pages["dependencies.md"] = render_dependency_page(model.dependencies)
-    if model.jobs:
-        index += ["", t("What runs in the background: [jobs](jobs.md).")]
-        pages["jobs.md"] = render_jobs(model)
-    if model.integrations:
-        index += ["", t("The calls to other systems: [integrations](integrations.md).")]
-        pages["integrations.md"] = render_integrations(model)
-    if model.system_roles:
-        index += ["", t("See also the [permission matrix](permissions.md).")]
-        pages["permissions.md"] = render_permissions(model)
     pages["index.md"] = "\n".join(index) + "\n"
     return pages
 

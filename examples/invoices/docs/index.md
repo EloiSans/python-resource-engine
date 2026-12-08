@@ -1,6 +1,12 @@
-# Catàleg de recursos
+# Factures (exemple de Resource Engine)
+
+Les factures d'una organització: de l'esborrany a l'aprovació, l'enviament al client i el cobrament.
 
 Recursos: **12** · Operacions: **64** · Màquines d'estats: **5** · Esdeveniments de domini: **4** · Correus: **1** · Tasques en segon pla: **4** · Crides a altres sistemes: **1**
+
+Àmbits de negoci: [Facturació](#facturació) · [Documents](#documents) · [Permissions](#permissions) · [Audit](#audit)
+
+Vegeu també: [màquines d'estats](state-machines.md) · [correus](emails.md) · [documents](documents.md) · [dependències](dependencies.md) · [tasques en segon pla](jobs.md) · [crides a altres sistemes](integrations.md) · [matriu de permisos](permissions.md)
 
 ## Facturació
 
@@ -33,21 +39,6 @@ Recursos: **12** · Operacions: **64** · Màquines d'estats: **5** · Esdevenim
 | Recurs | Descripció | Operacions | Màquines d'estats |
 |---|---|---|---|
 | [audit_log](resources/audit_log.md) | Audit trail: committed changes and refused attempts. | `list`, `get` | — |
-
-
-Tots els diagrames d'estats: [màquines d'estats](state-machines.md).
-
-Els correus que envia l'aplicació: [correus](emails.md).
-
-Els documents que genera: [documents](documents.md).
-
-Com depenen els recursos els uns dels altres: [dependències](dependencies.md).
-
-El que s'executa en segon pla: [tasques](jobs.md).
-
-Les crides a altres sistemes: [integracions](integrations.md).
-
-Vegeu també la [matriu de permisos](permissions.md).
 
 ## Documents de l'API
 

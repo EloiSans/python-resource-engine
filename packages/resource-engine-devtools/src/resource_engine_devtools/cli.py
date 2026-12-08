@@ -542,7 +542,7 @@ def _docs_model(args: argparse.Namespace, registry: Any) -> Any:
     the worker's jobs and, given a ``source_url``, links to the code."""
     config = find_config(Path.cwd())
     root = Path(str(config.get("_root", Path.cwd()))).resolve()
-    return introspect(
+    model = introspect(
         registry,
         load_authz(Path.cwd()),
         consumers=_consumers(args),
@@ -551,6 +551,10 @@ def _docs_model(args: argparse.Namespace, registry: Any) -> Any:
         source_url=getattr(args, "source_url", None) or config.get("source_url"),
         **_templates(),
     )
+    application = config.get("asyncapi") or {}
+    model.title = getattr(args, "title", None) or application.get("title")
+    model.description = application.get("description")
+    return model
 
 
 def _docs_runner(config: dict[str, Any]) -> Any:
@@ -1035,9 +1039,25 @@ def cmd_i18n(args: argparse.Namespace) -> int:
         try:
             registry = _registry(args)
             model = introspect(registry, load_authz(Path.cwd()))
+            model.description = (project.get("asyncapi") or {}).get("description")
         except SystemExit:
             pass  # no registry configured: code and templates only
         catalog = i18n.extract(config, paths, model=model)
+        if args.check:
+            new, gone = i18n.stale(config, catalog)
+            lines = [f"new: {text}" for text in new] + [f"gone: {text}" for text in gone]
+            summary = (
+                f"{config.pot} is out of date; run resource-engine i18n extract, update, "
+                "translate and compile"
+                if lines
+                else f"{config.pot} is up to date"
+            )
+            _emit(
+                args,
+                {"passed": not lines, "new": new, "gone": gone},
+                "\n".join([*lines, summary]),
+            )
+            return 1 if lines else 0
         path = i18n.write_template(config, catalog)
         count = len([m for m in catalog if m.id])
         _emit(args, {"template": str(path), "messages": count}, f"wrote {path} ({count} messages)")
@@ -1456,6 +1476,11 @@ def build_parser() -> argparse.ArgumentParser:
     ).add_subparsers(dest="i18n_command", required=True)
     p = i18n.add_parser(
         "extract", parents=[common], help="messages.pot from code, templates and docs texts"
+    )
+    p.add_argument(
+        "--check",
+        action="store_true",
+        help="write nothing; exit 1 when messages.pot lacks texts of the code or keeps old ones",
     )
     p.set_defaults(func=cmd_i18n)
     p = i18n.add_parser("update", parents=[common], help="create or update each locale's .po")

@@ -4,6 +4,8 @@ Roles given to principals or groups from the front end (used by
 
 ``StoredRoleSource``).
 
+**En aquesta pàgina:** [Àmbit de negoci](#àmbit-de-negoci) · [Operacions](#operacions) · [Camps](#camps) · [Esdeveniments de domini](#esdeveniments-de-domini) · [Què passa en cada operació](#què-passa-en-cada-operació)
+
 ## Àmbit de negoci
 
 Permissions

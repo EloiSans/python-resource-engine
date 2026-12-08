@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: application VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 00:23+0100\n"
+"POT-Creation-Date: 2026-12-08 14:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -456,6 +456,16 @@ msgstr "La factura tiene un único documento ``summary`` con los datos actuales.
 #. docs:invoices recalculate_totals
 msgid "La factura és un esborrany."
 msgstr "La factura es un borrador."
+
+#. docs:invoices InvoiceDelivery
+msgid "Les factures aprovades s'envien soles."
+msgstr "Las facturas aprobadas se envían solas."
+
+#. docs:application
+msgid ""
+"Les factures d'una organització: de l'esborrany a l'aprovació, l'enviament al client i el "
+"cobrament."
+msgstr "Las facturas de una organización: del borrador a la aprobación, el envío al cliente y el cobro."
 
 #. docs:customers
 msgid ""

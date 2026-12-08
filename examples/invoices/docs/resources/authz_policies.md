@@ -6,6 +6,8 @@ A policy allows or denies actions to subjects (roles, groups, users or everyone)
 when its condition holds. System roles are fixed in code and cannot be
 targeted or restricted here.
 
+**En aquesta pàgina:** [Àmbit de negoci](#àmbit-de-negoci) · [Operacions](#operacions) · [Camps](#camps) · [Esdeveniments de domini](#esdeveniments-de-domini) · [Què passa en cada operació](#què-passa-en-cada-operació)
+
 ## Àmbit de negoci
 
 Permissions
