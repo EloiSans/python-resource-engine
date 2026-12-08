@@ -20,6 +20,15 @@ Facturació
 | `update` | crud | Canvia el nom o el color d'una etiqueta. |
 | `delete` | crud | Elimina una etiqueta i les seves assignacions. |
 
+## Camps
+
+| Camp | Tipus | En crear | Descripció |
+|---|---|---|---|
+| `name` | `str` | obligatori | Nom visible |
+| `color` | `str` | opcional | Color a la interfície |
+| `id` | `int` | — | — |
+| `organization` | `str \| None` | — | Organització propietària (tenant); la posa el motor a partir del token |
+
 Multi-inquilí: cada registre pertany a l'inquilí del camp `organization`; les operacions es limiten a l'inquilí de qui crida.
 
 Auditoria: s'auditen els canvis i els intents denegats.

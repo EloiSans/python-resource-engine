@@ -21,6 +21,18 @@ Facturació
 | `list` | crud | Llista els saldos dels clients amb factures, ordenables per import. |
 | `get` | crud | Consulta el saldo d'un client. |
 
+## Camps
+
+| Camp | Tipus | En crear | Descripció |
+|---|---|---|---|
+| `customer_id` | `int` | — | Client (customers) |
+| `organization` | `str \| None` | — | Organització propietària (tenant); la posa el motor a partir del token |
+| `invoices` | `int` | — | Nombre de factures |
+| `total` | `Decimal` | — | Import total de les factures |
+| `outstanding` | `Decimal` | — | Import pendent d'aprovar o de cobrar |
+| `paid` | `Decimal` | — | Import cobrat |
+| `last_issue_date` | `date \| None` | — | Data d'emissió més recent |
+
 Vista de només lectura calculada a partir de [invoices](invoices.md), amb una fila per `customer_id`, `organization`:
 
 | Camp | Càlcul |

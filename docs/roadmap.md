@@ -653,6 +653,15 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   presigned uploads and documents made by code, so a file is downloaded under
   a name that matches what it is. `ContentTypeCheck` also checks the name
   against the content and refuses endings that run code (`.exe`, `.js`...).
+- The documentation as an application reference, unreleased: from what the
+  code declares, with no second description to maintain. The catalogue is
+  grouped by business area, with the application in numbers. Resource pages
+  list the record's fields and link each transition to its steps. Jobs and
+  calls to other systems get their own pages, data relations and execution
+  are drawn apart, and an opt-in Code section links to the source. On the
+  site, diagrams are clickable, sections fold and tables filter.
+  `docs validate` finds broken links (RE-D012)
+  ([documentation site](docs-site.md)).
 
 ## Next
 

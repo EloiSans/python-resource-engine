@@ -23,6 +23,24 @@ Documents
 | `discard` | transition | The document is detached or its upload expired. |
 | `complete` | transition | The pipeline accepted the document. |
 
+## Camps
+
+| Camp | Tipus | En crear | Descripció |
+|---|---|---|---|
+| `id` | `str` | — | Document identifier |
+| `owner_resource` | `str` | — | Resource the document belongs to |
+| `owner_id` | `str` | — | Identifier of the owning entity |
+| `slot` | `str` | — | Slot of the owning resource |
+| `status` | `str` | — | pending, processing, available, rejected or deleted |
+| `filename` | `str` | — | Original file name (sanitised) |
+| `content_type` | `str` | — | MIME type |
+| `size` | `int \| None` | — | Size in bytes |
+| `sha256` | `str \| None` | — | SHA-256 of the content, hex |
+| `created_at` | `datetime \| None` | — | When it was attached |
+| `created_by` | `str \| None` | — | Actor that attached it |
+| `metadata` | `dict[str, Any]` | — | Data from processing |
+| `error` | `str \| None` | — | Why processing rejected it |
+
 Auditoria: s'auditen els canvis i els intents denegats.
 
 ## Màquina d'estats
@@ -57,14 +75,14 @@ stateDiagram-v2
 | `rejected` | Rejected | The pipeline refused it (see ``error``). |
 | `deleted` (final) | Deleted | Detached; the content is purged from the store. |
 
-| Transició | Origen | Destí | Descripció |
-|---|---|---|---|
-| `confirm` | `pending` | `available` | The content is stored and needs no processing. |
-| `start_processing` | `pending` | `processing` | The content is stored and goes to the pipeline. |
-| `reject` | `pending` | `rejected` | The pipeline or the upload check refused it. |
-| `discard` | `pending` | `deleted` | The document is detached or its upload expired. |
-| `complete` | `processing` | `available` | The pipeline accepted the document. |
-| `reject` | `processing` | `rejected` | The pipeline or the upload check refused it. |
-| `discard` | `processing` | `deleted` | The document is detached or its upload expired. |
-| `discard` | `available` | `deleted` | The document is detached or its upload expired. |
-| `discard` | `rejected` | `deleted` | The document is detached or its upload expired. |
+| Transició | Origen | Destí | Descripció | Permís | Passos |
+|---|---|---|---|---|---|
+| `confirm` | `pending` | `available` | The content is stored and needs no processing. | `documents:transition:confirm` | — |
+| `start_processing` | `pending` | `processing` | The content is stored and goes to the pipeline. | `documents:transition:start_processing` | — |
+| `reject` | `pending` | `rejected` | The pipeline or the upload check refused it. | `documents:transition:reject` | — |
+| `discard` | `pending` | `deleted` | The document is detached or its upload expired. | `documents:transition:discard` | — |
+| `complete` | `processing` | `available` | The pipeline accepted the document. | `documents:transition:complete` | — |
+| `reject` | `processing` | `rejected` | The pipeline or the upload check refused it. | `documents:transition:reject` | — |
+| `discard` | `processing` | `deleted` | The document is detached or its upload expired. | `documents:transition:discard` | — |
+| `discard` | `available` | `deleted` | The document is detached or its upload expired. | `documents:transition:discard` | — |
+| `discard` | `rejected` | `deleted` | The document is detached or its upload expired. | `documents:transition:discard` | — |

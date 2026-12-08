@@ -81,3 +81,4 @@ carries your own `code`.
 | RE-D001…D009 | `docs validate` | Documentation coverage rules (resource, CRUD ops, state machine, states, transitions, actions, postconditions, hooks, document slots). |
 | RE-D010 | `docs validate` | A description is still a `TODO` placeholder (left by `scaffold`); warning, fails with `--strict`. |
 | RE-D011 | `docs validate` | A declared domain event (`Resource.events`) has no docstring; warning. |
+| RE-D012 | `docs validate` | A link of the generated pages, the generator's or one written in a docstring, points at a page or a heading that doesn't exist; warning. |

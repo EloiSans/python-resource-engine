@@ -24,6 +24,17 @@ Facturació
 | `update` | crud | Modifica les dades d'un client. |
 | `delete` | crud | Elimina un client que no té factures. |
 
+## Camps
+
+| Camp | Tipus | En crear | Descripció |
+|---|---|---|---|
+| `id` | `int` | — | — |
+| `organization` | `str \| None` | — | Organització propietària (tenant); la posa el motor a partir del token |
+| `name` | `str` | obligatori | — |
+| `tax_id` | `str` | obligatori | — |
+| `country` | `str` | opcional | — |
+| `email` | `str \| None` | opcional | — |
+
 Multi-inquilí: cada registre pertany a l'inquilí del camp `organization`; les operacions es limiten a l'inquilí de qui crida.
 
 Auditoria: s'auditen els canvis i els intents denegats.

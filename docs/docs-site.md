@@ -22,21 +22,82 @@ resource and state-machine docstrings, permissions and events.
 
 | Page | Contents |
 |---|---|
-| `index.html` | Catalogue of resources with their description and operations, and links to the API documents. |
-| `resources/<name>.html` | Description, business area and actors; operations; tenancy and restricted fields; references and relations; state machines with their diagram, states, transitions and timers; documents; the emails it sends; what happens in each operation, in plain words. |
+| `index.html` | The application in numbers (resources, operations, state machines, events, consumers, emails, jobs, calls to other systems), then the catalogue of resources grouped by business area, with their description and operations, and links to the API documents. |
+| `resources/<name>.html` | Description, business area and actors; operations; the record's fields and which ones creating it needs; tenancy and restricted fields; references and relations; state machines with their diagram, states, and transitions with their permission and a link to their steps; timers; documents; the emails it sends; what happens in each operation, in plain words; with a `source_url`, where each part is in the code. |
 | `emails.html` | Every email template set, with a preview per locale (with `[tool.resource-engine] templates`). |
 | `documents.html` | Every document template (`documents/`), previewed per locale with its variables highlighted, and which resource generates it: on request (`Resource.printouts`) or from an action or hook (`DocumentGenerator.attach`, read from the code). |
-| `dependencies.html` | How resources depend on each other, on events, consumers and templates: the whole diagram and its edges. Each resource page also draws its own part ([dependency graph](dependencies.md)). |
+| `dependencies.html` | How resources depend on each other, in two parts: the data relations (references, many-to-many relations, views, subtypes) and the events and code (events and who reacts, emails and documents requested, records read or written by other resources' code). Each part has its diagram and its edges; each resource page also draws its own part ([dependency graph](dependencies.md)). |
+| `jobs.html` | The worker's jobs and services with their schedule (with `[tool.resource-engine] worker`). |
+| `integrations.html` | The calls to other systems, read from the code of hooks, actions and consumers: the clients they use (`httpx`, `boto3`…) and the functions marked `@external_effect`. |
 | `permissions.html` | The system roles and the matrix of actions each one grants (with an authorization config). |
 | `events.html` | The published events per channel, with their data. |
 | `openapi.json`, `asyncapi.json`, `schema.graphql` | The API's machine-readable documents (see [API documents](#api-documents)). |
 
-Every page has the menu and a search box (press `/`) over the text of every
-page. It works offline. Diagrams are drawn in the browser by Mermaid, loaded
+Every page has the menu, with the resources grouped by business area, and a
+search box (press `/`) over the text of every page. It works offline. Diagrams are drawn in the browser by Mermaid, loaded
 from a CDN by default. `--mermaid-url` points at a self-hosted copy (an
 intranet without internet access), and `--mermaid-url ""` leaves the
 diagrams as text. Pages follow the light or dark mode of the system, adapt to
 phones and print without the menu.
+
+## Reading a page
+
+The pages are built from what the code declares, and the site adds a few
+ways to move through them, with no extra setup:
+
+- **Business areas:** a resource's `Business area:` docstring section groups
+  it in the catalogue and in the menu. Resources without one go under "Other
+  resources"; with none at all, the catalogue is one table.
+- **Diagrams you can click:** a state or a transition in a state diagram
+  shows its row in the tables below. A node of a dependency diagram opens
+  the resource's page; on the dependencies page it filters the table of
+  edges to that node instead (click again to clear).
+- **Folding:** each operation's steps, each action and each domain event
+  fold under their title, and so do the fields table and the code section.
+  A link to one of them opens it.
+- **Filters:** tables with many rows (the catalogue, the permission matrix,
+  the edges) get a box that keeps the rows containing what you type.
+
+Printing opens everything that is folded.
+
+## Links to the code
+
+By default the pages are functional: they name operations, states and
+fields, not classes or functions. For a team that also reads the code, give
+the address of the repository's files:
+
+```bash
+uv run resource-engine docs site --out site \
+    --source-url "https://github.com/acme/billing/blob/main/{path}#L{line}"
+```
+
+or set it once in `[tool.resource-engine] source_url`. Each resource page then
+gets a Code section: the resource, its state machines, actions, domain events
+and hooks, each with its Python name and a link to the line that defines it.
+The calls-to-other-systems page links each call. `{path}` is relative to the
+folder of `pyproject.toml`. Lines move as the code changes, so if you commit
+the generated Markdown, leave the option to the published site.
+
+## Background jobs
+
+With `[tool.resource-engine] worker` set (the same `JobRunner` the `worker`
+command runs), the site gets a page of the background jobs: their schedule
+(every interval, clock times or cron, with the time zone), whether one
+worker runs them at a time, and what they do. The engine's own jobs are
+described for you; your own take the first line of their class docstring.
+Building the runner connects to nothing; if it fails anyway (a missing
+setting), the site is written without the page and the reason goes to
+stderr.
+
+## Calls to other systems
+
+The integrations page is read from the code, like the dependency graph: the
+hooks, actions and consumers that use a client of another system (the same
+list `check` uses for RE-C002) or call a function marked `@external_effect`,
+up to three calls deep into your own functions. It shows when each runs and
+what it does, from its docstring. Calls the code makes in other ways (a
+client handed in through `ctx.services`, for example) don't appear, so mark
+the function that makes them with `@external_effect`.
 
 ## What happens in each operation
 

@@ -640,15 +640,22 @@ msgstr "Transicions encadenades"
 msgid "Runs"
 msgstr "S'executa"
 
-msgid "Each one runs in the same transaction as the transition that sets it off, as the system principal, when the record's state and guards allow it; otherwise it is skipped."
-msgstr "Cadascuna s'executa en la mateixa transacció que la transició que la desencadena, com a principal del sistema, quan l'estat del registre i les guardes ho permeten; si no, s'omet."
+msgid ""
+"Each one runs in the same transaction as the transition that sets it off, as the system "
+"principal, when the record's state and guards allow it; otherwise it is skipped."
+msgstr ""
+"Cadascuna s'executa en la mateixa transacció que la transició que la desencadena, com a principal"
+" del sistema, quan l'estat del registre i les guardes ho permeten; si no, s'omet."
 
+#, python-brace-format
 msgid "Follow-up transitions: {rules}."
 msgstr "Transicions encadenades: {rules}."
 
+#, python-brace-format
 msgid "after `{event}`"
 msgstr "després de `{event}`"
 
+#, python-brace-format
 msgid "on entering `{state}`"
 msgstr "en entrar a `{state}`"
 
@@ -658,8 +665,14 @@ msgstr "Dependències"
 msgid "Detail"
 msgstr "Detall"
 
-msgid "How the resources depend on each other, on events, consumers and templates. Solid arrows are declared; dashed ones were read from hooks, actions and handlers. Each resource page shows its own part."
-msgstr "Com depenen els recursos els uns dels altres, dels esdeveniments, dels consumidors i de les plantilles. Les fletxes contínues estan declarades; les discontínues s'han llegit dels hooks, les accions i els gestors. Cada pàgina de recurs en mostra la seva part."
+msgid ""
+"How the resources depend on each other, on events, consumers and templates. Solid arrows are "
+"declared; dashed ones were read from hooks, actions and handlers. Each resource page shows its "
+"own part."
+msgstr ""
+"Com depenen els recursos els uns dels altres, dels esdeveniments, dels consumidors i de les "
+"plantilles. Les fletxes contínues estan declarades; les discontínues s'han llegit dels hooks, les"
+" accions i els gestors. Cada pàgina de recurs en mostra la seva part."
 
 msgid "How the resources depend on each other: [dependencies](dependencies.md)."
 msgstr "Com depenen els recursos els uns dels altres: [dependències](dependencies.md)."
@@ -667,6 +680,7 @@ msgstr "Com depenen els recursos els uns dels altres: [dependències](dependenci
 msgid "See [all dependencies](../dependencies.md)."
 msgstr "Vegeu [totes les dependències](../dependencies.md)."
 
+#, python-brace-format
 msgid "The graph has {count} nodes, too many for one diagram: each resource page draws its own."
 msgstr "El graf té {count} nodes, massa per a un sol diagrama: cada pàgina de recurs dibuixa el seu."
 
@@ -723,3 +737,157 @@ msgstr "consumidor"
 
 msgid "sets off"
 msgstr "desencadena"
+
+msgid "Background jobs"
+msgstr "Tasques en segon pla"
+
+msgid "Calls"
+msgstr "Crida"
+
+msgid "Calls to other systems"
+msgstr "Crides a altres sistemes"
+
+msgid "Code"
+msgstr "Codi"
+
+msgid "Consumers"
+msgstr "Consumidors"
+
+msgid "Data relations"
+msgstr "Relacions entre dades"
+
+msgid "Delivers the committed events to the processes and the emails."
+msgstr "Lliura els esdeveniments confirmats als processos i als correus."
+
+#, python-brace-format
+msgid "Event `{name}`"
+msgstr "Esdeveniment `{name}`"
+
+msgid "Events and code"
+msgstr "Esdeveniments i codi"
+
+msgid ""
+"Events published and who reacts to them, emails and documents requested, and records other "
+"resources' code reads or writes."
+msgstr ""
+"Els esdeveniments publicats i qui hi reacciona, els correus i documents demanats, i els registres"
+" que llegeix o escriu el codi d'altres recursos."
+
+msgid "Expires unfinished uploads and removes deleted and orphan files."
+msgstr "Fa caducar les pujades inacabades i elimina els fitxers esborrats i orfes."
+
+msgid "Fields"
+msgstr "Camps"
+
+msgid "Filter…"
+msgstr "Filtra…"
+
+#, python-brace-format
+msgid "Hook `{point}`"
+msgstr "Hook `{point}`"
+
+msgid "Job"
+msgstr "Tasca"
+
+msgid "On create"
+msgstr "En crear"
+
+msgid "One worker at a time"
+msgstr "Un sol worker alhora"
+
+msgid "Other resources"
+msgstr "Altres recursos"
+
+msgid "Part"
+msgstr "Part"
+
+msgid "Permission"
+msgstr "Permís"
+
+msgid "Publishes the committed events to the message broker."
+msgstr "Publica els esdeveniments confirmats al broker de missatges."
+
+msgid ""
+"Read from the code of the hooks, actions and consumers: the clients of other systems they use "
+"(`httpx`, `boto3`…) and the functions marked `@external_effect`. Calls the code makes in other "
+"ways don't appear."
+msgstr ""
+"Llegides del codi dels hooks, les accions i els consumidors: els clients d'altres sistemes que "
+"fan servir (`httpx`, `boto3`…) i les funcions marcades amb `@external_effect`. Les crides que el "
+"codi fa d'altres maneres no hi surten."
+
+msgid "Receives the events of other applications from the broker."
+msgstr "Rep del broker els esdeveniments d'altres aplicacions."
+
+msgid "References between records, many-to-many relations, views and subtypes."
+msgstr "Referències entre registres, relacions molts a molts, vistes i subtipus."
+
+msgid "Removes audit entries older than their retention."
+msgstr "Elimina les entrades d'auditoria més antigues que la seva retenció."
+
+msgid "Removes expired idempotency keys."
+msgstr "Elimina les claus d'idempotència caducades."
+
+msgid "Removes old entries of the inbox and the outbox."
+msgstr "Elimina les entrades antigues de la inbox i l'outbox."
+
+msgid "Runs the automatic transitions that are due."
+msgstr "Executa les transicions automàtiques que han vençut."
+
+msgid "Source"
+msgstr "Font"
+
+msgid "Steps"
+msgstr "Passos"
+
+msgid "The calls to other systems: [integrations](integrations.md)."
+msgstr "Les crides a altres sistemes: [integracions](integrations.md)."
+
+msgid "What runs in the background: [jobs](jobs.md)."
+msgstr "El que s'executa en segon pla: [tasques](jobs.md)."
+
+msgid ""
+"What the worker (`resource-engine worker`) runs besides the requests: periodic jobs and long-"
+"running services."
+msgstr ""
+"El que executa el worker (`resource-engine worker`) a més de les peticions: tasques periòdiques i"
+" serveis de llarga durada."
+
+msgid "Writes the requested exports."
+msgstr "Escriu les exportacions demanades."
+
+#, python-brace-format
+msgid "`{name}` (marked `@external_effect`)"
+msgstr "`{name}` (marcada amb `@external_effect`)"
+
+msgid "always running"
+msgstr "sempre en marxa"
+
+#, python-brace-format
+msgid "at {times}"
+msgstr "a les {times}"
+
+#, python-brace-format
+msgid "every {interval}"
+msgstr "cada {interval}"
+
+#, python-brace-format
+msgid "on the event `{name}`"
+msgstr "amb l'esdeveniment `{name}`"
+
+#, python-brace-format
+msgid "on the schedule `{cron}`"
+msgstr "segons la programació `{cron}`"
+
+msgid "optional"
+msgstr "opcional"
+
+msgid "required"
+msgstr "obligatori"
+
+msgid "what happens"
+msgstr "què passa"
+
+msgid "another system (marked `@external_effect`)"
+msgstr "un altre sistema (marcat amb `@external_effect`)"
+

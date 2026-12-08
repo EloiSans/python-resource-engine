@@ -36,6 +36,7 @@ metadata = "billing.infrastructure.persistence:metadata"  # SQLAlchemy MetaData
 worker = "billing.worker:build"              # the JobRunner
 consumers = ["billing.consumers:router"]     # EventRouters of the events you consume
 paths = ["src"]                              # folders put on sys.path first
+source_url = "https://github.com/acme/billing/blob/main/{path}#L{line}"  # docs link to the code
 
 [tool.resource-engine.i18n]
 directory = "billing/locale"
@@ -56,9 +57,10 @@ version = "1.0.0"
 | `policies` | `check` RE-C004 (operations nobody but `admin` can perform), and the permissions matrix of the docs site. |
 | `templates` | `check` RE-C007 (emails without a template), and the emails page of the docs site. `email_prefix` changes the template folder (default `email/`). |
 | `metadata` | `db init`. |
-| `worker` | `worker`. |
+| `worker` | `worker`, and the background jobs page of the docs. |
 | `consumers` | `graph`, `docs asyncapi` and `docs site`, for the events your application consumes. |
 | `paths` | Every command, to import your code. |
+| `source_url` | `docs generate` and `docs site`: links from each part to its line in the code. See [links to the code](docs-site.md#links-to-the-code). |
 | `i18n` | `i18n`, and the languages of the docs. See [translations](i18n.md). |
 | `asyncapi` | The title, version, servers and channels of the AsyncAPI document. See [AsyncAPI](asyncapi.md). |
 
@@ -119,7 +121,7 @@ RE-C002 billing/hooks.py:14: prepare runs inside the transaction (orders after_c
 | Command | What it does | More |
 |---|---|---|
 | `docs generate --out docs/resources` | The functional documentation in Markdown, from the docstrings, state machines, permissions and events. `--locale` picks the language. | [Documentation site](docs-site.md) |
-| `docs validate --strict` | What the documentation is missing: resources, operations, states, transitions and actions without a description (RE-D001…D011). | [Errors](errors.md#tool-rule-codes) |
+| `docs validate --strict` | What the documentation is missing: resources, operations, states, transitions and actions without a description, and links that point nowhere (RE-D001…D012). | [Errors](errors.md#tool-rule-codes) |
 | `docs site --out site` | The same documentation as a static website for product owners, testers and support, with diagrams, an emails page and a permissions matrix. | [Documentation site](docs-site.md) |
 | `docs openapi`, `docs asyncapi`, `docs graphql` | The OpenAPI document, the AsyncAPI 3.0 document of published and consumed events, and the GraphQL SDL. `--check PUBLISHED` reports breaking changes against the published one. | [Contracts](contracts.md), [AsyncAPI](asyncapi.md) |
 | `client typescript --out client.ts` | A typed TypeScript client with the states, transitions and error codes. `--check FILE` fails when it is out of date. | [TypeScript client](typescript-client.md) |

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -37,6 +38,7 @@ class HookDoc:
     qualname: str
     external_effect: bool
     doc: DocText
+    source: str | None = None  # path:line, relative to the project
 
 
 @dataclass
@@ -109,6 +111,7 @@ class StateMachineDoc:
     follow_ups: list[FollowUpDoc] = field(default_factory=list)
     since_field: str | None = None
     machine: str = ""  # its name on the resource (Resource.machines)
+    source: str | None = None
 
 
 @dataclass
@@ -121,6 +124,7 @@ class ActionDoc:
     doc: DocText
     input_schema: str | None
     output_schema: str | None
+    source: str | None = None
 
 
 @dataclass
@@ -155,6 +159,7 @@ class EventDoc:
     qualname: str
     doc: DocText
     fields: list[FieldDoc]
+    source: str | None = None
 
 
 @dataclass
@@ -288,6 +293,13 @@ class ResourceDoc:
     emails: list[EmailUseDoc] = field(default_factory=list)
     printouts: list[PrintoutDoc] = field(default_factory=list)
     generated: list[DocumentUseDoc] = field(default_factory=list)
+    source: str | None = None  # path:line of the declaration, relative to the project
+
+    @property
+    def area(self) -> str | None:
+        """The business area of its docstring (``Business area:``), if any."""
+        text = (self.doc.sections.get("business_area") or "").strip()
+        return text.splitlines()[0].strip() if text else None
 
 
 @dataclass
@@ -379,6 +391,13 @@ class DependencyGraph:
         node = self.node(node_id)
         return node.name if node is not None else node_id.partition(":")[2]
 
+    def only(self, kinds: Iterable[str]) -> DependencyGraph:
+        """The edges of these kinds, and the nodes they join."""
+        wanted = set(kinds)
+        edges = [e for e in self.edges if e.kind in wanted]
+        ids = {e.source for e in edges} | {e.target for e in edges}
+        return DependencyGraph([n for n in self.nodes if n.id in ids], edges)
+
     def around(self, name: str, depth: int = 1) -> DependencyGraph:
         """The part of the graph within ``depth`` steps of a resource (or any
         node id). Reaching an event costs no step, so a process that reacts to
@@ -406,6 +425,34 @@ class DependencyGraph:
 
 
 @dataclass
+class JobDoc:
+    """A job or service of the worker (``[tool.resource-engine] worker``)."""
+
+    name: str
+    kind: str  # job | service
+    runs: str  # the class (or function) it runs: TimerJob, ProcessFeed...
+    single: bool = False
+    every: str | None = None  # "1min", "5s"
+    at: str | None = None  # "03:00, 15:00"
+    cron: str | None = None  # "0 7 * * mon-fri"
+    timezone: str | None = None
+    description: str | None = None
+
+
+@dataclass
+class IntegrationDoc:
+    """A call to another system, read from a hook or an action's code."""
+
+    resource: str
+    point: str  # the hook point, or action:<name>
+    function: str  # the hook or action that leads to it
+    target: str  # the client module (httpx, boto3...) or the @external_effect function
+    marked: bool  # True: an @external_effect function
+    source: str | None = None
+    description: str | None = None  # what the hook or action does (its summary)
+
+
+@dataclass
 class DocumentationModel:
     """The documentation of a whole application: resources, actions, roles, events and templates."""
 
@@ -417,6 +464,10 @@ class DocumentationModel:
     emails: list[EmailTemplateDoc] = field(default_factory=list)
     documents: list[DocumentTemplateDoc] = field(default_factory=list)
     dependencies: DependencyGraph = field(default_factory=DependencyGraph)
+    jobs: list[JobDoc] = field(default_factory=list)
+    integrations: list[IntegrationDoc] = field(default_factory=list)
+    #: links to the code: ``https://host/repo/blob/main/{path}#L{line}``
+    source_url: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """The model as JSON-ready data."""

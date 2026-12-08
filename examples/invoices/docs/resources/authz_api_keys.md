@@ -16,6 +16,21 @@ Permissions
 | `update` | crud | Renames a key or changes its expiry. |
 | `revoke` | transition | Withdraw the key at once. |
 
+## Camps
+
+| Camp | Tipus | En crear | Descripció |
+|---|---|---|---|
+| `id` | `str` | — | Key id: the key starts with rek_<id>_ |
+| `name` | `str` | obligatori | — |
+| `roles` | `list[str]` | obligatori | — |
+| `tenant` | `str \| None` | opcional | — |
+| `status` | `str` | — | active or revoked |
+| `expires_at` | `datetime \| None` | opcional | — |
+| `last_used_at` | `datetime \| None` | — | Last request (to a minute) |
+| `created_at` | `datetime \| None` | — | — |
+| `created_by` | `str \| None` | — | — |
+| `key` | `str \| None` | — | The full key, only in the create response: store it now, it is not shown again |
+
 Auditoria: s'auditen els canvis i els intents denegats.
 
 ## Màquina d'estats
@@ -36,9 +51,9 @@ stateDiagram-v2
 | `active` (inicial) | Active | The key authenticates requests (until it expires). |
 | `revoked` (final) | Revoked | The key no longer authenticates. Final. |
 
-| Transició | Origen | Destí | Descripció |
-|---|---|---|---|
-| `revoke` | `active` | `revoked` | Withdraw the key at once. |
+| Transició | Origen | Destí | Descripció | Permís | Passos |
+|---|---|---|---|---|---|
+| `revoke` | `active` | `revoked` | Withdraw the key at once. | `authz_api_keys:transition:revoke` | — |
 
 ## Què passa en cada operació
 

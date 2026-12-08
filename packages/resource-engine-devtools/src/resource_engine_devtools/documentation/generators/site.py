@@ -44,6 +44,10 @@ def labels() -> dict[str, str]:
         "no_results": t("No results"),
         "generated": t("Generated from the code with Resource Engine"),
         "language": t("Language"),
+        "jobs": t("Background jobs"),
+        "integrations": t("Calls to other systems"),
+        "filter": t("Filter…"),
+        "other": t("Other resources"),
     }
 
 
@@ -117,7 +121,7 @@ def _render_site(
         or (asyncapi or {}).get("info", {}).get("title")
         or t("Functional documentation")
     )
-    md = _markdown()
+    md = _markdown(_foldable())
     nav = _navigation(model, set(pages))
     files: dict[str, str] = dict(documents)
     search: list[dict[str, str]] = []
@@ -140,7 +144,11 @@ def _render_site(
         search.append({"path": target, "title": heading, "text": _plain(text)[:4000]})
     files["assets/site.css"] = _asset("site.css")
     index = json.dumps(search, ensure_ascii=False)
-    script = _asset("site.js").replace("__NO_RESULTS__", json.dumps(LABELS["no_results"]))
+    script = (
+        _asset("site.js")
+        .replace("__NO_RESULTS__", json.dumps(LABELS["no_results"]))
+        .replace("__FILTER__", json.dumps(LABELS["filter"]))
+    )
     files["assets/site.js"] = f"window.SITE_SEARCH = {index};\n{script}"
     return files
 
@@ -173,7 +181,15 @@ def render_events(asyncapi: Mapping[str, Any]) -> str:
 # ----------------------------------------------------------------- helpers
 
 
-def _markdown() -> MarkdownIt:
+def _foldable() -> dict[str, str]:
+    """Headings whose content folds on the site, in the docs language:
+    ``section`` folds the whole section, ``children`` each of its subsections."""
+    sections = (t("Fields"), t("Code"))
+    children = (t("What happens in each operation"), t("Actions"), t("Domain events"))
+    return {**dict.fromkeys(sections, "section"), **dict.fromkeys(children, "children")}
+
+
+def _markdown(foldable: Mapping[str, str] | None = None) -> MarkdownIt:
     md = MarkdownIt("commonmark", {"html": False}).enable("table")
     # plain functions replace the default rules (markdown-it types them as methods)
     rules: dict[str, Any] = getattr(md.renderer, "rules")  # noqa: B009
@@ -200,7 +216,9 @@ def _markdown() -> MarkdownIt:
         seen[slug] = seen.get(slug, 0) + 1
         if seen[slug] > 1:
             slug = f"{slug}-{seen[slug]}"
-        return f'<{token.tag} id="{slug}">'
+        fold = (foldable or {}).get(tokens[idx + 1].content) if token.tag == "h2" else None
+        attribute = f' data-fold="{fold}"' if fold else ""
+        return f'<{token.tag} id="{slug}"{attribute}>'
 
     rules["fence"] = fence
     rules["heading_open"] = heading_open
@@ -260,11 +278,19 @@ def _navigation(model: DocumentationModel, pages: set[str]) -> list[NavItem]:
         ("dependencies.md", "dependencies"),
         ("permissions.md", "permissions"),
         ("events.md", "events"),
+        ("jobs.md", "jobs"),
+        ("integrations.md", "integrations"),
     ):
         if page in pages:
             items.append((page.removesuffix(".md") + ".html", LABELS[label], None))
-    resources = [(f"resources/{r.name}.html", r.name, r.doc.summary or "") for r in model.resources]
-    return [*items, ("", LABELS["resources"], resources)]
+    groups: dict[str | None, list[tuple[str, str, str]]] = {}
+    for r in model.resources:
+        entry = (f"resources/{r.name}.html", r.name, r.doc.summary or "")
+        groups.setdefault(r.area, []).append(entry)
+    if list(groups) == [None]:
+        return [*items, ("", LABELS["resources"], groups[None])]
+    ordered = sorted(groups.items(), key=lambda item: item[0] is None)
+    return [*items, *(("", area or LABELS["other"], entries) for area, entries in ordered)]
 
 
 def _page(
@@ -295,8 +321,9 @@ def _page(
         links.append("</ul></li>")
     mermaid = (
         f'<script type="module">import mermaid from {json.dumps(mermaid_url)};'
-        "mermaid.initialize({startOnLoad: true, flowchart: {useMaxWidth: false}, theme: matchMedia("
-        "'(prefers-color-scheme: dark)').matches ? 'dark' : 'default'});</script>"
+        "mermaid.initialize({startOnLoad: false, flowchart: {useMaxWidth: false}, "
+        "theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default'});"
+        "await mermaid.run();if (window.siteDiagrams) window.siteDiagrams();</script>"
         if mermaid_url and '<pre class="mermaid">' in body
         else ""
     )
@@ -308,7 +335,7 @@ def _page(
 <title>{html.escape(heading)} · {html.escape(title)}</title>
 <link rel="stylesheet" href="{root}assets/site.css">
 </head>
-<body data-root="{root}">
+<body data-root="{root}" data-page="{html.escape(current)}">
 <header><button id="menu-toggle" aria-controls="nav" aria-expanded="false">☰</button>
 <a class="brand" href="{root}index.html">{html.escape(title)}</a>
 <input id="search" type="search" placeholder="{LABELS["search"]}" aria-label="{LABELS["search"]}">

@@ -68,7 +68,10 @@ def _codes(names: Any) -> str:
 
 
 def render_resource(
-    r: ResourceDoc, audit_resource: str | None = None, graph: DependencyGraph | None = None
+    r: ResourceDoc,
+    audit_resource: str | None = None,
+    graph: DependencyGraph | None = None,
+    source_url: str | None = None,
 ) -> str:
     """The Markdown page of one resource."""
     out = [f"# {r.name}", ""]
@@ -83,6 +86,7 @@ def render_resource(
     ]
     for op in r.operations:
         out.append(f"| `{op.name}` | {op.kind} | {_cell(op.doc.summary) or '—'} |")
+    out += _fields(r)
     if r.view == "custom":
         out += ["", t("Read-only view: the records are computed by a query.")]
     elif r.view:
@@ -180,12 +184,19 @@ def render_resource(
             out.append(f"| `{s.id}`{flags} | {s.name} | {_cell(s.description) or '—'} |")
         out += [
             "",
-            f"| {t('Transition')} | {t('From')} | {t('To')} | {t('Description')} |",
-            "|---|---|---|---|",
+            f"| {t('Transition')} | {t('From')} | {t('To')} | {t('Description')} "
+            f"| {t('Permission')} | {t('Steps')} |",
+            "|---|---|---|---|---|---|",
         ]
         for tr in sm.transitions:
+            steps = (
+                f"[{t('what happens')}](#{_slug(t('Transition `{name}`', name=tr.event))})"
+                if _steps(r, "transition", tr.event)
+                else "—"
+            )
             out.append(
-                f"| `{tr.event}` | `{tr.source}` | `{tr.target}` | {_cell(tr.description) or '—'} |"
+                f"| `{tr.event}` | `{tr.source}` | `{tr.target}` | {_cell(tr.description) or '—'} "
+                f"| `{r.name}:transition:{tr.event}` | {steps} |"
             )
 
     timers = [timer for sm in r.state_machines for timer in sm.timers]
@@ -389,8 +400,68 @@ def render_resource(
     out += _lifecycle(r)
     if graph is not None:
         out += _dependencies_of(r.name, graph)
+    out += _code_section(r, source_url)
 
     return "\n".join(out) + "\n"
+
+
+def _fields(r: ResourceDoc) -> list[str]:
+    """The record's fields (its read schema), and which ones creating it needs."""
+    read = next((s for s in r.schemas if s.role == "read"), None)
+    if read is None or not read.fields:
+        return []
+    create = next((s for s in r.schemas if s.role == "create"), None)
+    on_create = {f.name: f.required for f in create.fields} if create else {}
+
+    def given(name: str) -> str:
+        if name not in on_create:
+            return "—"
+        return t("required") if on_create[name] else t("optional")
+
+    out = [
+        "",
+        f"## {t('Fields')}",
+        "",
+        f"| {t('Field')} | {t('Type')} | {t('On create')} | {t('Description')} |",
+        "|---|---|---|---|",
+    ]
+    for f in read.fields:
+        out.append(
+            f"| `{f.name}` | `{_cell(f.type)}` | {given(f.name)} | {_cell(f.description) or '—'} |"
+        )
+    return out
+
+
+def where(source: str | None, source_url: str | None) -> str | None:
+    """``path:line`` as a link to the code, when the site has a ``source_url``."""
+    if not source or not source_url:
+        return None
+    path, _, line = source.rpartition(":")
+    return f"[`{source}`]({source_url.format(path=path, line=line)})"
+
+
+def _code_section(r: ResourceDoc, source_url: str | None) -> list[str]:
+    """Where each part of the resource is defined in the code: only when the
+    site links to the code (``source_url``); the pages are functional otherwise."""
+    if not source_url:
+        return []
+    parts: list[tuple[str, str, str | None]] = [(t("Resource"), r.qualname, r.source)]
+    parts += [
+        (t("State machine `{name}`", name=sm.machine or sm.state_field), sm.qualname, sm.source)
+        for sm in r.state_machines
+    ]
+    parts += [(t("Action `{name}`", name=a.name), a.qualname, a.source) for a in r.actions]
+    parts += [(t("Event `{name}`", name=e.name), e.qualname, e.source) for e in r.events]
+    parts += [(t("Hook `{point}`", point=h.point), h.qualname, h.source) for h in r.hooks]
+    linked = any(source for *_, source in parts)
+    header = f"| {t('Part')} | Python |" + (f" {t('Source')} |" if linked else "")
+    out = ["", f"## {t('Code')}", "", header, "|---|---|" + ("---|" if linked else "")]
+    for label, qualname, source in parts:
+        row = f"| {label} | `{qualname}` |"
+        if linked:
+            row += f" {where(source, source_url) or '—'} |"
+        out.append(row)
+    return out
 
 
 # ------------------------------------------------- what happens in each operation
@@ -475,56 +546,63 @@ def _lifecycle(r: ResourceDoc) -> list[str]:
             "already saved: an error is logged, but it doesn't undo the change."
         ),
     ]
-    for kind, title, qualifier, _schema in _steps_for(r):
-        validates = kind in ("create", "update", "transition", "action")
-        before = _hooks_at(r, f"before_{kind}", qualifier)
-        after = _hooks_at(r, f"after_{kind}", qualifier)
-        checks = (
-            _hooks_at(r, "before_validate", None) + _hooks_at(r, "after_validate", None)
-            if validates
-            else []
-        )
-        point_key = f"action:{qualifier}" if kind == "action" else None
-        mails = [
-            e
-            for e in r.emails
-            if e.point in {h.point for h in before + after + checks}
-            or (point_key and e.point == point_key)
-        ]
-        required = [s.name for s in r.documents if qualifier and qualifier in s.required_for]
-        if not (before or after or checks or mails or required):
-            continue
-        # (sentence for the list, short label for the diagram)
-        steps: list[tuple[str, str]] = []
-        if validates:
-            text = t("The input is validated")
-            steps.append(
-                (text + "".join(f"; {_hook_text(h)}" for h in checks) + ".", t("Validate"))
-            )
-        if required:
-            steps.append((
-                t("A document must be available in {slots}.", slots=_codes(required)),
-                t("Document {slots}", slots=", ".join(required)),
-            ))  # fmt: skip
-        steps += [(t("Before saving: {hook}", hook=_hook_text(h)), _hook_label(h)) for h in before]
-        steps.append(_mutation(kind))
-        steps += [
-            (t("Before the commit: {hook}", hook=_hook_text(h)), _hook_label(h)) for h in after
-        ]
-        committed = t("The change is committed, with the audit entry and the events.")
-        steps.append((committed, _commit()))
-        for e in mails:
-            link = f"[`{e.template}`](../emails.md#{_slug(e.template)})" if e.template else ""
-            sent = t("After the commit: the email {email} is sent to `{to}`.", email=link, to=e.to)
-            steps.append((sent, t("Email {name}", name=e.template or "").strip()))
-        out += ["", f"### {title}", ""]
-        out += [f"{i}. {text}" for i, (text, _) in enumerate(steps, 1)]
-        out += ["", "```mermaid", _flow([label for _, label in steps]), "```"]
     commit = [h for h in r.hooks if h.point == "after_commit"]
     if commit:
         out += ["", t("After any committed change of this resource:"), ""]
         out += [f"- {_hook_text(h)}" for h in commit]
+    for kind, title, qualifier, _schema in _steps_for(r):
+        steps = _steps(r, kind, qualifier)
+        if not steps:
+            continue
+        out += ["", f"### {title}", ""]
+        out += [f"{i}. {text}" for i, (text, _) in enumerate(steps, 1)]
+        out += ["", "```mermaid", _flow([label for _, label in steps]), "```"]
     return out
+
+
+def _steps(r: ResourceDoc, kind: str, qualifier: str | None) -> list[tuple[str, str]]:
+    """What runs in one write operation, as ``(sentence, diagram label)``;
+    empty when nothing but the change itself happens."""
+    if not r.hooks and not r.emails:
+        return []
+    validates = kind in ("create", "update", "transition", "action")
+    before = _hooks_at(r, f"before_{kind}", qualifier)
+    after = _hooks_at(r, f"after_{kind}", qualifier)
+    checks = (
+        _hooks_at(r, "before_validate", None) + _hooks_at(r, "after_validate", None)
+        if validates
+        else []
+    )
+    point_key = f"action:{qualifier}" if kind == "action" else None
+    mails = [
+        e
+        for e in r.emails
+        if e.point in {h.point for h in before + after + checks}
+        or (point_key and e.point == point_key)
+    ]
+    required = [s.name for s in r.documents if qualifier and qualifier in s.required_for]
+    if not (before or after or checks or mails or required):
+        return []
+    # (sentence for the list, short label for the diagram)
+    steps: list[tuple[str, str]] = []
+    if validates:
+        text = t("The input is validated")
+        steps.append((text + "".join(f"; {_hook_text(h)}" for h in checks) + ".", t("Validate")))
+    if required:
+        steps.append((
+            t("A document must be available in {slots}.", slots=_codes(required)),
+            t("Document {slots}", slots=", ".join(required)),
+        ))  # fmt: skip
+    steps += [(t("Before saving: {hook}", hook=_hook_text(h)), _hook_label(h)) for h in before]
+    steps.append(_mutation(kind))
+    steps += [(t("Before the commit: {hook}", hook=_hook_text(h)), _hook_label(h)) for h in after]
+    committed = t("The change is committed, with the audit entry and the events.")
+    steps.append((committed, _commit()))
+    for e in mails:
+        link = f"[`{e.template}`](../emails.md#{_slug(e.template)})" if e.template else ""
+        sent = t("After the commit: the email {email} is sent to `{to}`.", email=link, to=e.to)
+        steps.append((sent, t("Email {name}", name=e.template or "").strip()))
+    return steps
 
 
 def _hook_label(h: Any) -> str:
@@ -553,7 +631,8 @@ def _flow(labels: list[str]) -> str:
 
 
 def _slug(text: str) -> str:
-    return re.sub(r"[^\w]+", "-", text.lower()).strip("-")
+    """A heading's anchor, as GitHub and the site make it (without backticks)."""
+    return re.sub(r"[^\w]+", "-", text.replace("`", "").lower()).strip("-")
 
 
 # ------------------------------------------------------------------ pages
@@ -645,25 +724,22 @@ def render_documents(model: DocumentationModel) -> str:
 def render_markdown(model: DocumentationModel) -> dict[str, str]:
     """Return ``{relative_path: content}``."""
     pages = {
-        f"resources/{r.name}.md": render_resource(r, model.audit_resource, model.dependencies)
+        f"resources/{r.name}.md": render_resource(
+            r, model.audit_resource, model.dependencies, model.source_url
+        )
         for r in model.resources
     }
-    index = [
-        f"# {t('Resource catalogue')}",
-        "",
-        f"| {t('Resource')} | {t('Description')} | {t('Operations')} | {t('State machines')} |",
-        "|---|---|---|---|",
-    ]
+    index = [f"# {t('Resource catalogue')}", "", _in_numbers(model)]
+    areas: dict[str | None, list[ResourceDoc]] = {}
     for r in model.resources:
-        ops = _codes(o.name for o in r.operations)
-        machines = ", ".join(
-            f"[{sm.machine or sm.state_field}](state-machines.md#{_anchor(r.name, sm)})"
-            for sm in r.state_machines
-        )
-        index.append(
-            f"| [{r.name}](resources/{r.name}.md) | {_cell(r.doc.summary) or '—'} | {ops} "
-            f"| {machines or '—'} |"
-        )
+        areas.setdefault(r.area, []).append(r)
+    if list(areas) == [None]:
+        index += _catalogue(model.resources)
+    else:
+        for area, resources in sorted(areas.items(), key=lambda item: item[0] is None):
+            index += ["", f"## {area or t('Other resources')}"]
+            index += _catalogue(resources)
+    index.append("")
     if any(r.state_machines for r in model.resources):
         index += ["", t("Every state diagram: [state machines](state-machines.md).")]
         pages["state-machines.md"] = render_state_machines(model)
@@ -676,11 +752,140 @@ def render_markdown(model: DocumentationModel) -> dict[str, str]:
     if model.dependencies.edges:
         index += ["", t("How the resources depend on each other: [dependencies](dependencies.md).")]
         pages["dependencies.md"] = render_dependency_page(model.dependencies)
+    if model.jobs:
+        index += ["", t("What runs in the background: [jobs](jobs.md).")]
+        pages["jobs.md"] = render_jobs(model)
+    if model.integrations:
+        index += ["", t("The calls to other systems: [integrations](integrations.md).")]
+        pages["integrations.md"] = render_integrations(model)
     if model.system_roles:
         index += ["", t("See also the [permission matrix](permissions.md).")]
         pages["permissions.md"] = render_permissions(model)
     pages["index.md"] = "\n".join(index) + "\n"
     return pages
+
+
+def _catalogue(resources: list[ResourceDoc]) -> list[str]:
+    out = [
+        "",
+        f"| {t('Resource')} | {t('Description')} | {t('Operations')} | {t('State machines')} |",
+        "|---|---|---|---|",
+    ]
+    for r in resources:
+        ops = _codes(o.name for o in r.operations)
+        machines = ", ".join(
+            f"[{sm.machine or sm.state_field}](state-machines.md#{_anchor(r.name, sm)})"
+            for sm in r.state_machines
+        )
+        out.append(
+            f"| [{r.name}](resources/{r.name}.md) | {_cell(r.doc.summary) or '—'} | {ops} "
+            f"| {machines or '—'} |"
+        )
+    return out
+
+
+def _in_numbers(model: DocumentationModel) -> str:
+    """One line with the size of the application, from what it declares."""
+    consumers = [n for n in model.dependencies.nodes if n.kind == "consumer"]
+    counts = [
+        (t("Resources"), len(model.resources)),
+        (t("Operations"), sum(len(r.operations) for r in model.resources)),
+        (t("State machines"), sum(len(r.state_machines) for r in model.resources)),
+        (t("Domain events"), sum(len(r.events) for r in model.resources)),
+        (t("Consumers"), len(consumers)),
+        (t("Emails"), len(model.emails)),
+        (t("Background jobs"), len(model.jobs)),
+        (t("Calls to other systems"), len(model.integrations)),
+    ]
+    return " · ".join(f"{label}: **{count}**" for label, count in counts if count)
+
+
+def render_jobs(model: DocumentationModel) -> str:
+    """The worker's jobs and services (``[tool.resource-engine] worker``)."""
+    out = [
+        f"# {t('Background jobs')}",
+        "",
+        t(
+            "What the worker (`resource-engine worker`) runs besides the requests: periodic "
+            "jobs and long-running services."
+        ),
+        "",
+        f"| {t('Job')} | {t('Runs')} | {t('When')} | {t('One worker at a time')} "
+        f"| {t('Description')} |",
+        "|---|---|---|---|---|",
+    ]
+    for job in model.jobs:
+        out.append(
+            f"| `{job.name}` | `{job.runs}` | {_when(job)} | {_yes(job.single)} "
+            f"| {_cell(job.description) or _engine_job(job.runs) or '—'} |"
+        )
+    return "\n".join(out) + "\n"
+
+
+def _engine_job(runs: str) -> str | None:
+    """What the engine's own jobs do, for the jobs page."""
+    return {
+        "TimerJob": t("Runs the automatic transitions that are due."),
+        "ProcessFeed": t("Delivers the committed events to the processes and the emails."),
+        "OutboxRelay": t("Publishes the committed events to the message broker."),
+        "MessageConsumer": t("Receives the events of other applications from the broker."),
+        "ExportJobs": t("Writes the requested exports."),
+        "MessagingJanitor": t("Removes old entries of the inbox and the outbox."),
+        "AuditJanitor": t("Removes audit entries older than their retention."),
+        "DocumentJanitor": t("Expires unfinished uploads and removes deleted and orphan files."),
+        "IdempotencyJanitor": t("Removes expired idempotency keys."),
+    }.get(runs)
+
+
+def _when(job: Any) -> str:
+    zone = f" ({job.timezone})" if job.timezone else ""
+    if job.kind == "service":
+        return t("always running")
+    if job.every:
+        return t("every {interval}", interval=job.every)
+    if job.at:
+        return t("at {times}", times=job.at) + zone
+    return t("on the schedule `{cron}`", cron=job.cron) + zone
+
+
+def render_integrations(model: DocumentationModel) -> str:
+    """The calls to other systems, read from hooks, actions and consumers."""
+    linked = bool(model.source_url) and any(i.source for i in model.integrations)
+    out = [
+        f"# {t('Calls to other systems')}",
+        "",
+        t(
+            "Read from the code of the hooks, actions and consumers: the clients of other "
+            "systems they use (`httpx`, `boto3`…) and the functions marked "
+            "`@external_effect`. Calls the code makes in other ways don't appear."
+        ),
+        "",
+        f"| {t('From')} | {t('When')} | {t('What it does')} | {t('Calls')} |"
+        + (f" {t('Source')} |" if linked else ""),
+        "|---|---|---|---|" + ("---|" if linked else ""),
+    ]
+    resources = {r.name for r in model.resources}
+    for i in model.integrations:
+        origin = (
+            f"[{i.resource}](resources/{i.resource}.md)" if i.resource in resources else i.resource
+        )
+        when = (
+            t("on the event `{name}`", name=i.point.removeprefix("event:"))
+            if i.point.startswith("event:")
+            else _point_label(i.point)
+        )
+        if i.marked and i.target == i.function:  # the hook itself is the call
+            calls = t("another system (marked `@external_effect`)")
+        elif i.marked:
+            calls = t("`{name}` (marked `@external_effect`)", name=i.target)
+        else:
+            calls = f"`{i.target}`"
+        does = _cell(i.description) or t("no description")
+        row = f"| {origin} | {when} | {does} | {calls} |"
+        if linked:
+            row += f" {where(i.source, model.source_url) or '—'} |"
+        out.append(row)
+    return "\n".join(out) + "\n"
 
 
 def render_permissions(model: DocumentationModel) -> str:
@@ -805,8 +1010,14 @@ def _detail(edge: EdgeDoc) -> str:
     return detail
 
 
+#: relations between records, and what code and events tie resources together
+DATA_KINDS = ("references", "links", "view_of", "extends")
+EXECUTION_KINDS = (*("publishes", "reacts", "consumes", "emails", "documents", "reads", "writes"),)
+
+
 def render_dependency_page(graph: DependencyGraph) -> str:
-    """The dependencies page: the whole graph and its edges."""
+    """The dependencies page: the data relations, then what events and code
+    tie the resources together, each with its diagram and edges."""
     out = [
         f"# {t('Dependencies')}",
         "",
@@ -815,20 +1026,43 @@ def render_dependency_page(graph: DependencyGraph) -> str:
             "Solid arrows are declared; dashed ones were read from hooks, actions and "
             "handlers. Each resource page shows its own part."
         ),
-        "",
     ]
-    if len(graph.nodes) <= MAX_DIAGRAM_NODES:
-        out += ["```mermaid", render_dependencies(graph, words=_words()), "```", ""]
-    else:
-        out += [
+    sections = (
+        (
+            t("Data relations"),
+            t("References between records, many-to-many relations, views and subtypes."),
+            graph.only(DATA_KINDS),
+        ),
+        (
+            t("Events and code"),
             t(
-                "The graph has {count} nodes, too many for one diagram: each resource page "
-                "draws its own.",
-                count=len(graph.nodes),
+                "Events published and who reacts to them, emails and documents requested, "
+                "and records other resources' code reads or writes."
             ),
-            "",
-        ]
-    out += [
+            graph.only(EXECUTION_KINDS),
+        ),
+    )
+    for title, intro, part in sections:
+        if not part.edges:
+            continue
+        out += ["", f"## {title}", "", intro, ""]
+        if len(part.nodes) <= MAX_DIAGRAM_NODES:
+            out += ["```mermaid", render_dependencies(part, words=_words()), "```", ""]
+        else:
+            out += [
+                t(
+                    "The graph has {count} nodes, too many for one diagram: each resource "
+                    "page draws its own.",
+                    count=len(part.nodes),
+                ),
+                "",
+            ]
+        out += _edges(part)
+    return "\n".join(out) + "\n"
+
+
+def _edges(graph: DependencyGraph) -> list[str]:
+    out = [
         f"| {t('From')} | {t('Relation')} | {t('To')} | {t('Detail')} |",
         "|---|---|---|---|",
     ]
@@ -843,7 +1077,7 @@ def render_dependency_page(graph: DependencyGraph) -> str:
             f"| {_node_link(source, 'resources/')} | {_kind(edge.kind)} "
             f"| {_node_link(target, 'resources/')} | {_detail(edge) or '—'} |"
         )
-    return "\n".join(out) + "\n"
+    return out
 
 
 def _dependencies_of(name: str, graph: DependencyGraph) -> list[str]:

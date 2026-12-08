@@ -7,6 +7,8 @@ import inspect
 import types
 import typing
 from collections.abc import Iterable
+from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel
@@ -28,6 +30,8 @@ from resource_engine_devtools.documentation.model import (
     FieldDoc,
     FollowUpDoc,
     HookDoc,
+    IntegrationDoc,
+    JobDoc,
     OperationDoc,
     PrintoutDoc,
     ReactionDoc,
@@ -98,7 +102,23 @@ def _schema_doc(role: str, schema: type[BaseModel]) -> SchemaDoc:
     return SchemaDoc(name=schema.__name__, role=role, fields=fields, doc=parse_doc(schema))
 
 
-def _event_doc(event: type) -> EventDoc:
+def _source(obj: Any, root: Path | None) -> str | None:
+    """``path:line`` of ``obj``'s definition, relative to ``root`` (``None``
+    outside the project, or without a root)."""
+    if root is None:
+        return None
+    try:
+        obj = inspect.unwrap(obj)
+        path = Path(inspect.getsourcefile(obj) or "").resolve()
+        line = inspect.getsourcelines(obj)[1]
+    except (OSError, TypeError):
+        return None
+    if not path.is_relative_to(root):
+        return None
+    return f"{path.relative_to(root).as_posix()}:{line}"
+
+
+def _event_doc(event: type, root: Path | None = None) -> EventDoc:
     hints = typing.get_type_hints(event)
     fields = [
         FieldDoc(
@@ -115,6 +135,7 @@ def _event_doc(event: type) -> EventDoc:
         qualname=_qualname(event),
         doc=parse_doc(inspect.cleandoc(text)) if text else DocText(),
         fields=fields,
+        source=_source(event, root),
     )
 
 
@@ -164,7 +185,7 @@ def _qualname(obj: Any) -> str:
     return f"{getattr(obj, '__module__', '?')}.{getattr(obj, '__qualname__', repr(obj))}"
 
 
-def _resource_doc(d: ResourceDefinition) -> ResourceDoc:
+def _resource_doc(d: ResourceDefinition, root: Path | None = None) -> ResourceDoc:
     base = f"/{d.name}"
     operations: list[OperationDoc] = []
     for op in d.operations:
@@ -226,6 +247,7 @@ def _resource_doc(d: ResourceDefinition) -> ResourceDoc:
                 ],
                 since_field=m.since_field,
                 machine=m.name,
+                source=_source(m.machine_cls, root),
             )
         )
     if d.machine is not None:
@@ -255,6 +277,7 @@ def _resource_doc(d: ResourceDefinition) -> ResourceDoc:
                 doc=doc,
                 input_schema=a.input_schema.__name__ if a.input_schema else None,
                 output_schema=a.output_schema.__name__ if a.output_schema else None,
+                source=_source(a.action_cls, root),
             )
         )
         operations.append(
@@ -278,6 +301,7 @@ def _resource_doc(d: ResourceDefinition) -> ResourceDoc:
             qualname=_qualname(fn),
             external_effect=has_external_effect(fn),
             doc=parse_doc(fn),
+            source=_source(fn, root),
         )
         for key, fns in d.hooks.items()
         for fn in fns
@@ -308,7 +332,7 @@ def _resource_doc(d: ResourceDefinition) -> ResourceDoc:
         audit=d.audited,
         audit_reads=d.audit_reads,
         audit_exclude=list(d.audit_exclude),
-        events=[_event_doc(e) for e in d.events],
+        events=[_event_doc(e, root) for e in d.events],
         references=[_reference_doc(r) for r in d.references.values()],
         correlation=getattr(d.resource_cls, "correlation", None)
         if getattr(d.resource_cls, "reacts", None)
@@ -328,6 +352,7 @@ def _resource_doc(d: ResourceDefinition) -> ResourceDoc:
             )
             for slot in d.document_slots.values()
         ],
+        source=_source(d.resource_cls, root),
     )
 
 
@@ -339,11 +364,17 @@ def introspect(
     email_prefix: str = "email/",
     document_prefix: str = "documents/",
     consumers: Iterable[Any] = (),
+    root: Path | None = None,
+    runner: Any = None,
+    source_url: str | None = None,
 ) -> DocumentationModel:
     """``authz``: an ``AuthzConfig`` to document system roles (permission matrix).
     ``templates``: the application's ``TemplateRenderer``, to show the emails
     and the documents generated from templates. ``consumers``: the
-    application's ``EventRouter`` objects, for the dependency graph."""
+    application's ``EventRouter`` objects, for the dependency graph.
+    ``root``: the project folder, to record where each part is defined.
+    ``runner``: the worker's ``JobRunner``, for the jobs page. ``source_url``:
+    links to the code, ``https://…/blob/main/{path}#L{line}``."""
     from resource_engine.authz import Catalog
     from resource_engine.integration import FIELD_KINDS, names_field
 
@@ -368,7 +399,8 @@ def introspect(
             }
         )
         roles.append(SystemRoleDoc(role.name, role.description, list(role.grants), covered))
-    resources = [_resource_doc(d) for d in registry]
+    consumers = list(consumers)
+    resources = [_resource_doc(d, root) for d in registry]
     by_name = {r.name: r for r in resources}
     for d in registry:
         if d.parent is not None and d.parent.name in by_name and d.identity:
@@ -413,7 +445,112 @@ def introspect(
         emails=emails,
         documents=documents,
         dependencies=build_graph(registry, resources, consumers),
+        jobs=_jobs(runner),
+        integrations=_integrations(registry, consumers, root),
+        source_url=source_url,
     )
+
+
+def _integrations(
+    registry: ResourceRegistry, consumers: list[Any], root: Path | None
+) -> list[IntegrationDoc]:
+    """The calls to other systems that hooks, actions and consumers make,
+    read from their code (``hooks_check.external_calls``)."""
+    from resource_engine_devtools.emails import _code
+    from resource_engine_devtools.hooks_check import external_calls
+
+    def where(path: str, line: int) -> str | None:
+        if root is None:
+            return None
+        resolved = Path(path).resolve()
+        if not resolved.is_relative_to(root):
+            return None
+        return f"{resolved.relative_to(root).as_posix()}:{line}"
+
+    found: list[IntegrationDoc] = []
+    for d in registry:
+        if d.resource_cls.__module__.startswith("resource_engine."):
+            continue
+        for point, fn, extra in _code(d):
+            name = str(getattr(fn, "__qualname__", None) or getattr(fn, "__name__", "?"))
+            summary = _summary(fn, extra)
+            if has_external_effect(fn):  # the hook itself is the call to another system
+                found.append(
+                    IntegrationDoc(d.name, point, name, name, True, _source(fn, root), summary)
+                )
+            for target, marked, path, line in external_calls(fn, extra):
+                found.append(
+                    IntegrationDoc(d.name, point, name, target, marked, where(path, line), summary)
+                )
+    for index, router in enumerate(consumers, start=1):
+        consumer = getattr(router, "name", None) or f"consumer {index}"
+        for event in router.event_types:
+            for handler in router.handlers(event):
+                for target, marked, path, line in external_calls(handler):
+                    name = str(getattr(handler, "__qualname__", None) or repr(handler))
+                    found.append(
+                        IntegrationDoc(
+                            consumer,
+                            f"event:{event}",
+                            name,
+                            target,
+                            marked,
+                            where(path, line),
+                            parse_doc(handler).summary,
+                        )
+                    )
+    return found
+
+
+def _summary(fn: Any, extra: Any) -> str | None:
+    """What a hook does, or an action (from its class's docstring)."""
+    owner = (extra or {}).get("self")
+    return parse_doc(owner if owner is not None else fn).summary
+
+
+def _jobs(runner: Any) -> list[JobDoc]:
+    """The worker's jobs and services, with their schedule."""
+    if runner is None:
+        return []
+    out: list[JobDoc] = []
+    for job in getattr(runner, "jobs", {}).values():
+        target = getattr(job.run, "__self__", job.run)
+        doc = JobDoc(job.name, "job", _runs(target), job.single, description=_app_summary(target))
+        text = job.schedule.text if job.schedule is not None else ""
+        if job.schedule is None:
+            doc.every = _duration(timedelta(seconds=job.every))
+        elif text.startswith("cron "):
+            doc.cron = text.removeprefix("cron ")
+        else:
+            doc.at = text.removeprefix("at ")
+        if job.schedule is not None:
+            doc.timezone = str(job.schedule.timezone)
+        out.append(doc)
+    for service in getattr(runner, "services", {}).values():
+        out.append(
+            JobDoc(
+                service.name,
+                "service",
+                _runs(service.target),
+                description=_app_summary(service.target),
+            )
+        )
+    return out
+
+
+def _runs(target: Any) -> str:
+    if inspect.isfunction(target) or isinstance(target, type):
+        return str(target.__name__)
+    return type(target).__name__
+
+
+def _app_summary(target: Any) -> str | None:
+    """The first line of the docstring of the application's own job class;
+    the engine's jobs are named by their class on the page instead."""
+    cls = target if isinstance(target, type) or inspect.isfunction(target) else type(target)
+    if (getattr(cls, "__module__", "") or "").startswith("resource_engine"):
+        return None
+    return parse_doc(cls).summary
 
 
 def _emails(

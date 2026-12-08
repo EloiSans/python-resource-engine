@@ -639,15 +639,22 @@ msgstr "Transiciones encadenadas"
 msgid "Runs"
 msgstr "Se ejecuta"
 
-msgid "Each one runs in the same transaction as the transition that sets it off, as the system principal, when the record's state and guards allow it; otherwise it is skipped."
-msgstr "Cada una se ejecuta en la misma transacción que la transición que la desencadena, como principal del sistema, cuando el estado del registro y las guardas lo permiten; si no, se omite."
+msgid ""
+"Each one runs in the same transaction as the transition that sets it off, as the system "
+"principal, when the record's state and guards allow it; otherwise it is skipped."
+msgstr ""
+"Cada una se ejecuta en la misma transacción que la transición que la desencadena, como principal "
+"del sistema, cuando el estado del registro y las guardas lo permiten; si no, se omite."
 
+#, python-brace-format
 msgid "Follow-up transitions: {rules}."
 msgstr "Transiciones encadenadas: {rules}."
 
+#, python-brace-format
 msgid "after `{event}`"
 msgstr "después de `{event}`"
 
+#, python-brace-format
 msgid "on entering `{state}`"
 msgstr "al entrar en `{state}`"
 
@@ -657,8 +664,14 @@ msgstr "Dependencias"
 msgid "Detail"
 msgstr "Detalle"
 
-msgid "How the resources depend on each other, on events, consumers and templates. Solid arrows are declared; dashed ones were read from hooks, actions and handlers. Each resource page shows its own part."
-msgstr "Cómo dependen los recursos unos de otros, de los eventos, de los consumidores y de las plantillas. Las flechas continuas están declaradas; las discontinuas se han leído de los hooks, las acciones y los manejadores. Cada página de recurso muestra su parte."
+msgid ""
+"How the resources depend on each other, on events, consumers and templates. Solid arrows are "
+"declared; dashed ones were read from hooks, actions and handlers. Each resource page shows its "
+"own part."
+msgstr ""
+"Cómo dependen los recursos unos de otros, de los eventos, de los consumidores y de las "
+"plantillas. Las flechas continuas están declaradas; las discontinuas se han leído de los hooks, "
+"las acciones y los manejadores. Cada página de recurso muestra su parte."
 
 msgid "How the resources depend on each other: [dependencies](dependencies.md)."
 msgstr "Cómo dependen los recursos unos de otros: [dependencias](dependencies.md)."
@@ -666,8 +679,11 @@ msgstr "Cómo dependen los recursos unos de otros: [dependencias](dependencies.m
 msgid "See [all dependencies](../dependencies.md)."
 msgstr "Consulta [todas las dependencias](../dependencies.md)."
 
+#, python-brace-format
 msgid "The graph has {count} nodes, too many for one diagram: each resource page draws its own."
-msgstr "El grafo tiene {count} nodos, demasiados para un solo diagrama: cada página de recurso dibuja el suyo."
+msgstr ""
+"El grafo tiene {count} nodos, demasiados para un solo diagrama: cada página de recurso dibuja el "
+"suyo."
 
 msgid "Used by"
 msgstr "Lo usan"
@@ -722,3 +738,157 @@ msgstr "consumidor"
 
 msgid "sets off"
 msgstr "desencadena"
+
+msgid "Background jobs"
+msgstr "Tareas en segundo plano"
+
+msgid "Calls"
+msgstr "Llama a"
+
+msgid "Calls to other systems"
+msgstr "Llamadas a otros sistemas"
+
+msgid "Code"
+msgstr "Código"
+
+msgid "Consumers"
+msgstr "Consumidores"
+
+msgid "Data relations"
+msgstr "Relaciones entre datos"
+
+msgid "Delivers the committed events to the processes and the emails."
+msgstr "Entrega los eventos confirmados a los procesos y a los correos."
+
+#, python-brace-format
+msgid "Event `{name}`"
+msgstr "Evento `{name}`"
+
+msgid "Events and code"
+msgstr "Eventos y código"
+
+msgid ""
+"Events published and who reacts to them, emails and documents requested, and records other "
+"resources' code reads or writes."
+msgstr ""
+"Los eventos publicados y quién reacciona a ellos, los correos y documentos solicitados, y los "
+"registros que lee o escribe el código de otros recursos."
+
+msgid "Expires unfinished uploads and removes deleted and orphan files."
+msgstr "Hace caducar las subidas inacabadas y elimina los archivos borrados y huérfanos."
+
+msgid "Fields"
+msgstr "Campos"
+
+msgid "Filter…"
+msgstr "Filtrar…"
+
+#, python-brace-format
+msgid "Hook `{point}`"
+msgstr "Hook `{point}`"
+
+msgid "Job"
+msgstr "Tarea"
+
+msgid "On create"
+msgstr "Al crear"
+
+msgid "One worker at a time"
+msgstr "Un solo worker a la vez"
+
+msgid "Other resources"
+msgstr "Otros recursos"
+
+msgid "Part"
+msgstr "Parte"
+
+msgid "Permission"
+msgstr "Permiso"
+
+msgid "Publishes the committed events to the message broker."
+msgstr "Publica los eventos confirmados en el broker de mensajes."
+
+msgid ""
+"Read from the code of the hooks, actions and consumers: the clients of other systems they use "
+"(`httpx`, `boto3`…) and the functions marked `@external_effect`. Calls the code makes in other "
+"ways don't appear."
+msgstr ""
+"Leídas del código de los hooks, las acciones y los consumidores: los clientes de otros sistemas "
+"que usan (`httpx`, `boto3`…) y las funciones marcadas con `@external_effect`. Las llamadas que el"
+" código hace de otras formas no aparecen."
+
+msgid "Receives the events of other applications from the broker."
+msgstr "Recibe del broker los eventos de otras aplicaciones."
+
+msgid "References between records, many-to-many relations, views and subtypes."
+msgstr "Referencias entre registros, relaciones muchos a muchos, vistas y subtipos."
+
+msgid "Removes audit entries older than their retention."
+msgstr "Elimina las entradas de auditoría más antiguas que su retención."
+
+msgid "Removes expired idempotency keys."
+msgstr "Elimina las claves de idempotencia caducadas."
+
+msgid "Removes old entries of the inbox and the outbox."
+msgstr "Elimina las entradas antiguas de la inbox y la outbox."
+
+msgid "Runs the automatic transitions that are due."
+msgstr "Ejecuta las transiciones automáticas que han vencido."
+
+msgid "Source"
+msgstr "Fuente"
+
+msgid "Steps"
+msgstr "Pasos"
+
+msgid "The calls to other systems: [integrations](integrations.md)."
+msgstr "Las llamadas a otros sistemas: [integraciones](integrations.md)."
+
+msgid "What runs in the background: [jobs](jobs.md)."
+msgstr "Lo que se ejecuta en segundo plano: [tareas](jobs.md)."
+
+msgid ""
+"What the worker (`resource-engine worker`) runs besides the requests: periodic jobs and long-"
+"running services."
+msgstr ""
+"Lo que ejecuta el worker (`resource-engine worker`) además de las peticiones: tareas periódicas y"
+" servicios de larga duración."
+
+msgid "Writes the requested exports."
+msgstr "Escribe las exportaciones solicitadas."
+
+#, python-brace-format
+msgid "`{name}` (marked `@external_effect`)"
+msgstr "`{name}` (marcada con `@external_effect`)"
+
+msgid "always running"
+msgstr "siempre en marcha"
+
+#, python-brace-format
+msgid "at {times}"
+msgstr "a las {times}"
+
+#, python-brace-format
+msgid "every {interval}"
+msgstr "cada {interval}"
+
+#, python-brace-format
+msgid "on the event `{name}`"
+msgstr "con el evento `{name}`"
+
+#, python-brace-format
+msgid "on the schedule `{cron}`"
+msgstr "según la programación `{cron}`"
+
+msgid "optional"
+msgstr "opcional"
+
+msgid "required"
+msgstr "obligatorio"
+
+msgid "what happens"
+msgstr "qué pasa"
+
+msgid "another system (marked `@external_effect`)"
+msgstr "otro sistema (marcado con `@external_effect`)"
+

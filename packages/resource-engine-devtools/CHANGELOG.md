@@ -6,6 +6,7 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- The documentation reads as an application reference, still built only from what the code declares. The catalogue opens with the application in numbers and groups resources by their `Business area:` (in the menu too). Resource pages get a table of the record's fields and which ones creating it needs, and each transition shows its permission and links to its steps. The dependencies page separates the data relations from the events and code. A jobs page lists the worker's jobs and schedules (`[tool.resource-engine] worker`), and an integrations page the calls to other systems read from hooks, actions and consumers. On the site, state diagrams are clickable (a state or transition shows its row), dependency diagrams open or filter by a node, long sections fold and long tables get a filter. `--source-url` (or `[tool.resource-engine] source_url`) adds a Code section linking each part to its line. `docs validate` reports links that point nowhere (RE-D012). All in English, Catalan and Spanish ([documentation site](https://eloisans.github.io/python-resource-engine/docs-site.html))
 - `resource-engine scaffold slot --extension .pdf` (and the `scaffold_slot` MCP tool's `extensions`) limits the slot's file names; `inspect`, the generated docs and the AI context show them. The TypeScript client knows RE-E609
 ## 0.1.3 (2026-12-07)
 

@@ -20,6 +20,23 @@ Permissions
 | `update` | crud | Changes an access policy. |
 | `delete` | crud | Deletes an access policy. |
 
+## Camps
+
+| Camp | Tipus | En crear | Descripció |
+|---|---|---|---|
+| `id` | `str` | — | Policy id |
+| `name` | `str` | obligatori | Short name |
+| `description` | `str \| None` | opcional | What it allows or denies |
+| `effect` | `str` | obligatori | allow or deny |
+| `subjects` | `dict[str, Any]` | obligatori | Who it applies to |
+| `actions` | `list[str]` | obligatori | Action patterns |
+| `condition` | `Any` | opcional | Condition (JSON) |
+| `enabled` | `bool` | opcional | Whether it is evaluated |
+| `created_at` | `datetime \| None` | — | Creation time |
+| `created_by` | `str \| None` | — | Who created it |
+| `updated_at` | `datetime \| None` | — | Last change |
+| `updated_by` | `str \| None` | — | Who changed it last |
+
 Auditoria: s'auditen els canvis i els intents denegats.
 
 ## Esdeveniments de domini
@@ -36,6 +53,10 @@ Policies or role assignments changed: caches must be refreshed.
 ## Què passa en cada operació
 
 Els passos **abans de confirmar** són dins la transacció: si un falla, el canvi es rebutja i no es desa res. Els passos **després de confirmar** s'executen amb el canvi ja desat: un error queda registrat, però no el desfà.
+
+Després de qualsevol canvi confirmat d'aquest recurs:
+
+- Refreshes this instance's policy and role caches after the commit.
 
 ### Crear (`create`)
 
@@ -96,7 +117,3 @@ flowchart LR
     s2{{"Confirmar"}}
     s1 --> s2
 ```
-
-Després de qualsevol canvi confirmat d'aquest recurs:
-
-- Refreshes this instance's policy and role caches after the commit.

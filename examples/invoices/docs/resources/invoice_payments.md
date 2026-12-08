@@ -25,6 +25,17 @@ Facturació
 | `receive` | transition | El servei de pagaments ha cobrat la factura. |
 | `expire` | transition | Han passat 15 dies sense cobrament. |
 
+## Camps
+
+| Camp | Tipus | En crear | Descripció |
+|---|---|---|---|
+| `invoice_id` | `int` | obligatori | Factura aprovada |
+| `amount` | `Decimal` | obligatori | Import a cobrar |
+| `id` | `int` | — | — |
+| `status` | `str` | — | awaiting, overdue o settled |
+| `status_changed_at` | `datetime \| None` | — | Últim canvi d'estat |
+| `organization` | `str \| None` | — | Organització propietària (tenant); la posa el motor a partir del token |
+
 Multi-inquilí: cada registre pertany a l'inquilí del camp `organization`; les operacions es limiten a l'inquilí de qui crida.
 
 Auditoria: s'auditen els canvis i els intents denegats.
@@ -51,11 +62,11 @@ stateDiagram-v2
 | `overdue` | Endarrerida | Han passat 15 dies sense cobrament; encara es pot cobrar. |
 | `settled` (final) | Cobrada | Cobrada. Estat final. |
 
-| Transició | Origen | Destí | Descripció |
-|---|---|---|---|
-| `receive` | `awaiting` | `settled` | El servei de pagaments ha cobrat la factura. |
-| `expire` | `awaiting` | `overdue` | Han passat 15 dies sense cobrament. |
-| `receive` | `overdue` | `settled` | El servei de pagaments ha cobrat la factura. |
+| Transició | Origen | Destí | Descripció | Permís | Passos |
+|---|---|---|---|---|---|
+| `receive` | `awaiting` | `settled` | El servei de pagaments ha cobrat la factura. | `invoice_payments:transition:receive` | — |
+| `expire` | `awaiting` | `overdue` | Han passat 15 dies sense cobrament. | `invoice_payments:transition:expire` | [què passa](#transició-expire) |
+| `receive` | `overdue` | `settled` | El servei de pagaments ha cobrat la factura. | `invoice_payments:transition:receive` | — |
 
 ### Transicions automàtiques
 

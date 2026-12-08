@@ -23,6 +23,15 @@ Facturació
 | `create` | crud | Assigna una etiqueta a una factura. |
 | `delete` | crud | Treu una etiqueta d'una factura. |
 
+## Camps
+
+| Camp | Tipus | En crear | Descripció |
+|---|---|---|---|
+| `invoice_id` | `int` | obligatori | Factura |
+| `tag_id` | `int` | obligatori | Etiqueta |
+| `id` | `int` | — | — |
+| `organization` | `str \| None` | — | Organització propietària (tenant); la posa el motor a partir del token |
+
 Multi-inquilí: cada registre pertany a l'inquilí del camp `organization`; les operacions es limiten a l'inquilí de qui crida.
 
 Auditoria: s'auditen els canvis i els intents denegats.

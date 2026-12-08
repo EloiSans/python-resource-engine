@@ -91,7 +91,40 @@ def validate(model: DocumentationModel) -> list[Finding]:
                 findings.append(
                     Finding("warning", "RE-D010", target, "documentation is a TODO placeholder")
                 )
+    findings += _broken_links(model)
     return findings
+
+
+def _broken_links(model: DocumentationModel) -> list[Finding]:
+    """RE-D012: links of the generated pages (the generator's and the ones
+    written in docstrings) to a page or a heading that doesn't exist."""
+    import posixpath
+
+    from resource_engine_devtools.documentation.generators.markdown import _slug, render_markdown
+
+    pages = render_markdown(model)
+    texts = {path: re.sub(r"```.*?```", "", text, flags=re.DOTALL) for path, text in pages.items()}
+    anchors = {
+        path: {_slug(h) for h in re.findall(r"^#{1,6} (.+)$", text, re.MULTILINE)}
+        for path, text in texts.items()
+    }
+    found: list[Finding] = []
+    for path, text in sorted(texts.items()):
+        for target in re.findall(r"\]\(([^)\s]+)\)", text):
+            if re.match(r"^[a-z][a-z0-9+.-]*:", target):  # https:, mailto:
+                continue
+            file, _, anchor = target.partition("#")
+            page = (
+                posixpath.normpath(posixpath.join(posixpath.dirname(path), file)) if file else path
+            )
+            if page not in pages:
+                problem = f"links to {target}, a page the documentation doesn't have"
+            elif anchor and anchor not in anchors[page]:
+                problem = f"links to {target}, a heading {page} doesn't have"
+            else:
+                continue
+            found.append(Finding("warning", "RE-D012", path, problem))
+    return found or [Finding("ok", "RE-D012", "links", "links between the pages resolve")]
 
 
 #: Placeholder text left by ``resource-engine scaffold``.

@@ -16,6 +16,14 @@ Permissions
 | `update` | crud | Changes a custom role's description. |
 | `delete` | crud | Deletes a custom role. |
 
+## Camps
+
+| Camp | Tipus | En crear | Descripció |
+|---|---|---|---|
+| `name` | `str` | obligatori | Role name |
+| `description` | `str \| None` | opcional | What the role is for |
+| `created_at` | `datetime \| None` | — | Creation time |
+
 Auditoria: s'auditen els canvis i els intents denegats.
 
 ## Què passa en cada operació

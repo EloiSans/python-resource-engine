@@ -537,6 +537,39 @@ def _api_documents() -> dict[str, Any]:
     return out
 
 
+def _docs_model(args: argparse.Namespace, registry: Any) -> Any:
+    """The documentation model for ``docs generate`` and ``docs site``: with
+    the worker's jobs and, given a ``source_url``, links to the code."""
+    config = find_config(Path.cwd())
+    root = Path(str(config.get("_root", Path.cwd()))).resolve()
+    return introspect(
+        registry,
+        load_authz(Path.cwd()),
+        consumers=_consumers(args),
+        root=root,
+        runner=_docs_runner(config),
+        source_url=getattr(args, "source_url", None) or config.get("source_url"),
+        **_templates(),
+    )
+
+
+def _docs_runner(config: dict[str, Any]) -> Any:
+    """The ``JobRunner`` of ``[tool.resource-engine] worker``, for the jobs
+    page. Building it connects to nothing; if it fails anyway (a missing
+    setting), the docs go without the page and say why on stderr."""
+    if not config.get("worker"):
+        return None
+    import asyncio
+
+    from resource_engine_devtools.worker import _resolve, load_runner
+
+    try:
+        return asyncio.run(_resolve(load_runner(None, Path.cwd())))
+    except (Exception, SystemExit) as exc:
+        sys.stderr.write(f"warning: the jobs page is left out: the worker failed to build: {exc}\n")
+        return None
+
+
 def cmd_docs_generate(args: argparse.Namespace) -> int:
     """``resource-engine docs generate``: the Markdown documentation of the application."""
     from resource_engine_devtools.documentation.generators.api import (
@@ -547,7 +580,7 @@ def cmd_docs_generate(args: argparse.Namespace) -> int:
     from resource_engine_devtools.i18n import po_gettext
 
     registry = _registry(args)
-    model = introspect(registry, load_authz(Path.cwd()), consumers=_consumers(args), **_templates())
+    model = _docs_model(args, registry)
     locale = _docs_locale(args)
     config = _i18n_config()
     if locale and config:
@@ -584,7 +617,7 @@ def cmd_docs_site(args: argparse.Namespace) -> int:
     from resource_engine_devtools.i18n import iter_docs_locales, po_gettext
 
     registry = _registry(args)
-    model = introspect(registry, load_authz(Path.cwd()), consumers=_consumers(args), **_templates())
+    model = _docs_model(args, registry)
     asyncapi = _asyncapi(args, registry)
     config = _i18n_config()
     locales = list(iter_docs_locales(config, args.locale))
@@ -1111,6 +1144,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--locale", help="language of the docs (default: the i18n source_locale, else English)"
     )
+    p.add_argument(
+        "--source-url",
+        help="links to the code: https://host/repo/blob/main/{path}#L{line} "
+        "(default: [tool.resource-engine] source_url)",
+    )
     p.set_defaults(func=cmd_docs_generate)
     p = docs.add_parser(
         "asyncapi", parents=[common], help="AsyncAPI 3.0 document of published and consumed events"
@@ -1171,6 +1209,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--consumer",
         action="append",
         help="EventRouter as module:attribute (repeatable; default: pyproject consumers)",
+    )
+    p.add_argument(
+        "--source-url",
+        help="links to the code: https://host/repo/blob/main/{path}#L{line} "
+        "(default: [tool.resource-engine] source_url)",
     )
     p.set_defaults(func=cmd_docs_site)
     p = docs.add_parser("validate", parents=[common])

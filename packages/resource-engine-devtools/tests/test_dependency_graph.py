@@ -14,7 +14,7 @@ from resource_engine_devtools.documentation import introspect
 from resource_engine_devtools.documentation.generators import render_ai_context, render_markdown
 from resource_engine_devtools.documentation.generators.markdown import MAX_DIAGRAM_NODES
 from resource_engine_devtools.documentation.generators.mermaid import render_dependencies
-from resource_engine_devtools.documentation.model import DependencyGraph, NodeDoc
+from resource_engine_devtools.documentation.model import DependencyGraph, EdgeDoc, NodeDoc
 
 APP = ["--app", "invoices.bootstrap:registry"]
 
@@ -171,12 +171,18 @@ def test_markdown_pages(graph):
     assert "dependencies.md" in pages["index.md"]
     section = pages["resources/customers.md"].split("## Dependencies")[1]
     assert "[invoices](invoices.md) (reads): `repository` (from code)" in section
+    # data relations and events/code are separate sections, each with its diagram
+    assert page.index("## Data relations") < page.index("## Events and code")
+    data = page.split("## Data relations")[1].split("## Events and code")[0]
+    assert "references" in data and "reads" not in data
+    count = MAX_DIAGRAM_NODES + 1
     big = DependencyGraph(
-        [NodeDoc(f"resource:r{i}", "resource", f"r{i}") for i in range(MAX_DIAGRAM_NODES + 1)],
-        model.dependencies.edges,
+        [NodeDoc(f"resource:r{i}", "resource", f"r{i}") for i in range(count)],
+        [EdgeDoc(f"resource:r{i}", f"resource:r{i + 1}", "references") for i in range(count - 1)],
     )
     model.dependencies = big
-    assert "```mermaid" not in render_markdown(model)["dependencies.md"]
+    page = render_markdown(model)["dependencies.md"]
+    assert "```mermaid" not in page and "| [r0](resources/r0.md) | references |" in page
 
 
 def test_ai_context(graph):

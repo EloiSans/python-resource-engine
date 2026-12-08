@@ -35,6 +35,23 @@ Facturació
 | `recalculate_totals` | action | Aplica un descompte percentual a l'import d'una factura. |
 | `render_summary` | action | Genera un resum en Markdown de la factura i l'adjunta a la ranura ``summary``. |
 
+## Camps
+
+| Camp | Tipus | En crear | Descripció |
+|---|---|---|---|
+| `id` | `int` | — | — |
+| `customer` | `str` | obligatori | — |
+| `amount` | `Decimal` | obligatori | — |
+| `issue_date` | `date \| None` | opcional | — |
+| `customer_id` | `int \| None` | opcional | Client registrat (customers); el nom de `customer` es manté per compatibilitat |
+| `notes` | `str \| None` | opcional | — |
+| `status` | `str` | — | — |
+| `rejection_reason` | `str \| None` | — | — |
+| `status_changed_at` | `datetime \| None` | — | Quan va entrar a l'estat actual (el posa el motor) |
+| `delivery_status` | `str` | — | Estat de l'enviament al client (màquina delivery) |
+| `version` | `int` | — | Versió del registre (ETag); envia-la a If-Match |
+| `organization` | `str \| None` | — | Organització propietària (tenant); la posa el motor a partir del token |
+
 Multi-inquilí: cada registre pertany a l'inquilí del camp `organization`; les operacions es limiten a l'inquilí de qui crida.
 
 Camps restringits: `notes` — només els veuen o modifiquen els rols amb una concessió explícita.
@@ -69,13 +86,13 @@ stateDiagram-v2
 | `rejected` | Rebutjada | Rebutjada pel responsable. |
 | `paid` (final) | Cobrada | Cobrada. Estat final. |
 
-| Transició | Origen | Destí | Descripció |
-|---|---|---|---|
-| `submit` | `draft` | `pending` | Envia l'esborrany a aprovació. |
-| `approve` | `pending` | `approved` | Aprova una factura pendent. |
-| `reject` | `pending` | `rejected` | Rebutja una factura pendent indicant-ne el motiu. |
-| `pay` | `approved` | `paid` | Registra el cobrament d'una factura aprovada. |
-| `reopen` | `rejected` | `draft` | Torna una factura rebutjada a esborrany. |
+| Transició | Origen | Destí | Descripció | Permís | Passos |
+|---|---|---|---|---|---|
+| `submit` | `draft` | `pending` | Envia l'esborrany a aprovació. | `invoices:transition:submit` | — |
+| `approve` | `pending` | `approved` | Aprova una factura pendent. | `invoices:transition:approve` | [què passa](#transició-approve) |
+| `reject` | `pending` | `rejected` | Rebutja una factura pendent indicant-ne el motiu. | `invoices:transition:reject` | — |
+| `pay` | `approved` | `paid` | Registra el cobrament d'una factura aprovada. | `invoices:transition:pay` | — |
+| `reopen` | `rejected` | `draft` | Torna una factura rebutjada a esborrany. | `invoices:transition:reopen` | — |
 
 ## Màquina d'estats `delivery`
 
@@ -98,11 +115,11 @@ stateDiagram-v2
 | `sent` | Enviada | Enviada al client. |
 | `returned` | Retornada | El correu ha rebotat; cal tornar-la a enviar. |
 
-| Transició | Origen | Destí | Descripció |
-|---|---|---|---|
-| `send` | `unsent` | `sent` | Envia al client una factura aprovada o cobrada. |
-| `bounce` | `sent` | `returned` | El correu d'enviament ha rebotat. |
-| `resend` | `returned` | `sent` | Torna a enviar una factura retornada. |
+| Transició | Origen | Destí | Descripció | Permís | Passos |
+|---|---|---|---|---|---|
+| `send` | `unsent` | `sent` | Envia al client una factura aprovada o cobrada. | `invoices:transition:send` | — |
+| `bounce` | `sent` | `returned` | El correu d'enviament ha rebotat. | `invoices:transition:bounce` | — |
+| `resend` | `returned` | `sent` | Torna a enviar una factura retornada. | `invoices:transition:resend` | — |
 
 ### Transicions automàtiques
 
@@ -206,6 +223,10 @@ Els documents a demanda es generen a partir del registre tal com és en el momen
 
 Els passos **abans de confirmar** són dins la transacció: si un falla, el canvi es rebutja i no es desa res. Els passos **després de confirmar** s'executen amb el canvi ja desat: un error queda registrat, però no el desfà.
 
+Després de qualsevol canvi confirmat d'aquest recurs:
+
+- Notifica el client que la factura ha estat aprovada. (efecte extern)
+
 ### Crear (`create`)
 
 1. Es valida l'entrada.
@@ -283,10 +304,6 @@ flowchart LR
     s5["Correu invoice_approved"]
     s4 --> s5
 ```
-
-Després de qualsevol canvi confirmat d'aquest recurs:
-
-- Notifica el client que la factura ha estat aprovada. (efecte extern)
 
 ## Dependències
 

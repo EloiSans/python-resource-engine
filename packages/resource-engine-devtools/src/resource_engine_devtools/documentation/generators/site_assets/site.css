@@ -60,3 +60,15 @@ footer { color: var(--muted); font-size: .85rem; padding: 1rem 1.25rem; border-t
   .layout { display: block; }
   main { padding: 0; max-width: none; }
 }
+/* folding, table filters and clickable diagrams */
+details > summary { cursor: pointer; list-style-position: outside; }
+details > summary > h2, details > summary > h3 { display: inline; border: 0; }
+details > summary:has(h2) { margin-top: 2rem; padding-bottom: .3rem; border-bottom: 1px solid var(--line); font-size: 1.5em; }
+details > summary:has(h3) { margin: 1rem 0 .5rem; font-size: 1.17em; }
+.table-filter { display: block; margin: 1rem 0 -.5rem; width: min(22rem, 100%); padding: .3rem .5rem;
+                font: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); color: var(--fg); }
+pre.mermaid .clickable { cursor: pointer; }
+pre.mermaid .clickable:hover, pre.mermaid .clickable:focus { opacity: .75; outline: none; }
+@keyframes flash { from { background: var(--accent); } to { background: transparent; } }
+tr.flash td { animation: flash 1.5s ease-out; }
+@media print { .table-filter { display: none; } }

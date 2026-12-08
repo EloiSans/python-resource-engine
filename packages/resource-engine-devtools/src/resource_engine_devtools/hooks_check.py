@@ -140,6 +140,51 @@ def _effects(
                 return
 
 
+def external_calls(
+    fn: Callable[..., Any], extra: dict[str, Any] | None = None
+) -> list[tuple[str, bool, str, int]]:
+    """``(target, marked, path, line)`` of every call to another system that
+    ``fn`` makes, directly or through the application's functions it calls:
+    a client module (``httpx``, ``boto3``…) or an ``@external_effect``
+    function (``marked``). One entry per target, at its first call."""
+    found: dict[str, tuple[str, bool, str, int]] = {}
+    for target, marked, path, line in _calls(fn, depth=0, seen=set(), extra=extra):
+        found.setdefault(target, (target, marked, path, line))
+    return list(found.values())
+
+
+def _calls(
+    fn: Callable[..., Any], *, depth: int, seen: set[int], extra: dict[str, Any] | None
+) -> Iterator[tuple[str, bool, str, int]]:
+    fn = inspect.unwrap(fn)
+    if id(fn) in seen or depth > MAX_DEPTH:
+        return
+    seen.add(id(fn))
+    parsed = _parse(fn)
+    if parsed is None:
+        return
+    tree, path, first_line = parsed
+    scope = _scope(fn) | (extra or {})
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        target = _resolve(node.func, scope)
+        if target is _UNRESOLVED:
+            continue
+        line = first_line + node.lineno - 1
+        if callable(target) and has_external_effect(target):
+            yield _name(target), True, path, line
+            continue
+        module = _module_of(target)
+        if module and _is_io(module):
+            root = next(m for m in IO_MODULES if module == m or module.startswith(f"{m}."))
+            yield root, False, path, line
+            continue
+        if isinstance(target, types.FunctionType | types.MethodType) and _is_application(target):
+            inner = {"self": extra["self"]} if extra and "self" in extra else None
+            yield from _calls(target, depth=depth + 1, seen=seen, extra=inner)
+
+
 # ------------------------------------------------------------------ RE-C003
 
 _NEEDS_TRANSACTION = {
