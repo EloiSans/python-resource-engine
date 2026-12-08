@@ -65,7 +65,7 @@
 | adapters/resource-engine-trino/src/resource\_engine\_trino/\_\_init\_\_.py                               |       95 |       22 |       40 |       13 |     73% |34, 36, 40, 42, 44-46, 48, 55, 62-65, 99, 101, 104, 131-132, 150-151, 159-160 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/ai/example.py                           |       16 |        8 |        4 |        0 |     40% |     53-60 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/ai/installer.py                         |      238 |        5 |       96 |        5 |     97% |232-\>234, 271, 289-290, 304, 324, 416-\>415 |
-| packages/resource-engine-devtools/src/resource\_engine\_devtools/cli.py                                  |      820 |       70 |      198 |       27 |     89% |48, 137, 160, 161-\>164, 164-\>166, 168-171, 222-224, 250-281, 327, 331, 346, 358, 382-\>389, 388, 428, 449-454, 482-485, 527-\>529, 534-\>536, 592, 597-\>601, 599-\>601, 679-\>682, 706-712, 726-727, 955-960, 968, 996-999, 1037, 1078-1084, 1101, 1105-1107, 1510 |
+| packages/resource-engine-devtools/src/resource\_engine\_devtools/cli.py                                  |      832 |       69 |      200 |       27 |     90% |48, 137, 160, 161-\>164, 164-\>166, 168-171, 222-224, 250-281, 327, 331, 346, 358, 382-\>389, 388, 428, 449-454, 482-485, 527-\>529, 534-\>536, 596, 601-\>605, 603-\>605, 683-\>686, 710-716, 730-731, 959-964, 972, 1000-1003, 1098-1104, 1121, 1125-1127, 1535 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/client/json\_schema.py                  |      149 |        6 |       78 |        7 |     94% |109, 153, 167, 181, 195, 199, 211-\>210 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/client/typescript.py                    |      539 |       13 |      238 |       38 |     93% |100-\>99, 103, 177-\>176, 228-\>220, 270, 272, 280, 283-284, 286-\>277, 288, 300, 310, 350-\>353, 401-\>407, 407-\>414, 414-\>437, 422-\>437, 437-\>442, 459-\>458, 462, 473-\>475, 475-\>477, 503-\>510, 510-\>516, 516-\>544, 523-\>544, 544-\>550, 555-\>557, 557-\>559, 591-\>598, 602-\>609, 609-\>619, 667, 692-693, 715-\>724, 724-\>727, 823-\>833, 833-\>840 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/code\_deps.py                           |       70 |        2 |       28 |        2 |     96% |   70, 114 |
@@ -75,18 +75,18 @@
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/documentation/docstrings.py             |       36 |        2 |        8 |        0 |     95% |     48-49 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/documentation/generators/ai\_context.py |       72 |        6 |       50 |        4 |     92% |33, 35, 44-46, 129 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/documentation/generators/json.py        |        5 |        1 |        0 |        0 |     80% |        12 |
-| packages/resource-engine-devtools/src/resource\_engine\_devtools/documentation/generators/markdown.py    |      492 |       22 |      242 |       23 |     93% |91, 155, 382-390, 391-\>400, 401-\>403, 412, 438, 461-\>463, 473, 479, 481, 483, 664, 666, 671-\>673, 673-\>667, 703, 713, 717-\>719, 719-\>714, 843, 848, 879-882 |
-| packages/resource-engine-devtools/src/resource\_engine\_devtools/documentation/generators/site.py        |      181 |        1 |       44 |        2 |     99% |100, 168-\>170 |
+| packages/resource-engine-devtools/src/resource\_engine\_devtools/documentation/generators/markdown.py    |      516 |       22 |      252 |       23 |     94% |109, 173, 400-408, 409-\>418, 419-\>421, 440, 466, 489-\>491, 501, 507, 509, 511, 702, 704, 709-\>711, 711-\>705, 741, 751, 755-\>757, 757-\>752, 892, 897, 928-931 |
+| packages/resource-engine-devtools/src/resource\_engine\_devtools/documentation/generators/site.py        |      181 |        0 |       44 |        1 |     99% | 168-\>170 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/documentation/graph.py                  |      100 |        1 |       54 |        5 |     96% |40-\>39, 63-\>65, 69-\>73, 119-\>121, 128 |
-| packages/resource-engine-devtools/src/resource\_engine\_devtools/documentation/i18n.py                   |      117 |       43 |       56 |        0 |     58% |54-56, 71, 139-179, 185 |
+| packages/resource-engine-devtools/src/resource\_engine\_devtools/documentation/i18n.py                   |      121 |        4 |       58 |        1 |     97% |54-56, 71, 178-\>181 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/documentation/introspector.py           |      314 |       27 |      156 |       17 |     89% |87-89, 411-\>410, 428-\>427, 463-468, 482, 490-491, 523, 530, 543, 553, 569, 575, 580, 613-\>617, 622, 627-\>619, 661-662, 668-\>665, 690-693, 712 |
-| packages/resource-engine-devtools/src/resource\_engine\_devtools/documentation/model.py                  |      304 |        1 |       18 |        0 |     99% |       474 |
+| packages/resource-engine-devtools/src/resource\_engine\_devtools/documentation/model.py                  |      306 |        1 |       18 |        0 |     99% |       477 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/documentation/validator.py              |       90 |        1 |       52 |        3 |     97% |67-\>65, 115, 159-\>157 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/emails.py                               |       93 |        2 |       40 |        3 |     96% |134-\>132, 154, 158 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/events\_check.py                        |       64 |        2 |       40 |        5 |     93% |79-\>77, 98, 102, 111-\>110, 113-\>110 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/gates\_check.py                         |       62 |        4 |       20 |        2 |     93% |64, 66, 114-115 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/hooks\_check.py                         |      191 |       20 |       84 |       10 |     89% |79-\>77, 113, 129, 133, 140, 161, 165, 184-185, 201, 208, 220-\>222, 265-266, 273-274, 296-297, 299, 305, 323-324 |
-| packages/resource-engine-devtools/src/resource\_engine\_devtools/i18n.py                                 |      167 |       10 |       60 |       11 |     90% |80, 116-117, 170, 208-209, 242, 245, 249, 264-\>262, 286-\>291, 310, 311-\>exit |
+| packages/resource-engine-devtools/src/resource\_engine\_devtools/i18n.py                                 |      174 |        9 |       62 |       11 |     92% |80, 135, 182, 220-221, 254, 257, 261, 276-\>274, 298-\>303, 322, 323-\>exit |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/loader.py                               |       61 |        3 |       26 |        3 |     93% |55, 73, 91 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/logic\_check.py                         |       75 |        3 |       48 |        5 |     93% |55-\>53, 60, 85, 89, 102-\>101 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/mcp\_server.py                          |      268 |       34 |       94 |       15 |     84% |94-97, 108, 246-\>250, 254-258, 271, 292-\>294, 296-\>298, 302-304, 309, 315, 321-\>323, 324, 334-\>336, 347, 349, 351, 356-361, 365-369, 378, 380, 753-\>755, 774-775 |
@@ -179,7 +179,7 @@
 | packages/resource-engine/src/resource\_engine/i18n.py                                                    |      131 |        6 |       54 |        5 |     94% |110, 140, 143, 145, 155-\>157, 218, 233 |
 | packages/resource-engine/src/resource\_engine/jobs.py                                                    |      270 |       11 |       86 |        9 |     94% |244, 273-276, 314, 356-\>exit, 375-\>exit, 381-382, 426-\>exit, 438-\>exit, 446-447, 453-\>exit, 460 |
 | packages/resource-engine/src/resource\_engine/logs.py                                                    |       93 |        2 |       36 |        4 |     95% |99-\>98, 101-\>103, 147, 149 |
-| packages/resource-engine/src/resource\_engine/messaging/asyncapi.py                                      |      200 |        5 |       78 |        5 |     96% |106-\>110, 109, 368-369, 391, 520 |
+| packages/resource-engine/src/resource\_engine/messaging/asyncapi.py                                      |      200 |        4 |       78 |        4 |     97% |106-\>110, 109, 368-369, 391 |
 | packages/resource-engine/src/resource\_engine/messaging/consumer.py                                      |       72 |        2 |       24 |        2 |     96% |   69, 136 |
 | packages/resource-engine/src/resource\_engine/messaging/delivery.py                                      |       54 |        3 |        8 |        2 |     92% |46-\>exit, 95, 114-115 |
 | packages/resource-engine/src/resource\_engine/messaging/envelope.py                                      |       88 |        6 |       34 |        4 |     90% |134, 136, 138, 143-145 |
@@ -209,7 +209,7 @@
 | packages/resource-engine/src/resource\_engine/tracing.py                                                 |       82 |        4 |       10 |        2 |     93% |87, 89-91, 120-\>124 |
 | packages/resource-engine/src/resource\_engine/translatable.py                                            |       27 |        2 |       12 |        2 |     90% |    50, 55 |
 | packages/resource-engine/src/resource\_engine/versions.py                                                |       64 |        4 |       14 |        0 |     92% |118, 127-129 |
-| **TOTAL**                                                                                                | **27527** | **1611** | **8572** | **1101** | **92%** |           |
+| **TOTAL**                                                                                                | **27576** | **1568** | **8588** | **1100** | **92%** |           |
 
 88 files skipped due to complete coverage.
 
