@@ -193,7 +193,6 @@
 | packages/resource-engine/src/resource\_engine/messaging/relay.py                                         |       52 |        7 |        8 |        1 |     80% | 43, 79-84 |
 | packages/resource-engine/src/resource\_engine/messaging/worker.py                                        |       99 |       20 |       30 |        2 |     80% |29-30, 65, 142-148, 152-166 |
 | packages/resource-engine/src/resource\_engine/nosql.py                                                   |      198 |       22 |       64 |       11 |     85% |54-55, 64-67, 76-79, 91-93, 100, 105-\>108, 187-189, 200, 212, 357, 359, 368, 380-\>382 |
-| packages/resource-engine/src/resource\_engine/ports/cache.py                                             |        9 |        6 |        0 |        0 |     33% |9-11, 17-25, 35 |
 | packages/resource-engine/src/resource\_engine/ports/identity.py                                          |       38 |        2 |        0 |        0 |     95% |    54, 58 |
 | packages/resource-engine/src/resource\_engine/processes.py                                               |      200 |       12 |       62 |        9 |     92% |107, 176, 181, 192, 206, 289-\>290, 314-\>exit, 373-378, 382, 395-\>397 |
 | packages/resource-engine/src/resource\_engine/querying.py                                                |      187 |       11 |       60 |        6 |     92% |131, 135, 140, 154, 189, 226, 232-234, 308, 312 |
@@ -210,9 +209,9 @@
 | packages/resource-engine/src/resource\_engine/tracing.py                                                 |       82 |        4 |       10 |        2 |     93% |87, 89-91, 120-\>124 |
 | packages/resource-engine/src/resource\_engine/translatable.py                                            |       27 |        2 |       12 |        2 |     90% |    50, 55 |
 | packages/resource-engine/src/resource\_engine/versions.py                                                |       64 |        4 |       14 |        0 |     92% |118, 127-129 |
-| **TOTAL**                                                                                                | **27084** | **1599** | **8420** | **1084** | **92%** |           |
+| **TOTAL**                                                                                                | **27185** | **1593** | **8434** | **1084** | **92%** |           |
 
-86 files skipped due to complete coverage.
+88 files skipped due to complete coverage.
 
 
 ## Setup coverage badge
