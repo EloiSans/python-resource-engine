@@ -24,6 +24,9 @@ finds operations nobody but `admin` can perform (RE-C004; see
 refuses (RE-C005), and flags domain events recorded but not declared on the resource
 (RE-C006).
 
+[Structuring a larger application](larger-applications.md) lays these layers
+out across several business areas.
+
 Domain entities are plain classes. SQLAlchemy maps them with **imperative mapping**
 from the infrastructure layer (`examples/invoices/infrastructure/persistence.py`),
 so the same class is used by the domain, the in-memory adapter and SQLAlchemy.

@@ -247,6 +247,7 @@ example's generated site under
 
 - [Proposal (v3)](docs/proposal-v3.md) — goals and design principles (Catalan).
 - [Architecture](docs/architecture.md) — layers, packages and repository strategy.
+- [Structuring a larger application](docs/larger-applications.md) — business areas, one MetaData, the composition root.
 - [Security review](docs/security-review.md) — what was checked in identity, permissions, tenancy and the explorer, and what was fixed.
 - [Stability and maturity](docs/stability.md) — compatibility rules, maturity levels, and what each adapter was tested against.
 - [Quickstart](docs/quickstart.md) — one file, in memory, no Docker: a resource with CRUD, filters and a workflow over HTTP.

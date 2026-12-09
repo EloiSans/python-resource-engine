@@ -44,8 +44,11 @@ passes `resource-engine check` and its own tests. Its docstrings start with
 
 The command ends with the next steps:
 
-1. Register the resource in the composition root.
+1. Register the resource in the composition root (see
+   [structuring a larger application](larger-applications.md#the-composition-root)).
 2. Call `map_entities()` at start-up and add the table to your migrations.
+   With more than one package, put the table on the application's one
+   `MetaData` ([why](larger-applications.md#one-metadata-for-every-package)).
 3. Grant every operation, with a seed policy or a system role; `check`
    reports the rest as RE-C004.
 4. Replace the TODOs.

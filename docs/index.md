@@ -72,6 +72,7 @@ lists them all.
 quickstart
 example-app
 architecture
+larger-applications
 stability
 upgrading
 ```
