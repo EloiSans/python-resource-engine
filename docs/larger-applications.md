@@ -252,3 +252,6 @@ the HTTP application.
 | RE-C004, RE-C010, RE-C011 (policies) | `policies` names the application's seed policies |
 | RE-C008, RE-C009 (declarations, cross-resource writes) | `registry` names the composition root |
 | RE-C011, RE-C012 (indexes) | `metadata` names the module that imports every table |
+
+Run it on every commit with a [pre-commit hook](devtools.md#before-each-commit),
+and in CI.

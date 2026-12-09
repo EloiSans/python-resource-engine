@@ -175,3 +175,53 @@ resource-engine upgrade --check
 
 With `--json`, each command prints one JSON document instead, for tools and
 agents to read.
+
+## Before each commit
+
+The two quickest steps, `check` and `docs validate`, also fit a
+[pre-commit](https://pre-commit.com) hook, so problems show up before a
+commit rather than in review. `check` reads the whole application, not the
+changed files; on this repository's own code it takes about a second.
+
+Both commands import your application (the registry, the `metadata`, the
+policies), so they must run in your project's environment, not in one
+pre-commit builds for the hook. Declare them as local hooks with
+`language: system`:
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: local
+    hooks:
+      - id: resource-engine-check
+        name: resource-engine check
+        entry: uv run resource-engine check src
+        language: system
+        pass_filenames: false
+        files: \.(py|toml|json|ya?ml)$
+      - id: resource-engine-docs
+        name: resource-engine docs validate
+        entry: uv run resource-engine docs validate --strict
+        language: system
+        pass_filenames: false
+        files: \.(py|md)$
+```
+
+- **`pass_filenames: false`:** the commands check the whole application,
+  so pre-commit must not append the changed files to the command.
+- **`files`:** the hook runs when one of these changes. Seed policies and
+  configuration count too: a changed policy can trigger RE-C004, RE-C010
+  or RE-C011.
+- **`entry`:** give `check` the folder your code is in, as in CI. Without
+  `uv`, drop `uv run` and activate the environment before committing.
+
+Then install it once per clone:
+
+```bash
+pre-commit install
+```
+
+Keep the slower steps (the `--check` of the OpenAPI and AsyncAPI documents,
+the TypeScript client, the translations) in CI, or add them the same way if
+they are quick enough on your project. `pre-commit run --all-files` runs the
+hooks without committing.
