@@ -65,7 +65,7 @@
 | adapters/resource-engine-trino/src/resource\_engine\_trino/\_\_init\_\_.py                               |       95 |       22 |       40 |       13 |     73% |34, 36, 40, 42, 44-46, 48, 55, 62-65, 99, 101, 104, 131-132, 150-151, 159-160 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/ai/example.py                           |       16 |        8 |        4 |        0 |     40% |     53-60 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/ai/installer.py                         |      238 |        5 |       96 |        5 |     97% |232-\>234, 271, 289-290, 304, 324, 416-\>415 |
-| packages/resource-engine-devtools/src/resource\_engine\_devtools/cli.py                                  |      873 |       69 |      216 |       26 |     90% |48, 137, 160, 161-\>164, 164-\>166, 168-171, 222-224, 250-281, 327, 331, 346, 358, 382-\>389, 388, 428, 449-454, 482-485, 527-\>529, 534-\>536, 610, 615-\>619, 617-\>619, 746-752, 766-767, 995-1000, 1008, 1044-1047, 1169-1175, 1192, 1196-1198, 1611 |
+| packages/resource-engine-devtools/src/resource\_engine\_devtools/cli.py                                  |      877 |       69 |      216 |       26 |     90% |48, 137, 160, 161-\>164, 164-\>166, 168-171, 222-224, 250-281, 327, 331, 346, 358, 382-\>389, 388, 428, 449-454, 482-485, 527-\>529, 534-\>536, 610, 615-\>619, 617-\>619, 746-752, 766-767, 995-1000, 1008, 1047-1050, 1176-1182, 1199, 1203-1205, 1618 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/client/json\_schema.py                  |      149 |        6 |       78 |        7 |     94% |109, 153, 167, 181, 195, 199, 211-\>210 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/client/typescript.py                    |      539 |       13 |      238 |       38 |     93% |100-\>99, 103, 177-\>176, 228-\>220, 270, 272, 280, 283-284, 286-\>277, 288, 300, 310, 350-\>353, 401-\>407, 407-\>414, 414-\>437, 422-\>437, 437-\>442, 459-\>458, 462, 473-\>475, 475-\>477, 503-\>510, 510-\>516, 516-\>544, 523-\>544, 544-\>550, 555-\>557, 557-\>559, 591-\>598, 602-\>609, 609-\>619, 667, 692-693, 715-\>724, 724-\>727, 823-\>833, 833-\>840 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/code\_deps.py                           |       70 |        2 |       28 |        2 |     96% |   70, 114 |
@@ -90,7 +90,7 @@
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/ignores.py                              |       54 |        1 |       20 |        1 |     97% |        74 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/listing\_check.py                       |       30 |        3 |        8 |        1 |     89% | 28-29, 41 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/loader.py                               |       61 |        3 |       26 |        3 |     93% |55, 73, 91 |
-| packages/resource-engine-devtools/src/resource\_engine\_devtools/logic\_check.py                         |       75 |        3 |       48 |        5 |     93% |55-\>53, 60, 86, 90, 103-\>102 |
+| packages/resource-engine-devtools/src/resource\_engine\_devtools/logic\_check.py                         |      114 |        5 |       74 |        7 |     94% |54, 112-\>110, 123, 127, 151, 155, 168-\>167 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/mcp\_server.py                          |      268 |       34 |       94 |       15 |     84% |94-97, 108, 246-\>250, 254-258, 271, 292-\>294, 296-\>298, 302-304, 309, 315, 321-\>323, 324, 334-\>336, 347, 349, 351, 356-361, 365-369, 378, 380, 753-\>755, 774-775 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/related\_check.py                       |      112 |        2 |       46 |        2 |     97% |   86, 102 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/scaffold.py                             |      264 |       15 |       98 |       11 |     92% |138, 141, 163, 165, 213, 669, 721-725, 734-\>737, 752, 758, 764-\>766, 795-796 |
@@ -213,7 +213,7 @@
 | packages/resource-engine/src/resource\_engine/tracing.py                                                 |       82 |        5 |       10 |        2 |     92% |87-91, 120-\>124 |
 | packages/resource-engine/src/resource\_engine/translatable.py                                            |       27 |        2 |       12 |        2 |     90% |    50, 55 |
 | packages/resource-engine/src/resource\_engine/versions.py                                                |       64 |        4 |       14 |        0 |     92% |118, 127-129 |
-| **TOTAL**                                                                                                | **28690** | **1598** | **8976** | **1128** | **92%** |           |
+| **TOTAL**                                                                                                | **28740** | **1600** | **9004** | **1130** | **92%** |           |
 
 88 files skipped due to complete coverage.
 
