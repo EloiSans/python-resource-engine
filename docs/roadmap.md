@@ -4,8 +4,8 @@
 
 The core tier (`resource-engine`, `-sqlalchemy`, `-fastapi`, `-devtools`)
 was released as 0.1.0 on 5 December 2026. The latest releases are
-`resource-engine` and `-sqlalchemy` 0.1.4, and `-fastapi` and `-devtools`
-0.1.3 (7 December 2026). The other packages are still `0.1.0.dev0`.
+`resource-engine` and `-sqlalchemy` 0.1.5, and `-fastapi` and `-devtools`
+0.1.4 (9 December 2026). The other packages are still `0.1.0.dev0`.
 
 - Declarative `Resource`, validated at registration; `ResourceRegistry`.
 - `ResourceManager` with the [lifecycle contract](lifecycle.md): CRUD, transitions,
@@ -648,12 +648,12 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   (`MemcachedCache`, signed entries, `add` for replay checks) between
   instances, on `emcache` with one or several nodes. Tested against
   Memcached 1.6 in compose.
-- File name endings for document slots, unreleased: `DocumentSlot(extensions=[".pdf"])`
+- File name endings for document slots, in 0.1.5: `DocumentSlot(extensions=[".pdf"])`
   refuses other names (RE-E609) before anything is stored, for API and
   presigned uploads and documents made by code, so a file is downloaded under
   a name that matches what it is. `ContentTypeCheck` also checks the name
   against the content and refuses endings that run code (`.exe`, `.js`...).
-- The documentation as an application reference, unreleased: from what the
+- The documentation as an application reference, in `-devtools` 0.1.4: from what the
   code declares, with no second description to maintain. The catalogue is
   grouped by business area, with the application in numbers. Resource pages
   list the record's fields and link each transition to its steps. Jobs and
@@ -669,7 +669,7 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   and what; fields show defaults, limits and who writes them; `docs site
   --strict` fails on untranslated texts; a test checks the example's pages
   in every language.
-- Access through related records, unreleased: a `related` condition grants
+- Access through related records, in 0.1.5: a `related` condition grants
   access by the rows of another resource (members see the project, owners
   close it), as a correlated `EXISTS` on SQL and the same semantics in
   memory, on every operation. Stores and external engines that can't apply
