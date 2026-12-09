@@ -192,4 +192,4 @@ trigger: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar(
 )
 
 
-__all__ = ["Then", "ThenDefinition", "normalize_then"]
+__all__ = ["Then", "ThenDefinition", "normalize_then", "running", "trigger"]
