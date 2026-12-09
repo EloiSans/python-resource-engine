@@ -2116,10 +2116,11 @@ class ResourceManager:
                 f"Resource {definition.name!r} has no transition {event!r}",
                 hint=f"Available transitions: {', '.join(definition.transitions)}",
             )
-        from resource_engine.application import chains
+        from resource_engine.application.chains import running as chain_running
+        from resource_engine.application.chains import trigger as chain_trigger
 
         step = (definition.name, str(entity_id), machine.name, event)
-        chain = chains.running.get()
+        chain = chain_running.get()
         if step in chain or len(chain) >= self.max_chain:
             steps = [f"{r}#{i} {e}" for r, i, _, e in (*chain, step)]
             raise TransitionLoop(
@@ -2133,17 +2134,17 @@ class ResourceManager:
                 details={"chain": steps},
                 doc="docs/state-machines.md#follow-up-transitions",
             )
-        triggered_by = chains.trigger.get()
-        trigger_token = chains.trigger.set(None)  # not for what this transition sets off
-        chain_token = chains.running.set((*chain, step))
+        triggered_by = chain_trigger.get()
+        trigger_token = chain_trigger.set(None)  # not for what this transition sets off
+        chain_token = chain_running.set((*chain, step))
         try:
             return await self._run_transition(
                 definition, machine, entity_id, event, data, actor, tenant, expected_version,
                 triggered_by,
             )  # fmt: skip
         finally:
-            chains.running.reset(chain_token)
-            chains.trigger.reset(trigger_token)
+            chain_running.reset(chain_token)
+            chain_trigger.reset(trigger_token)
 
     async def _run_transition(
         self,
@@ -2224,7 +2225,7 @@ class ResourceManager:
     ) -> bool:
         """Run the follow-ups ``event`` sets off (docs/state-machines.md#follow-up-transitions),
         in this transaction, as the engine. Returns whether any ran."""
-        from resource_engine.application import chains
+        from resource_engine.application.chains import trigger as chain_trigger
         from resource_engine.audit.recorder import actor_id
         from resource_engine.authz.base import system_principal
 
@@ -2247,7 +2248,7 @@ class ResourceManager:
                 )
                 continue
             origin = ctx.extras.get("triggered_by") or {}
-            token = chains.trigger.set(
+            token = chain_trigger.set(
                 {"event": event, "actor": origin.get("actor") or actor_id(ctx.actor)}
             )
             # the follow-up is part of this operation: its correlation id and depth
@@ -2263,7 +2264,7 @@ class ResourceManager:
                 )
             finally:
                 current_cause.reset(inherited)
-                chains.trigger.reset(token)
+                chain_trigger.reset(token)
             ran = True
         return ran
 
