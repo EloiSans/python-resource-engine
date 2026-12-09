@@ -3612,7 +3612,7 @@ provides-extras = ["clamav", "tika", "gotenberg", "all"]
 
 [[package]]
 name = "resource-engine-devtools"
-version = "0.1.4"
+version = "0.1.5"
 source = { editable = "packages/resource-engine-devtools" }
 dependencies = [
     { name = "babel" },

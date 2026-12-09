@@ -1,6 +1,6 @@
 [project]
 name = "resource-engine-devtools"
-version = "0.1.4"
+version = "0.1.5"
 description = "Functional documentation, inspection and verification CLI for Resource Engine."
 readme = "README.md"
 requires-python = ">=3.12"
