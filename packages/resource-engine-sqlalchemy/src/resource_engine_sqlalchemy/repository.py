@@ -2,15 +2,30 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, cast, override
 
 from resource_engine import ListQuery, Page
 from resource_engine.errors import ConditionNotSupported, VersionConflict
 from resource_engine.ports.repository import Repository
-from sqlalchemy import and_, delete, false, func, literal, not_, or_, select, true, update
+from sqlalchemy import (
+    and_,
+    delete,
+    exists,
+    false,
+    func,
+    literal,
+    literal_column,
+    not_,
+    or_,
+    select,
+    true,
+    update,
+)
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 
 class SqlAlchemyRepository[E](Repository[E]):
@@ -22,6 +37,7 @@ class SqlAlchemyRepository[E](Repository[E]):
 
     supports_conditions = True
     supports_versions = True
+    supports_related = True
 
     def __init__(
         self,
@@ -30,11 +46,21 @@ class SqlAlchemyRepository[E](Repository[E]):
         id_field: str = "id",
         *,
         version_field: str = "version",
+        related: RelatedEntities | None = None,
     ) -> None:
         self.session = session
         self.entity_cls = entity_cls
         self.id_field = id_field
         self.version_field = version_field
+        #: Resource name → mapped class, for ``related`` conditions (the unit of
+        #: work sets it to its other repositories on the same session).
+        self.related = related
+
+    def explain_condition(self, condition: Any) -> str:
+        """The SQL of ``condition`` as this repository applies it, with
+        placeholders for the values (``/authz/explain`` in debug mode)."""
+        clause = compile_condition(condition, self.entity_cls, self.related)
+        return str(clause.compile(self.session.bind))
 
     @override
     async def get(self, entity_id: Any) -> E | None:
@@ -55,7 +81,7 @@ class SqlAlchemyRepository[E](Repository[E]):
         for field, value in query.filters.items():
             stmt = stmt.where(self._column(field, query) == value)
         if query.condition is not None:
-            stmt = stmt.where(compile_condition(query.condition, self.entity_cls))
+            stmt = stmt.where(compile_condition(query.condition, self.entity_cls, self.related))
         total = await self.session.scalar(select(func.count()).select_from(stmt.subquery()))
         for key in query.order_by:
             column = self._column(key.lstrip("-"), query)
@@ -149,7 +175,10 @@ class SqlAlchemyRepository[E](Repository[E]):
             setattr(entity, self.version_field, expected + 1)
 
 
-def compile_condition(node: Any, entity_cls: Any) -> Any:
+type RelatedEntities = Callable[[str], Any]
+
+
+def compile_condition(node: Any, entity_cls: Any, related: RelatedEntities | None = None) -> Any:
     """Policy condition over ``resource.*`` → SQLAlchemy expression.
 
     It keeps exactly the rows ``matches`` keeps in memory, NULLs included.
@@ -157,64 +186,115 @@ def compile_condition(node: Any, entity_cls: Any) -> Any:
     under ``NOT``: ``NOT (amount < 5)`` would drop the rows without an
     amount. So negations read unknown as false first (``NOT COALESCE(x,
     false)``), and so do ``ne`` and ``nin``.
-    """
-    if node is True:
-        return true()
-    if node is False:
-        return false()
-    ((op, args),) = node.items()
-    if op == "and":
-        return and_(*(compile_condition(c, entity_cls) for c in args))
-    if op == "or":
-        return or_(*(compile_condition(c, entity_cls) for c in args))
-    if op == "not":
-        return _negated(compile_condition(args, entity_cls))
 
-    def column_of(value: Any) -> Any:
-        if not (isinstance(value, dict) and set(value) == {"attr"}):
-            return None
-        namespace, _, name = value["attr"].partition(".")
-        column = getattr(entity_cls, name, None) if namespace == "resource" else None
-        if column is None or "." in name:
-            raise ConditionNotSupported(f"Cannot filter on {value['attr']!r} in SQL")
+    ``related`` conditions become a correlated ``EXISTS (SELECT 1 FROM <table>
+    AS r<n> WHERE ...)``, one alias per nesting level; ``related`` maps a
+    resource name to its mapped class (``None`` refuses them). ``on`` pairs are
+    plain ``=``, so a NULL never matches. Values are always bound parameters;
+    tables and columns come from the mapped classes only.
+    """
+    return _Compiler(entity_cls, related).condition(node)
+
+
+class _Compiler:
+    def __init__(self, entity_cls: Any, related: RelatedEntities | None) -> None:
+        self.entity_cls = entity_cls
+        self.related = related
+        #: The rows of the enclosing ``related`` conditions, innermost last.
+        self.aliases: list[Any] = []
+
+    def column(self, name: str) -> Any:
+        """The column of ``resource.<field>`` or ``related.<field>``."""
+        namespace, _, field_name = name.partition(".")
+        if namespace == "resource":
+            target = self.entity_cls
+        elif namespace == "related" and self.aliases:
+            target = self.aliases[-1]
+        else:
+            target = None
+        column = getattr(target, field_name, None) if target is not None else None
+        if column is None or "." in field_name or field_name.startswith("_"):
+            raise ConditionNotSupported(f"Cannot filter on {name!r} in SQL")
         return column
 
-    def operand(value: Any) -> Any:
-        column = column_of(value)
+    def column_of(self, value: Any) -> Any:
+        if not (isinstance(value, dict) and set(value) == {"attr"}):
+            return None
+        return self.column(value["attr"])
+
+    def operand(self, value: Any) -> Any:
+        column = self.column_of(value)
         return literal(value) if column is None else column
 
-    if op == "exists":
-        return operand(args).is_not(None)
-    left, right = args
-    if op in ("in", "nin"):
-        if not isinstance(right, list):
-            raise ConditionNotSupported(f"'{op}' needs a literal list in SQL")
-        column = operand(left)
-        values = [v for v in right if v is not None]
-        parts = [column.in_(values)] if values else []
-        if len(values) < len(right):  # None in the list: rows without a value are in it
-            parts.append(column.is_(None))
-        clause = or_(*parts) if parts else false()
-        return _negated(clause) if op == "nin" else clause
-    if op == "contains":
-        raise ConditionNotSupported("'contains' on record attributes is not supported in SQL")
-    if op == "icontains":
-        if not isinstance(right, str):
-            raise ConditionNotSupported("'icontains' needs literal text in SQL")
-        from resource_engine.integration import like_pattern
+    def exists(self, args: Any) -> Any:
+        if self.related is None:
+            raise ConditionNotSupported("This repository cannot read related records")
+        target = self.related(str(args["resource"]))
+        if target is None:
+            raise ConditionNotSupported(f"No SQL table for {args['resource']!r} here")
+        alias = aliased(target, name=f"r{len(self.aliases) + 1}")
+        # ``on`` values read the enclosing rows: resolve them before entering
+        pairs = [
+            (field_name, self.column(ref)) for field_name, ref in (args.get("on") or {}).items()
+        ]
+        self.aliases.append(alias)
+        try:
+            parts = [self.column(f"related.{name}") == theirs for name, theirs in pairs]
+            if args.get("where") is not None:
+                parts.append(self.condition(args["where"]))
+        finally:
+            self.aliases.pop()
+        # every table but its own comes from the enclosing queries, at any depth
+        query: Any = select(literal_column("1")).select_from(alias).where(and_(true(), *parts))
+        return exists(query.correlate_except(alias))
 
-        # ILIKE in PostgreSQL, lower() LIKE lower() elsewhere; % and _ escaped
-        return operand(left).ilike(like_pattern(right), escape="\\")
-    a, b = operand(left), operand(right)
-    if op in ("eq", "ne"):
-        if left is None or right is None:
-            clause = (b if left is None else a).is_(None)
-            return clause if op == "eq" else not_(clause)
-        if column_of(left) is not None and column_of(right) is not None:
-            # two columns: both without a value are equal
-            return a.is_not_distinct_from(b) if op == "eq" else a.is_distinct_from(b)
-        return a == b if op == "eq" else _negated(a == b)
-    return {"lt": a < b, "le": a <= b, "gt": a > b, "ge": a >= b}[op]
+    def condition(self, node: Any) -> Any:
+        if node is True:
+            return true()
+        if node is False:
+            return false()
+        ((op, args),) = node.items()
+        if op == "and":
+            return and_(*(self.condition(c) for c in args))
+        if op == "or":
+            return or_(*(self.condition(c) for c in args))
+        if op == "not":
+            return _negated(self.condition(args))
+        if op == "related":
+            return self.exists(args)
+        operand = self.operand
+        if op == "exists":
+            return operand(args).is_not(None)
+        left, right = args
+        if op in ("in", "nin"):
+            if not isinstance(right, list):
+                raise ConditionNotSupported(f"'{op}' needs a literal list in SQL")
+            column = operand(left)
+            values = [v for v in right if v is not None]
+            parts = [column.in_(values)] if values else []
+            if len(values) < len(right):  # None in the list: rows without a value are in it
+                parts.append(column.is_(None))
+            clause = or_(*parts) if parts else false()
+            return _negated(clause) if op == "nin" else clause
+        if op == "contains":
+            raise ConditionNotSupported("'contains' on record attributes is not supported in SQL")
+        if op == "icontains":
+            if not isinstance(right, str):
+                raise ConditionNotSupported("'icontains' needs literal text in SQL")
+            from resource_engine.integration import like_pattern
+
+            # ILIKE in PostgreSQL, lower() LIKE lower() elsewhere; % and _ escaped
+            return operand(left).ilike(like_pattern(right), escape="\\")
+        a, b = operand(left), operand(right)
+        if op in ("eq", "ne"):
+            if left is None or right is None:
+                clause = (b if left is None else a).is_(None)
+                return clause if op == "eq" else not_(clause)
+            if self.column_of(left) is not None and self.column_of(right) is not None:
+                # two columns: both without a value are equal
+                return a.is_not_distinct_from(b) if op == "eq" else a.is_distinct_from(b)
+            return a == b if op == "eq" else _negated(a == b)
+        return {"lt": a < b, "le": a <= b, "gt": a > b, "ge": a >= b}[op]
 
 
 def _negated(clause: Any) -> Any:

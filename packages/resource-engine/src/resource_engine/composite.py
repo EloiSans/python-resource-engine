@@ -74,6 +74,7 @@ class CompensatingRepository(Repository[Any]):
         # what the wrapped store can do (resource_engine.capabilities)
         self.supports_conditions = getattr(inner, "supports_conditions", False)
         self.supports_versions = getattr(inner, "supports_versions", False)
+        self.supports_related = getattr(inner, "supports_related", False)
         self.filterable = getattr(inner, "filterable", None)
         self.sortable = getattr(inner, "sortable", None)
         self.max_offset = getattr(inner, "max_offset", None)

@@ -13,13 +13,16 @@ class Decision:
     """Outcome of an authorization check.
 
     ``allowed`` is ``None`` when it cannot be decided yet (the record is not
-    loaded and some policy depends on it).
+    loaded and some policy depends on it, or a ``related`` condition needs the
+    store). ``residual`` is then what is left to decide, in the condition
+    language; the engine settles ``related`` conditions with a query.
     """
 
     allowed: bool | None
     reason: str
     policies: tuple[str, ...] = field(default_factory=tuple)
     system_role: str | None = None
+    residual: Any = None
 
     def to_dict(self) -> dict[str, Any]:
         """The decision as JSON-ready data."""

@@ -7,7 +7,7 @@ import asyncio
 import copy
 import itertools
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from types import TracebackType
@@ -126,10 +126,15 @@ def _now() -> datetime:
 
 
 class InMemoryRepository[E](Repository[E]):
-    """A repository over a table of the in-memory store, with row conditions and versions."""
+    """A repository over a table of the in-memory store, with row conditions and versions.
+
+    ``related`` gives the rows of other resources, for ``related`` conditions
+    (the unit of work passes its own tables).
+    """
 
     supports_conditions = True
     supports_versions = True
+    supports_related = True
 
     def __init__(
         self,
@@ -137,9 +142,12 @@ class InMemoryRepository[E](Repository[E]):
         table: dict[Any, E],
         resource: str,
         checks: list[tuple[str, Any, int]] | None = None,
+        *,
+        related: Callable[[str], Iterable[Any]] | None = None,
     ) -> None:
         self._store = store
         self._table = table
+        self._related = related
         self._resource = resource
         self._id_field = store.id_fields.get(resource, "id")
         self._version_field = store.version_fields.get(resource, "version")
@@ -181,7 +189,7 @@ class InMemoryRepository[E](Repository[E]):
             for e in self._table.values()
             if _of_kind(e, self._family)
             and all(value(e, k) == v for k, v in query.filters.items())
-            and matches(query.condition, e)
+            and matches(query.condition, e, self._related)
         ]
         for key in reversed(list(query.order_by)):
             desc = key.startswith("-")
@@ -370,11 +378,22 @@ class InMemoryIdempotency(IdempotencyStore):
         return len(old)
 
 
+def _rows_of(store: InMemoryStore, working: dict[str, Any], resource: str) -> list[Any]:
+    """The rows of ``resource`` in ``working`` (a view's computed rows, a
+    subtype's rows of its kind)."""
+    if resource in store.views:
+        return list(InMemoryViewRepository(store, working, resource)._rows()._table.values())
+    family = store.families.get(resource)
+    rows = working.get(family[0] if family else resource, {}).values()
+    return [e for e in rows if _of_kind(e, family)]
+
+
 class InMemoryViewRepository:
     """A view's rows, computed from the unit of work's tables on each read."""
 
     supports_conditions = True
     supports_versions = False
+    supports_related = True
 
     def __init__(self, store: InMemoryStore, working: dict[str, Any], resource: str) -> None:
         self._store = store
@@ -398,7 +417,12 @@ class InMemoryViewRepository:
         )
         entities = [model(**r) if isinstance(r, dict) else r for r in raw]
         table = {getattr(e, id_field): e for e in entities}
-        return InMemoryRepository(self._store, table, self._resource)
+        return InMemoryRepository(
+            self._store,
+            table,
+            self._resource,
+            related=lambda name: _rows_of(self._store, self._working, name),
+        )
 
     async def get(self, entity_id: Any) -> Any:
         """The view row with ``entity_id``, or ``None``."""
@@ -450,7 +474,14 @@ class InMemoryUnitOfWork(UnitOfWork, SupportsOutbox, SupportsInbox, SupportsIdem
             return InMemoryViewRepository(self._store, self._working, resource_name)
         family = self._store.families.get(resource_name)
         table = self._working.setdefault(family[0] if family else resource_name, {})
-        return InMemoryRepository(self._store, table, resource_name, self._checks)
+        working = self._working
+        return InMemoryRepository(
+            self._store,
+            table,
+            resource_name,
+            self._checks,
+            related=lambda name: _rows_of(self._store, working, name),
+        )
 
     @override
     def outbox(self) -> InMemoryOutbox:

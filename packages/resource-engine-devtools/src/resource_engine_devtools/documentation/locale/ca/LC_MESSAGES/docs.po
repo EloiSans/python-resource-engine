@@ -1019,3 +1019,55 @@ msgstr "vegeu els passos"
 msgid "after any committed change"
 msgstr "després de qualsevol canvi confirmat"
 
+msgid "Access through related records"
+msgstr "Accés a través de registres relacionats"
+
+msgid ""
+"These policies of the seed decide by the rows of another resource: who can see or change a record"
+" depends on a matching row there."
+msgstr ""
+"Aquestes polítiques de la llavor decideixen per les files d'un altre recurs: qui pot veure o "
+"canviar un registre depèn que hi hagi una fila que hi coincideixi."
+
+#, python-brace-format
+msgid "Warning: {columns} has no index, so every list and check scans it."
+msgstr "Avís: {columns} no té índex, així que cada llista i cada comprovació el recorre sencer."
+
+#, python-brace-format
+msgid "and through {resources}"
+msgstr "i a través de {resources}"
+
+msgid "everyone signed in"
+msgstr "tothom qui ha iniciat la sessió"
+
+msgid "gives access through"
+msgstr "dona accés a través de"
+
+msgid "may"
+msgstr "pot fer"
+
+msgid "may not"
+msgstr "no pot fer"
+
+msgid "nobody"
+msgstr "ningú"
+
+msgid "or"
+msgstr "o"
+
+#, python-brace-format
+msgid "the users {users}"
+msgstr "els usuaris {users}"
+
+#, python-brace-format
+msgid "users in the group {groups}"
+msgstr "els usuaris del grup {groups}"
+
+#, python-brace-format
+msgid "users with the role {roles}"
+msgstr "els usuaris amb el rol {roles}"
+
+#, python-brace-format
+msgid "{who} with a `{related}` record on the record ({pairs})"
+msgstr "{who} amb un registre de `{related}` sobre el registre ({pairs})"
+

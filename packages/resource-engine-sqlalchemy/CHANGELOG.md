@@ -6,6 +6,7 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `related` conditions become a correlated `EXISTS (SELECT 1 FROM <table> AS r<n> ...)` with bound parameters, nested as deep as the condition; table and column names come only from mapped resources. `SqlAlchemyRepository.explain_condition()` returns the SQL for `/authz/explain` in debug mode. Checked by `RelatedContract` on SQLite and PostgreSQL, and by a property test against the in-memory store ([permissions](https://eloisans.github.io/python-resource-engine/permissions.html#access-through-related-records))
 ## 0.1.4 (2026-12-07)
 
 - Needs `resource-engine` 0.1.4 or later

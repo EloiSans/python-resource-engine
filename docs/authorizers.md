@@ -282,6 +282,23 @@ decision therefore waits for the record: the engine answers "decide with the
 record", and the real check runs at step 5b with the input and the record.
 Row filters (`list_objects`) send the same context, without the input.
 
+## Related records
+
+The built-in `related` condition ([permissions](permissions.md#access-through-related-records))
+reads rows of another resource when the record is checked. External engines
+refuse it with RE-E705: when a decision needs it, nothing is allowed and the
+request fails closed. None of them is translated partially.
+
+- **OPA** and **Cedar** decide from the request alone (subject, action,
+  record). They can't read the application's database, so a rule that
+  depends on other rows can't be expressed there. Cedar models such access
+  with entity parents: send them in the request (a hierarchy) instead.
+- **OpenFGA** stores relationships as tuples. "Members see the project" is
+  a tuple per membership (`user:ana member projects:7`) kept in step by
+  `TupleSync`, not a query on `project_members`, so a `related` condition
+  would duplicate what the model already says, and translating `where` into
+  CEL conditions is not general. Model the relation in OpenFGA instead.
+
 ## OPA bundles
 
 ```bash

@@ -338,8 +338,9 @@ class EdgeDoc:
     """An edge of the dependency graph: ``source`` uses or feeds ``target``.
 
     Attributes:
-        kind: ``references``, ``links``, ``view_of``, ``extends``, ``publishes``,
-            ``reacts``, ``consumes``, ``emails``, ``documents``, ``reads`` or ``writes``.
+        kind: ``references``, ``links``, ``view_of``, ``extends``, ``access``,
+            ``publishes``, ``reacts``, ``consumes``, ``emails``, ``documents``,
+            ``reads`` or ``writes``.
         label: The field, hook point or operation (``customer_id, restrict``).
         origin: ``declared``, or ``code`` when read from hooks, actions and handlers.
     """
@@ -459,6 +460,30 @@ class IntegrationDoc:
 
 
 @dataclass
+class AccessDoc:
+    """A seed policy that grants (or denies) access through related records.
+
+    Attributes:
+        policy: The policy's name.
+        effect: ``allow`` or ``deny``.
+        who: Who it applies to: ``roles``, ``groups``, ``users`` and ``everyone``.
+        resources: The resources it protects (of the actions it matches).
+        actions: The actions it matches.
+        related: The related resources, outermost first, with their ``on`` pairs.
+        unindexed: ``on`` columns of related resources without an index
+            (``project_members(project_id)``), when the tables are known.
+    """
+
+    policy: str
+    effect: str
+    who: dict[str, Any]
+    resources: list[str]
+    actions: list[str]
+    related: list[tuple[str, dict[str, str]]] = field(default_factory=list)
+    unindexed: list[str] = field(default_factory=list)
+
+
+@dataclass
 class DocumentationModel:
     """The documentation of a whole application: resources, actions, roles, events and templates."""
 
@@ -472,6 +497,8 @@ class DocumentationModel:
     dependencies: DependencyGraph = field(default_factory=DependencyGraph)
     jobs: list[JobDoc] = field(default_factory=list)
     integrations: list[IntegrationDoc] = field(default_factory=list)
+    #: seed policies that give access through related records
+    access: list[AccessDoc] = field(default_factory=list)
     #: links to the code: ``https://host/repo/blob/main/{path}#L{line}``
     source_url: str | None = None
     #: the application's name and what it is for, on the home page

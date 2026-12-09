@@ -216,3 +216,14 @@ async def test_input_conditions(manager):
     assert (await manager.create("invoices", {"owner": ADA.id, "amount": "999"}, actor=ADA)).id
     with pytest.raises(PermissionDenied):
         await manager.create("invoices", {"owner": ADA.id, "amount": "1001"}, actor=ADA)
+
+
+def test_relationships_are_refused_not_translated():
+    """A residual that depends on other entities (``resource in Group::"x"``, the
+    entity hierarchy) would need Cedar's entities as related rows: refused with
+    RE-E705, like the engine's own ``related`` operator through any external
+    engine (docs/authorizers.md#related-records)."""
+    hierarchy = {"in": {"left": U, "right": {"Value": {"__entity": {"type": "Team", "id": "x"}}}}}
+    with pytest.raises(ConditionNotSupported) as error:
+        residual_condition({"p": policy("permit", hierarchy)}, resource_type="X", context={})
+    assert error.value.code == "RE-E705"

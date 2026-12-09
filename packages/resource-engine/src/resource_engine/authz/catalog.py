@@ -16,7 +16,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from resource_engine.authz.conditions import OPERATORS
+from resource_engine.authz.conditions import MAX_RELATED_DEPTH, OPERATORS
 
 if typing.TYPE_CHECKING:
     from resource_engine.application.registry import ResourceRegistry
@@ -122,6 +122,10 @@ class Catalog:
     resource_attributes: dict[str, list[AttributeInfo]]
     #: The owner field of each resource that has one (``Access(owner_field=)``).
     owner_fields: dict[str, str] = field(default_factory=dict)
+    #: The registered resources: what ``related`` conditions can read.
+    registered: frozenset[str] = frozenset()
+    #: The tenant field of each tenant-scoped resource.
+    tenant_fields: dict[str, str] = field(default_factory=dict)
 
     @classmethod
     def from_registry(cls, registry: ResourceRegistry) -> Catalog:
@@ -129,16 +133,20 @@ class Catalog:
         actions: dict[str, ActionInfo] = {}
         attributes: dict[str, list[AttributeInfo]] = {}
         owners: dict[str, str] = {}
+        tenants: dict[str, str] = {}
         for d in registry:
             attributes[d.name] = cls._resource_attributes(d)
             if d.owner_field:
                 owners[d.name] = d.owner_field
+            if d.tenant_field:
+                tenants[d.name] = d.tenant_field
             for action in cls._actions(d):
                 actions[action.name] = action
+        registered = frozenset(attributes)
         for action in registry.engine_actions():
             attributes.setdefault(action.resource, [])
             actions[action.name] = action
-        return cls(actions, attributes, owners)
+        return cls(actions, attributes, owners, registered, tenants)
 
     @staticmethod
     def _resource_attributes(d: ResourceDefinition) -> list[AttributeInfo]:
@@ -243,12 +251,37 @@ class Catalog:
         out.update(common or {})
         return out
 
+    def related_types(self, resource: str) -> dict[str, str] | None:
+        """The fields a ``related`` condition can read on ``resource`` (``{field:
+        type}``, its read schema), or ``None`` when it is not registered."""
+        if resource not in self.registered:
+            return None
+        return {a.path.split(".", 1)[1]: a.type for a in self.resource_attributes.get(resource, [])}
+
+    def related(self) -> dict[str, Any]:
+        """What ``related`` conditions can read: each registered resource's fields
+        (for ``on`` and ``related.*``), its tenant field, and how deep they nest."""
+        return {
+            "max_depth": MAX_RELATED_DEPTH,
+            "resources": {
+                name: {
+                    "fields": [
+                        {**asdict(a), "path": "related." + a.path.split(".", 1)[1]}
+                        for a in self.resource_attributes.get(name, [])
+                    ],
+                    "tenant_field": self.tenant_fields.get(name),
+                }
+                for name in sorted(self.registered)
+            },
+        }
+
     def to_dict(self) -> dict[str, Any]:
         """The catalogue as JSON-ready data (``/authz/catalog``)."""
         return {
             "operators": list(OPERATORS),
             "subject": [asdict(a) for a in SUBJECT_ATTRIBUTES],
             "context": [asdict(a) for a in CONTEXT_ATTRIBUTES],
+            "related": self.related(),
             "resources": {
                 name: {
                     "attributes": [asdict(a) for a in attrs],

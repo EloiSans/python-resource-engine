@@ -178,6 +178,92 @@ have no owner. An "only their own records" switch on a policy adds that
 condition; there is no separate `:own` action, so wildcards, the catalogue
 and [external engines](authorizers.md) work as for any other condition.
 
+### Access through related records
+
+Some access depends on rows of another resource: a project's members see it,
+and only its owners may close it. A `related` condition says so. It holds
+when at least one row of the other resource matches:
+
+```python
+class ProjectResource(Resource):
+    model = Project  # id, name, status
+    state_machine = ...  # open → closed (transition "close")
+
+
+class ProjectMemberResource(Resource):
+    model = ProjectMember  # project_id, user_id, role
+```
+
+```json
+[
+  {"name": "Members see their projects", "effect": "allow",
+   "subjects": {"roles": ["staff"]},
+   "actions": ["projects:get", "projects:list"],
+   "condition": {"related": {
+     "resource": "project_members",
+     "on": {"project_id": "resource.id"},
+     "where": {"eq": [{"attr": "related.user_id"}, {"attr": "subject.id"}]}}}},
+  {"name": "Owners close their projects", "effect": "allow",
+   "subjects": {"roles": ["staff"]},
+   "actions": ["projects:transition:close"],
+   "condition": {"related": {
+     "resource": "project_members",
+     "on": {"project_id": "resource.id"},
+     "where": {"and": [
+       {"eq": [{"attr": "related.user_id"}, {"attr": "subject.id"}]},
+       {"eq": [{"attr": "related.role"}, "owner"]}]}}}}
+]
+```
+
+- **`resource`** names a registered resource. An unknown one is refused
+  when the policies load (RE-E001) and when the policy is saved (RE-E703).
+- **`on`** pairs a field of the related resource with an attribute of the
+  record (`resource.*`). Several pairs must all match. Both sides must be
+  fields of the read schemas, with comparable types. A record whose `on`
+  value is empty (NULL) matches no row.
+- **`where`** (optional) is a condition on the related row: `related.<field>`
+  is that row, and `subject.*`, `resource.*` and `context.*` mean what they
+  mean elsewhere.
+- `related` goes under `not`, `and` and `or`, and inside the `where` of
+  another `related` (a member through a group: `project_members` →
+  `group_members`), at most 3 deep. Deeper is refused when the policies load.
+- The related resource's **tenancy** applies: a caller sees only the related
+  rows of their tenant. Its own row policies do not: whoever may read the
+  project needs no permission on `project_members`.
+
+Every operation applies it. Lists and counts filter in the store, so pages
+stay full and totals right. `get`, updates, deletes, transitions and actions
+run one query for the record. A hidden record answers 404 as with any row
+condition, and an expanded relation to it comes back empty. Exports,
+full-text search and views filter the same way. On SQL stores the condition
+becomes a correlated `EXISTS (SELECT 1 FROM project_members AS r1 WHERE ...)`
+with bound parameters: table and column names come only from the registered
+resources.
+
+Stores that can't read another resource in the same query (query engines,
+document stores, REST resources) and external engines (OPA, Cedar,
+OpenFGA, see [authorizers](authorizers.md#related-records)) refuse it with
+RE-E705 rather than apply part of it. The refusal comes when the policies
+load or when the policy is saved, not at the first request.
+
+**Indexes.** Each check looks up the related table by its `on` columns, so
+those columns need an index, here `(project_id, user_id)`. `resource-engine
+check` warns about missing ones (RE-C011, with `metadata` in
+`[tool.resource-engine]`) and the generated documentation says so under the
+policy. The engine creates none. A list's total checks every record, so on
+large tables also index the columns the `where` filters first, here
+`(user_id, project_id)`. With 100k records and 1M membership rows, a
+`related` check adds about 2–3 ms to a read and 45–50 ms to a page of 50
+with its total
+([benchmarks](https://github.com/EloiSans/python-resource-engine/blob/main/benchmarks/README.md)).
+
+`POST /authz/explain` on a record lists each `related` condition with
+`found` (whether a row matched, never the row). With `"debug": true` it also
+returns the SQL the store applies (`sql`). `GET /authz/catalog` has a
+`related` entry: the resources a condition can name, their fields and tenant
+field, and `max_depth`. The dependency graph draws an "access" edge from the
+record to the related resource, labelled with the policy.
+
 ## Fields
 
 Every field of the read schema has a `read` action, and every field of the

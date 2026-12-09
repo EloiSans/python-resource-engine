@@ -434,6 +434,8 @@ class ResourceManager:
             input=input,
             context={"operation": ctx.operation},
         )
+        if resource is not ...:
+            decision = await self._settle(ctx, decision)
         ctx.decision = decision
         if decision.allowed is False or (decision.allowed is None and resource is not ...):
             if ctx.actor is None:
@@ -474,6 +476,7 @@ class ResourceManager:
             visible = await self.authorizer.check(
                 ctx.actor, f"{ctx.resource.name}:get", resource=entity
             )
+            visible = await self._settle(ctx, visible)
             if visible.allowed is not True:
                 error = EntityNotFound(
                     f"{ctx.resource.name} {ctx.entity_id!r} does not exist",
@@ -498,6 +501,7 @@ class ResourceManager:
         if scope is False:
             return None
         from resource_engine.authz.conditions import conjunction
+        from resource_engine.authz.related import has_related
 
         if not getattr(ctx.repository(), "supports_conditions", False):
             raise ConditionNotSupported(
@@ -505,7 +509,131 @@ class ResourceManager:
                 hint="Use a repository with supports_conditions (in-memory, SQLAlchemy) "
                 "or grant list without conditions.",
             )
+        if has_related(scope):
+            if not getattr(ctx.repository(), "supports_related", False):
+                raise ConditionNotSupported(
+                    f"The repository of {ctx.resource.name!r} cannot filter rows by related "
+                    "records",
+                    hint="'related' needs a repository with supports_related (in-memory, "
+                    "SQLAlchemy).",
+                    doc="docs/permissions.md#access-through-related-records",
+                )
+            scope = await self.bind_related(ctx, scope)
+            if scope is False:
+                return None
         return dataclasses.replace(query, condition=conjunction(query.condition, scope))
+
+    async def bind_related(self, ctx: OperationContext, condition: Any) -> Any:
+        """``condition`` with each ``related`` resource's tenancy applied: the
+        caller's tenant there, any tenant for cross-tenant callers, no row when
+        the caller has none."""
+        from resource_engine.authz.related import bind_tenancy, resources
+        from resource_engine.tenancy import resolve_tenant
+
+        scopes: dict[str, tuple[str, Any] | bool | None] = {}
+        for name in resources(condition):
+            field_name = self.registry.get(name).tenant_field
+            if field_name is None:
+                scopes[name] = None
+                continue
+            try:
+                scope = await resolve_tenant(
+                    ctx.actor, self.authorizer, ctx.extras.get("requested_tenant") or ctx.tenant
+                )
+            except (TenantRequired, TenantMismatch):
+                scopes[name] = False
+                continue
+            scopes[name] = None if scope.tenant is None else (field_name, scope.tenant)
+        return bind_tenancy(condition, scopes.__getitem__)
+
+    async def _settle(
+        self,
+        ctx: OperationContext,
+        decision: Any,
+        trace: builtins.list[dict[str, Any]] | None = None,
+    ) -> Any:
+        """A decision on a known record that waits on ``related`` conditions,
+        decided with one query per condition on the related resource's store
+        (read as the engine: its tenancy applies, its policies do not).
+        ``trace`` collects each condition and whether a row matched."""
+        from resource_engine.authz.related import describe, has_related, relocate, settle
+
+        residual = getattr(decision, "residual", None)
+        if decision.allowed is not None or not has_related(residual):
+            return decision
+        residual = await self.bind_related(ctx, residual)
+
+        async def decide(args: Mapping[str, Any]) -> bool:
+            condition = relocate(args)
+            if ctx.uow is not None:
+                found = await self._exists(ctx.uow, str(args["resource"]), condition)
+            else:
+                async with self._reading() as uow:
+                    found = await self._exists(uow, str(args["resource"]), condition)
+            if trace is not None:
+                trace.append({**describe(args), "found": found})
+            return found
+
+        allowed = residual if isinstance(residual, bool) else await settle(residual, decide)
+        reason = "allowed by a related record" if allowed else "no related record allows it"
+        return dataclasses.replace(decision, allowed=allowed, reason=reason, residual=None)
+
+    @staticmethod
+    async def _exists(uow: Any, resource: str, condition: Any) -> bool:
+        """Whether a row of ``resource`` matches ``condition``, read as the engine."""
+        from resource_engine.authz.related import has_related
+
+        repository = uow.repository(resource)
+        needs = "supports_related" if has_related(condition) else "supports_conditions"
+        if not getattr(repository, needs, False):
+            raise ConditionNotSupported(
+                f"The repository of {resource!r} cannot read related records",
+                hint="'related' needs a repository with supports_related (in-memory, SQLAlchemy).",
+                doc="docs/permissions.md#access-through-related-records",
+            )
+        page = await repository.list(ListQuery(limit=1, condition=condition))
+        return bool(page.items)
+
+    async def related_conditions(
+        self, actor: Any, action: str, *, tenant: str | None = None, sql: bool = False
+    ) -> tuple[builtins.list[dict[str, Any]], str | None]:
+        """The ``related`` conditions that decide ``action`` for ``actor`` on any
+        record (with the caller's values and tenancy filled in), and with
+        ``sql`` the SQL the store applies for them (placeholders for values):
+        for ``/authz/explain``."""
+        from resource_engine.authz.related import describe, has_related, walk
+
+        assert self.authorizer is not None
+        definition = self.registry.get(action.split(":", 1)[0])
+        scope = await self.authorizer.scope(actor, action)
+        if not has_related(scope):
+            return [], None
+        ctx = self._context(definition, "get", actor=actor, tenant=tenant)
+        async with self._reading(ctx):
+            bound = await self.bind_related(ctx, scope)
+            nodes = [describe(args) for args, level in walk(bound) if level == 1]
+            explain = getattr(ctx.repository(), "explain_condition", None)
+            text = (
+                explain(bound)
+                if sql and explain is not None and not isinstance(bound, bool)
+                else None
+            )
+        return nodes, text
+
+    async def explain_related(
+        self, actor: Any, action: str, entity: Any, *, tenant: str | None = None
+    ) -> tuple[Any, builtins.list[dict[str, Any]]]:
+        """The decision on ``action`` for ``entity`` with its ``related``
+        conditions settled, and for each whether a matching row was found
+        (never the row itself): for ``/authz/explain``."""
+        assert self.authorizer is not None
+        definition = self.registry.get(action.split(":", 1)[0])
+        ctx = self._context(definition, "get", actor=actor, tenant=tenant)
+        trace: builtins.list[dict[str, Any]] = []
+        async with self._reading(ctx):
+            decision = await self.authorizer.check(actor, action, resource=entity)
+            decision = await self._settle(ctx, decision, trace)
+        return decision, trace
 
     async def can(
         self,
@@ -543,7 +671,8 @@ class ResourceManager:
                 return False
             if self.authorizer is None:
                 return True
-            return (await self.authorizer.check(actor, name, resource=entity)).allowed is True
+            decision = await self.authorizer.check(actor, name, resource=entity)
+            return (await self._settle(ctx, decision)).allowed is True
 
     # -------------------------------------------------------------- versions
 
@@ -1394,6 +1523,7 @@ class ResourceManager:
         decision = await self.authorizer.check(
             tctx.actor, f"{tctx.resource.name}:get", resource=entity
         )
+        decision = await self._settle(tctx, decision)
         return decision.allowed is True
 
     async def _related(

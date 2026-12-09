@@ -17,6 +17,7 @@ from resource_engine.application.context import OperationContext
 from resource_engine.application.resource import Resource
 from resource_engine.application.settings import Access, Listing
 from resource_engine.authz.conditions import validate
+from resource_engine.authz.evaluator import related_stores
 from resource_engine.authz.model import (
     AssignmentCreate,
     AssignmentRead,
@@ -30,8 +31,9 @@ from resource_engine.authz.model import (
     RoleRead,
     RoleUpdate,
 )
+from resource_engine.authz.related import has_related
 from resource_engine.domain.events import DomainEvent
-from resource_engine.errors import InvalidPolicy, PrivilegeEscalation
+from resource_engine.errors import ConditionNotSupported, InvalidPolicy, PrivilegeEscalation
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -104,13 +106,27 @@ async def validate_policy(ctx: OperationContext) -> None:
             )
     if entity.condition is not None and matched:
         types = catalog.attribute_types(matched)
-        problems += [p.to_dict() for p in validate(entity.condition, types, path="$.condition")]
+        problems += [
+            p.to_dict()
+            for p in validate(
+                entity.condition, types, path="$.condition", related=catalog.related_types
+            )
+        ]
     if problems:
         raise InvalidPolicy(
             f"Policy {entity.name!r} is not valid",
             hint="See details.problems; GET /authz/catalog lists actions and attributes.",
             details={"problems": problems},
         )
+    if has_related(entity.condition) and ctx.uow is not None:
+        refused = related_stores(catalog, entity.actions, entity.condition, ctx.uow)
+        if refused:
+            raise ConditionNotSupported(
+                f"The store of {', '.join(refused)} cannot read related records",
+                hint="'related' needs resources in a SQL or in-memory store.",
+                details={"resources": refused},
+                doc="docs/permissions.md#access-through-related-records",
+            )
     if entity.effect == "allow":
         await _require_held(ctx, sorted(await _granted(authz, entity.actions)))
 

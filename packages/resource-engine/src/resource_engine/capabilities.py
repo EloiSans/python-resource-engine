@@ -9,6 +9,7 @@ instance) attributes; missing attributes take the defaults of a SQL store:
 |---|---|---|---|
 | ``supports_conditions`` | repository | ``False`` | ``list`` applies row filters |
 | ``supports_versions`` | repository | ``False`` | compare-and-set on ``expected_version`` |
+| ``supports_related`` | repository | ``False`` | ``list`` applies ``related`` conditions |
 | ``filterable`` | repository | ``None`` (any) | fields ``list`` can filter by |
 | ``sortable`` | repository | ``None`` (any) | fields ``list`` can sort by |
 | ``max_offset`` | repository | ``None`` (any) | deepest offset ``list`` pages to |
@@ -46,6 +47,7 @@ class Capabilities:
 
     conditions: bool = False
     versions: bool = False
+    related: bool = False
     filterable: frozenset[str] | None = None
     sortable: frozenset[str] | None = None
     max_offset: int | None = None
@@ -65,6 +67,7 @@ def capabilities(repository: Any, uow: Any = None) -> Capabilities:
     return Capabilities(
         conditions=bool(getattr(repository, "supports_conditions", False)),
         versions=bool(getattr(repository, "supports_versions", False)),
+        related=bool(getattr(repository, "supports_related", False)),
         filterable=_fields(getattr(repository, "filterable", None)),
         sortable=_fields(getattr(repository, "sortable", None)),
         max_offset=getattr(repository, "max_offset", None),

@@ -6,6 +6,7 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `POST /authz/explain` lists each `related` condition of the decision, with `found` on a record (whether a row matched, never the row), and the SQL the store applies with `"debug": true`
 - `FileExtensionNotAllowed` (RE-E609) answers 415
 ## 0.1.3 (2026-12-07)
 

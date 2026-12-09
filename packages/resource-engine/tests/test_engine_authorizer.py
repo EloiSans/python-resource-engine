@@ -145,3 +145,19 @@ async def test_untranslatable_scope_fails_closed():
     )
     with pytest.raises(ConditionNotSupported):
         await manager.list("bills", actor=ADA)
+
+
+async def test_related_conditions_from_an_engine_are_refused():
+    """External engines keep relationships in their own model: a residual that
+    reads another resource's rows is refused (RE-E705), never applied in part."""
+    related = {"related": {"resource": "bills", "on": {"id": "resource.id"}}}
+    registry = ResourceRegistry()
+    registry.register(BillResource)
+    store = InMemoryStore.from_registry(registry)
+    engine = ConditionEngine({"bills:list": related, "bills:get": related})
+    manager = ResourceManager(registry, store.unit_of_work, authorizer=EngineAuthorizer(engine))
+    with pytest.raises(ConditionNotSupported) as error:
+        await manager.list("bills", actor=ADA)
+    assert error.value.code == "RE-E705"
+    with pytest.raises(ConditionNotSupported):
+        await manager.authorizer.check(ADA, "bills:get", resource=Bill("x", Decimal(1), id=1))

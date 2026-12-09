@@ -669,6 +669,13 @@ was released as 0.1.0 on 5 December 2026. The latest releases are
   and what; fields show defaults, limits and who writes them; `docs site
   --strict` fails on untranslated texts; a test checks the example's pages
   in every language.
+- Access through related records, unreleased: a `related` condition grants
+  access by the rows of another resource (members see the project, owners
+  close it), as a correlated `EXISTS` on SQL and the same semantics in
+  memory, on every operation. Stores and external engines that can't apply
+  it refuse with RE-E705. `check` warns about unindexed `on` columns, and
+  explain, the catalogue, the graph and the docs show it
+  ([permissions](permissions.md#access-through-related-records)).
 
 ## Next
 

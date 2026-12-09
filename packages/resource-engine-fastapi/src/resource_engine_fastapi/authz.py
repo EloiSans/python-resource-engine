@@ -28,6 +28,10 @@ class ExplainRequest(BaseModel):
     as_principal: ExplainAs | None = Field(
         default=None, alias="as", description="Evaluate for this caller instead of yourself"
     )
+    debug: bool = Field(
+        default=False,
+        description="Also return the SQL the store applies for 'related' conditions",
+    )
 
 
 def build_authz_router(manager: ResourceManager, *, actor_dependency: Any) -> APIRouter:
@@ -85,16 +89,27 @@ def build_authz_router(manager: ResourceManager, *, actor_dependency: Any) -> AP
                 tenant=a.tenant,
             )
         resource: Any = ...
+        related: list[dict[str, Any]] = []
         if request.entity_id is not None:
             name = request.action.split(":", 1)[0]
             async with manager.uow_factory() as uow:
                 resource = await uow.repository(name).get(request.entity_id)
                 if resource is None:
                     raise EntityNotFound(f"{name} {request.entity_id!r} does not exist")
-                decision = await authz.check(target, request.action, resource=resource)
+            # 'related' conditions settled with a query: whether a row matched, never the row
+            decision, related = await manager.explain_related(target, request.action, resource)
         else:
             decision = await authz.check(target, request.action)
-        roles = sorted(await authz.roles_of(target)) if isinstance(target, Principal) else []
-        return {"action": request.action, "roles": roles, **decision.to_dict()}
+        out: dict[str, Any] = {"action": request.action, **decision.to_dict()}
+        out["roles"] = sorted(await authz.roles_of(target)) if isinstance(target, Principal) else []
+        if request.action.split(":", 1)[0] in manager.registry and (
+            related or request.entity_id is None
+        ):
+            nodes, sql = await manager.related_conditions(target, request.action, sql=request.debug)
+            if related or nodes:
+                out["related"] = related or nodes
+            if sql is not None:
+                out["sql"] = sql
+        return {"action": out.pop("action"), "roles": out.pop("roles"), **out}
 
     return router

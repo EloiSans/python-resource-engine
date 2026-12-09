@@ -18317,6 +18317,12 @@
               }
             ],
             "description": "Evaluate for this caller instead of yourself"
+          },
+          "debug": {
+            "type": "boolean",
+            "title": "Debug",
+            "description": "Also return the SQL the store applies for 'related' conditions",
+            "default": false
           }
         },
         "type": "object",

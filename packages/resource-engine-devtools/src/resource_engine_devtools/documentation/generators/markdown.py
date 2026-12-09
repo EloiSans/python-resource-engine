@@ -1097,7 +1097,57 @@ def render_permissions(model: DocumentationModel) -> str:
     for action in model.actions:
         marks = " | ".join("✓" if action in role.actions else "" for role in roles)
         out.append(f"| `{action}` | {marks} |")
+    if model.access:
+        out += ["", *render_access(model)]
     return "\n".join(out) + "\n"
+
+
+def _who(subjects: dict[str, Any]) -> str:
+    """Who a policy applies to, in words."""
+    if subjects.get("everyone"):
+        return t("everyone signed in")
+    parts = []
+    if subjects.get("roles"):
+        parts.append(t("users with the role {roles}", roles=_codes(subjects["roles"])))
+    if subjects.get("groups"):
+        parts.append(t("users in the group {groups}", groups=_codes(subjects["groups"])))
+    if subjects.get("users"):
+        parts.append(t("the users {users}", users=_codes(subjects["users"])))
+    return f" {t('or')} ".join(parts) or t("nobody")
+
+
+def render_access(model: DocumentationModel) -> list[str]:
+    """One sentence per seed policy that gives access through related records."""
+    out = [
+        f"## {t('Access through related records')}",
+        "",
+        t(
+            "These policies of the seed decide by the rows of another resource: who can see "
+            "or change a record depends on a matching row there."
+        ),
+        "",
+    ]
+    for grant in model.access:
+        related, on = grant.related[0] if grant.related else ("?", {})
+        pairs = ", ".join(f"`{mine}` = `{theirs.split('.', 1)[-1]}`" for mine, theirs in on.items())
+        text = t(
+            "{who} with a `{related}` record on the record ({pairs})",
+            who=_who(grant.who),
+            related=related,
+            pairs=pairs,
+        )
+        if len(grant.related) > 1:
+            through = ", ".join(f"`{name}`" for name, _ in grant.related[1:])
+            text += " " + t("and through {resources}", resources=through)
+        verb = t("may") if grant.effect == "allow" else t("may not")
+        out.append(f"- **{grant.policy}**: {text} {verb} {_codes(grant.actions)}.")
+        for columns in grant.unindexed:
+            quoted = "`" + columns + "`"
+            warning = t(
+                "Warning: {columns} has no index, so every list and check scans it.", columns=quoted
+            )
+            out.append(f"  {warning}")
+    return out
 
 
 def _anchor(resource: str, sm: Any) -> str:
@@ -1170,6 +1220,7 @@ def _kind(kind: str) -> str:
         "links": t("linked with"),
         "view_of": t("view of"),
         "extends": t("extends"),
+        "access": t("gives access through"),
         "publishes": t("publishes"),
         "reacts": t("reacts to"),
         "consumes": t("consumes"),
@@ -1183,7 +1234,8 @@ def _kind(kind: str) -> str:
 def _words() -> dict[str, str]:
     """Edge and node kinds for the diagrams, in the docs language."""
     kinds = (
-        *("references", "links", "view_of", "extends", "publishes", "reacts", "consumes"),
+        *("references", "links", "view_of", "extends", "access", "publishes", "reacts"),
+        "consumes",
         *("emails", "documents", "reads", "writes"),
     )
     words = {kind: _kind(kind) for kind in kinds}
@@ -1211,7 +1263,7 @@ def _detail(edge: EdgeDoc) -> str:
 
 
 #: relations between records, and what code and events tie resources together
-DATA_KINDS = ("references", "links", "view_of", "extends")
+DATA_KINDS = ("references", "links", "view_of", "extends", "access")
 EXECUTION_KINDS = (*("publishes", "reacts", "consumes", "emails", "documents", "reads", "writes"),)
 
 

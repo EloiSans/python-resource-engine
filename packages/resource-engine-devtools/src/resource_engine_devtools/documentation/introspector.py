@@ -6,7 +6,7 @@ import dataclasses
 import inspect
 import types
 import typing
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -396,6 +396,8 @@ def introspect(
     root: Path | None = None,
     runner: Any = None,
     source_url: str | None = None,
+    policies: Iterable[Mapping[str, Any]] = (),
+    metadata: Any = None,
 ) -> DocumentationModel:
     """``authz``: an ``AuthzConfig`` to document system roles (permission matrix).
     ``templates``: the application's ``TemplateRenderer``, to show the emails
@@ -403,7 +405,10 @@ def introspect(
     application's ``EventRouter`` objects, for the dependency graph.
     ``root``: the project folder, to record where each part is defined.
     ``runner``: the worker's ``JobRunner``, for the jobs page. ``source_url``:
-    links to the code, ``https://…/blob/main/{path}#L{line}``."""
+    links to the code, ``https://…/blob/main/{path}#L{line}``. ``policies``:
+    the seed policies, for access through related records (sentences on the
+    permissions page, "access" edges); ``metadata``: the SQLAlchemy tables, to
+    warn about related columns without an index."""
     from resource_engine.authz import Catalog
     from resource_engine.integration import FIELD_KINDS, names_field
 
@@ -465,6 +470,9 @@ def introspect(
                 )
     emails = _emails(registry, by_name, templates, email_prefix)
     documents = _documents(registry, by_name, templates, document_prefix)
+    from resource_engine_devtools.related_check import access_docs
+
+    access = access_docs(registry, policies, metadata)
     return DocumentationModel(
         resources=resources,
         engine_version=engine_version,
@@ -473,10 +481,11 @@ def introspect(
         system_roles=roles,
         emails=emails,
         documents=documents,
-        dependencies=build_graph(registry, resources, consumers),
+        dependencies=build_graph(registry, resources, consumers, access),
         jobs=_jobs(runner),
         integrations=_integrations(registry, consumers, root),
         source_url=source_url,
+        access=access,
     )
 
 

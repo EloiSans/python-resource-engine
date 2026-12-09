@@ -52,7 +52,17 @@ from resource_engine_sqlalchemy import (
     map_engine,
     unit_of_work_factory,
 )
-from sqlalchemy import Column, ForeignKey, Integer, MetaData, Numeric, String, Table, select
+from sqlalchemy import (
+    Column,
+    ForeignKey,
+    Index,
+    Integer,
+    MetaData,
+    Numeric,
+    String,
+    Table,
+    select,
+)
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import registry as orm_registry
 from statemachine import State, StateMachine
@@ -138,6 +148,69 @@ mapper.map_imperatively(Customer, customers)
 mapper.map_imperatively(Order, orders)
 map_engine(mapper, engine_tables(metadata, authz=True))
 
+
+# access through related records: records seen by their members
+@dataclass
+class Record:
+    name: str
+    id: int | None = None
+
+
+@dataclass
+class Membership:
+    record_id: int
+    user_id: str
+    id: int | None = None
+
+
+class RecordOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+
+
+class MembershipOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    record_id: int
+    user_id: str
+
+
+class RecordResource(Resource):
+    """Records."""
+
+    model = Record
+    schemas = {"read": RecordOut}
+    operations = ["list", "get"]
+    listing = Listing(sortable=["id"])
+
+
+class MembershipResource(Resource):
+    """Who belongs to each record."""
+
+    model = Membership
+    schemas = {"read": MembershipOut}
+    operations = ["list", "get"]
+
+
+records = Table(
+    "bench_records", metadata,
+    Column("id", Integer, primary_key=True), Column("name", String(80), nullable=False),
+)  # fmt: skip
+memberships = Table(
+    "bench_memberships", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("record_id", Integer, nullable=False),
+    Column("user_id", String(40), nullable=False),
+    Index("ix_bench_memberships_record_user", "record_id", "user_id"),
+)  # fmt: skip
+mapper.map_imperatively(Record, records)
+mapper.map_imperatively(Membership, memberships)
+
+#: a record of every ``MEMBER_EVERY`` has the clerk among its members
+MEMBERS_PER_RECORD = 10
+MEMBER_EVERY = 10
+
 ADMIN = Principal(subject="bench", issuer="bench", roles=frozenset({"admins"}))
 CLERK = Principal(subject="clerk", issuer="bench", roles=frozenset({"clerks"}))
 
@@ -153,9 +226,61 @@ class World:
     engine_app: FastAPI
     direct_app: FastAPI
     order_ids: list[int]
+    #: the same records with a ``related`` policy (``--only related``)
+    related: ResourceManager | None = None
+    record_ids: list[int] | None = None
 
 
-async def build(url: str, rows: int) -> World:
+async def build_related(
+    sessions: async_sessionmaker[Any], secured: ResourceManager, rows: int, members: int
+) -> list[int]:
+    """``rows`` records and ``members`` memberships (``MEMBERS_PER_RECORD`` per
+    record, the clerk in one of every ``MEMBER_EVERY``), and a manager whose
+    clerks see the records they are members of."""
+    async with sessions() as session:
+        chunk = 50_000
+        for start in range(0, rows, chunk):
+            await session.execute(
+                records.insert(),
+                [
+                    {"id": i + 1, "name": f"r{i + 1}"}
+                    for i in range(start, min(rows, start + chunk))
+                ],
+            )
+        per = max(1, members // rows)
+        batch: list[dict[str, Any]] = []
+        for record in range(1, rows + 1):
+            for k in range(per):
+                clerk = k == 0 and record % MEMBER_EVERY == 0
+                user = CLERK.id if clerk else f"u{(record * 7 + k * 131) % 10_000}"
+                batch.append({"record_id": record, "user_id": user})
+            if len(batch) >= chunk:
+                await session.execute(memberships.insert(), batch)
+                batch = []
+        if batch:
+            await session.execute(memberships.insert(), batch)
+        await session.commit()
+    await secured.create(
+        "authz_policies",
+        {
+            "name": "Members see their records",
+            "effect": "allow",
+            "subjects": {"roles": ["clerk"]},
+            "actions": ["records:list", "records:get"],
+            "condition": {
+                "related": {
+                    "resource": "memberships",
+                    "on": {"record_id": "resource.id"},
+                    "where": {"eq": [{"attr": "related.user_id"}, {"attr": "subject.id"}]},
+                }
+            },
+        },
+        actor=ADMIN,
+    )
+    return list(range(MEMBER_EVERY, rows + 1, MEMBER_EVERY))
+
+
+async def build(url: str, rows: int, related: tuple[int, int] | None = None) -> World:
     engine = create_async_engine(url, pool_pre_ping=True)
     async with engine.begin() as conn:
         await conn.run_sync(metadata.drop_all)
@@ -164,6 +289,8 @@ async def build(url: str, rows: int) -> World:
     registry = ResourceRegistry()
     registry.register(CustomerResource)
     registry.register(OrderResource)
+    registry.register(RecordResource)
+    registry.register(MembershipResource)
     registry.register_authz()
     uow = unit_of_work_factory(sessions, registry, inbox_table=inbox)
     manager = ResourceManager(registry, uow)
@@ -226,7 +353,11 @@ async def build(url: str, rows: int) -> World:
             return {"items": [OrderOut.model_validate(o).model_dump() for o in page],
                     "total": total, "offset": offset, "limit": limit}  # fmt: skip
 
-    return World(sessions, manager, secured, engine_app, direct_app, order_ids)
+    world = World(sessions, manager, secured, engine_app, direct_app, order_ids)
+    if related is not None:
+        world.related = secured
+        world.record_ids = await build_related(sessions, secured, *related)
+    return world
 
 
 def func_count() -> Any:
@@ -369,6 +500,25 @@ async def scenarios(world: World, n: int, only: set[str] | None) -> list[tuple[R
         ("no authorizer", "PolicyAuthorizer"),
     )
 
+    # access through related records: the same reads, filtered by a memberships table
+    if world.related is not None and world.record_ids:
+        plain = world.manager
+        visible = world.record_ids
+        await pair(
+            "related (get)",
+            lambda i: plain.get("records", visible[i % len(visible)]),
+            lambda i: world.related.get("records", visible[i % len(visible)], actor=CLERK),  # type: ignore[union-attr]
+            ("no authorizer", "PolicyAuthorizer + related"),
+        )
+        await pair(
+            "related (list 50)",
+            lambda i: plain.list("records", ListQuery(limit=50, order_by=["id"])),
+            lambda i: world.related.list(  # type: ignore[union-attr]
+                "records", ListQuery(limit=50, order_by=["id"]), actor=CLERK
+            ),
+            ("no authorizer", "PolicyAuthorizer + related"),
+        )
+
     # related records: 50 orders with their customer, one by one or batched
     async def one_by_one(i: int) -> None:
         page = await world.manager.list("orders", ListQuery(limit=50, order_by=["id"]))
@@ -439,11 +589,21 @@ async def main() -> None:
     parser.add_argument("--iterations", type=int, default=500)
     parser.add_argument("--rows", type=int, default=2000)
     parser.add_argument("--only", nargs="*", help="scenario names (get, list, create...)")
+    parser.add_argument(
+        "--related-records", type=int, default=100_000, help="records of the related scenario"
+    )
+    parser.add_argument(
+        "--memberships", type=int, default=1_000_000, help="membership rows of the related scenario"
+    )
     args = parser.parse_args()
+    only = set(args.only) if args.only else None
     with tempfile.TemporaryDirectory() as tmp:
         url = args.database or f"sqlite+aiosqlite:///{Path(tmp) / 'bench.db'}"
-        world = await build(url, args.rows)
-        pairs = await scenarios(world, args.iterations, set(args.only) if args.only else None)
+        related = (
+            (args.related_records, args.memberships) if not only or "related" in only else None
+        )
+        world = await build(url, args.rows, related)
+        pairs = await scenarios(world, args.iterations, only)
     print(report(pairs, url, args.iterations, args.rows))
 
 

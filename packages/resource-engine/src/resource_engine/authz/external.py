@@ -13,6 +13,11 @@ module turns those answers into everything the manager needs:
 
 System roles in code (``AuthzConfig``) still apply first: ``admin`` is allowed
 without asking the engine, and drives tenancy (``cross_tenant``).
+
+``related`` conditions are refused (``ConditionNotSupported``, RE-E705): an
+external engine keeps relationships in its own model (Cedar's entity
+hierarchy, OpenFGA's tuples), so a residual reading another resource's rows
+would mean the engine decided half of it. Nothing is translated partially.
 """
 
 from __future__ import annotations
@@ -161,6 +166,21 @@ class EngineAuthorizer(RoleBasedAuthorizer):
             filter=filter,
         )
 
+    async def _ask(self, request: AuthzRequest) -> Any:
+        """The engine's answer; a residual with ``related`` is refused (fail closed)."""
+        from resource_engine.authz.related import has_related
+        from resource_engine.errors import ConditionNotSupported
+
+        result = await self.engine.evaluate(request)
+        if not isinstance(result, bool) and has_related(result):
+            raise ConditionNotSupported(
+                f"{type(self.engine).__name__} answered {request.action} with a 'related' "
+                "condition, which external engines don't apply",
+                hint="Model the relationship in the engine (Cedar entities, OpenFGA tuples).",
+                doc="docs/authorizers.md#related-records",
+            )
+        return result
+
     async def _subject(self, principal: Any) -> tuple[dict[str, Any] | None, frozenset[str]]:
         if not isinstance(principal, Principal):
             return None, frozenset()
@@ -212,7 +232,7 @@ class EngineAuthorizer(RoleBasedAuthorizer):
             if system:
                 return Decision(True, f"system role {system}", system_role=system)
         request = self._request(subject, action, resource=resource, input=input, context=context)
-        result = await self.engine.evaluate(request)
+        result = await self._ask(request)
         if isinstance(result, bool):
             return Decision(result, "allowed by the engine" if result else "denied by the engine")
         local = evaluate(result, _env(subject, resource, input))
@@ -227,7 +247,7 @@ class EngineAuthorizer(RoleBasedAuthorizer):
         subject, roles = await self._subject(principal)
         if self._system_grant(roles, action):
             return True
-        result = await self.engine.evaluate(self._request(subject, action, input={}, filter=True))
+        result = await self._ask(self._request(subject, action, input={}, filter=True))
         if isinstance(result, bool):
             return result
         return partial(result, Env(subject=subject or {}, input={}))
@@ -245,5 +265,5 @@ class EngineAuthorizer(RoleBasedAuthorizer):
         for name, info in self.catalog.field_actions(resource, mode).items():
             if not info.restricted or self._field_grant(roles, info):
                 continue
-            rules[name] = await self.engine.evaluate(self._request(subject, info.name, filter=True))
+            rules[name] = await self._ask(self._request(subject, info.name, filter=True))
         return ResidualFieldRules(rules, subject)

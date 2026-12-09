@@ -179,6 +179,12 @@ class Compiler:
             column, _ = self._operand(text_field)
             pattern = self._value(like_pattern(text.lower()))
             return self.dialect.text_contains.format(column=column, value=pattern)
+        if op == "related":
+            raise ConditionNotSupported(
+                "Query engines don't read related records ('related' conditions)",
+                hint="Keep the resource in a SQL store, or grant it without 'related'.",
+                doc="docs/permissions.md#access-through-related-records",
+            )
         raise ConditionNotSupported(f"Unsupported operator {op!r} for a query engine")
 
     def where(self, query: ListQuery) -> str:
@@ -235,10 +241,13 @@ def _columns(model: type) -> list[str]:
 
 
 class QueryEngineRepository:
-    """A read-only ``Repository`` over one table of a ``QueryEngine``."""
+    """A read-only ``Repository`` over one table of a ``QueryEngine``. It does
+    not read related records (``supports_related``): ``related`` conditions are
+    refused with RE-E705."""
 
     supports_conditions = True
     supports_versions = False
+    supports_related = False
 
     def __init__(
         self, engine: QueryEngine, table: str, model: type, *, id_field: str = "id"

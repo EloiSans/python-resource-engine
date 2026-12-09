@@ -1020,3 +1020,55 @@ msgstr "ver los pasos"
 msgid "after any committed change"
 msgstr "después de cualquier cambio confirmado"
 
+msgid "Access through related records"
+msgstr "Acceso a través de registros relacionados"
+
+msgid ""
+"These policies of the seed decide by the rows of another resource: who can see or change a record"
+" depends on a matching row there."
+msgstr ""
+"Estas políticas de la semilla deciden por las filas de otro recurso: quién puede ver o cambiar un"
+" registro depende de que haya una fila que coincida."
+
+#, python-brace-format
+msgid "Warning: {columns} has no index, so every list and check scans it."
+msgstr "Aviso: {columns} no tiene índice, así que cada lista y cada comprobación lo recorre entero."
+
+#, python-brace-format
+msgid "and through {resources}"
+msgstr "y a través de {resources}"
+
+msgid "everyone signed in"
+msgstr "todos los que han iniciado sesión"
+
+msgid "gives access through"
+msgstr "da acceso a través de"
+
+msgid "may"
+msgstr "puede hacer"
+
+msgid "may not"
+msgstr "no puede hacer"
+
+msgid "nobody"
+msgstr "nadie"
+
+msgid "or"
+msgstr "o"
+
+#, python-brace-format
+msgid "the users {users}"
+msgstr "los usuarios {users}"
+
+#, python-brace-format
+msgid "users in the group {groups}"
+msgstr "los usuarios del grupo {groups}"
+
+#, python-brace-format
+msgid "users with the role {roles}"
+msgstr "los usuarios con el rol {roles}"
+
+#, python-brace-format
+msgid "{who} with a `{related}` record on the record ({pairs})"
+msgstr "{who} con un registro de `{related}` sobre el registro ({pairs})"
+

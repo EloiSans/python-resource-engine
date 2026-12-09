@@ -230,6 +230,8 @@ class DocumentRepository(Repository[Any]):
 
     supports_conditions = True
     supports_versions = True
+    #: Document stores can't join: ``related`` conditions are refused (RE-E705).
+    supports_related = False
     filterable: frozenset[str] | None = None
     sortable: frozenset[str] | None = None
     max_offset: int | None = None

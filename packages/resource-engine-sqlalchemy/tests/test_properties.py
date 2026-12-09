@@ -6,6 +6,9 @@ The in-memory store evaluates it in Python (``matches``); this adapter compiles
 it to SQL (``compile_condition``). Tests run on the in-memory store and
 production on SQL, so the two must agree, NULLs included. Runs on SQLite, and
 on PostgreSQL when it is reachable (compose.emulators.yaml).
+
+``related`` conditions read the rows of another table (``property_links``):
+any ``on`` pairs, NULLs in them, ``where`` over both rows, nesting and ``not``.
 """
 
 from __future__ import annotations
@@ -51,6 +54,25 @@ items = Table(
     Column("paid", Boolean, nullable=True),
 )
 orm_registry(metadata=metadata).map_imperatively(Item, items)
+
+
+@dataclass
+class Link:
+    id: int
+    item_id: int | None = None
+    tag: str | None = None  # lowercase letters, like Item.name
+    weight: int | None = None
+
+
+link_table = Table(
+    "property_links",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=False),
+    Column("item_id", Integer, nullable=True),
+    Column("tag", String(20), nullable=True),
+    Column("weight", Integer, nullable=True),
+)
+orm_registry(metadata=metadata).map_imperatively(Link, link_table)
 
 # ---------------------------------------------------------------- strategies
 
@@ -102,6 +124,79 @@ conditions = st.recursive(
     max_leaves=6,
 )
 
+# ------------------------------------------------------------ related rows
+
+LINK_FIELDS = {
+    "item_id": st.one_of(st.none(), st.integers(1, 8)),
+    "tag": names,
+    "weight": amounts,
+}
+links = st.lists(
+    st.builds(lambda item_id, tag, weight: (item_id, tag, weight), *LINK_FIELDS.values()),
+    max_size=8,
+).map(lambda values: [Link(i + 1, *v) for i, v in enumerate(values)])
+
+
+@st.composite
+def link_leaves(draw):
+    """A comparison on the related row, or between it and the record."""
+    field = draw(st.sampled_from(sorted(LINK_FIELDS)))
+    op = draw(st.sampled_from(["eq", "ne", "in", "nin", "exists", "lt", "ge"]))
+    mine = {"attr": f"related.{field}"}
+    if op == "exists":
+        return {"exists": mine}
+    if op in ("in", "nin"):
+        return {op: [mine, draw(st.lists(LINK_FIELDS[field], max_size=3))]}
+    if field != "tag" and draw(st.booleans()):  # against a record column
+        return {op: [mine, _attr(draw(st.sampled_from(["id", "amount"])))]}
+    value = LINK_FIELDS[field]
+    return {
+        op: [mine, draw(value if op in ("eq", "ne") else value.filter(lambda v: v is not None))]
+    }
+
+
+#: ``on`` pairs: the link's ``item_id`` with the record's ``id`` or ``amount``,
+#: maybe its ``weight`` with the ``amount`` too (several pairs)
+ONS = st.sampled_from(
+    [
+        {"item_id": "resource.id"},
+        {"item_id": "resource.amount"},
+        {"item_id": "resource.id", "weight": "resource.amount"},
+    ]
+)
+
+
+@st.composite
+def related(draw, depth: int = 1):
+    where = draw(
+        st.one_of(
+            st.none(),
+            link_leaves(),
+            st.lists(link_leaves(), min_size=1, max_size=2).map(lambda cs: {"and": cs}),
+            leaves(),  # the record, from inside
+        )
+    )
+    if depth < 2 and draw(st.booleans()):
+        # nested: another link of the same item as the enclosing one
+        inner = draw(related(depth + 1))
+        inner["related"]["on"] = {"item_id": "related.item_id"}
+        where = inner if where is None else {"and": [where, inner]}
+    node = {"resource": "links", "on": draw(ONS)}
+    if where is not None:
+        node["where"] = where
+    return {"related": node}
+
+
+related_conditions = st.recursive(
+    st.one_of(related(), leaves()),
+    lambda inner: st.one_of(
+        st.lists(inner, min_size=1, max_size=3).map(lambda cs: {"and": cs}),
+        st.lists(inner, min_size=1, max_size=3).map(lambda cs: {"or": cs}),
+        inner.map(lambda c: {"not": c}),
+    ),
+    max_leaves=4,
+)
+
 # ---------------------------------------------------------------- databases
 
 
@@ -134,9 +229,18 @@ def database(request, tmp_path_factory):
             conn.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
 
 
-def _load(engine, data: list[Item]) -> None:
-    """Replace the table's rows with ``data``."""
+def _load(engine, data: list[Item], related: list[Link] = ()) -> None:
+    """Replace the tables' rows with ``data`` (and ``related``)."""
     with engine.begin() as conn:
+        conn.execute(link_table.delete())
+        if related:
+            conn.execute(
+                link_table.insert(),
+                [
+                    {"id": r.id, "item_id": r.item_id, "tag": r.tag, "weight": r.weight}
+                    for r in related
+                ],
+            )
         conn.execute(items.delete())
         if data:
             conn.execute(
@@ -204,3 +308,46 @@ def test_sql_orders_rows_like_the_in_memory_store(database, data, order_by):
             return [i.id for i in (await uow.repository("items").list(query)).items]
 
     assert asyncio.run(sql()) == asyncio.run(memory())
+
+
+@SETTINGS
+@given(rows, links, related_conditions)
+# a NULL on either side of an ``on`` pair never matches, not even NULL = NULL
+@example(
+    data=[Item(1)],
+    related=[Link(1, None, weight=None)],
+    condition={"related": {"resource": "links", "on": {"item_id": "resource.amount"}}},
+)
+@example(
+    data=[Item(1, amount=1)],
+    related=[Link(1, 1)],
+    condition={"not": {"related": {"resource": "links", "on": {"item_id": "resource.amount"}}}},
+)
+# found by Hypothesis: the record read from a nested ``related`` must be the
+# outer query's row (correlated), not a table of its own
+@example(
+    data=[Item(1), Item(2, note="")],
+    related=[Link(1, 1)],
+    condition={
+        "related": {
+            "resource": "links",
+            "on": {"item_id": "resource.id"},
+            "where": {
+                "related": {
+                    "resource": "links",
+                    "on": {"item_id": "related.item_id"},
+                    "where": {"ne": [{"attr": "resource.note"}, None]},
+                }
+            },
+        }
+    },
+)
+def test_sql_keeps_the_rows_related_conditions_keep_in_memory(database, data, related, condition):
+    engine, _ = database
+    _load(engine, data, related)
+    lookup = {"links": related}.get
+    with engine.connect() as conn:
+        clause = compile_condition(condition, Item, {"links": Link}.get)
+        found = set(conn.scalars(select(items.c.id).where(clause)))
+    expected = {i.id for i in data if matches(condition, i, lambda name: lookup(name, []))}
+    assert found == expected, condition

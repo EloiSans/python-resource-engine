@@ -9,10 +9,26 @@ A condition is a JSON value:
 
 Operators: ``eq ne lt le gt ge`` (two operands), ``in nin`` (value, list),
 ``contains`` (list, value), ``exists`` (one operand), ``and or`` (list of
-conditions), ``not`` (one condition).
+conditions), ``not`` (one condition), and ``related``: true when a row of
+another registered resource matches (see ``related`` below).
 
 Attribute namespaces: ``subject`` (the caller), ``resource`` (the record),
 ``input`` (validated input of the operation) and ``context`` (operation data).
+Inside the ``where`` of a ``related`` condition, ``related`` is the related row.
+
+``related`` grants access through another resource's rows, a memberships table
+for instance::
+
+    {"related": {"resource": "memberships",
+                 "on": {"record_id": "resource.id"},
+                 "where": {"eq": [{"attr": "related.user_id"}, {"attr": "subject.id"}]}}}
+
+It holds when at least one row matches every ``on`` pair (``related_field:
+"resource.<field>"``, or ``"related.<field>"`` for the row of an enclosing
+``related``) and ``where``. A NULL never matches an ``on`` pair. It nests up
+to ``MAX_RELATED_DEPTH`` levels. Evaluating it needs the related rows
+(``Env(lookup=...)``); without them it is ``UNKNOWN``, and the engine settles it
+with a query on the store.
 
 Evaluation is three-valued: an attribute of a namespace that is not known yet
 (the record before it is loaded) makes the result ``UNKNOWN``. ``partial`` keeps
@@ -35,8 +51,12 @@ MEMBERSHIP = ("in", "nin", "contains")
 #: right, ignoring case (searches use it).
 TEXT = ("icontains",)
 LOGICAL = ("and", "or", "not")
-OPERATORS = (*COMPARISONS, *MEMBERSHIP, *TEXT, "exists", *LOGICAL)
+#: Access through another resource's rows.
+RELATED = "related"
+OPERATORS = (*COMPARISONS, *MEMBERSHIP, *TEXT, "exists", *LOGICAL, RELATED)
 NAMESPACES = ("subject", "resource", "input", "context")
+#: How deep ``related`` conditions may nest.
+MAX_RELATED_DEPTH = 3
 
 
 class _Unknown(enum.Enum):
@@ -128,36 +148,88 @@ def _compatible(a: str, b: str) -> bool:
     return {a, b} <= {"string", "date", "datetime"}
 
 
+type RelatedTypes = Callable[[str], Mapping[str, str] | None]
+
+
 def validate(
     node: Condition,
     types: Mapping[str, str] | Callable[[str], str | None],
     *,
     path: str = "$",
+    related: RelatedTypes | None = None,
 ) -> list[Problem]:
     """Structural and type problems of a condition (empty list when valid).
 
     ``types`` maps attribute paths to catalogue types, or is a function returning
-    the type or ``None`` for an unknown attribute.
+    the type or ``None`` for an unknown attribute. ``related`` gives the fields
+    of a resource ``related`` may read (``{field: type}``, ``None`` when it is
+    not registered); without it ``related`` is refused.
     """
     lookup = types if callable(types) else types.get
     problems: list[Problem] = []
 
-    def operand_type(value: Any, at: str) -> str | None:
-        if is_attr(value):
-            name = value["attr"]
-            if name.split(".", 1)[0] not in NAMESPACES:
-                problems.append(Problem(at, f"unknown namespace in {name!r}"))
+    def type_of(name: str, scope: tuple[Mapping[str, str], ...], at: str) -> str | None:
+        namespace, _, field_name = name.partition(".")
+        if namespace == RELATED:
+            if not scope:
+                problems.append(Problem(at, f"{name!r} is only known inside a 'related' condition"))
                 return None
+            kind = scope[-1].get(field_name)
+        elif namespace not in NAMESPACES:
+            problems.append(Problem(at, f"unknown namespace in {name!r}"))
+            return None
+        else:
             kind = lookup(name)
-            if kind is None:
-                problems.append(Problem(at, f"unknown attribute {name!r}"))
-            return kind
+        if kind is None:
+            problems.append(Problem(at, f"unknown attribute {name!r}"))
+        return kind
+
+    def operand_type(value: Any, at: str, scope: tuple[Mapping[str, str], ...]) -> str | None:
+        if is_attr(value):
+            return type_of(value["attr"], scope, at)
         if isinstance(value, Mapping):
             problems.append(Problem(at, "operands are literals or {'attr': ...} references"))
             return None
         return _literal_type(value)
 
-    def check(value: Any, at: str) -> None:
+    def check_related(args: Any, here: str, scope: tuple[Mapping[str, str], ...]) -> None:
+        if not isinstance(args, Mapping) or not set(args) <= {"resource", "on", "where"}:
+            problems.append(Problem(here, "'related' takes {resource, on, where}"))
+            return
+        if len(scope) >= MAX_RELATED_DEPTH:
+            problems.append(
+                Problem(here, f"'related' nests at most {MAX_RELATED_DEPTH} levels deep")
+            )
+            return
+        name = args.get("resource")
+        if related is None:
+            problems.append(Problem(here, "'related' is not available here"))
+            return
+        fields = related(name) if isinstance(name, str) else None
+        if fields is None:
+            problems.append(Problem(f"{here}.resource", f"unknown resource {name!r}"))
+            return
+        on = args.get("on")
+        if not isinstance(on, Mapping) or not on:
+            problems.append(Problem(f"{here}.on", "'on' pairs related fields with record fields"))
+        else:
+            for field_name, ref in on.items():
+                at = f"{here}.on.{field_name}"
+                mine = fields.get(field_name)
+                if mine is None:
+                    problems.append(Problem(at, f"{name} has no field {field_name!r}"))
+                if not isinstance(ref, str) or ref.split(".", 1)[0] not in ("resource", RELATED):
+                    problems.append(
+                        Problem(at, "'on' values are 'resource.<field>' or 'related.<field>'")
+                    )
+                    continue
+                theirs = type_of(ref, scope, at)
+                if mine is not None and theirs is not None and not _compatible(mine, theirs):
+                    problems.append(Problem(at, f"cannot match {mine} with {theirs}"))
+        if args.get("where") is not None:
+            check(args["where"], f"{here}.where", (*scope, fields))
+
+    def check(value: Any, at: str, scope: tuple[Mapping[str, str], ...] = ()) -> None:
         try:
             op, args = _op(value)
         except ValueError as exc:
@@ -169,20 +241,22 @@ def validate(
                 problems.append(Problem(here, f"'{op}' takes a non-empty list of conditions"))
                 return
             for i, child in enumerate(args):
-                check(child, f"{here}[{i}]")
+                check(child, f"{here}[{i}]", scope)
         elif op == "not":
-            check(args, here)
+            check(args, here, scope)
+        elif op == RELATED:
+            check_related(args, here, scope)
         elif op == "exists":
             if not is_attr(args):
                 problems.append(Problem(here, "'exists' takes an attribute reference"))
             else:
-                operand_type(args, here)
+                operand_type(args, here, scope)
         else:
             if not isinstance(args, list) or len(args) != 2:
                 problems.append(Problem(here, f"'{op}' takes two operands"))
                 return
-            left = operand_type(args[0], f"{here}[0]")
-            right = operand_type(args[1], f"{here}[1]")
+            left = operand_type(args[0], f"{here}[0]", scope)
+            right = operand_type(args[1], f"{here}[1]", scope)
             if left is None or right is None:
                 return
             if op in ("in", "nin") and right not in ("list", "any"):
@@ -203,12 +277,24 @@ def validate(
 # --------------------------------------------------------------- evaluation
 
 
+type Lookup = Callable[[str], Iterable[Any]]
+
+
 class Env:
     """Attribute values for evaluation. Namespaces missing from ``known`` are
-    UNKNOWN; missing attributes of a known namespace are ``None``."""
+    UNKNOWN; missing attributes of a known namespace are ``None``.
 
-    def __init__(self, **namespaces: Any) -> None:
+    ``lookup`` gives the rows of a resource, for ``related``: ``None`` leaves
+    ``related`` conditions ``UNKNOWN``.
+    """
+
+    def __init__(self, *, lookup: Lookup | None = None, **namespaces: Any) -> None:
         self.namespaces = namespaces
+        self.lookup = lookup
+
+    def within(self, row: Any) -> Env:
+        """This environment with ``related`` bound to ``row``."""
+        return Env(lookup=self.lookup, **{**self.namespaces, RELATED: row})
 
     def resolve(self, name: str) -> Any:
         """The value of an attribute such as ``resource.owner``; ``UNKNOWN`` when its namespace is
@@ -301,11 +387,42 @@ def _or(values: Iterable[Tristate]) -> Tristate:
     return UNKNOWN if unknown else False
 
 
+def _field(row: Any, name: str) -> Any:
+    return row.get(name) if isinstance(row, Mapping) else getattr(row, name, None)
+
+
+def _related(args: Mapping[str, Any], env: Env) -> Tristate:
+    """At least one row of ``args["resource"]`` matches ``on`` and ``where``."""
+    pairs: list[tuple[str, Any]] = []
+    for field_name, ref in (args.get("on") or {}).items():
+        value = env.resolve(ref)
+        if value is UNKNOWN:
+            return _Unknown.UNKNOWN
+        if value is None:
+            return False  # a NULL never matches
+        pairs.append((field_name, value))
+    if env.lookup is None:
+        return _Unknown.UNKNOWN
+    where = args.get("where")
+    unknown = False
+    for row in env.lookup(args["resource"]):
+        if not all(_compare("eq", _field(row, name), value) for name, value in pairs):
+            continue
+        inner = evaluate(where, env.within(row))
+        if inner is True:
+            return True
+        if inner is UNKNOWN:
+            unknown = True
+    return UNKNOWN if unknown else False
+
+
 def evaluate(node: Condition, env: Env) -> Tristate:
     """Evaluate ``node``; ``None`` (no condition) is ``True``."""
     if node is None:
         return True
     op, args = _op(node)
+    if op == RELATED:
+        return _related(args, env)
     if op == "and":
         return _and(evaluate(c, env) for c in args)
     if op == "or":
@@ -358,6 +475,8 @@ def partial(node: Condition, env: Env) -> Condition | bool:
     if op == "not":
         inner = partial(args, env)
         return (not inner) if isinstance(inner, bool) else {"not": inner}
+    if op == RELATED:
+        return _partial_related(args, env)
     result = evaluate(node, env)
     if result is not UNKNOWN:
         return bool(result)
@@ -371,6 +490,30 @@ def partial(node: Condition, env: Env) -> Condition | bool:
     if op == "exists":
         return node
     return {op: [substitute(args[0]), substitute(args[1])]}
+
+
+def _partial_related(args: Mapping[str, Any], env: Env) -> Condition | bool:
+    """A ``related`` condition with what is known substituted: ``on`` pairs
+    whose value is known become ``eq`` conditions of ``where`` (a NULL makes the
+    whole condition false). It stays a condition: only the rows decide it."""
+    on: dict[str, Any] = {}
+    known: list[Condition] = []
+    for field_name, ref in (args.get("on") or {}).items():
+        value = env.resolve(ref)
+        if value is UNKNOWN:
+            on[field_name] = ref
+        elif value is None:
+            return False
+        else:
+            known.append({"eq": [{"attr": f"{RELATED}.{field_name}"}, _normalise(value)]})
+    inner = partial(args.get("where"), env)
+    where = conjunction(*known, inner)
+    if where is False:
+        return False
+    out: dict[str, Any] = {"resource": args["resource"], "on": on}
+    if where is not True:
+        out["where"] = where
+    return {RELATED: out}
 
 
 def conjunction(*parts: Condition | bool | None) -> Condition | bool:
@@ -406,11 +549,12 @@ def negation(part: Condition | bool) -> Condition | bool:
     return (not part) if isinstance(part, bool) else {"not": part}
 
 
-def matches(condition: Condition | bool | None, entity: Any) -> bool:
+def matches(condition: Condition | bool | None, entity: Any, lookup: Lookup | None = None) -> bool:
     """Apply a residual (``resource.*``) condition to an entity: the in-memory
-    query filter."""
+    query filter. ``lookup`` gives the rows ``related`` conditions read; without
+    it they keep nothing."""
     if condition is None or condition is True:
         return True
     if condition is False:
         return False
-    return evaluate(condition, Env(resource=entity)) is True
+    return evaluate(condition, Env(lookup=lookup, resource=entity)) is True

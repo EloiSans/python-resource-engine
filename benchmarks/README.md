@@ -15,7 +15,11 @@ and MCP; the direct version does none of that.
 uv run python benchmarks/run.py                     # a SQLite file
 uv run python benchmarks/run.py --database postgresql+psycopg://user:pass@host/db
 uv run python benchmarks/run.py --iterations 2000 --only get list
+uv run python benchmarks/run.py --only related --related-records 10000 --memberships 100000
 ```
+
+The `related` scenario fills its own tables first: 100,000 records and
+1,000,000 membership rows by default (`--related-records`, `--memberships`).
 
 Each variant runs 50 warm-up iterations, then the timed ones one after
 another, in one process. HTTP goes through the ASGI app in process (no
@@ -29,6 +33,7 @@ not runs across machines. The benchmarks are not part of CI.
 | create | one insert in a transaction | `manager.create` |
 | transition | read the row and change its status | `manager.transition` (state machine) |
 | permissions | the manager without an authorizer | `PolicyAuthorizer` with a row condition |
+| related | the manager without an authorizer | `PolicyAuthorizer` with a `related` condition: 100k records, 1M membership rows indexed `(record_id, user_id)`, the caller a member of one record in ten |
 | relations | 50 orders, then a `get` per customer | `expand=["customer"]`, batched in one query |
 | consumer | the handler called directly | `MessageProcessor` with the inbox: the handler's write and the inbox mark in one transaction (exactly-once effects) |
 
@@ -57,6 +62,17 @@ Python 3.12.16, Linux x86_64, postgresql, 1000 iterations per variant, 2000 orde
 | consumer (one write) | bare handler | 3.35 | 4.46 | 7.33 | 289 |  |
 | consumer (one write) | MessageProcessor + inbox | 6.09 | 8.47 | 10.29 | 156 | 1.8× (+2.74 ms) |
 
+#### Access through related records (PostgreSQL 17)
+
+Python 3.12.16, Linux x86_64, postgresql, 1000 iterations per variant, 100,000 records, 1,000,000 memberships, 2026-12-09.
+
+| Scenario | Variant | p50 ms | p95 ms | p99 ms | ops/s | vs. the first (p50) |
+|---|---|---|---|---|---|---|
+| related (get) | no authorizer | 1.72 | 2.58 | 3.03 | 548 |  |
+| related (get) | PolicyAuthorizer + related | 4.39 | 5.97 | 6.68 | 220 | 2.6× (+2.68 ms) |
+| related (list 50) | no authorizer | 7.58 | 9.02 | 13.05 | 129 |  |
+| related (list 50) | PolicyAuthorizer + related | 55.94 | 72.54 | 82.23 | 17 | 7.4× (+48.36 ms) |
+
 ### SQLite (a file)
 
 Python 3.12.16, Linux x86_64, sqlite, 1000 iterations per variant, 2000 orders, 2026-12-03.
@@ -80,6 +96,17 @@ Python 3.12.16, Linux x86_64, sqlite, 1000 iterations per variant, 2000 orders, 
 | consumer (one write) | bare handler | 1.71 | 2.29 | 2.73 | 566 |  |
 | consumer (one write) | MessageProcessor + inbox | 3.98 | 6.29 | 7.27 | 229 | 2.3× (+2.26 ms) |
 
+#### Access through related records (SQLite)
+
+Python 3.12.16, Linux x86_64, sqlite, 1000 iterations per variant, 100,000 records, 1,000,000 memberships, 2026-12-09.
+
+| Scenario | Variant | p50 ms | p95 ms | p99 ms | ops/s | vs. the first (p50) |
+|---|---|---|---|---|---|---|
+| related (get) | no authorizer | 1.19 | 1.60 | 1.88 | 819 |  |
+| related (get) | PolicyAuthorizer + related | 3.29 | 4.62 | 5.20 | 288 | 2.8× (+2.09 ms) |
+| related (list 50) | no authorizer | 2.79 | 4.06 | 4.81 | 338 |  |
+| related (list 50) | PolicyAuthorizer + related | 48.41 | 64.51 | 75.87 | 20 | 17.3× (+45.62 ms) |
+
 ## Reading them
 
 - **The lifecycle costs about half a millisecond to one millisecond** per
@@ -88,6 +115,15 @@ Python 3.12.16, Linux x86_64, sqlite, 1000 iterations per variant, 2000 orders, 
   bookkeeping.
 - **Policies with a row condition** add about 0.2–0.4 ms to a read, and
   1–2 ms to a page of 50: every row is checked and filtered.
+- **A `related` condition** adds about 2–3 ms to a read: the engine checks
+  the record with one more query (`EXISTS` on the memberships). On a list,
+  the page itself stays cheap (on PostgreSQL the 50 rows take about 0.3 ms,
+  one index lookup each), but the total walks every record: about 45–50 ms
+  with 100k records and 1M memberships. The `(record_id, user_id)` index
+  serves the lookup per record; for the total, PostgreSQL scans the
+  memberships for the caller instead. A second index starting with the
+  `where` column, `(user_id, record_id)`, cut that count from 40 to 16 ms
+  in a manual check. The engine creates no index.
 - **Exactly-once consumers** cost about 2–3 ms per message: the inbox check
   and mark are two more statements in the transaction. A bare handler is
   faster, and runs twice on a redelivery.

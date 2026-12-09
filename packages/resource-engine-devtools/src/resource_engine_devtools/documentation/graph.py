@@ -12,6 +12,7 @@ from resource_engine import ResourceRegistry
 
 from resource_engine_devtools.code_deps import resource_calls
 from resource_engine_devtools.documentation.model import (
+    AccessDoc,
     DependencyGraph,
     EdgeDoc,
     NodeDoc,
@@ -23,9 +24,12 @@ def build_graph(
     registry: ResourceRegistry,
     resources: Sequence[ResourceDoc],
     consumers: Iterable[Any] = (),
+    access: Iterable[AccessDoc] = (),
 ) -> DependencyGraph:
     """The graph of ``registry`` (documented as ``resources``) and the
-    ``EventRouter`` consumers."""
+    ``EventRouter`` consumers. ``access``: seed policies with ``related``
+    conditions, drawn as "access" edges from the protected resource to the
+    related one."""
     builder = _Builder()
     # the engine's own resources (audit log, roles, API keys...) stay out
     resources = [r for r in resources if not r.module.startswith("resource_engine.")]
@@ -55,6 +59,13 @@ def build_graph(
         for doc in r.generated:
             target = builder.node("document", doc.template or "?")
             builder.edge(me, target, "documents", doc.point)
+    for grant in access:
+        for protected in grant.resources:
+            for related, _on in grant.related:
+                if protected in names and related in names:
+                    builder.edge(
+                        f"resource:{protected}", f"resource:{related}", "access", grant.policy
+                    )
     app = [d for d in registry if d.name in names]
     for d in app:
         if d.link is not None:

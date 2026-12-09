@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from resource_engine.application.query import ListQuery
-from resource_engine.application.settings import Access, Versioned
+from resource_engine.application.settings import Access, Listing, Versioned
 from resource_engine.messaging.envelope import EventEnvelope
 from resource_engine.ports.messaging import SupportsInbox, SupportsOutbox
 
@@ -1533,3 +1533,448 @@ __all__ = [
     "missing_capabilities",
     "require_capability",
 ]
+
+
+# --------------------------------------------------------- related records
+
+CONTRACT_PROJECTS = "contract_projects"
+CONTRACT_MEMBERS = "contract_members"
+CONTRACT_GROUP_MEMBERS = "contract_group_members"
+CONTRACT_TASKS = "contract_tasks"
+
+
+@dataclass
+class ContractProject:
+    """Protected record of ``RelatedContract``: members see it."""
+
+    name: str
+    team: str | None = None
+    status: str = "open"
+    id: int | None = None
+
+
+@dataclass
+class ContractMember:
+    """A membership of ``RelatedContract``: of a user or of a group, in a tenant."""
+
+    project_id: int | None
+    user_id: str | None = None
+    group: str | None = None
+    team: str | None = None
+    role: str = "member"
+    tenant: str | None = "a"
+    id: int | None = None
+
+
+@dataclass
+class ContractGroupMember:
+    """Who belongs to a group (``RelatedContract``'s nested ``related``)."""
+
+    group: str
+    user_id: str
+    id: int | None = None
+
+
+@dataclass
+class ContractTask:
+    """A task of a project: everyone sees tasks, ``expand`` shows visible projects only."""
+
+    title: str
+    project_id: int | None = None
+    id: int | None = None
+
+
+def related_contract_registry() -> Any:
+    """The resources of ``RelatedContract``: map ``ContractProject``,
+    ``ContractMember``, ``ContractGroupMember`` and ``ContractTask`` (with their
+    fields as columns) in your adapter's tests."""
+    from pydantic import BaseModel, ConfigDict
+    from statemachine import State, StateMachine
+
+    from resource_engine.application.registry import ResourceRegistry
+    from resource_engine.application.relations import Reference
+    from resource_engine.application.resource import Resource
+    from resource_engine.application.state_machines import Machine
+
+    class Flow(StateMachine):
+        open = State(initial=True)
+        closed = State(final=True)
+        close = open.to(closed)
+
+    class ProjectIn(BaseModel):
+        name: str
+        team: str | None = None
+
+    class ProjectOut(ProjectIn):
+        model_config = ConfigDict(from_attributes=True)
+        id: int
+        status: str
+
+    class MemberIn(BaseModel):
+        project_id: int | None = None
+        user_id: str | None = None
+        group: str | None = None
+        team: str | None = None
+        role: str = "member"
+
+    class MemberOut(MemberIn):
+        model_config = ConfigDict(from_attributes=True)
+        id: int
+        tenant: str | None = None
+
+    class GroupMemberIn(BaseModel):
+        group: str
+        user_id: str
+
+    class GroupMemberOut(GroupMemberIn):
+        model_config = ConfigDict(from_attributes=True)
+        id: int
+
+    class TaskIn(BaseModel):
+        title: str
+        project_id: int | None = None
+
+    class TaskOut(TaskIn):
+        model_config = ConfigDict(from_attributes=True)
+        id: int
+
+    class Projects(Resource):
+        name = CONTRACT_PROJECTS
+        model = ContractProject
+        schemas = {"create": ProjectIn, "update": ProjectIn, "read": ProjectOut}
+        operations = ["list", "get", "create", "update", "delete"]
+        machines = {"flow": Machine(Flow, field="status")}
+        listing = Listing(filterable=["team"], sortable=["name"])
+
+    class Members(Resource):
+        name = CONTRACT_MEMBERS
+        model = ContractMember
+        schemas = {"create": MemberIn, "update": MemberIn, "read": MemberOut}
+        operations = ["list", "get", "create"]
+        access = Access(tenant_field="tenant")
+
+    class GroupMembers(Resource):
+        name = CONTRACT_GROUP_MEMBERS
+        model = ContractGroupMember
+        schemas = {"create": GroupMemberIn, "read": GroupMemberOut}
+        operations = ["list", "get", "create"]
+
+    class Tasks(Resource):
+        name = CONTRACT_TASKS
+        model = ContractTask
+        schemas = {"create": TaskIn, "read": TaskOut}
+        operations = ["list", "get", "create"]
+        references = {"project_id": Reference(CONTRACT_PROJECTS)}
+        listing = Listing(sortable=["title"])
+
+    registry = ResourceRegistry()
+    for resource in (Projects, Members, GroupMembers, Tasks):
+        registry.register(resource)
+    return registry
+
+
+def _member_of(where: Any = None, on: dict[str, str] | None = None) -> dict[str, Any]:
+    """``related`` on ``CONTRACT_MEMBERS`` for the caller (``user_id``)."""
+    mine: Any = {"eq": [{"attr": "related.user_id"}, {"attr": "subject.id"}]}
+    return {
+        "related": {
+            "resource": CONTRACT_MEMBERS,
+            "on": on or {"project_id": "resource.id"},
+            "where": mine if where is None else {"and": [mine, where]},
+        }
+    }
+
+
+#: Members see a project; through a group they belong to, too (nested ``related``).
+CONTRACT_SEE = {
+    "or": [
+        _member_of(),
+        {
+            "related": {
+                "resource": CONTRACT_MEMBERS,
+                "on": {"project_id": "resource.id"},
+                "where": {
+                    "related": {
+                        "resource": CONTRACT_GROUP_MEMBERS,
+                        "on": {"group": "related.group"},
+                        "where": {"eq": [{"attr": "related.user_id"}, {"attr": "subject.id"}]},
+                    }
+                },
+            }
+        },
+    ]
+}
+
+
+class RelatedContract:
+    """``related`` conditions (``supports_related = True``): access through the
+    rows of another resource, a memberships table, applied by the store to
+    lists, reads, writes, transitions, ``expand`` and exports.
+
+    Serve the resources of ``related_contract_registry()``. Stores that can't
+    read related records declare ``supports_related = False``: the cases are
+    then skipped and the store must refuse with ``ConditionNotSupported``
+    (RE-E705), which ``test_stores_without_it_refuse`` checks.
+
+    The people: ``ana`` owns ``apollo``, ``ben`` is a member of ``apollo`` and
+    owns ``gemini``, ``gus`` belongs to the group ``crew``, a member of
+    ``mercury``; ``eve`` has a membership of ``mercury`` in another tenant.
+    """
+
+    @pytest.fixture
+    def contract_uow_factory(self) -> Callable[[], Any]:
+        """Override: a factory of units of work serving ``related_contract_registry()``."""
+        raise NotImplementedError("Provide a unit of work factory serving the related contract")
+
+    async def _manager(self, factory: Callable[[], Any], *policies: dict[str, Any]) -> Any:
+        from resource_engine.application.manager import ResourceManager
+        from resource_engine.authz import AuthzConfig, IdpRoleSource, Policy, PolicyAuthorizer
+        from resource_engine.testing.memory import InMemoryStore
+
+        # policies are data: kept apart, in memory, so any store can serve the records
+        registry = related_contract_registry()
+        registry.register_authz()
+        store = InMemoryStore.from_registry(registry)
+        async with store.unit_of_work() as uow:
+            for i, policy in enumerate(policies):
+                await uow.repository("authz_policies").add(
+                    Policy(
+                        id=f"p{i}",
+                        name=policy["name"],
+                        effect=policy.get("effect", "allow"),
+                        actions=policy["actions"],
+                        subjects={"roles": ["staff"]},
+                        condition=policy.get("condition"),
+                    )
+                )
+            await uow.commit()
+        config = AuthzConfig(role_source=IdpRoleSource({"staff": "staff"}))
+        return ResourceManager(
+            related_contract_registry(),
+            factory,
+            authorizer=PolicyAuthorizer(config, store.unit_of_work),
+        )
+
+    @staticmethod
+    def people() -> dict[str, Any]:
+        """``ana``, ``ben``, ``gus``, ``eve`` (staff, tenant ``a``) and ``zed`` (no role)."""
+        from resource_engine.ports.identity import Principal
+
+        roles = {"ana": {"staff"}, "ben": {"staff"}, "gus": {"staff"}, "eve": {"staff"}}
+        return {
+            name: Principal(
+                subject=name, issuer="idp", roles=frozenset(roles.get(name, ())), tenant="a"
+            )
+            for name in ("ana", "ben", "gus", "eve", "zed")
+        }
+
+    async def _seed(self, factory: Callable[[], Any]) -> dict[str, Any]:
+        people = self.people()
+        async with factory() as uow:
+            require_related(uow)
+            projects = uow.repository(CONTRACT_PROJECTS)
+            ids = {}
+            for name, team in (("apollo", "x"), ("gemini", None), ("mercury", "y"), ("vega", None)):
+                ids[name] = (await projects.add(ContractProject(name, team))).id
+            members = uow.repository(CONTRACT_MEMBERS)
+            rows = [
+                ContractMember(ids["apollo"], people["ana"].id, role="owner", team="x"),
+                ContractMember(ids["apollo"], people["ben"].id, team="z"),
+                ContractMember(ids["gemini"], people["ben"].id, role="owner"),
+                ContractMember(ids["mercury"], None, group="crew"),
+                ContractMember(ids["mercury"], people["eve"].id, tenant="b"),
+                ContractMember(None, people["zed"].id),  # a NULL never matches
+            ]
+            for row in rows:
+                await members.add(row)
+            await uow.repository(CONTRACT_GROUP_MEMBERS).add(
+                ContractGroupMember("crew", people["gus"].id)
+            )
+            tasks = uow.repository(CONTRACT_TASKS)
+            for project in ("apollo", "mercury"):
+                await tasks.add(ContractTask(f"{project} task", ids[project]))
+            await uow.commit()
+        return ids
+
+    SEE = {
+        "name": "see",
+        "actions": [f"{CONTRACT_PROJECTS}:list", f"{CONTRACT_PROJECTS}:get"],
+        "condition": CONTRACT_SEE,
+    }
+    OWN = {
+        "name": "owners change",
+        "actions": [
+            f"{CONTRACT_PROJECTS}:update",
+            f"{CONTRACT_PROJECTS}:delete",
+            f"{CONTRACT_PROJECTS}:transition:close",
+        ],
+        "condition": _member_of({"eq": [{"attr": "related.role"}, "owner"]}),
+    }
+    TASKS = {"name": "tasks", "actions": [f"{CONTRACT_TASKS}:list", f"{CONTRACT_TASKS}:get"]}
+    #: the memberships' own policy: nobody may read them, and it must not matter
+    HIDDEN = {
+        "name": "memberships are private",
+        "effect": "deny",
+        "actions": [f"{CONTRACT_MEMBERS}:list", f"{CONTRACT_MEMBERS}:get"],
+    }
+
+    async def _names(self, manager: Any, who: str, **query: Any) -> list[str]:
+        page = await manager.list(
+            CONTRACT_PROJECTS,
+            ListQuery(order_by=["name"], **query),
+            actor=self.people()[who],
+        )
+        return [p.name for p in page.items]
+
+    async def test_supports_related(self, contract_uow_factory: Callable[[], Any]) -> None:
+        async with contract_uow_factory() as uow:
+            require_related(uow)
+            assert getattr(uow.repository(CONTRACT_PROJECTS), "supports_conditions", False)
+
+    async def test_members_list_and_get_their_projects(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
+        from resource_engine.errors import EntityNotFound
+
+        ids = await self._seed(contract_uow_factory)
+        manager = await self._manager(contract_uow_factory, self.SEE, self.HIDDEN)
+        people = self.people()
+        assert await self._names(manager, "ana") == ["apollo"]
+        assert await self._names(manager, "ben") == ["apollo", "gemini"]
+        assert await self._names(manager, "gus") == ["mercury"]  # through the group
+        got = await manager.get(CONTRACT_PROJECTS, ids["gemini"], actor=people["ben"])
+        assert got.name == "gemini"
+        for who, project in (("ana", "gemini"), ("ben", "vega"), ("gus", "apollo")):
+            with pytest.raises(EntityNotFound):  # 404, not 403, as for owner_field
+                await manager.get(CONTRACT_PROJECTS, ids[project], actor=people[who])
+
+    async def test_a_related_row_of_another_tenant_never_matches(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
+        from resource_engine.errors import EntityNotFound
+
+        ids = await self._seed(contract_uow_factory)
+        manager = await self._manager(contract_uow_factory, self.SEE)
+        assert await self._names(manager, "eve") == []
+        with pytest.raises(EntityNotFound):
+            await manager.get(CONTRACT_PROJECTS, ids["mercury"], actor=self.people()["eve"])
+
+    async def test_null_on_columns_never_match(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
+        ids = await self._seed(contract_uow_factory)
+        teams = {
+            "name": "same team",
+            "actions": [f"{CONTRACT_PROJECTS}:list", f"{CONTRACT_PROJECTS}:get"],
+            # several on pairs: the membership's team must be the project's
+            "condition": _member_of(on={"project_id": "resource.id", "team": "resource.team"}),
+        }
+        manager = await self._manager(contract_uow_factory, teams)
+        # ana's membership has team x like apollo; ben's (z) differs; gemini's team is NULL
+        assert await self._names(manager, "ana") == ["apollo"]
+        assert await self._names(manager, "ben") == []
+        assert ids["gemini"] is not None
+
+    async def test_not_related(self, contract_uow_factory: Callable[[], Any]) -> None:
+        from resource_engine.errors import EntityNotFound
+
+        ids = await self._seed(contract_uow_factory)
+        others = {
+            "name": "projects they are not in",
+            "actions": [f"{CONTRACT_PROJECTS}:list", f"{CONTRACT_PROJECTS}:get"],
+            "condition": {"not": _member_of()},
+        }
+        manager = await self._manager(contract_uow_factory, others)
+        assert await self._names(manager, "ana") == ["gemini", "mercury", "vega"]
+        with pytest.raises(EntityNotFound):
+            await manager.get(CONTRACT_PROJECTS, ids["apollo"], actor=self.people()["ana"])
+
+    async def test_paging_and_counts(self, contract_uow_factory: Callable[[], Any]) -> None:
+        await self._seed(contract_uow_factory)
+        manager = await self._manager(contract_uow_factory, self.SEE)
+        ben = self.people()["ben"]
+        first = await manager.list(
+            CONTRACT_PROJECTS, ListQuery(order_by=["name"], limit=1), actor=ben
+        )
+        second = await manager.list(
+            CONTRACT_PROJECTS, ListQuery(order_by=["name"], limit=1, offset=1), actor=ben
+        )
+        assert (first.total, second.total) == (2, 2)
+        assert [p.name for p in (*first.items, *second.items)] == ["apollo", "gemini"]
+        filtered = await self._names(manager, "ben", filters={"team": "x"})
+        assert filtered == ["apollo"]
+
+    async def test_writes_and_transitions_need_the_owner_row(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
+        from resource_engine.errors import EntityNotFound, PermissionDenied
+
+        ids = await self._seed(contract_uow_factory)
+        manager = await self._manager(contract_uow_factory, self.SEE, self.OWN, self.HIDDEN)
+        people = self.people()
+        renamed = await manager.update(
+            CONTRACT_PROJECTS, ids["apollo"], {"name": "apollo 11"}, actor=people["ana"]
+        )
+        assert renamed.name == "apollo 11"
+        with pytest.raises(PermissionDenied):  # a member sees it: 403
+            await manager.update(
+                CONTRACT_PROJECTS, ids["apollo"], {"name": "x"}, actor=people["ben"]
+            )
+        with pytest.raises(PermissionDenied):
+            await manager.transition(CONTRACT_PROJECTS, ids["apollo"], "close", actor=people["ben"])
+        with pytest.raises(EntityNotFound):  # not a member: 404
+            await manager.delete(CONTRACT_PROJECTS, ids["gemini"], actor=people["ana"])
+        closed = await manager.transition(
+            CONTRACT_PROJECTS, ids["gemini"], "close", actor=people["ben"]
+        )
+        assert closed.status == "closed"
+        await manager.delete(CONTRACT_PROJECTS, ids["gemini"], actor=people["ben"])
+        assert await self._names(manager, "ben") == ["apollo 11"]
+
+    async def test_expand_leaves_out_projects_the_caller_cannot_see(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
+        await self._seed(contract_uow_factory)
+        manager = await self._manager(contract_uow_factory, self.SEE, self.TASKS)
+        page = await manager.list(
+            CONTRACT_TASKS,
+            ListQuery(order_by=["title"]),
+            actor=self.people()["ana"],
+            expand=["project"],
+        )
+        from resource_engine.application.relations import expansions
+
+        projects = {t.title: expansions(t).get("project") for t in page.items}
+        apollo = projects["apollo task"]
+        assert apollo is not None and apollo.name == "apollo"
+        assert projects["mercury task"] is None
+
+    async def test_exports_hold_the_visible_records_only(
+        self, contract_uow_factory: Callable[[], Any]
+    ) -> None:
+        from resource_engine.exports import export_table
+
+        await self._seed(contract_uow_factory)
+        manager = await self._manager(contract_uow_factory, self.SEE)
+        content, _, _ = await export_table(
+            manager, CONTRACT_PROJECTS, actor=self.people()["ben"], columns=["name"]
+        )
+        assert sorted(content.decode("utf-8-sig").split()[1:]) == ["apollo", "gemini"]
+
+    async def test_stores_without_it_refuse(self, contract_uow_factory: Callable[[], Any]) -> None:
+        from resource_engine.errors import ConditionNotSupported
+
+        async with contract_uow_factory() as uow:
+            if getattr(uow.repository(CONTRACT_PROJECTS), "supports_related", False):
+                pytest.skip("the store reads related records")
+        manager = await self._manager(contract_uow_factory, self.SEE)
+        with pytest.raises(ConditionNotSupported):
+            await manager.list(CONTRACT_PROJECTS, actor=self.people()["ana"])
+
+
+def require_related(uow: Any) -> None:
+    """Skip the running test when the store declares it can't read related
+    records (``supports_related = False``)."""
+    for name in (CONTRACT_PROJECTS, CONTRACT_MEMBERS):
+        if not getattr(uow.repository(name), "supports_related", False):
+            pytest.skip(f"the adapter declares supports_related=False for {name}")

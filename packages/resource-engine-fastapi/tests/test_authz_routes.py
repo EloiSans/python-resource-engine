@@ -194,3 +194,109 @@ async def test_record_history_over_http(api):
     denied = (await admin.get("/audit_log", params={"outcome": "denied"})).json()
     assert denied["items"][0]["actor"] == USERS["writer"].id
     assert (await viewer.get("/audit_log")).status_code == 403
+
+
+@dataclass
+class Share:
+    note_id: int | None
+    user: str
+    id: int | None = None
+
+
+class ShareIn(BaseModel):
+    note_id: int | None = None
+    user: str
+
+
+class ShareOut(ShareIn):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+
+
+class ShareResource(Resource):
+    model = Share
+    schemas = {"create": ShareIn, "read": ShareOut}
+    operations = ["list", "get", "create"]
+
+
+async def test_related_conditions_in_the_catalogue_and_explanations():
+    registry = ResourceRegistry()
+    registry.register(NoteResource)
+    registry.register(ShareResource)
+    registry.register_authz()
+    store = InMemoryStore.from_registry(registry)
+    config = AuthzConfig(
+        system_roles=[SystemRole.admin()],
+        role_source=IdpRoleSource({"admins": "admin", "writers": "writer"}),
+    )
+    manager = ResourceManager(
+        registry, store.unit_of_work, authorizer=PolicyAuthorizer(config, store.unit_of_work)
+    )
+    from fastapi import FastAPI
+
+    app = FastAPI()
+    mount_resources(app, registry, manager, actor_dependency=actor)
+    admin = httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://api",
+        headers={"Authorization": "Bearer admin"},
+    )
+    catalog = (await admin.get("/authz/catalog")).json()
+    assert "related" in catalog["operators"]
+    shares = catalog["related"]["resources"]["shares"]
+    assert {f["path"] for f in shares["fields"]} == {
+        "related.id",
+        "related.note_id",
+        "related.user",
+    }
+    assert catalog["related"]["max_depth"] == 3
+
+    shared = {
+        "related": {
+            "resource": "shares",
+            "on": {"note_id": "resource.id"},
+            "where": {"eq": [{"attr": "related.user"}, {"attr": "subject.subject"}]},
+        }
+    }
+    policy = {
+        "name": "Writers see notes shared with them",
+        "effect": "allow",
+        "subjects": {"roles": ["writer"]},
+        "actions": ["notes:list", "notes:get"],
+        "condition": shared,
+    }
+    assert (await admin.post("/authz_policies", json=policy)).status_code == 201
+    unknown = {**policy, "condition": {"related": {**shared["related"], "resource": "nope"}}}
+    r = await admin.post("/authz_policies", json=unknown)
+    assert r.status_code == 422
+    assert r.json()["error"]["details"]["problems"][0]["path"] == "$.condition.related.resource"
+    await admin.post("/notes", json={"text": "a", "owner": "admin"})
+    await admin.post("/notes", json={"text": "b", "owner": "admin"})
+    await admin.post("/shares", json={"note_id": 1, "user": "wil"})
+
+    async def explain(entity_id):
+        body = {"action": "notes:get", "as": {"subject": "wil", "roles": ["writers"]}}
+        if entity_id is not None:
+            body["entity_id"] = entity_id
+        r = await admin.post("/authz/explain", json={**body, "debug": True})
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    seen = await explain(1)
+    assert seen["allowed"] is True and seen["related"][0]["found"] is True
+    assert seen["related"][0]["resource"] == "shares"
+    assert "user" not in seen["related"][0]  # whether a row matched, never its contents
+    hidden = await explain(2)
+    assert hidden["allowed"] is False and hidden["related"][0]["found"] is False
+    anyone = await explain(None)
+    assert anyone["allowed"] is None and anyone["related"][0]["resource"] == "shares"
+    assert "sql" not in anyone  # the in-memory store has no SQL to show
+
+    writer = httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://api",
+        headers={"Authorization": "Bearer writer"},
+    )
+    listed = (await writer.get("/notes")).json()
+    assert [n["text"] for n in listed["items"]] == ["a"] and listed["total"] == 1
+    assert (await writer.get("/notes/2")).status_code == 404

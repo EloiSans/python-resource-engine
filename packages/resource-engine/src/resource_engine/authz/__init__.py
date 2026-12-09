@@ -13,11 +13,14 @@ from resource_engine.authz.evaluator import (
     PolicyFieldRules,
     PolicyStore,
     SystemPrincipal,
+    related_problems,
     system_principal,
 )
 from resource_engine.authz.external import EngineAuthorizer, ResidualFieldRules, plain
 from resource_engine.authz.fields import hidden_fields, mask
 from resource_engine.authz.model import Policy, Role, RoleAssignment
+from resource_engine.authz.related import edges as related_edges
+from resource_engine.authz.related import has_related
 from resource_engine.authz.resources import (
     PolicyChanged,
     PolicyResource,
@@ -62,10 +65,13 @@ __all__ = [
     "SystemRole",
     "action_matches",
     "evaluate",
+    "has_related",
     "hidden_fields",
     "mask",
     "partial",
     "plain",
+    "related_edges",
+    "related_problems",
     "subject_view",
     "system_principal",
     "validate",

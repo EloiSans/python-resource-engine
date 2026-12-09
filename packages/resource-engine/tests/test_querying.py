@@ -188,3 +188,11 @@ def test_paging_numbers_are_numbers():
     assert TRINO.page(10, 5) == " OFFSET 10 LIMIT 5"
     with pytest.raises(ValueError):
         TRINO.page("1; DROP TABLE x", 5)  # type: ignore[arg-type]
+
+
+def test_query_engines_refuse_related_conditions():
+    """They don't join: ``related`` fails closed with RE-E705."""
+    condition = {"related": {"resource": "other", "on": {"id": "resource.id"}}}
+    with pytest.raises(ConditionNotSupported, match="related"):
+        Compiler(TRINO).condition(condition)
+    assert QueryEngineRepository.supports_related is False

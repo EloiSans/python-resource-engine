@@ -24,12 +24,17 @@ from resource_engine.authz.conditions import (
     evaluate,
     negation,
     partial,
+    validate,
 )
 from resource_engine.authz.config import AuthzConfig
+from resource_engine.authz.related import has_related, problems_at_load, resources
+from resource_engine.errors import ConditionNotSupported, ConfigurationError
 from resource_engine.ports.authz import Decision, FieldAccess, FieldRules
 from resource_engine.ports.identity import Principal
 
 if TYPE_CHECKING:
+    from resource_engine.authz.catalog import Catalog
+    from resource_engine.authz.conditions import Problem
     from resource_engine.authz.model import Policy
     from resource_engine.messaging.consumer import EventRouter
 
@@ -40,11 +45,18 @@ class PolicyStore:
     """Snapshot of enabled policies, reloaded after changes or every ``ttl`` seconds."""
 
     def __init__(
-        self, uow_factory: Callable[[], Any], *, resource: str = "authz_policies", ttl: float = 60
+        self,
+        uow_factory: Callable[[], Any],
+        *,
+        resource: str = "authz_policies",
+        ttl: float = 60,
+        check: Callable[[list[Policy], Any], None] | None = None,
     ) -> None:
         self.uow_factory = uow_factory
         self.resource = resource
         self.ttl = ttl
+        #: Called with the loaded policies and the unit of work: raises to refuse them.
+        self.check = check
         self._policies: list[Policy] | None = None
         self._loaded = 0.0
 
@@ -58,7 +70,10 @@ class PolicyStore:
             async with self.uow_factory() as uow:
                 page = await uow.repository(self.resource).list(ListQuery(limit=100_000))
                 # plain copies: ORMs expire instances when the unit of work closes
-                self._policies = [_copy(p) for p in page.items if p.enabled]
+                policies = [_copy(p) for p in page.items if p.enabled]
+                if self.check is not None:
+                    self.check(policies, uow)
+                self._policies = policies
             self._loaded = time.monotonic()
         return self._policies
 
@@ -89,8 +104,37 @@ class PolicyAuthorizer(RoleBasedAuthorizer):
         policies_resource: str = "authz_policies",
     ) -> None:
         super().__init__(config)
-        self.store = PolicyStore(uow_factory, resource=policies_resource)
+        self.store = PolicyStore(uow_factory, resource=policies_resource, check=self.check_related)
         self._restricted_cache: tuple[int, frozenset[str]] | None = None
+
+    def check_related(self, policies: list[Policy], uow: Any) -> None:
+        """Refuse loaded policies whose ``related`` conditions cannot be applied:
+        RE-E001 when they name a resource or field the application does not have
+        or nest too deep, RE-E705 when a store cannot read related records. Every
+        check then fails: nothing is decided without them (fail closed)."""
+        if self.catalog is None:
+            return
+        for policy in policies:
+            if not has_related(policy.condition):
+                continue
+            problems = related_problems(self.catalog, policy.actions, policy.condition)
+            if problems:
+                raise ConfigurationError(
+                    f"Policy {policy.name!r} reads related records the application does not have",
+                    hint="Fix or disable the policy: "
+                    + "; ".join(f"{p.path}: {p.message}" for p in problems[:3]),
+                    details={"policy": policy.id, "problems": [p.to_dict() for p in problems]},
+                    doc="docs/permissions.md#access-through-related-records",
+                )
+            refused = related_stores(self.catalog, policy.actions, policy.condition, uow)
+            if refused:
+                raise ConditionNotSupported(
+                    f"Policy {policy.name!r} needs related records the store of "
+                    f"{', '.join(refused)} cannot read",
+                    hint="Keep these resources in a SQL or in-memory store, or disable the policy.",
+                    details={"policy": policy.id, "resources": refused},
+                    doc="docs/permissions.md#access-through-related-records",
+                )
 
     def invalidate(self) -> None:
         """Reload policies and role assignments on next use."""
@@ -161,7 +205,12 @@ class PolicyAuthorizer(RoleBasedAuthorizer):
         env = Env(**namespaces)
         policies = await self._applicable(principal, roles, action)
         allowed, reason, ids = _decide(policies, env, open_=False)
-        return Decision(allowed, reason, ids)
+        residual = None
+        if allowed is None:
+            allows = [partial(p.condition, env) for p in policies if p.effect == "allow"]
+            denies = [partial(p.condition, env) for p in policies if p.effect == "deny"]
+            residual = conjunction(disjunction(*allows), negation(disjunction(*denies)))
+        return Decision(allowed, reason, ids, residual=residual)
 
     async def _check_field(
         self, principal: Principal, info: ActionInfo, *, resource: Any, input: Any
@@ -337,6 +386,35 @@ class PolicyFieldRules(FieldRules):
             elif allowed is None:
                 conditional.add(name)
         return FieldAccess(frozenset(denied), frozenset(conditional))
+
+
+def related_problems(catalog: Catalog, actions: list[str], condition: Any) -> list[Problem]:
+    """The problems of a policy's ``related`` conditions against the catalogue."""
+    matched = [a for pattern in actions for a in catalog.matching(pattern, include_sensitive=True)]
+    types = catalog.attribute_types(matched) if matched else catalog.attribute_types([])
+    return problems_at_load(validate(condition, types, related=catalog.related_types))
+
+
+def related_stores(catalog: Catalog, actions: list[str], condition: Any, uow: Any) -> list[str]:
+    """The resources a policy's ``related`` conditions involve whose store cannot
+    apply them (``supports_related``)."""
+    matched = [a for pattern in actions for a in catalog.matching(pattern, include_sensitive=True)]
+    protected = {
+        catalog.actions[a].resource
+        for a in matched
+        if catalog.actions[a].kind not in FIELD_KINDS
+        and catalog.actions[a].resource in catalog.registered
+    }
+    refused = []
+    for name in sorted(protected | resources(condition)):
+        try:
+            repository = uow.repository(name)
+        except Exception:
+            refused.append(name)
+            continue
+        if not getattr(repository, "supports_related", False):
+            refused.append(name)
+    return refused
 
 
 def names_field(pattern: str) -> bool:

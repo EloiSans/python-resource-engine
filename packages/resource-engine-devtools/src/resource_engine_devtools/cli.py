@@ -549,12 +549,25 @@ def _docs_model(args: argparse.Namespace, registry: Any) -> Any:
         root=root,
         runner=_docs_runner(config),
         source_url=getattr(args, "source_url", None) or config.get("source_url"),
+        **_seed(config),
         **_templates(),
     )
     application = config.get("asyncapi") or {}
     model.title = getattr(args, "title", None) or application.get("title")
     model.description = application.get("description")
     return model
+
+
+def _seed(config: dict[str, Any]) -> dict[str, Any]:
+    """The seed policies and the tables of ``[tool.resource-engine]``, for the
+    access sentences of the docs and the graph's "access" edges."""
+    from resource_engine_devtools.gates_check import load_policies
+    from resource_engine_devtools.related_check import load_metadata
+
+    seed = config.get("policies")
+    if not seed:
+        return {}
+    return {"policies": load_policies(seed), "metadata": load_metadata(config.get("metadata"))}
 
 
 def _docs_runner(config: dict[str, Any]) -> Any:
@@ -693,7 +706,10 @@ def cmd_graph(args: argparse.Namespace) -> int:
     events, consumers and templates (docs/dependencies.md)."""
     from resource_engine_devtools.documentation.generators.mermaid import render_dependencies
 
-    graph = introspect(_registry(args), consumers=_consumers(args)).dependencies
+    registry = _registry(args)
+    graph = introspect(
+        registry, consumers=_consumers(args), **_seed(find_config(Path.cwd()))
+    ).dependencies
     if args.around:
         if graph.node(f"resource:{args.around}") is None:
             raise SystemExit(f"Unknown resource {args.around!r}")
@@ -1027,8 +1043,15 @@ def cmd_check(args: argparse.Namespace) -> int:
             )
         seed = args.policies or config.get("policies")
         if seed:
-            violations += gates_check.check_gates(
-                registry, load_authz(Path.cwd()), gates_check.load_policies(seed)
+            from resource_engine_devtools.related_check import check_related, load_metadata
+
+            policies = gates_check.load_policies(seed)
+            violations += gates_check.check_gates(registry, load_authz(Path.cwd()), policies)
+            violations += check_related(
+                registry,
+                policies,
+                load_metadata(config.get("metadata")),
+                source=str(seed if isinstance(seed, str) else ", ".join(seed)),
             )
     text = (
         "\n".join(f"{v.code} {v.path}:{v.line}: {v.message}\n    {v.hint}" for v in violations)

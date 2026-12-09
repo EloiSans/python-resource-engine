@@ -78,8 +78,22 @@ class SqlAlchemyUnitOfWork(UnitOfWork, SupportsOutbox, SupportsInbox, SupportsId
                 raise KeyError(
                     f"No SQLAlchemy repository configured for resource {resource_name!r}"
                 ) from None
-            self._cache[resource_name] = factory(self.session)
+            repository = factory(self.session)
+            if hasattr(repository, "related") and repository.related is None:
+                repository.related = self._entity_of
+            self._cache[resource_name] = repository
         return self._cache[resource_name]
+
+    def _entity_of(self, resource_name: str) -> Any:
+        """The mapped class of ``resource_name`` on this session, for
+        ``related`` conditions (``None`` when another kind of store serves it)."""
+        try:
+            repository = self.repository(resource_name)
+        except KeyError:
+            return None
+        if not isinstance(repository, SqlAlchemyRepository):
+            return None
+        return repository.entity_cls
 
     @override
     def outbox(self) -> SqlAlchemyOutbox:
