@@ -119,6 +119,53 @@ RE-C002 billing/hooks.py:14: prepare runs inside the transaction (orders after_c
     Move the effect to an after_commit hook or a consumer of a domain event, ...
 ```
 
+#### Accepting a finding
+
+Some findings are a trade-off rather than a mistake: an index that costs more
+on every write than the scan it saves, on a table of a few hundred rows. List
+those in `[tool.resource-engine.check.ignore]`, one table per rule, from what
+the finding is about to why it is accepted:
+
+```toml
+[tool.resource-engine.check.ignore.RE-C012]
+"invoices.amount" = "A few hundred rows per organization: a scan costs less than the index."
+"audit_exports" = "Listed once a month by a batch job."
+
+[tool.resource-engine.check.ignore.RE-C004]
+"invoices:delete" = "Only admins delete invoices, by design."
+```
+
+Each finding names its target, in the output of `check --json`:
+
+| Rule | Target | Example |
+|---|---|---|
+| RE-C001 | module, then the package it imports | `shop.billing.domain.money:sqlalchemy` |
+| RE-C002, RE-C003 | the function | `shop.billing.hooks.notify` |
+| RE-C004 | the action | `invoices:delete` |
+| RE-C006 | the function, then the event | `shop.billing.hooks.close:InvoiceClosed` |
+| RE-C007 | the template | `invoice_approved` |
+| RE-C008 | the resource class, then the method or attribute (`:length` for its size) | `shop.billing.invoices.InvoiceResource.total` |
+| RE-C009 | the function, then the resource it writes | `shop.billing.hooks.pay:payments` |
+| RE-C011 | the related resource, then the policy | `project_members:Members see their projects` |
+| RE-C012 | the resource, then the field | `invoices.amount` |
+
+A key matches the target it equals, and every target it starts followed by
+`.` or `:`: `invoices` accepts all of the `invoices` fields, and
+`shop.billing.domain` every import of the billing domain.
+
+- **A reason is required.** `check` refuses an ignore without one (exit 2),
+  and prints each accepted finding with its reason, so the exceptions stay in
+  sight in every run and in review.
+- **Ignores that match nothing are listed** after the findings, without
+  failing: the problem was fixed (remove the ignore), or its rule didn't run
+  this time (no `metadata` or `policies`, or another path).
+- **RE-C005 and RE-C010 can't be ignored:** the engine refuses that
+  declaration or policy when it starts.
+
+Accept a finding in the configuration, never by changing the code around
+the rule: a field dropped from `Listing` only to quiet RE-C012 also stops
+clients from filtering by it.
+
 ### Documentation and contracts
 
 | Command | What it does | More |

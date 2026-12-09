@@ -99,6 +99,7 @@ def test_sensitive_resources_need_explicit_names():
 def test_violation_points_at_the_resource():
     (violation, *_) = check_gates(registry(), CONFIG, [])
     assert violation.code == "RE-C004" and violation.path == __file__
+    assert violation.target == "tickets:create"
     source = Path(__file__).read_text().splitlines()
     assert "class TicketResource" in source[violation.line - 1]
 

@@ -68,6 +68,7 @@ def test_missing_templates_are_reported():
     messages = sorted(v.message for v in found)
     assert {v.code for v in found} == {"RE-C007"}
     assert len(found) == 3
+    assert all(v.target and v.target in v.message for v in found)
     assert "'farewell'" in messages[0] and "email/farewell.subject.txt" in messages[0]
     assert "'from_helper'" in messages[1]
     assert "'no_body'" in messages[2] and "email/no_body.txt or email/no_body.html" in messages[2]

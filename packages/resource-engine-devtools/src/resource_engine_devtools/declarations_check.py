@@ -20,7 +20,7 @@ from typing import Any
 
 from resource_engine import ResourceRegistry
 
-from resource_engine_devtools.check import Violation
+from resource_engine_devtools.check import Violation, qualified
 
 #: Lines a resource class body may take, its docstring aside.
 MAX_LINES = 80
@@ -53,6 +53,7 @@ def check_declarations(registry: ResourceRegistry) -> list[Violation]:
             continue  # the same class registered twice (a tenant-scoped copy)
         seen.add((path, first))
         name = cls.__name__
+        target = qualified(cls)
         for stmt in node.body:
             if isinstance(stmt, ast.FunctionDef | ast.AsyncFunctionDef):
                 if stmt.name not in MAPPING_OVERRIDES:
@@ -63,9 +64,11 @@ def check_declarations(registry: ResourceRegistry) -> list[Violation]:
                             line=first + stmt.lineno - 1,
                             message=f"{name} defines the method {stmt.name}() in its declaration",
                             hint=_HINT_BEHAVIOUR,
+                            target=f"{target}.{stmt.name}",
                         )
                     )
             elif isinstance(stmt, ast.Assign | ast.AnnAssign) and stmt.value is not None:
+                attribute = _attribute(stmt)
                 for sub in ast.walk(stmt.value):
                     if isinstance(sub, ast.Lambda):
                         violations.append(
@@ -75,6 +78,7 @@ def check_declarations(registry: ResourceRegistry) -> list[Violation]:
                                 line=first + sub.lineno - 1,
                                 message=f"{name} has a lambda in its declaration",
                                 hint=_HINT_BEHAVIOUR,
+                                target=f"{target}.{attribute}" if attribute else target,
                             )
                         )
         body = node.body[1:] if _has_docstring(node) else node.body
@@ -89,9 +93,16 @@ def check_declarations(registry: ResourceRegistry) -> list[Violation]:
                         message=f"{name}'s declaration is {length} lines long "
                         f"(more than {MAX_LINES})",
                         hint=_HINT_LENGTH,
+                        target=f"{target}:length",
                     )
                 )
     return violations
+
+
+def _attribute(stmt: ast.Assign | ast.AnnAssign) -> str | None:
+    """The class attribute an assignment sets (``None`` for unpacking and the like)."""
+    first = stmt.targets[0] if isinstance(stmt, ast.Assign) else stmt.target
+    return first.id if isinstance(first, ast.Name) else None
 
 
 def _source(cls: type[Any]) -> tuple[str, int, ast.ClassDef] | None:

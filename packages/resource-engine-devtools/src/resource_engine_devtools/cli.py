@@ -1009,7 +1009,15 @@ def _default_root() -> Path:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    """``resource-engine check``: the architecture and declaration checks (RE-C001 to RE-C012)."""
+    """``resource-engine check``: the architecture and declaration checks (RE-C001 to RE-C012),
+    less the findings ``[tool.resource-engine.check.ignore]`` accepts."""
+    from resource_engine_devtools.ignores import IgnoreConfigError, apply_ignores, load_ignores
+
+    try:
+        ignores = load_ignores(find_config(Path.cwd()))
+    except IgnoreConfigError as exc:
+        _emit(args, {"error": str(exc)}, f"error: {exc}")
+        return 2
     violations = []
     for raw in args.paths or ["."]:
         violations += check_domain_imports(Path(raw))
@@ -1058,11 +1066,26 @@ def cmd_check(args: argparse.Namespace) -> int:
                 load_metadata(config.get("metadata")),
                 source=str(seed if isinstance(seed, str) else ", ".join(seed)),
             )
-    text = (
-        "\n".join(f"{v.code} {v.path}:{v.line}: {v.message}\n    {v.hint}" for v in violations)
-        or "No violations."
-    )
-    _emit(args, {"passed": not violations, "violations": [v.to_dict() for v in violations]}, text)
+    outcome = apply_ignores(violations, ignores)
+    violations = outcome.violations
+    lines = [f"{v.code} {v.path}:{v.line}: {v.message}\n    {v.hint}" for v in violations]
+    if not violations:
+        lines.append("No violations.")
+    if outcome.ignored:
+        lines.append(f"Ignored ({len(outcome.ignored)}, [tool.resource-engine.check.ignore]):")
+        lines += [f"  {v.code} {v.target}: {i.reason}" for v, i in outcome.ignored]
+    if outcome.unused:
+        lines.append(
+            "Ignores that matched nothing (fixed since, or their rule didn't run): "
+            + ", ".join(f"{i.code} {i.target!r}" for i in outcome.unused)
+        )
+    data = {
+        "passed": not violations,
+        "violations": [v.to_dict() for v in violations],
+        "ignored": [{**v.to_dict(), "reason": i.reason} for v, i in outcome.ignored],
+        "unused_ignores": [i.to_dict() for i in outcome.unused],
+    }
+    _emit(args, data, "\n".join(lines))
     return 1 if violations else 0
 
 

@@ -102,6 +102,7 @@ def test_http_client_in_a_hook_before_commit():
     (v,) = violations(before_create=calls_http)
     assert v.code == "RE-C002" and "uses httpx" in v.message and "before_create" in v.message
     assert v.path == __file__ and v.line == calls_http.__code__.co_firstlineno + 1
+    assert v.target == f"{__name__}.calls_http"
 
 
 def test_followed_through_application_helpers():

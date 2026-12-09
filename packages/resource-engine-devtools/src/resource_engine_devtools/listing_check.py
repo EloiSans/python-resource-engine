@@ -46,24 +46,20 @@ def check_listing(registry: ResourceRegistry, metadata: Any) -> list[Violation]:
         missing = [
             f for f in fields if indexed(registry, metadata, definition.name, [f], fixed) is False
         ]
-        if not missing:
-            continue
-        path, line = _where(cls)
-        lead = f"{tenant}, " if tenant else ""
-        violations.append(
-            Violation(
-                code="RE-C012",
-                path=path,
-                line=line,
-                message=f"{definition.name}: lists filter or sort by {', '.join(missing)} "
-                "with no index, so they scan the table",
-                hint="Add the indexes in a migration"
-                + (
-                    f", leading with the tenant column: {definition.name}({lead}<field>)"
-                    if tenant
-                    else f": {definition.name}(<field>)"
+        path, line = _where(cls) if missing else ("?", 0)
+        for field_name in missing:
+            index = ", ".join(dict.fromkeys([*fixed, field_name]))
+            violations.append(
+                Violation(
+                    code="RE-C012",
+                    path=path,
+                    line=line,
+                    message=f"{definition.name}: lists filter or sort by {field_name} "
+                    "with no index, so they scan the table",
+                    hint=f"Add an index on {definition.name}({index}) in a migration. If a scan "
+                    "costs less (a small table, a rarely used filter), drop the field from "
+                    "Listing or ignore it in [tool.resource-engine.check.ignore].",
+                    target=f"{definition.name}.{field_name}",
                 )
-                + ". A field few lists use may not be worth one: drop it from Listing instead.",
             )
-        )
     return violations

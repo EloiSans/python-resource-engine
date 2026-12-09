@@ -124,7 +124,9 @@ With `metadata` in `[tool.resource-engine]`, `resource-engine check` reports
 the fields no index serves (RE-C012): an index counts when its leading
 columns, the tenant column aside, start with the field; the primary key and
 unique constraints count too. A field few lists use may not be worth the
-cost on every write: drop it from `Listing` instead. Resources stored
+cost on every write: drop it from `Listing` if no client needs it, or
+[accept the finding](devtools.md#accepting-a-finding) with the reason the
+scan is cheaper. Resources stored
 elsewhere than the SQLAlchemy tables (document stores, query engines, REST)
 are skipped.
 

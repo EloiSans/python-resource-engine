@@ -22,7 +22,7 @@ from typing import Any
 from resource_engine import ResourceDefinition, ResourceEvent, ResourceRegistry
 from resource_engine.domain import DomainEvent
 
-from resource_engine_devtools.check import Violation
+from resource_engine_devtools.check import Violation, qualified
 from resource_engine_devtools.hooks_check import (
     _UNRESOLVED,
     MAX_DEPTH,
@@ -63,6 +63,7 @@ def check_events(registry: ResourceRegistry) -> list[Violation]:
                         f"{definition.name} does not declare{via}",
                         hint=f"Add {event.__name__} to {definition.resource_cls.__name__}.events "
                         "so the docs and the AsyncAPI document list it.",
+                        target=f"{qualified(fn)}:{event.__name__}",
                     )
                 )
     return violations

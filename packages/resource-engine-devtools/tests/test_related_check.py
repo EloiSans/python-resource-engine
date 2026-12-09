@@ -134,6 +134,7 @@ def test_a_valid_seed_with_an_index_passes():
 def test_columns_without_an_index_are_reported():
     (violation,) = check_related(app(), SEED, metadata, source="app:SEED")
     assert violation.code == "RE-C011" and violation.path == "app:SEED"
+    assert violation.target == "seats:Members see their boards"
     assert "seats(board_id)" in violation.message and "index" in violation.hint
     assert indexed(app(), metadata, "seats", ["board_id"]) is False
     # the primary key counts as an index

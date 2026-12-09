@@ -91,6 +91,7 @@ def check_gates(
                 "system role and no seed policy grants it",
                 hint="Add a policy to the seed, grant it to a system role, or remove the "
                 "operation (operations, transitions, actions or document slots).",
+                target=info.name,
             )
         )
     return violations

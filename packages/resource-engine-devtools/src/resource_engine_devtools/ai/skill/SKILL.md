@@ -91,6 +91,11 @@ events, and hooks or handlers elsewhere that read or write it.
    call its `check`, `docs_validate`, `explain_error` and `scaffold_*` tools
    instead of shell commands.
 
+   Never add entries to `[tool.resource-engine.check.ignore]` yourself, and
+   never change code only to quiet a rule (such as dropping a field from
+   `Listing`): accepting a finding is the user's decision, with their reason.
+   Explain the trade-off and ask.
+
 ## Rules that must not be broken
 
 - **No external effects before commit.** Hooks before `after_commit` and

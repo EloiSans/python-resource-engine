@@ -40,6 +40,7 @@ def check_templates(
                     + f", but the templates lack {missing}",
                     hint=f"Add {prefix}{use.template}.subject.txt and "
                     f"{prefix}{use.template}.txt or .html to the templates folder.",
+                    target=use.template,
                 )
             )
     return violations

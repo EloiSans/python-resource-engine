@@ -99,6 +99,7 @@ def test_undeclared_events_are_reported():
     ]
     assert "_lose" in found[0].message
     assert "OrderResource.events" in found[1].hint
+    assert found[1].target and found[1].target.endswith(":OrderShipped")
 
 
 def test_declared_events_pass():

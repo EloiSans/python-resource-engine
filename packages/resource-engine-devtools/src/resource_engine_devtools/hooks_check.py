@@ -30,7 +30,7 @@ from typing import Any, TypeGuard
 from resource_engine import HookPoint, ResourceRegistry
 from resource_engine.integration import external_system, has_external_effect
 
-from resource_engine_devtools.check import Violation
+from resource_engine_devtools.check import Violation, qualified
 
 #: Modules whose use inside a transaction is an external effect.
 IO_MODULES = (
@@ -101,6 +101,7 @@ def _in_transaction(
             message=f"{_name(fn)} runs inside the transaction ({where}) and {effect}{via}",
             hint="Move the effect to an after_commit hook or a consumer of a domain event, "
             "or stage it with ctx.on_rollback if it can be undone.",
+            target=qualified(fn),
         )
     ]
 
@@ -229,6 +230,7 @@ def _after_commit(fn: Callable[..., Any], where: str) -> list[Violation]:
                     message=f"{_name(fn)} ({where}) {problem}",
                     hint="Do this in a hook before commit (after_create, after_update, "
                     "after_transition...), or start a new operation through the manager.",
+                    target=qualified(fn),
                 )
             )
     return violations

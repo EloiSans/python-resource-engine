@@ -23,7 +23,7 @@ from typing import Any
 
 from resource_engine import ResourceRegistry
 
-from resource_engine_devtools.check import Violation
+from resource_engine_devtools.check import Violation, qualified
 from resource_engine_devtools.hooks_check import (
     _UNRESOLVED,
     MAX_DEPTH,
@@ -71,6 +71,7 @@ def check_logic(registry: ResourceRegistry) -> list[Violation]:
                         "process or consumer (step.manager, MessageProcessor(manager=)), "
                         "or call the manager from application code in "
                         "manager.transaction().",
+                        target=f"{qualified(fn)}:{other}",
                     )
                 )
     return violations

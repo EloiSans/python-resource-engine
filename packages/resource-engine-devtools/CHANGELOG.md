@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `check` findings can be accepted with a reason in `[tool.resource-engine.check.ignore]`, one table per rule from the finding's target (`"invoices.amount"`, `"invoices:delete"`, a function or class name; a key also covers the targets it starts) to the reason. `check` lists each accepted finding with its reason, and the ignores that matched nothing, without failing on them. An ignore without a reason, for an unknown rule, or for RE-C005 or RE-C010 (which the engine refuses at start) is a configuration error (exit 2). Every finding has a `target` in `--json`. RE-C012 reports one finding per field. The skill and the `AGENTS.md` block tell agents not to add ignores on their own
+
 - `check` reports the fields lists filter or sort by (`Listing`) that no index serves, and the tenant column of tenant-scoped resources (RE-C012, with `[tool.resource-engine] metadata`; it creates none)
 - RE-C011 accepts an index that leads with the columns the `related` condition fixes (equalities in its `where`, and the related resource's tenant column) before the `on` columns, such as the `(user_id, project_id)` index the permissions page recommends; it reported that one as missing. Its hint suggests that index
 

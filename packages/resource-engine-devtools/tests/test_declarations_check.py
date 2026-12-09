@@ -57,6 +57,8 @@ def test_behaviour_in_a_declaration_is_reported():
         ("RE-C008", "ItemResource defines the method total() in its declaration"),
     ]
     assert all(v.path.endswith("test_declarations_check.py") and v.line > 0 for v in found)
+    base = f"{__name__}.ItemResource"
+    assert [v.target for v in found] == [f"{base}.listing", f"{base}.total"]
 
 
 def test_long_declarations_are_reported(monkeypatch):
@@ -72,6 +74,7 @@ def test_long_declarations_are_reported(monkeypatch):
     monkeypatch.setattr(declarations_check, "MAX_LINES", 3)
     [too_long] = check_declarations(_registry(Short))
     assert too_long.message == "Short's declaration is 4 lines long (more than 3)"
+    assert too_long.target.endswith("Short:length")
 
 
 def test_the_reference_module_is_clean():

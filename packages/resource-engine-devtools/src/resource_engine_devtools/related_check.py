@@ -238,6 +238,7 @@ def check_related(
                             if fixed
                             else "."
                         ),
+                        target=f"{related}:{name}",
                     )
                 )
     return violations

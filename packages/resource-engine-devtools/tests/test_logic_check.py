@@ -84,6 +84,7 @@ def test_writes_to_other_resources_are_reported():
     assert any("Refund.execute (orders action refund) writes payments records (delete)" in m
                for m in messages)  # fmt: skip
     assert all("manager" in v.hint for v in found)
+    assert all(v.target and v.target.endswith(":payments") for v in found)
 
 
 def test_the_reference_module_is_clean():

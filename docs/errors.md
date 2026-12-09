@@ -67,6 +67,10 @@ carries your own `code`.
 
 ## Tool rule codes
 
+A `check` finding that is a deliberate trade-off can be accepted, with its
+reason, in `[tool.resource-engine.check.ignore]`; RE-C005 and RE-C010 can't
+(see [accepting a finding](devtools.md#accepting-a-finding)).
+
 | Code | Tool | Meaning |
 |---|---|---|
 | RE-C001 | `check` | A `domain/` module imports an infrastructure package. |

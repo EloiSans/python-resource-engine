@@ -24,3 +24,7 @@ resource-engine check --json
 resource-engine docs validate --strict
 pytest
 ```
+
+Fix what `check` reports. Never add entries to
+`[tool.resource-engine.check.ignore]` yourself: accepting a finding is the
+user's decision, with their reason, so ask.

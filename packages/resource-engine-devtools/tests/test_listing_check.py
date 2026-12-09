@@ -67,12 +67,13 @@ def registry(*resources: type[Resource]) -> ResourceRegistry:
 
 
 def test_unindexed_list_fields_are_reported():
-    (violation,) = check_listing(registry(OrderResource), tables("orders"))
-    assert violation.code == "RE-C012"
-    assert violation.path.endswith("test_listing_check.py") and violation.line > 0
-    # the primary key serves id
-    assert "orders: lists filter or sort by status, total with no index" in violation.message
-    assert "orders(<field>)" in violation.hint
+    status, total = check_listing(registry(OrderResource), tables("orders"))
+    assert status.code == total.code == "RE-C012"
+    assert status.path.endswith("test_listing_check.py") and status.line > 0
+    # one finding per field, named for ignores; the primary key serves id
+    assert (status.target, total.target) == ("orders.status", "orders.total")
+    assert "orders: lists filter or sort by status with no index" in status.message
+    assert "orders(status)" in status.hint
 
 
 def test_indexed_fields_pass():
@@ -83,14 +84,19 @@ def test_indexed_fields_pass():
 def test_a_composite_index_serves_only_its_leading_column():
     metadata = tables("orders", Index("ix_status_total", "status", "total"))
     (violation,) = check_listing(registry(OrderResource), metadata)
-    assert "by total with" in violation.message
+    assert violation.target == "orders.total"
 
 
 def test_the_tenant_counts_as_filtered_and_may_lead():
     reg = registry(TenantOrderResource)
-    (violation,) = check_listing(reg, tables("tenant_orders"))
-    assert "by org, status, total" in violation.message
-    assert "tenant_orders(org, <field>)" in violation.hint
+    found = check_listing(reg, tables("tenant_orders"))
+    assert [v.target for v in found] == [
+        "tenant_orders.org",
+        "tenant_orders.status",
+        "tenant_orders.total",
+    ]
+    assert "tenant_orders(org)" in found[0].hint
+    assert "tenant_orders(org, status)" in found[1].hint
     metadata = tables(
         "tenant_orders",
         Index("ix_org_status", "org", "status"),
