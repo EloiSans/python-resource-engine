@@ -55,7 +55,7 @@ version = "1.0.0"
 | `graphql` | `docs graphql`, and the SDL next to the generated docs. |
 | `authz` | The permissions in the docs, `check` RE-C004, the AI context and `authz opa-bundle`. |
 | `policies` | `check` RE-C004 (operations nobody but `admin` can perform), RE-C010 and RE-C011 (`related` conditions), the permissions matrix of the docs site, its access sentences and the graph's "access" edges. |
-| `templates` | `check` RE-C007 (emails without a template), and the emails page of the docs site. `email_prefix` changes the template folder (default `email/`). |
+| `templates` | `check` RE-C007 (emails without a template; without it, RE-C014 reports that they go unchecked), and the emails page of the docs site. `email_prefix` changes the template folder (default `email/`). |
 | `metadata` | `db init`, and `check` RE-C011 (indexes of `related` conditions) and RE-C012 (indexes of what lists filter and sort by). |
 | `worker` | `worker`, and the background jobs page of the docs. |
 | `consumers` | `graph`, `docs asyncapi` and `docs site`, for the events your application consumes. |
@@ -109,6 +109,8 @@ hint.
 | RE-C010 | A seed policy's `related` condition the engine would refuse. See [permissions](permissions.md#access-through-related-records). |
 | RE-C011 | A `related` condition's `on` columns without an index. See [permissions](permissions.md#access-through-related-records). |
 | RE-C012 | A field lists filter or sort by (`Listing`) without an index. See [resources](resources.md#indexes). |
+| RE-C013 | `ctx.repository("x")` naming a resource that isn't registered. See [resources](resources.md#where-logic-belongs). |
+| RE-C014 | Emails requested while `templates` isn't configured, so their templates go unchecked. See [email](email.md#checks). |
 
 The [errors reference](errors.md#tool-rule-codes) has every code with more
 detail.
@@ -148,6 +150,8 @@ Each finding names its target, in the output of `check --json`:
 | RE-C009 | the function, then the resource it writes | `shop.billing.hooks.pay:payments` |
 | RE-C011 | the related resource, then the policy | `project_members:Members see their projects` |
 | RE-C012 | the resource, then the field | `invoices.amount` |
+| RE-C013 | the function, then the resource name | `shop.billing.hooks.pay:payment` |
+| RE-C014 | `templates` | `templates` |
 
 A key matches the target it equals, and every target it starts followed by
 `.` or `:`: `invoices` accepts all of the `invoices` fields, and

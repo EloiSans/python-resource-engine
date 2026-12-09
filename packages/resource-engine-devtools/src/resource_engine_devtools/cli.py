@@ -1009,7 +1009,7 @@ def _default_root() -> Path:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    """``resource-engine check``: the architecture and declaration checks (RE-C001 to RE-C012),
+    """``resource-engine check``: the architecture and declaration checks (RE-C001 to RE-C014),
     less the findings ``[tool.resource-engine.check.ignore]`` accepts."""
     from resource_engine_devtools.ignores import IgnoreConfigError, apply_ignores, load_ignores
 
@@ -1040,6 +1040,9 @@ def cmd_check(args: argparse.Namespace) -> int:
         violations += check_declarations(registry)
         violations += check_logic(registry)
         config = find_config(Path.cwd())
+        from resource_engine_devtools.logic_check import check_repositories
+
+        violations += check_repositories(registry)
         if config.get("templates"):
             from resource_engine_devtools.loader import load_object
             from resource_engine_devtools.templates_check import check_templates
@@ -1049,6 +1052,10 @@ def cmd_check(args: argparse.Namespace) -> int:
                 load_object(config["templates"]),
                 prefix=config.get("email_prefix", "email/"),
             )
+        else:
+            from resource_engine_devtools.templates_check import check_unchecked_templates
+
+            violations += check_unchecked_templates(registry)
         if config.get("metadata"):
             from resource_engine_devtools.listing_check import check_listing
             from resource_engine_devtools.related_check import load_metadata

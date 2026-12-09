@@ -1,4 +1,4 @@
-"""Where-logic-belongs lint (``resource-engine check``): RE-C009.
+"""Where-logic-belongs lint (``resource-engine check``): RE-C009 and RE-C013.
 
 A hook or an action that writes another resource's records through
 ``ctx.repository("x")`` (``.add``, ``.update``, ``.delete``) skips that
@@ -11,6 +11,9 @@ inside ``manager.transaction()`` (see docs/resources.md#where-logic-belongs).
 Reading other resources (``.get``, ``.list``) is fine. Helpers defined in the
 application are followed, a few calls deep. Resource names that aren't
 literal strings are not followed.
+
+RE-C013: ``ctx.repository("x")`` names a resource the registry doesn't have,
+for reads too. The engine only finds out when the call runs.
 """
 
 from __future__ import annotations
@@ -45,16 +48,7 @@ def check_logic(registry: ResourceRegistry) -> list[Violation]:
         if definition.resource_cls.__module__.startswith("resource_engine."):
             continue  # the engine's built-in resources
         own = {definition.name, definition.family}
-        code: list[tuple[Callable[..., Any], str]] = [
-            (hook, f"{definition.name} {key}")
-            for key, hooks in definition.hooks.items()
-            for hook in hooks
-        ]
-        for action in definition.actions.values():
-            execute = getattr(action.action_cls, "execute", None)
-            if execute is not None:
-                code.append((execute, f"{definition.name} action {action.name}"))
-        for fn, where in code:
+        for fn, where in _code(definition):
             for path, line, other, write, chain in _writes(fn, own, depth=0, seen=set()):
                 if (path, line) in seen:
                     continue
@@ -75,6 +69,77 @@ def check_logic(registry: ResourceRegistry) -> list[Violation]:
                     )
                 )
     return violations
+
+
+def check_repositories(registry: ResourceRegistry) -> list[Violation]:
+    """RE-C013: ``repository("x")`` calls in hooks and actions naming no
+    registered resource."""
+    violations: list[Violation] = []
+    seen: set[tuple[str, int]] = set()
+    for definition in registry:
+        if definition.resource_cls.__module__.startswith("resource_engine."):
+            continue
+        for fn, where in _code(definition):
+            for path, line, name, chain in _repositories(fn, depth=0, seen=set()):
+                if name in registry or (path, line) in seen:
+                    continue
+                seen.add((path, line))
+                via = f" (via {' → '.join(chain)})" if chain else ""
+                violations.append(
+                    Violation(
+                        code="RE-C013",
+                        path=path,
+                        line=line,
+                        message=f"{_name(fn)} ({where}) asks for the repository of "
+                        f"{name!r}, which is not registered{via}",
+                        hint="Use the name of a registered resource (Resource.name), or "
+                        "register it in the composition root.",
+                        target=f"{qualified(fn)}:{name}",
+                    )
+                )
+    return violations
+
+
+def _code(definition: Any) -> list[tuple[Callable[..., Any], str]]:
+    """A resource's hooks and actions' ``execute``, with where they run."""
+    code: list[tuple[Callable[..., Any], str]] = [
+        (hook, f"{definition.name} {key}")
+        for key, hooks in definition.hooks.items()
+        for hook in hooks
+    ]
+    for action in definition.actions.values():
+        execute = getattr(action.action_cls, "execute", None)
+        if execute is not None:
+            code.append((execute, f"{definition.name} action {action.name}"))
+    return code
+
+
+def _repositories(
+    fn: Callable[..., Any], *, depth: int, seen: set[int]
+) -> Iterator[tuple[str, int, str, list[str]]]:
+    """(path, line, resource name, call chain) of each ``repository("name")`` call."""
+    fn = inspect.unwrap(fn)
+    if id(fn) in seen or depth > MAX_DEPTH:
+        return
+    seen.add(id(fn))
+    parsed = _parse(fn)
+    if parsed is None:
+        return
+    tree, path, first_line = parsed
+    scope = _scope(fn)
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        name = _repository_of(node)
+        if name is not None:
+            yield path, first_line + node.lineno - 1, name, []
+            continue
+        target = _resolve(node.func, scope)
+        if target is _UNRESOLVED:
+            continue
+        if isinstance(target, types.FunctionType | types.MethodType) and _is_application(target):
+            for inner in _repositories(target, depth=depth + 1, seen=seen):
+                yield inner[0], inner[1], inner[2], [_name(target), *inner[3]]
 
 
 def _writes(

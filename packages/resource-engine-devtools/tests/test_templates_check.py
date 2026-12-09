@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict
 from resource_engine import OperationContext, Resource, ResourceRegistry
 from resource_engine.email import EmailRequested
 from resource_engine.templates import StringTemplates
-from resource_engine_devtools.templates_check import check_templates
+from resource_engine_devtools.templates_check import check_templates, check_unchecked_templates
 
 
 @dataclass
@@ -72,3 +72,24 @@ def test_missing_templates_are_reported():
     assert "'farewell'" in messages[0] and "email/farewell.subject.txt" in messages[0]
     assert "'from_helper'" in messages[1]
     assert "'no_body'" in messages[2] and "email/no_body.txt or email/no_body.html" in messages[2]
+
+
+def test_emails_without_a_configured_renderer_are_reported():
+    registry = ResourceRegistry()
+    registry.register(ThingResource)
+    (violation,) = check_unchecked_templates(registry)
+    assert violation.code == "RE-C014" and violation.target == "templates"
+    assert "4 email template(s) (farewell, from_helper, no_body, welcome)" in violation.message
+    assert violation.path.endswith("test_templates_check.py") and violation.line > 0
+    assert "templates =" in violation.hint
+    quiet = ResourceRegistry()
+    quiet.register(_without_emails())
+    assert check_unchecked_templates(quiet) == []
+
+
+def _without_emails() -> type[Resource]:
+    class QuietResource(ThingResource):
+        name = "quiet_things"
+        hooks = {}
+
+    return QuietResource

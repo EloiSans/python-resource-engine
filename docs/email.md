@@ -197,6 +197,11 @@ templates = "invoices.notifications:templates"
 email_prefix = "email/"   # the default
 ```
 
+Without `templates`, `check` can't look for the templates, and a missing one
+only shows when the email is sent: it reports that instead, once, with the
+template names the application requests (**RE-C014**). If another service
+renders the emails, [accept the finding](devtools.md#accepting-a-finding).
+
 ## In the documentation
 
 `docs generate` and `docs site` list each resource's emails (trigger,

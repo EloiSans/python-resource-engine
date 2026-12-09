@@ -6,6 +6,9 @@ Each ``EmailRequested(template="...")`` with a literal name (found by
 ``resource_engine_devtools.emails``) needs a subject and a text or html body,
 for its literal ``locale`` or, without one, unlocalised. Requests built with a
 computed name can't be checked here.
+
+RE-C014: the application requests emails but ``templates`` isn't configured,
+so RE-C007 can't run and a missing template only shows when the email is sent.
 """
 
 from __future__ import annotations
@@ -44,6 +47,30 @@ def check_templates(
                 )
             )
     return violations
+
+
+def check_unchecked_templates(registry: ResourceRegistry) -> list[Violation]:
+    """RE-C014: emails requested while ``[tool.resource-engine] templates`` is unset
+    (call it only then)."""
+    uses = [u for u in find_email_requests(registry) if u.template is not None]
+    if not uses:
+        return []
+    names = sorted({str(u.template) for u in uses})
+    first = min(uses, key=lambda u: (u.path, u.line))
+    return [
+        Violation(
+            code="RE-C014",
+            path=first.path,
+            line=first.line,
+            message=f"the application requests {len(names)} email template(s) "
+            f"({', '.join(names)}), but [tool.resource-engine] templates is not set, so "
+            "check can't tell whether they exist (RE-C007)",
+            hint='Set templates = "package.module:renderer" (the TemplateRenderer the '
+            "application uses) in [tool.resource-engine]; if the emails are rendered "
+            "elsewhere, accept this in [tool.resource-engine.check.ignore].",
+            target="templates",
+        )
+    ]
 
 
 def missing_template(renderer: Any, prefix: str, template: str, locale: str | None) -> str | None:

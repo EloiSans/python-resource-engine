@@ -6,6 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `check` reports `ctx.repository("x")` calls in hooks and actions (and the functions they call) whose name no registered resource has, reads included (RE-C013): the engine only failed when the call ran
+- `check` reports, once, that the application requests emails while `[tool.resource-engine] templates` isn't set, so their templates go unchecked until sent (RE-C014). Set `templates`, or accept it in `[tool.resource-engine.check.ignore]` when another service renders them
+
 ## 0.1.5 (2026-12-09)
 
 - `check` has a new rule that fails the build, RE-C012 (below): after upgrading, a project with `[tool.resource-engine] metadata` set sees one finding per `Listing` field without an index. Add the indexes in a migration, or accept the ones not worth it in `[tool.resource-engine.check.ignore]` ([accepting a finding](https://eloisans.github.io/python-resource-engine/devtools.html#accepting-a-finding))

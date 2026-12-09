@@ -1,4 +1,5 @@
-"""RE-C009: hooks and actions that write other resources' records."""
+"""RE-C009: hooks and actions that write other resources' records; RE-C013:
+repositories of resources that aren't registered."""
 
 from __future__ import annotations
 
@@ -7,7 +8,7 @@ from dataclasses import dataclass
 from invoices.bootstrap import tenant_registry
 from pydantic import BaseModel, ConfigDict
 from resource_engine import Action, OperationContext, Resource, ResourceRegistry, hook
-from resource_engine_devtools.logic_check import check_logic
+from resource_engine_devtools.logic_check import check_logic, check_repositories
 
 
 @dataclass
@@ -89,3 +90,36 @@ def test_writes_to_other_resources_are_reported():
 
 def test_the_reference_module_is_clean():
     assert check_logic(tenant_registry) == []
+    assert check_repositories(tenant_registry) == []
+
+
+class PaymentIn(BaseModel):
+    order_id: int
+
+
+class PaymentOut(PaymentIn):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+
+
+class PaymentResource(Resource):
+    """Payments."""
+
+    model = Payment
+    schemas = {"create": PaymentIn, "read": PaymentOut}
+    operations = ["get", "create"]
+
+
+def test_repositories_of_unregistered_resources_are_reported():
+    registry = ResourceRegistry()
+    registry.register(OrderResource)
+    found = check_repositories(registry)
+    assert {v.code for v in found} == {"RE-C013"}
+    # every call naming payments, reads too, once per line; "orders" is registered
+    assert len(found) == 5
+    assert all("'payments', which is not registered" in v.message for v in found)
+    assert any("via _schedule" in v.message for v in found)
+    assert any(v.message.startswith("Refund.execute (orders action refund)") for v in found)
+    assert all(v.target and v.target.endswith(":payments") for v in found)
+    registry.register(PaymentResource)
+    assert check_repositories(registry) == []
