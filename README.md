@@ -137,7 +137,7 @@
 | packages/resource-engine/src/resource\_engine/application/context.py                                     |       62 |        3 |        2 |        1 |     94% |138, 145-146 |
 | packages/resource-engine/src/resource\_engine/application/hooks.py                                       |      160 |        4 |       56 |        3 |     97% |47, 137, 229, 300 |
 | packages/resource-engine/src/resource\_engine/application/idempotency.py                                 |      139 |        5 |       40 |        6 |     94% |113, 124, 126, 130, 260, 273-\>268 |
-| packages/resource-engine/src/resource\_engine/application/manager.py                                     |     1224 |       49 |      412 |       35 |     95% |175, 290, 376, 502, 523, 571-572, 589, 655-656, 664, 673, 702-\>704, 731-733, 742-744, 835-836, 843, 973, 1006, 1016-\>1028, 1055, 1057-\>1058, 1087-\>1080, 1233-1234, 1264-1265, 1333, 1354, 1507-1508, 1555, 1612, 1673-1674, 1693, 1708, 1740-\>1741, 1778, 1828, 1840, 2277, 2355, 2360, 2382, 2385-\>2387, 2392, 2400, 2428-2429, 2442-\>2444 |
+| packages/resource-engine/src/resource\_engine/application/manager.py                                     |     1223 |       50 |      412 |       35 |     95% |175, 290, 376, 502, 523, 571-572, 589, 655-656, 664, 673, 702-\>704, 731-733, 742-744, 835-836, 843, 973, 1006, 1016-\>1028, 1055, 1057-\>1058, 1087-\>1080, 1233-1234, 1264-1265, 1333, 1354, 1507-1508, 1555, 1612, 1673-1674, 1693, 1708, 1740-\>1741, 1778, 1828, 1840, 2276, 2354, 2359, 2381, 2384-\>2386, 2391, 2399, 2427-2428, 2443 |
 | packages/resource-engine/src/resource\_engine/application/registry.py                                    |       69 |        3 |       20 |        2 |     94% |59, 126, 137 |
 | packages/resource-engine/src/resource\_engine/application/relations.py                                   |      226 |        9 |       90 |        7 |     95% |100, 118, 138, 259, 328-329, 378, 411, 413 |
 | packages/resource-engine/src/resource\_engine/application/resource.py                                    |      478 |       21 |      238 |       25 |     94% |217-\>216, 222-\>221, 242-\>236, 371, 403, 426, 429, 437, 440, 453, 456, 495, 516, 535, 537, 569, 592, 619, 824, 891, 900, 905, 950, 958-\>966, 1038 |
@@ -211,7 +211,7 @@
 | packages/resource-engine/src/resource\_engine/tracing.py                                                 |       82 |        5 |       10 |        2 |     92% |87-91, 120-\>124 |
 | packages/resource-engine/src/resource\_engine/translatable.py                                            |       27 |        2 |       12 |        2 |     90% |    50, 55 |
 | packages/resource-engine/src/resource\_engine/versions.py                                                |       64 |        4 |       14 |        0 |     92% |118, 127-129 |
-| **TOTAL**                                                                                                | **28523** | **1593** | **8914** | **1126** | **92%** |           |
+| **TOTAL**                                                                                                | **28522** | **1594** | **8914** | **1126** | **92%** |           |
 
 88 files skipped due to complete coverage.
 
