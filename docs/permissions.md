@@ -252,7 +252,9 @@ check` warns about missing ones (RE-C011, with `metadata` in
 `[tool.resource-engine]`) and the generated documentation says so under the
 policy. The engine creates none. A list's total checks every record, so on
 large tables also index the columns the `where` filters first, here
-`(user_id, project_id)`. With 100k records and 1M membership rows, a
+`(user_id, project_id)`. RE-C011 accepts that index: one may lead with the
+columns the condition fixes (equalities in `where` under `and`, and the
+related resource's tenant column) as long as the `on` columns follow. With 100k records and 1M membership rows, a
 `related` check adds about 2–3 ms to a read and 45–50 ms to a page of 50
 with its total
 ([benchmarks](https://github.com/EloiSans/python-resource-engine/blob/main/benchmarks/README.md)).

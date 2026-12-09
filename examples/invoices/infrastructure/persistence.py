@@ -8,6 +8,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     MetaData,
     Numeric,
@@ -35,6 +36,9 @@ customers_table = Table(
     Column("email", String(320), nullable=True),
     Column("organization", String(100), nullable=True, index=True),
     UniqueConstraint("organization", "tax_id"),
+    # what lists filter and sort by (Listing), after the tenant (RE-C012)
+    Index("ix_customers_organization_country", "organization", "country"),
+    Index("ix_customers_organization_name", "organization", "name"),
 )
 
 invoices_table = Table(
@@ -54,6 +58,12 @@ invoices_table = Table(
     Column("delivery_status", String(32), nullable=False, server_default="unsent"),
     # tenant (organization) when the app runs tenant-scoped; every query filters by it
     Column("organization", String(100), nullable=True, index=True),
+    # what lists filter and sort by (Listing), after the tenant (RE-C012)
+    Index("ix_invoices_organization_status", "organization", "status"),
+    Index("ix_invoices_organization_delivery_status", "organization", "delivery_status"),
+    Index("ix_invoices_organization_customer", "organization", "customer"),
+    Index("ix_invoices_organization_amount", "organization", "amount"),
+    Index("ix_invoices_organization_issue_date", "organization", "issue_date"),
 )
 
 tags_table = Table(
@@ -86,6 +96,7 @@ invoice_payments_table = Table(
     Column("status", String(32), nullable=False),
     Column("status_changed_at", DateTime(timezone=True), nullable=True, index=True),
     Column("organization", String(100), nullable=True, index=True),
+    Index("ix_invoice_payments_organization_status", "organization", "status"),
 )
 
 engine = engine_tables(

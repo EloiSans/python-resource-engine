@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Resource, ResourceRegistry
+from resource_engine import Access, Resource, ResourceRegistry
 from resource_engine.authz import AuthzConfig, SystemRole
 from resource_engine_devtools.cli import main
 from resource_engine_devtools.documentation import introspect
@@ -251,3 +251,78 @@ def test_mapped_models_give_their_table():
     registry.register(DeskResource)
     assert indexed(registry, MetaData(), "desks", ["id"]) is True
     assert indexed(registry, MetaData(), "unknown", ["id"]) is None
+
+
+def test_an_index_may_lead_with_the_columns_the_where_fixes():
+    # the index docs/permissions.md recommends: the where columns first
+    where_first = MetaData()
+    Table(
+        "seats",
+        where_first,
+        Column("id", Integer, primary_key=True),
+        Column("board_id", Integer),
+        Column("user_id", String(50)),
+        Column("role", String(10)),
+        Index("ix_seats_user_board", "user_id", "board_id"),
+    )
+    assert check_related(app(), SEED, where_first) == []
+    assert indexed(app(), where_first, "seats", ["board_id"]) is False
+    assert indexed(app(), where_first, "seats", ["board_id"], ["user_id"]) is True
+    (doc,) = access_docs(app(), SEED, where_first)
+    assert doc.unindexed == []
+    # a column the where doesn't fix can't lead
+    role_first = MetaData()
+    Table(
+        "seats",
+        role_first,
+        Column("id", Integer, primary_key=True),
+        Column("board_id", Integer),
+        Column("user_id", String(50)),
+        Column("role", String(10)),
+        Index("ix_seats_role_board", "role", "board_id"),
+    )
+    (violation,) = check_related(app(), SEED, role_first)
+    assert violation.code == "RE-C011"
+    assert "seats(user_id, board_id)" in violation.hint
+    owners = [{**SEED[0], "condition": seated(where={"eq": [{"attr": "related.role"}, "owner"]})}]
+    assert check_related(app(), owners, role_first) == []
+
+
+def test_only_equalities_under_and_fix_columns():
+    from resource_engine_devtools.related_check import fixed_columns
+
+    mine = {"eq": [{"attr": "related.user_id"}, {"attr": "subject.id"}]}
+    assert fixed_columns(mine) == ["user_id"]
+    assert fixed_columns({"eq": [{"attr": "subject.id"}, {"attr": "related.user_id"}]}) == [
+        "user_id"
+    ]
+    assert fixed_columns({"and": [mine, {"eq": [{"attr": "related.role"}, "owner"]}]}) == [
+        "user_id",
+        "role",
+    ]
+    assert fixed_columns({"or": [mine]}) == []
+    assert fixed_columns({"not": mine}) == []
+    assert fixed_columns({"eq": [{"attr": "related.a"}, {"attr": "related.b"}]}) == []
+    assert fixed_columns({"gt": [{"attr": "related.n"}, 1]}) == []
+    assert fixed_columns(None) == []
+
+
+def test_the_tenant_of_the_related_resource_may_lead():
+    class TenantSeatResource(SeatResource):
+        name = "tenant_seats"
+        access = Access(tenant_field="role")  # any column stands in for the tenant here
+
+    registry = app()
+    registry.register(TenantSeatResource)
+    tenant_first = MetaData()
+    Table(
+        "tenant_seats",
+        tenant_first,
+        Column("id", Integer, primary_key=True),
+        Column("board_id", Integer),
+        Column("user_id", String(50)),
+        Column("role", String(10)),
+        Index("ix_tenant_seats", "role", "board_id"),
+    )
+    seed = [{**SEED[0], "condition": seated(resource="tenant_seats")}]
+    assert check_related(registry, seed, tenant_first) == []

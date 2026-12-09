@@ -1009,7 +1009,7 @@ def _default_root() -> Path:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    """``resource-engine check``: the architecture and declaration checks (RE-C001 to RE-C009)."""
+    """``resource-engine check``: the architecture and declaration checks (RE-C001 to RE-C012)."""
     violations = []
     for raw in args.paths or ["."]:
         violations += check_domain_imports(Path(raw))
@@ -1041,6 +1041,11 @@ def cmd_check(args: argparse.Namespace) -> int:
                 load_object(config["templates"]),
                 prefix=config.get("email_prefix", "email/"),
             )
+        if config.get("metadata"):
+            from resource_engine_devtools.listing_check import check_listing
+            from resource_engine_devtools.related_check import load_metadata
+
+            violations += check_listing(registry, load_metadata(config["metadata"]))
         seed = args.policies or config.get("policies")
         if seed:
             from resource_engine_devtools.related_check import check_related, load_metadata

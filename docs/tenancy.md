@@ -20,7 +20,8 @@ class TicketResource(Resource):
 - Create schemas usually leave it out: the engine stamps it.
 
 With SQLAlchemy, index the tenant column (or make it the first column of your
-composite indexes): every query filters by it.
+composite indexes): every query filters by it. `resource-engine check` warns
+when it has none (RE-C012, see [resources](resources.md#indexes)).
 
 ## Who belongs to which tenant
 

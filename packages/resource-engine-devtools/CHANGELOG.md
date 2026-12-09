@@ -6,6 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `check` reports the fields lists filter or sort by (`Listing`) that no index serves, and the tenant column of tenant-scoped resources (RE-C012, with `[tool.resource-engine] metadata`; it creates none)
+- RE-C011 accepts an index that leads with the columns the `related` condition fixes (equalities in its `where`, and the related resource's tenant column) before the `on` columns, such as the `(user_id, project_id)` index the permissions page recommends; it reported that one as missing. Its hint suggests that index
+
 ## 0.1.4 (2026-12-09)
 
 - Needs `resource-engine` 0.1.5 or later

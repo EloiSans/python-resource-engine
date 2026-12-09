@@ -102,6 +102,32 @@ rather than a switch: `machines`, `timers`, `actions`, `events`,
 `references`, `documents`, `printouts`, `translatable` and `api_versions`.
 Each has its own page.
 
+### Indexes
+
+The engine creates no index on your tables: you declare the tables and
+write the migrations (`scaffold` writes a first table, without indexes,
+and then leaves it to you). Every field in `Listing(filterable=,
+sortable=)` is a query a client can send, so give each one an index, and
+on a tenant-scoped resource lead with the tenant column, which every list
+filters by:
+
+```python
+invoices_table = Table(
+    "invoices",
+    metadata,
+    ...,
+    Index("ix_invoices_organization_status", "organization", "status"),
+)
+```
+
+With `metadata` in `[tool.resource-engine]`, `resource-engine check` reports
+the fields no index serves (RE-C012): an index counts when its leading
+columns, the tenant column aside, start with the field; the primary key and
+unique constraints count too. A field few lists use may not be worth the
+cost on every write: drop it from `Listing` instead. Resources stored
+elsewhere than the SQLAlchemy tables (document stores, query engines, REST)
+are skipped.
+
 ## Hooks
 
 `hooks` lists functions marked with where they run (`@hook.before("create")`,

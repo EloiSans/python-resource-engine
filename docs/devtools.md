@@ -56,7 +56,7 @@ version = "1.0.0"
 | `authz` | The permissions in the docs, `check` RE-C004, the AI context and `authz opa-bundle`. |
 | `policies` | `check` RE-C004 (operations nobody but `admin` can perform), RE-C010 and RE-C011 (`related` conditions), the permissions matrix of the docs site, its access sentences and the graph's "access" edges. |
 | `templates` | `check` RE-C007 (emails without a template), and the emails page of the docs site. `email_prefix` changes the template folder (default `email/`). |
-| `metadata` | `db init`, and `check` RE-C011 (indexes of `related` conditions). |
+| `metadata` | `db init`, and `check` RE-C011 (indexes of `related` conditions) and RE-C012 (indexes of what lists filter and sort by). |
 | `worker` | `worker`, and the background jobs page of the docs. |
 | `consumers` | `graph`, `docs asyncapi` and `docs site`, for the events your application consumes. |
 | `paths` | Every command, to import your code. |
@@ -108,6 +108,7 @@ hint.
 | RE-C009 | A hook or action writing another resource's records. See [resources](resources.md#where-logic-belongs). |
 | RE-C010 | A seed policy's `related` condition the engine would refuse. See [permissions](permissions.md#access-through-related-records). |
 | RE-C011 | A `related` condition's `on` columns without an index. See [permissions](permissions.md#access-through-related-records). |
+| RE-C012 | A field lists filter or sort by (`Listing`) without an index. See [resources](resources.md#indexes). |
 
 The [errors reference](errors.md#tool-rule-codes) has every code with more
 detail.
