@@ -57,6 +57,10 @@ msgctxt "RE-E013"
 msgid "This change can't be tried without saving it."
 msgstr "Este cambio no se puede probar sin guardarlo."
 
+msgctxt "RE-E014"
+msgid "The request took too long. Try again later."
+msgstr "La petición ha tardado demasiado. Vuelve a intentarlo más tarde."
+
 msgctxt "RE-E101"
 msgid "Some fields are not valid."
 msgstr "Algunos campos no son válidos."
@@ -92,6 +96,14 @@ msgstr "Un registro relacionado no existe."
 msgctxt "RE-E109"
 msgid "Other records still depend on this one."
 msgstr "Otros registros todavía dependen de este."
+
+msgctxt "RE-E110"
+msgid "The request is too large."
+msgstr "La petición es demasiado grande."
+
+msgctxt "RE-E111"
+msgid "The address is too long."
+msgstr "La dirección es demasiado larga."
 
 msgctxt "RE-E201"
 msgid "This step is not possible now."

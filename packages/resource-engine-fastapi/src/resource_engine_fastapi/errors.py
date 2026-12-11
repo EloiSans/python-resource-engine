@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from resource_engine import DomainError, ResourceEngineError
 from resource_engine import errors as e
+from starlette.requests import ClientDisconnect
 
 STATUS_BY_ERROR: list[tuple[type[ResourceEngineError], int]] = [
     (e.AuthenticationFailed, 401),
@@ -20,6 +21,9 @@ STATUS_BY_ERROR: list[tuple[type[ResourceEngineError], int]] = [
     (e.InvalidPolicy, 422),
     (e.ValidationFailed, 422),
     (e.InvalidQuery, 400),
+    (e.RequestTooLarge, 413),
+    (e.URLTooLong, 414),
+    (e.RequestTimedOut, 504),
     (e.EntityNotFound, 404),
     (e.ResourceNotRegistered, 404),
     (e.UnknownTransition, 404),
@@ -154,6 +158,11 @@ class UnexpectedErrorMiddleware:
 
         try:
             await self.app(scope, receive, tracking)
+        except ClientDisconnect:
+            # The client went away (or SecurityMiddleware cut a body over the
+            # limit, and answers itself): nobody to answer, nothing to report.
+            if started:
+                raise
         except Exception as exc:
             if started:
                 raise

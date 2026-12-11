@@ -8,11 +8,12 @@ covers the policies; [identity](identity.md), [API keys](api-keys.md),
 [rate limits](rate-limits.md) cover the rest.
 
 ```{note}
-This page grows with the hardening work. Today the core holds the policies,
-validates them, and enforces concurrency limits through `ConcurrencyGuard`.
-The HTTP, GraphQL, MCP and WebSocket adapters, and the manager's resource
-limits, apply them in the next releases; each section says what already
-holds.
+This page grows with the hardening work. Today the core holds the policies
+and validates them, `ConcurrencyGuard` enforces concurrency limits, and the
+HTTP adapter applies headers, CORS and request limits
+([applying it over HTTP](#applying-it-over-http)). The GraphQL, MCP and
+WebSocket adapters, and the manager's resource limits, apply them in the
+next releases; each section says what already holds.
 ```
 
 ## Security architecture
@@ -60,6 +61,45 @@ meaning for it (CORS and response headers for MCP over stdio).
 | `resource_limits` | 10 000 records per answer, 3 levels of `expand`, 32 filters, 1000 ids per batch read |
 | `concurrency` | unlimited |
 | `outbound` | the clients' own settings |
+
+## Applying it over HTTP
+
+```python
+from resource_engine_fastapi import mount_resources
+
+mount_resources(app, registry, manager, security=security)
+```
+
+`security=` installs `SecurityMiddleware` on the whole application: the
+resources' routes, and also GraphQL over HTTP, the explorer, the docs and
+your own routes on the same `app`. Without it nothing changes. For an
+application that doesn't call `mount_resources`, `install_security(app,
+security)` does the same. One application has one `SecurityConfig`:
+installing an equal one again does nothing, another one is a
+`ConfigurationError`.
+
+For each HTTP request, in order:
+
+1. A path and query string over `max_url_bytes`: 414, `URLTooLong` (RE-E111).
+2. A CORS preflight, when `cors` is set: answered by the middleware, 204
+   when allowed, 403 (RE-E702, `details.reason = "cors"`) when not.
+3. A declared `Content-Length` over the limit: 413, `RequestTooLarge`
+   (RE-E110), before the application runs. Bodies are also counted as they
+   arrive, so a missing or false length doesn't get past the limit.
+   Multipart requests to routes that take files (`UploadFile`) get
+   `max_upload_bytes`; every other request gets `max_body_bytes`.
+4. The application has `timeout` seconds to start its answer. After that
+   it's cancelled (its transaction rolls back) and the answer is 504,
+   `RequestTimedOut` (RE-E014). A streamed answer, such as a download or
+   an export, isn't cut once it has started.
+5. Every answer, errors and refusals included, gets the security headers
+   and the CORS headers it doesn't already carry.
+
+The access log (`access_log=True`) runs outside it, so refusals are logged
+with their request id. WebSockets are left to their own adapter.
+`Strict-Transport-Security` goes on HTTPS answers only. Behind a proxy that
+ends TLS, run uvicorn with `--proxy-headers` and `--forwarded-allow-ips`, so
+requests are seen as HTTPS.
 
 ## HTTP security headers
 

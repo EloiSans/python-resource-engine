@@ -57,6 +57,10 @@ msgctxt "RE-E013"
 msgid "This change can't be tried without saving it."
 msgstr "Aquest canvi no es pot provar sense desar-lo."
 
+msgctxt "RE-E014"
+msgid "The request took too long. Try again later."
+msgstr "La petició ha trigat massa. Torna-ho a provar més tard."
+
 msgctxt "RE-E101"
 msgid "Some fields are not valid."
 msgstr "Alguns camps no són vàlids."
@@ -92,6 +96,14 @@ msgstr "Un registre relacionat no existeix."
 msgctxt "RE-E109"
 msgid "Other records still depend on this one."
 msgstr "Altres registres encara depenen d'aquest."
+
+msgctxt "RE-E110"
+msgid "The request is too large."
+msgstr "La petició és massa gran."
+
+msgctxt "RE-E111"
+msgid "The address is too long."
+msgstr "L'adreça és massa llarga."
 
 msgctxt "RE-E201"
 msgid "This step is not possible now."

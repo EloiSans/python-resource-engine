@@ -20,6 +20,7 @@ and in English.
 | <a id="re-e011"></a>RE-E011 | `TemplateFailed` | 500 | A template failed to render: a missing variable or a syntax error; `details` has `name` and `error`. |
 | <a id="re-e012"></a>RE-E012 | `TransactionTooLarge` | 500 | One commit holds more writes than the store's transactions take (`max_writes`); `details` has `writes` and `max_writes`. Split the operation, or use a store with larger transactions ([NoSQL](nosql.md)). |
 | <a id="re-e013"></a>RE-E013 | `DryRunNotSupported` | 422 | A dry run the store can't roll back (`details.transaction_scope` is `none` or `compensated`), or one inside a real `manager.transaction()`. See [dry runs](dry-runs.md#stores-that-refuse). |
+| <a id="re-e014"></a>RE-E014 | `RequestTimedOut` | 504 | The request ran past `RequestLimits.timeout` before answering and was cancelled; its transaction rolled back. `details.timeout`. See [security](security.md#applying-it-over-http). |
 | <a id="re-e101"></a>RE-E101 | `ValidationFailed` | 422 | Input does not match the schema; `details` holds Pydantic errors. |
 | <a id="re-e102"></a>RE-E102 | `EntityNotFound` | 404 | No entity with that id. |
 | <a id="re-e103"></a>RE-E103 | `InvalidQuery`, `QueryNotSupported` | 400 | Filter/order field not allowed, an unknown filter operator or a value of the wrong type, a search on a resource without searchable fields or with too many words, or paging out of bounds. `QueryNotSupported`: the resource allows it but its store can't run it (no index, offset too deep); `details` lists what was refused and what the store supports ([capabilities](nosql.md#capabilities)). |
@@ -29,6 +30,8 @@ and in English.
 | <a id="re-e107"></a>RE-E107 | `IdempotencyKeyReused` | 422 | The caller already used the idempotency key for a different request; `details.first` names it. Use a new key per request. |
 | <a id="re-e108"></a>RE-E108 | `ReferenceNotFound` | 422 | A reference field points to a record that does not exist or that the caller may not read; `details` has `field`, `resource`, `id` ([relationships](relationships.md#integrity)). |
 | <a id="re-e109"></a>RE-E109 | `ReferenceInUse` | 409 | The record is still referenced (`on_delete="restrict"`); `details` names the referencing `resource` and `field`. Change or delete those records first. |
+| <a id="re-e110"></a>RE-E110 | `RequestTooLarge` | 413 | The request body is over `RequestLimits.max_body_bytes` (`max_upload_bytes` for uploads); `details.max_bytes`. Large files go through a [document slot](documents.md). |
+| <a id="re-e111"></a>RE-E111 | `URLTooLong` | 414 | The path and query string are over `RequestLimits.max_url_bytes`; `details.max_bytes`. |
 | <a id="re-e201"></a>RE-E201 | `TransitionNotAllowed` | 409 | Transition not possible from the current state (or a guard failed); `details.allowed` lists valid ones. |
 | <a id="re-e202"></a>RE-E202 | `UnknownTransition` | 404 | The resource has no such transition (or no state machine). |
 | <a id="re-e203"></a>RE-E203 | `TransitionLoop` | 409 | Transitions set each other off: the same transition on the same record twice in one chain, or a chain longer than `max_chain`. `details.chain` lists the steps; nothing is saved. See [follow-up transitions](state-machines.md#follow-up-transitions). |

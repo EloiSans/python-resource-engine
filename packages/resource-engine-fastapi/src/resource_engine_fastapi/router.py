@@ -28,6 +28,7 @@ from pydantic import BaseModel, create_model
 from resource_engine import ListQuery, ResourceDefinition, ResourceManager, ResourceRegistry
 from resource_engine.errors import InvalidQuery
 from resource_engine.integration import EXPAND_PAGE_SIZE, dump_read, needs_dump
+from resource_engine.security import SecurityConfig
 from resource_engine.versions import ApiVersion, Deprecation
 
 from resource_engine_fastapi.documents import (
@@ -1034,6 +1035,7 @@ def mount_resources(
     http_cache: bool = True,
     versions: Sequence[str] = (),
     deprecated: Mapping[str, Deprecation] | None = None,
+    security: SecurityConfig | None = None,
 ) -> None:
     """Include every registered resource in ``app`` and install error handlers.
     ``access_log`` adds the access log and request ids (``install_access_log``);
@@ -1043,7 +1045,11 @@ def mount_resources(
     prefix (``/v1/...``); the last is the current one, and older ones use the
     resources' ``api_versions``. ``deprecated`` deprecates whole versions.
     Deprecated routes answer with ``Deprecation``, ``Sunset`` and ``Link``
-    headers (docs/versioning.md)."""
+    headers (docs/versioning.md).
+
+    ``security`` applies a ``SecurityConfig`` to every HTTP answer of ``app``:
+    security headers, CORS, body, URL and time limits (``install_security``,
+    docs/security.md). Without it nothing changes."""
     deprecated = dict(deprecated or {})
     unknown = sorted(set(deprecated) - set(versions))
     if unknown:
@@ -1091,7 +1097,11 @@ def mount_resources(
         from resource_engine_fastapi.caching import ConditionalGetMiddleware
 
         app.add_middleware(ConditionalGetMiddleware)
-    if access_log:
+    if security is not None:  # outside the error handlers, so errors get its headers
+        from resource_engine_fastapi.security import install_security
+
+        install_security(app, security)
+    if access_log:  # outermost: it logs the security middleware's refusals too
         from resource_engine_fastapi.access import install_access_log
 
         install_access_log(app)

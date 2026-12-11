@@ -10,6 +10,7 @@ Notable changes to this package, newest first. Versions follow
 - Concurrency limits: `ConcurrencyPolicy` (per caller, per tenant, per action pattern) and `ConcurrencyGuard`, which holds slots of a `ConcurrencyLimiter` (new port; `InMemoryConcurrencyLimiter`, checked by `ConcurrencyLimiterContract`) while an operation runs and releases them on success, error, cancellation and timeout. Refusals are RE-E710; when the store fails, `on_store_failure="deny"` (default) refuses with RE-E501 and `"allow"` runs unlimited and reports it
 - `LimitObserver` and `LimitEvent` (`resource_engine.ports.observability`): a metrics hook for rate and concurrency limit decisions
 - Rate-limit costs: `SlidingWindowLimiter(costs={"reports:action:export": 20})` makes an action take more units from the `actions` limits it matches; refusals carry `details.cost` ([rate limits](https://eloisans.github.io/python-resource-engine/rate-limits.html#costs))
+- New errors for request limits: `RequestTooLarge` (RE-E110), `URLTooLong` (RE-E111) and `RequestTimedOut` (RE-E014), with titles in English, Catalan and Spanish ([errors](https://eloisans.github.io/python-resource-engine/errors.html))
 
 ## 0.1.5 (2026-12-09)
 

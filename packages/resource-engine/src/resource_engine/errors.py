@@ -80,6 +80,7 @@ TITLES: dict[str, str] = {
     "RE-E011": "A message template could not be filled in.",
     "RE-E012": "There are too many changes to save together.",
     "RE-E013": "This change can't be tried without saving it.",
+    "RE-E014": "The request took too long. Try again later.",
     "RE-E101": "Some fields are not valid.",
     "RE-E102": "The record does not exist.",
     "RE-E103": "The search cannot be done this way.",
@@ -89,6 +90,8 @@ TITLES: dict[str, str] = {
     "RE-E107": "This request was already made with other data.",
     "RE-E108": "A related record does not exist.",
     "RE-E109": "Other records still depend on this one.",
+    "RE-E110": "The request is too large.",
+    "RE-E111": "The address is too long.",
     "RE-E201": "This step is not possible now.",
     "RE-E202": "This step does not exist.",
     "RE-E203": "These steps would repeat without end.",
@@ -227,6 +230,29 @@ class DryRunNotSupported(ResourceEngineError):
     See docs/dry-runs.md."""
 
     code = "RE-E013"
+
+
+class RequestTimedOut(ResourceEngineError):
+    """The request ran past ``RequestLimits.timeout`` and was cancelled: its
+    transaction rolled back (RE-E014, HTTP 504). ``details``: ``timeout``.
+    See docs/security.md#request-and-resource-limits."""
+
+    code = "RE-E014"
+
+
+class RequestTooLarge(ResourceEngineError):
+    """The request body is over ``RequestLimits.max_body_bytes`` (or
+    ``max_upload_bytes`` on an upload route), counted as it arrives
+    (RE-E110, HTTP 413). ``details``: ``max_bytes``."""
+
+    code = "RE-E110"
+
+
+class URLTooLong(ResourceEngineError):
+    """The path and query string are over ``RequestLimits.max_url_bytes``
+    (RE-E111, HTTP 414). ``details``: ``max_bytes``."""
+
+    code = "RE-E111"
 
 
 # --- State machines (RE-E2xx) ---
@@ -578,6 +604,8 @@ __all__ = [
     "ReferenceInUse",
     "ReferenceNotFound",
     "RemoteCallFailed",
+    "RequestTimedOut",
+    "RequestTooLarge",
     "RequiredDocumentMissing",
     "ResourceEngineError",
     "ResourceNotRegistered",
@@ -591,6 +619,7 @@ __all__ = [
     "TransactionTooLarge",
     "TransitionLoop",
     "TransitionNotAllowed",
+    "URLTooLong",
     "UndecodableMessage",
     "UnknownTransition",
     "UploadNotVerified",

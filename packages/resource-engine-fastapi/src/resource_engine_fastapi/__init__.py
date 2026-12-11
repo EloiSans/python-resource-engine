@@ -15,10 +15,12 @@ from resource_engine_fastapi.events import build_event_receiver, default_decoder
 from resource_engine_fastapi.explorer import mount_explorer
 from resource_engine_fastapi.i18n import LocaleMiddleware, install_locale
 from resource_engine_fastapi.router import build_resource_router, build_router, mount_resources
+from resource_engine_fastapi.security import SecurityMiddleware, install_security
 
 __all__ = [
     "AccessLogMiddleware",
     "LocaleMiddleware",
+    "SecurityMiddleware",
     "bearer_actor",
     "bearer_token",
     "build_event_receiver",
@@ -29,6 +31,7 @@ __all__ = [
     "install_access_log",
     "install_exception_handlers",
     "install_locale",
+    "install_security",
     "mount_asyncapi",
     "mount_docs",
     "mount_email_events",

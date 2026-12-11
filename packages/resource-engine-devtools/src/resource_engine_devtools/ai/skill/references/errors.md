@@ -25,6 +25,7 @@ and a `doc` link. Read the hint first.
 | RE-E003 | `OperationNotEnabled` | 405 | The operation is not in `operations` |
 | RE-E007 | `TransactionDoomed` | 500 | An operation failed inside `manager.transaction()` |
 | RE-E013 | `DryRunNotSupported` | 422 | `dry_run=True` on a store that can't roll back (`transaction_scope` `none` or `compensated`), or inside `manager.transaction()` |
+| RE-E014 | `RequestTimedOut` | 504 | Ran past `RequestLimits.timeout`; cancelled and rolled back |
 | RE-E101 | `ValidationFailed` | 422 | Input does not match the schema (`details`: Pydantic errors) |
 | RE-E102 | `EntityNotFound` | 404 | No record with that id (or not visible) |
 | RE-E103 | `InvalidQuery`, `QueryNotSupported` | 400 | Filter or order field not in `Listing(filterable=)` / `sortable`, an unknown filter operator or a value of the wrong type, a search on a resource without `searchable` fields; `QueryNotSupported`: the store has no index for it (NoSQL capability flags) or can't apply operators or a search |
@@ -33,6 +34,8 @@ and a `doc` link. Read the hint first.
 | RE-E107 | `IdempotencyKeyReused` | 422 | The idempotency key was used for a different request |
 | RE-E108 | `ReferenceNotFound` | 422 | A reference points to a missing or unreadable record: use an existing id |
 | RE-E109 | `ReferenceInUse` | 409 | Other records still reference it: change or delete them first |
+| RE-E110 | `RequestTooLarge` | 413 | Body over `RequestLimits.max_body_bytes` (uploads: `max_upload_bytes`) |
+| RE-E111 | `URLTooLong` | 414 | Path and query over `RequestLimits.max_url_bytes` |
 | RE-E201 | `TransitionNotAllowed` | 409 | Not possible from the current state (`details.allowed`) |
 | RE-E202 | `UnknownTransition` | 404 | No such transition |
 | RE-E203 | `TransitionLoop` | 409 | Follow-ups or hooks set each other off (`details.chain`); nothing is saved |
