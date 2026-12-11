@@ -9,11 +9,12 @@ covers the policies; [identity](identity.md), [API keys](api-keys.md),
 
 ```{note}
 This page grows with the hardening work. Today the core holds the policies
-and validates them, `ConcurrencyGuard` enforces concurrency limits, and the
-HTTP adapter applies headers, CORS and request limits
-([applying it over HTTP](#applying-it-over-http)). The GraphQL, MCP and
-WebSocket adapters, and the manager's resource limits, apply them in the
-next releases; each section says what already holds.
+and validates them, the manager enforces resource and concurrency limits
+for every adapter ([in the manager](#in-the-manager)), and the HTTP adapter
+applies headers, CORS and request limits
+([applying it over HTTP](#applying-it-over-http)). The GraphQL-, MCP- and
+WebSocket-specific protections come in the next releases; each section says
+what already holds.
 ```
 
 ## Security architecture
@@ -61,6 +62,24 @@ meaning for it (CORS and response headers for MCP over stdio).
 | `resource_limits` | 10 000 records per answer, 3 levels of `expand`, 32 filters, 1000 ids per batch read |
 | `concurrency` | unlimited |
 | `outbound` | the clients' own settings |
+
+## In the manager
+
+```python
+manager = ResourceManager(
+    registry,
+    uow_factory,
+    security=security,
+    concurrency_limiter=RedisConcurrencyLimiter(redis),  # with SecurityConfig.concurrency
+    limit_observers=[metrics],  # LimitObserver: refusals, store errors
+)
+```
+
+Pass the same `SecurityConfig` to the manager and to `mount_resources`.
+The manager enforces `resource_limits` and `concurrency` on every
+operation, whatever adapter called it; without `security=` it keeps the
+engine's own limits only. `concurrency` needs a `concurrency_limiter` and
+the other way round: one without the other is a `ConfigurationError`.
 
 ## Applying it over HTTP
 
@@ -155,6 +174,23 @@ values by permission pattern; the most specific pattern wins per value:
 ResourceLimits(max_page_size=100, actions={"reports:list": LimitOverride(max_page_size=1000)})
 ```
 
+The manager checks them before it reads anything, on the worst case: a
+page of 50 customers with `expand=["invoices:10"]` counts as 550 records
+for `max_records`, whatever the store holds. Refusals carry
+`details.limit` (`max_page_size`, `max_records`, `max_filters`...) and
+`details.max`.
+
+- `max_page_size` lowers every resource's `Listing(max_page_size=...)`,
+  in expansions too. REST and MCP advertise the lower bound (the `limit`
+  parameter's maximum and default). A `ListQuery()` that doesn't set a
+  `limit` gets the capped page instead of a refusal; a `limit` above the
+  cap is refused.
+- `max_expand_depth` can lower the engine's own maximum of 3 levels, not
+  raise it.
+- `max_batch_ids` covers `manager.get_many` (GraphQL's batch loaders).
+- Exports read page by page within the cap. The engine's own internal
+  reads (timers looking for due records) aren't bound by these limits.
+
 ## Concurrency limits
 
 Rate limits count requests as they arrive. `ConcurrencyPolicy` counts
@@ -185,8 +221,22 @@ async with guard.hold(principal, "invoices:action:export"):
 - The engine's system principals are never limited, nor are `exempt`
   callers. Anonymous callers have no principal slot: limit them by address.
 
-`ConcurrencyLimiter` is the port; `InMemoryConcurrencyLimiter` counts in one
-process and `ConcurrencyLimiterContract` checks implementations.
+In the manager, every operation (`list`, `get`, `create`, `update`,
+`delete`, `transition`, `history`, actions) holds one slot set from its
+authorization step to its end, once the tenant is known. The operations it
+sets off (expansions, follow-up transitions, a hook's own calls) run in
+that slot rather than asking for another, so a limit of 1 never blocks a
+caller on their own nested calls. Batch reads (`get_many`) take none.
+
+`ConcurrencyLimiter` is the port, and `ConcurrencyLimiterContract` checks
+implementations:
+
+- `InMemoryConcurrencyLimiter` counts in one process: with N instances, a
+  caller can run N times the limit.
+- `RedisConcurrencyLimiter` (`resource-engine-redis`) shares slots between
+  instances. Each slot is a lease in a sorted set, scored by its expiry in
+  Redis's own clock, so instances with different clocks agree. Taking one
+  is one atomic script, so racing instances never pass the limit.
 
 ## CSRF
 

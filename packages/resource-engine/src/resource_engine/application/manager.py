@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ValidationError
 
+from resource_engine.application import limits as _limits
 from resource_engine.application.context import Cause, OperationContext
 from resource_engine.application.context import cause as current_cause
 from resource_engine.application.events import (
@@ -89,8 +90,9 @@ from resource_engine.messaging.delivery import AfterCommitDelivery, EventDeliver
 from resource_engine.ports.audit import AuditSink
 from resource_engine.ports.authz import Authorizer
 from resource_engine.ports.cache import Cache
+from resource_engine.ports.concurrency import ConcurrencyLimiter
 from resource_engine.ports.event_publisher import EventPublisher, NullEventPublisher
-from resource_engine.ports.observability import OperationObserver
+from resource_engine.ports.observability import LimitObserver, OperationObserver
 from resource_engine.ports.ratelimit import RateLimiter
 from resource_engine.ports.search import SearchEngine
 from resource_engine.ports.storage import BlobStore
@@ -102,6 +104,7 @@ if TYPE_CHECKING:
     from resource_engine.application.state_machines import MachineRunner
     from resource_engine.documents.manager import DocumentManager
     from resource_engine.generation import DocumentGenerator
+    from resource_engine.security import ResourceLimits, SecurityConfig
 
 #: Related records a filter like ``customer.country`` may match (docs/relationships.md).
 MAX_RELATED_MATCHES = 1000
@@ -109,6 +112,8 @@ MAX_RELATED_MATCHES = 1000
 EXPAND_PAGE_SIZE = 10
 #: Levels of a nested expansion (``invoices.customer_record`` is two).
 MAX_EXPAND_DEPTH = 3
+#: ``ListQuery``'s page when the caller sets none; lowered to ``ResourceLimits.max_page_size``.
+DEFAULT_PAGE = 50
 
 logger = logging.getLogger("resource_engine")
 
@@ -142,8 +147,21 @@ class ResourceManager:
         generator: DocumentGenerator | None = None,
         max_chain: int = 10,
         search_engine: SearchEngine | None = None,
+        security: SecurityConfig | None = None,
+        concurrency_limiter: ConcurrencyLimiter | None = None,
+        limit_observers: Sequence[LimitObserver] = (),
     ) -> None:
         self.registry = registry
+        #: The application's security policies (docs/security.md): the manager
+        #: enforces ``resource_limits`` and ``concurrency``; ``None`` keeps the
+        #: engine's own limits only.
+        self.security = security
+        self.resource_limits: ResourceLimits | None = (
+            security.resource_limits if security is not None else None
+        )
+        #: Holds a slot of ``concurrency_limiter`` per running operation
+        #: (``SecurityConfig.concurrency``); ``limit_observers`` see its decisions.
+        self.concurrency = _limits.build_guard(security, concurrency_limiter, limit_observers)
         #: The engine behind ``Listing(full_text=True)`` searches (docs/search.md).
         self.search_engine = search_engine
         #: How many matches a full-text search reads at most; a page is cut from them.
@@ -425,6 +443,10 @@ class ResourceManager:
         if resource is ... and self.rate_limiter is not None:
             await self.rate_limiter.action(ctx.actor, f"{ctx.resource.name}:{action}")
         await self._ensure_tenant(ctx)
+        if resource is ... and self.concurrency is not None:
+            await _limits.take_slot(
+                self.concurrency, ctx.actor, f"{ctx.resource.name}:{action}", ctx.tenant
+            )
         if self.authorizer is None:
             return
         decision = await self.authorizer.check(
@@ -1274,6 +1296,7 @@ class ResourceManager:
     # --------------------------------------------------------------------- read
 
     @traced("list")
+    @_limits.holds_slot
     async def list(
         self,
         resource: ResourceRef,
@@ -1328,10 +1351,25 @@ class ResourceManager:
                 doc="docs/frontend.md#search",
             )
         self._check_expand(definition, expand)
-        too_many = query.limit > definition.max_page_size and not _unbounded
+        max_page = self.page_size_limit(definition)
+        if query.limit == DEFAULT_PAGE and max_page < DEFAULT_PAGE:
+            # the caller didn't choose a page: the cap's, not a refusal
+            query = dataclasses.replace(query, limit=max_page)
+        too_many = query.limit > max_page and not _unbounded
         if query.limit < 1 or too_many or query.offset < 0:
             raise InvalidQuery(
-                f"limit must be between 1 and {definition.max_page_size} and offset >= 0",
+                f"limit must be between 1 and {max_page} and offset >= 0",
+                details=(
+                    {"limit": "max_page_size", "max": max_page}
+                    if max_page < definition.max_page_size
+                    else None
+                ),
+            )
+        limits = self._limits_for(definition, "list")
+        if limits is not None and not _unbounded:
+            _limits.check_filters(definition, query.filters, limits)
+            _limits.check_records(
+                definition, query.limit, self._expansion_bound(definition, expand), limits
             )
         ctx = self._context(definition, "list", actor=actor, raw_input=query, tenant=tenant)
         await self._gate(ctx, "list")
@@ -1404,6 +1442,7 @@ class ResourceManager:
         return result
 
     @traced("get")
+    @_limits.holds_slot
     async def get(
         self,
         resource: ResourceRef,
@@ -1418,6 +1457,9 @@ class ResourceManager:
         definition = self.registry.get(resource)
         self._require(definition, "get")
         self._check_expand(definition, expand)
+        limits = self._limits_for(definition, "get")
+        if limits is not None and expand:
+            _limits.check_records(definition, 1, self._expansion_bound(definition, expand), limits)
         ctx = self._context(definition, "get", actor=actor, entity_id=entity_id, tenant=tenant)
         await self._gate(ctx, "get")
         async with self._reading(ctx):
@@ -1445,6 +1487,46 @@ class ResourceManager:
         kind = "link" if isinstance(rel, LinkDefinition) else "reverse"
         return kind, rel, self.registry.get(rel.owner)
 
+    def page_size_limit(self, resource: ResourceRef | ResourceDefinition) -> int:
+        """The largest page of ``resource``'s ``list``: its ``Listing``'s
+        ``max_page_size``, lowered by ``ResourceLimits`` when set."""
+        definition = (
+            resource if isinstance(resource, ResourceDefinition) else self.registry.get(resource)
+        )
+        limits = self._limits_for(definition, "list")
+        if limits is None:
+            return definition.max_page_size
+        return limits.page_size(definition.max_page_size)
+
+    def _limits_for(self, definition: ResourceDefinition, action: str) -> ResourceLimits | None:
+        if self.resource_limits is None:
+            return None
+        return self.resource_limits.for_action(f"{definition.name}:{action}")
+
+    def _expansion_bound(self, definition: ResourceDefinition, expand: Sequence[str]) -> int:
+        """Records ``expand`` may add to one record, at most (already checked
+        by ``_check_expand``)."""
+        from resource_engine.application.relations import parse_expand
+
+        paths = []
+        for item in expand:
+            current, path = definition, []
+            for segment in item.split("."):
+                name, size = parse_expand(segment)
+                found = self._relation(current, name)
+                if found is None:
+                    break
+                kind, _rel, related = found
+                count = (
+                    1
+                    if kind == "forward"
+                    else min(size or EXPAND_PAGE_SIZE, self.page_size_limit(related))
+                )
+                path.append((name, count))
+                current = related
+            paths.append(path)
+        return _limits.expansion_bound(paths)
+
     def _check_expand(self, definition: ResourceDefinition, expand: Sequence[str]) -> None:
         """Every path names relations (``invoices.customer_record``, at most
         ``MAX_EXPAND_DEPTH`` levels); sizes only on reverse and link relations."""
@@ -1452,11 +1534,7 @@ class ResourceManager:
 
         for item in expand:
             path = item.split(".")
-            if len(path) > MAX_EXPAND_DEPTH:
-                raise InvalidQuery(
-                    f"expand {item!r} is nested more than {MAX_EXPAND_DEPTH} levels",
-                    doc="docs/relationships.md#nested-expansion",
-                )
+            _limits.check_expand_depth(item, self.resource_limits, MAX_EXPAND_DEPTH)
             current = definition
             for segment in path:
                 name, size = parse_expand(segment)
@@ -1470,7 +1548,7 @@ class ResourceManager:
                     )
                 kind, _rel, related = found
                 if size is not None:
-                    limit = related.max_page_size
+                    limit = self.page_size_limit(related)
                     if kind == "forward" or not 1 <= size <= limit:
                         raise InvalidQuery(
                             f"Invalid expand {item!r}"
@@ -1643,7 +1721,7 @@ class ResourceManager:
         from resource_engine.application.relations import RelatedPage
 
         owner = self.registry.get(rel.owner)
-        limit = min(size or EXPAND_PAGE_SIZE, owner.max_page_size)
+        limit = min(size or EXPAND_PAGE_SIZE, self.page_size_limit(owner))
         needed = [rel.owner] if kind == "reverse" else [rel.join, rel.target]
         for resource in needed:
             if not await self.can(ctx.actor, resource, "list"):
@@ -1774,6 +1852,12 @@ class ResourceManager:
         self._require(definition, "get")
         self._check_expand(definition, expand)
         ids = [i for i in dict.fromkeys(ids) if i is not None]
+        limits = self._limits_for(definition, "get")
+        if limits is not None:
+            _limits.check_batch(definition, ids, limits)
+            _limits.check_records(
+                definition, len(ids), self._expansion_bound(definition, expand), limits
+            )
         if not ids or not await self.can(actor, definition.name, "get", tenant=tenant):
             return {}
         ctx = self._context(definition, "get", actor=actor, tenant=tenant)
@@ -1903,6 +1987,7 @@ class ResourceManager:
     # -------------------------------------------------------------------- write
 
     @traced("create")
+    @_limits.holds_slot
     @rehearsable
     @idempotent("create")
     async def create(
@@ -1951,6 +2036,7 @@ class ResourceManager:
         return ctx.result
 
     @traced("update")
+    @_limits.holds_slot
     @rehearsable
     @idempotent("update")
     async def update(
@@ -2008,6 +2094,7 @@ class ResourceManager:
         return ctx.result
 
     @traced("delete")
+    @_limits.holds_slot
     @rehearsable
     @idempotent("delete")
     async def delete(
@@ -2063,6 +2150,7 @@ class ResourceManager:
         await self._after_commit(ctx)
 
     @traced("transition")
+    @_limits.holds_slot
     @rehearsable
     @idempotent("transition")
     async def transition(
@@ -2293,6 +2381,7 @@ class ResourceManager:
             return allowed
 
     @traced("history")
+    @_limits.holds_slot
     async def history(
         self,
         resource: ResourceRef,
@@ -2331,6 +2420,7 @@ class ResourceManager:
         return name is not None and name in {d.name for d in self.registry}
 
     @traced("action")
+    @_limits.holds_slot
     @rehearsable
     @idempotent("action")
     async def run_action(

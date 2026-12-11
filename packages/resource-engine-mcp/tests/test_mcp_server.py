@@ -506,3 +506,12 @@ async def test_a_dry_run_answers_and_saves_nothing(manager):
         f"{DRY_RUN_NOTE} It would publish these events, in order: ResourceCreated."
     )
     assert (await manager.list("invoices")).total == 0
+
+
+def test_list_tools_advertise_the_lowered_page_size():
+    from resource_engine.security import ResourceLimits, SecurityConfig
+
+    limits = SecurityConfig(resource_limits=ResourceLimits(max_page_size=20))
+    tools = build_tools(registry, _manager(security=limits), resources=["invoices"])
+    limit = tools["invoices_list"].input_schema["properties"]["limit"]
+    assert (limit["maximum"], limit["default"]) == (20, 20)

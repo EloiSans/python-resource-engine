@@ -24,15 +24,20 @@ See docs/rate-limits.md.
 
 from __future__ import annotations
 
+import inspect
+import logging
 import math
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import Any, Protocol, override
+from typing import Any, Literal, Protocol, override
 
-from resource_engine.errors import RateLimited
+from resource_engine.errors import RateLimited, StorageFailed
+from resource_engine.ports.observability import LimitEvent, LimitObserver
 from resource_engine.ports.ratelimit import Decision, RateLimiter
+
+logger = logging.getLogger("resource_engine.ratelimit")
 
 
 @dataclass(frozen=True)
@@ -58,7 +63,8 @@ class RateLimitStore(Protocol):
     async def hit(self, key: str, window: int, ttl: int, amount: int = 1) -> tuple[int, int]:
         """Add ``amount`` (0 reads) to ``key``'s counter for ``window`` (an index)
         and return it with the counter of ``window - 1``. Counters expire after
-        ``ttl`` seconds."""
+        ``ttl`` seconds. Raises when the counters can't be reached: the
+        limiter decides what that means (``on_store_failure``)."""
         ...
 
 
@@ -105,6 +111,16 @@ class SlidingWindowLimiter:
         exempt: Callers never limited (``lambda principal: principal.has_role(...)``).
             The engine's own system principals (jobs, consumers) always are.
         prefix: Key prefix in the store.
+        on_store_failure: When the store can't be reached: ``deny`` refuses
+            the request (``StorageFailed``, RE-E607, 502); ``allow`` lets it
+            through unlimited, logs an error and reports a ``store_error``
+            with ``failed_open=True``. ``None`` takes the store's own
+            ``fail_open`` (``True`` for the Redis and Memcached stores, to be
+            ``False`` from their next minor release), and ``deny`` for stores
+            without one.
+        observers: ``LimitObserver`` metrics hooks: each decision
+            (``allowed``, ``refused``) and store error, by scope (``caller``,
+            ``client``, ``failed_auth`` or the action), never by caller.
     """
 
     store: RateLimitStore
@@ -116,8 +132,12 @@ class SlidingWindowLimiter:
     exempt: Callable[[Any], bool] | None = None
     prefix: str = "re:rl:"
     clock: Callable[[], float] = time.time
+    on_store_failure: Literal["allow", "deny"] | None = None
+    observers: Sequence[LimitObserver] = ()
 
     def __post_init__(self) -> None:
+        if self.on_store_failure not in (None, "allow", "deny"):
+            raise ValueError("on_store_failure must be 'allow', 'deny' or None")
         for pattern, cost in self.costs.items():
             if isinstance(cost, bool) or not isinstance(cost, int) or cost < 1:
                 raise ValueError(f"costs[{pattern!r}] must be a whole number >= 1")
@@ -139,19 +159,37 @@ class SlidingWindowLimiter:
         matching = most_specific_first(self.costs, action)
         return self.costs[matching[0]] if matching else 1
 
-    async def check(self, key: str, limit: Limit, *, count: bool = True, cost: int = 1) -> Decision:
+    @property
+    def fails_open(self) -> bool:
+        """Whether a store failure lets requests through (``on_store_failure``)."""
+        if self.on_store_failure is not None:
+            return self.on_store_failure == "allow"
+        return bool(getattr(self.store, "fail_open", False))
+
+    async def check(
+        self,
+        key: str,
+        limit: Limit,
+        *,
+        count: bool = True,
+        cost: int = 1,
+        scope: str = "custom",
+    ) -> Decision:
         """Count ``cost`` units of a request for ``key`` (``count=False``
-        only looks) and decide."""
+        only looks) and decide. ``scope`` names the limit for metrics."""
         window = limit.window
         now = self.clock()
         index = int(now // window)
         elapsed = now - index * window
-        current, previous = await self.store.hit(
-            f"{self.prefix}{key}:{int(window)}",
-            index,
-            ttl=math.ceil(window * 2),
-            amount=cost if count else 0,
-        )
+        try:
+            current, previous = await self.store.hit(
+                f"{self.prefix}{key}:{int(window)}",
+                index,
+                ttl=math.ceil(window * 2),
+                amount=cost if count else 0,
+            )
+        except Exception as exc:
+            return await self._store_failed(exc, limit, scope, window - elapsed)
         used = previous * (1 - elapsed / window) + current
         # looking: the next request would add its cost
         allowed = used <= limit.requests if count else used + cost <= limit.requests
@@ -162,6 +200,8 @@ class SlidingWindowLimiter:
             excess = used - limit.requests + (0 if count else cost)
             retry = math.ceil(min(excess / previous * window, reset)) if previous else reset
             retry = max(retry, 1)
+        if self.observers:
+            await self._observe(LimitEvent("rate", "allowed" if allowed else "refused", scope))
         return Decision(
             allowed=allowed,
             limit=limit.requests,
@@ -171,12 +211,50 @@ class SlidingWindowLimiter:
             key=key,
         )
 
+    async def _store_failed(
+        self, exc: Exception, limit: Limit, scope: str, left: float
+    ) -> Decision:
+        """Apply ``on_store_failure``: never a silent pass."""
+        allow = self.fails_open
+        await self._observe(LimitEvent("rate", "store_error", scope, failed_open=allow))
+        if not allow:
+            if isinstance(exc, StorageFailed):
+                raise exc
+            raise StorageFailed(f"Rate limit store unavailable: {exc}") from exc
+        logger.error(
+            "Rate limit store unavailable, letting %s requests through unlimited: %s", scope, exc
+        )
+        return Decision(
+            allowed=True,
+            limit=limit.requests,
+            remaining=limit.requests,
+            reset=max(1, math.ceil(left)),
+            retry_after=0,
+            key=scope,
+        )
+
+    async def _observe(self, event: LimitEvent) -> None:
+        for observer in self.observers:
+            try:
+                result = observer(event)
+                if inspect.isawaitable(result):
+                    await result
+            except Exception:
+                logger.exception("Limit observer %r failed", observer)
+
     async def enforce(
-        self, key: str, limit: Limit, *, what: str, count: bool = True, cost: int = 1
+        self,
+        key: str,
+        limit: Limit,
+        *,
+        what: str,
+        count: bool = True,
+        cost: int = 1,
+        scope: str | None = None,
     ) -> Decision:
         """Count a request (``cost`` units) against ``limit`` and raise
         ``RateLimited`` past it."""
-        decision = await self.check(key, limit, count=count, cost=cost)
+        decision = await self.check(key, limit, count=count, cost=cost, scope=scope or what)
         if not decision.allowed:
             raise RateLimited(
                 f"Too many {what}: try again in {decision.retry_after} s",
@@ -203,13 +281,17 @@ class SlidingWindowLimiter:
         """The ``default`` limit of an authenticated caller."""
         if self.default is None or actor is None or self.is_exempt(actor):
             return None
-        return await self.enforce(f"caller:{_id(actor)}", self.default, what="requests")
+        return await self.enforce(
+            f"caller:{_id(actor)}", self.default, what="requests", scope="caller"
+        )
 
     async def client(self, address: str | None) -> Decision | None:
         """The ``anonymous`` limit of a client without credentials."""
         if self.anonymous is None:
             return None
-        return await self.enforce(f"ip:{address or 'unknown'}", self.anonymous, what="requests")
+        return await self.enforce(
+            f"ip:{address or 'unknown'}", self.anonymous, what="requests", scope="client"
+        )
 
     async def before_auth(self, address: str | None) -> None:
         """Refuse an address that already failed authentication too often."""
@@ -219,12 +301,13 @@ class SlidingWindowLimiter:
                 self.failed_auth,
                 what="failed authentications",
                 count=False,
+                scope="failed_auth",
             )
 
     async def failed(self, address: str | None) -> None:
         """Count one failed authentication of ``address``."""
         if self.failed_auth is not None:
-            await self.check(f"auth:{address or 'unknown'}", self.failed_auth)
+            await self.check(f"auth:{address or 'unknown'}", self.failed_auth, scope="failed_auth")
 
     async def action(self, actor: Any, action: str) -> None:
         """Every ``actions`` limit matching ``action``, for this caller."""

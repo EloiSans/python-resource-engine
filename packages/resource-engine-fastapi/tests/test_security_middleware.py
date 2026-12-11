@@ -486,3 +486,23 @@ def test_middleware_needs_a_security_config():
 
     with pytest.raises(ConfigurationError):
         SecurityMiddleware(None, config={})  # type: ignore[arg-type]
+
+
+def test_rest_routes_advertise_the_lowered_page_size():
+    from resource_engine.security import ResourceLimits
+
+    registry = ResourceRegistry()
+    registry.register(NoteResource)
+    manager = ResourceManager(
+        registry,
+        InMemoryStore.from_registry(registry).unit_of_work,
+        security=SecurityConfig(resource_limits=ResourceLimits(max_page_size=20)),
+    )
+    app = FastAPI()
+    mount_resources(app, registry, manager)
+    [limit] = [
+        p["schema"]
+        for p in app.openapi()["paths"]["/notes"]["get"]["parameters"]
+        if p["name"] == "limit"
+    ]
+    assert (limit["maximum"], limit["default"]) == (20, 20)

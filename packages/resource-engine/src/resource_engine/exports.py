@@ -94,7 +94,7 @@ async def iter_rows(
     from resource_engine.authz.fields import hidden_fields
 
     query = query or ListQuery()
-    page_size = min(page_size, manager.registry.get(resource).max_page_size)
+    page_size = min(page_size, manager.page_size_limit(resource))
     offset, sent = 0, 0
     while True:
         page_query = ListQuery(

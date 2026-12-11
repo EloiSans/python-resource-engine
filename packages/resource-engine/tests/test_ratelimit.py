@@ -140,3 +140,74 @@ def test_costs_are_validated():
             actions={"reports:export": Limit(5)},
             costs={"reports:export": 6},
         )
+
+
+# ----------------------------------------------------- store failures, metrics
+
+
+class _Down:
+    """A store that can't be reached."""
+
+    def __init__(self, fail_open: bool | None = None) -> None:
+        if fail_open is not None:
+            self.fail_open = fail_open
+
+    async def hit(self, key: str, window: int, ttl: int, amount: int = 1) -> tuple[int, int]:
+        raise ConnectionError("down")
+
+
+async def test_a_store_failure_refuses_by_default():
+    from resource_engine.errors import StorageFailed
+    from resource_engine.ports.observability import LimitEvent
+
+    events: list[LimitEvent] = []
+    limiter = SlidingWindowLimiter(_Down(), observers=[events.append])
+    assert not limiter.fails_open
+    with pytest.raises(StorageFailed):
+        await limiter.check("k", Limit(5), scope="caller")
+    assert events == [LimitEvent("rate", "store_error", "caller", failed_open=False)]
+
+
+async def test_failing_open_is_logged_and_reported(caplog):
+    from resource_engine.ports.observability import LimitEvent
+
+    events: list[LimitEvent] = []
+    for limiter in (
+        SlidingWindowLimiter(_Down(fail_open=True), observers=[events.append]),  # the store's
+        SlidingWindowLimiter(_Down(), on_store_failure="allow", observers=[events.append]),
+    ):
+        decision = await limiter.check("k", Limit(5), scope="caller")
+        assert decision.allowed and decision.remaining == 5
+    assert [e.failed_open for e in events] == [True, True]
+    assert [r.levelname for r in caplog.records] == ["ERROR", "ERROR"]
+    # the limiter's policy wins over the store's
+    strict = SlidingWindowLimiter(_Down(fail_open=True), on_store_failure="deny")
+    assert not strict.fails_open
+    with pytest.raises(ValueError):
+        SlidingWindowLimiter(_Down(), on_store_failure="maybe")  # type: ignore[arg-type]
+
+
+async def test_observers_see_decisions_by_scope_not_by_caller():
+    from resource_engine.ports.observability import LimitEvent
+
+    events: list[LimitEvent] = []
+
+    def broken(event: LimitEvent) -> None:
+        raise RuntimeError("metrics down")
+
+    limiter = SlidingWindowLimiter(
+        InMemoryRateLimitStore(),
+        default=Limit(1, per=60),
+        actions={"invoices:create": Limit(5, per=60)},
+        observers=[broken, events.append],
+    )
+    actor = Principal(subject="ana", issuer="i")
+    await limiter.caller(actor)
+    with pytest.raises(RateLimited):
+        await limiter.caller(actor)
+    await limiter.action(actor, "invoices:create")
+    assert [(e.scope, e.outcome) for e in events] == [
+        ("caller", "allowed"),
+        ("caller", "refused"),
+        ("invoices:create", "allowed"),
+    ]

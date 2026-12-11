@@ -204,6 +204,11 @@ def _state_names(info: Any) -> dict[str, str]:
 
 
 class _Builder:
+    def _limit(self, definition: ResourceDefinition) -> dict[str, Any]:
+        """``limit``: 1 to the resource's largest page (``ResourceLimits`` included)."""
+        largest = self.manager.page_size_limit(definition)
+        return {"type": "integer", "minimum": 1, "maximum": largest, "default": min(50, largest)}
+
     def __init__(self, definition: ResourceDefinition, manager: ResourceManager) -> None:
         self.d = definition
         self.manager = manager
@@ -330,7 +335,7 @@ class _Builder:
             schema.add("offset", {"type": "integer", "minimum": 0, "default": 0})
             schema.add(
                 "limit",
-                {"type": "integer", "minimum": 1, "maximum": d.max_page_size, "default": 50},
+                self._limit(d),
             )
             if d.sortable:
                 order = [f for name in d.sortable for f in (name, f"-{name}")]
@@ -571,7 +576,7 @@ class _Builder:
         schema.add("offset", {"type": "integer", "minimum": 0, "default": 0})
         schema.add(
             "limit",
-            {"type": "integer", "minimum": 1, "maximum": owner.max_page_size, "default": 50},
+            self._limit(owner),
         )
         if owner.sortable:
             order = [f for name in owner.sortable for f in (name, f"-{name}")]

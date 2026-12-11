@@ -8,6 +8,7 @@ Notable changes to this package, newest first. Versions follow
 
 - `mount_resources(..., security=SecurityConfig(...))` (or `install_security(app, config)`) applies the core's security policies to every HTTP answer of the application, errors included: security headers (kept when a route sets its own), CORS with preflights answered by the middleware (403, RE-E702, `details.reason = "cors"`, when refused), bodies over `max_body_bytes` or, for routes that take files, `max_upload_bytes` (413, RE-E110, counted as they arrive, so a false `Content-Length` doesn't help), URLs over `max_url_bytes` (414, RE-E111) and requests that don't start answering within `timeout` (504, RE-E014; started streams aren't cut). Without `security=` nothing changes ([security](https://eloisans.github.io/python-resource-engine/security.html#applying-it-over-http))
 - A client that disconnects mid-request is no longer reported as a 500
+- List routes advertise the largest page `ResourceLimits.max_page_size` allows (the `limit` parameter's maximum and default)
 
 ## 0.1.4 (2026-12-09)
 

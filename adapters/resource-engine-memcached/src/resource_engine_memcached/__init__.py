@@ -32,7 +32,6 @@ import asyncio
 import contextlib
 import hashlib
 import hmac
-import logging
 import math
 import pickle
 import time
@@ -71,9 +70,12 @@ class MemcachedRateLimitStore(RateLimitStore):
 
     Args:
         client: The client (``await emcache.create_client([...])``).
-        fail_open: When Memcached cannot be reached, let requests through (and
-            log) instead of failing them; a limiter outage should not take the
-            API down. ``False`` raises ``StorageFailed`` (a 502).
+        fail_open: What the limiter does when Memcached can't be reached, unless
+            it sets ``on_store_failure`` itself: ``True`` lets requests
+            through unlimited (logged as an error and reported to
+            ``LimitObserver``s), ``False`` refuses them (``StorageFailed``,
+            a 502). The default becomes ``False`` in the next minor release:
+            pass it explicitly, or set the limiter's ``on_store_failure``.
     """
 
     def __init__(self, client: Any, *, fail_open: bool = True) -> None:
@@ -106,11 +108,6 @@ class MemcachedRateLimitStore(RateLimitStore):
                 current = await self._read(current_key)
             previous = await self._read(previous_key)
         except Exception as exc:
-            if self.fail_open:
-                logging.getLogger("resource_engine.ratelimit").warning(
-                    "Rate limit store unavailable, letting the request through: %s", exc
-                )
-                return 0, 0
             raise StorageFailed(f"Rate limit store unavailable: {exc}") from exc
         return current, previous
 

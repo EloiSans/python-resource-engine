@@ -40,6 +40,13 @@ from resource_engine_fastapi.exports import ExportJobOut, build_export_router, p
 
 type ActorDependency = Callable[..., Any]
 
+
+def _limit_query(manager: ResourceManager, definition: ResourceDefinition) -> Any:
+    """``limit``: 1 to the resource's largest page (``ResourceLimits`` included)."""
+    largest = manager.page_size_limit(definition)
+    return Query(min(50, largest), ge=1, le=largest)
+
+
 _KW = inspect.Parameter.KEYWORD_ONLY
 
 
@@ -422,7 +429,7 @@ def build_resource_router(
                 list_endpoint,
                 [
                     _param("offset", int, Query(0, ge=0)),
-                    _param("limit", int, Query(50, ge=1, le=definition.max_page_size)),
+                    _param("limit", int, _limit_query(manager, definition)),
                     _param(
                         "order_by",
                         str | None,
@@ -875,7 +882,7 @@ def _related_endpoint(
     params = [
         id_param,
         _param("offset", int, Query(0, ge=0)),
-        _param("limit", int, Query(50, ge=1, le=owner.max_page_size)),
+        _param("limit", int, _limit_query(manager, owner)),
         _param(
             "order_by",
             str | None,

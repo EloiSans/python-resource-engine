@@ -83,9 +83,8 @@ requests count too, so a client that keeps hammering stays refused.
   instance, development and tests.
 - `RedisRateLimitStore` (`resource-engine-redis`): counters in Redis or Valkey,
   shared by every instance, through one atomic script per check with
-  cluster-safe keys. If the store can't be reached, requests go through and a
-  warning is logged (`fail_open=True`). With `fail_open=False` they fail with
-  a 502.
+  cluster-safe keys. What happens when it can't be reached is the limiter's
+  choice: see [store failures](#store-failures).
 - `MemcachedRateLimitStore` (`resource-engine-memcached`): the same on
   Memcached. A check is two calls (`incr`, or `add` with the expiry the first
   time, then a read of the previous window); both are atomic on the server,
@@ -97,6 +96,25 @@ from resource_engine_redis import RedisRateLimitStore
 
 store = RedisRateLimitStore(Redis.from_url(os.environ["REDIS_URL"]))
 ```
+
+## Store failures
+
+When the counters can't be reached, the limiter never passes requests
+silently. `SlidingWindowLimiter(on_store_failure=...)` decides:
+
+- `"deny"`: the request is refused with `StorageFailed` (RE-E607, 502).
+- `"allow"`: it goes through unlimited, an error is logged on
+  `resource_engine.ratelimit`, and the `LimitObserver`s get a
+  `store_error` event with `failed_open=True`, so an alert can fire.
+- `None` (the default): the store's own `fail_open`. The Redis and
+  Memcached stores default to `fail_open=True` today; that default becomes
+  `False` in their next minor release. Set `on_store_failure` (or
+  `fail_open`) explicitly to keep the behaviour you want. Other stores
+  refuse.
+
+`observers=[...]` also get every decision (`allowed`, `refused`) with its
+scope: `caller`, `client`, `failed_auth` or the action
+(`invoices:create`), never the caller's id, so metrics stay small.
 
 ## Client addresses
 

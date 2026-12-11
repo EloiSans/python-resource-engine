@@ -247,6 +247,15 @@ See [background jobs](jobs.md#one-worker-at-a-time).
 
 See [rate limits](rate-limits.md).
 
+## Concurrency limits — `ConcurrencyLimiter`
+
+| Backend | Package | Class | Tested against | Status |
+|---|---|---|---|---|
+| Redis / Valkey | `resource-engine-redis` | `RedisConcurrencyLimiter` | Valkey 8 (compose) | experimental |
+| In-memory | `resource-engine` (`resource_engine.security`) | `InMemoryConcurrencyLimiter` | unit tests | experimental |
+
+See [security](security.md#concurrency-limits).
+
 ## Cache — `Cache`
 
 | Backend | Package | Class | Tested against | Status |
@@ -402,7 +411,7 @@ uv run pytest -m emulator
 |---|---|---|---|
 | Garage (S3) | `dxflrs/garage:v2.4.1` | no official UI; S3 on :3910 | Run `uv run python docker/garage/init.py` once (layout, bucket `resource-engine`, dev key); the S3 tests run it too. AGPL, used only as a dev tool. |
 | RabbitMQ | `rabbitmq:4-management` | http://127.0.0.1:15672 (guest/guest) | AMQP on :5672. |
-| Valkey | `valkey/valkey:8-alpine` | no UI; Redis protocol on :6380 | Rate-limit counters (`resource-engine-redis`). |
+| Valkey | `valkey/valkey:8-alpine` | no UI; Redis protocol on :6380 | Rate-limit counters and concurrency slots (`resource-engine-redis`). |
 | Memcached | `memcached:1.6.39-alpine` | no UI; on :11212 | Rate-limit counters and record cache (`resource-engine-memcached`). |
 | Mailpit | `axllent/mailpit:v1.27.0` | http://127.0.0.1:8026; SMTP on :1026 | Catches every email (`resource-engine-email[smtp]`, the example's worker). Not the usual 1025/8025, so it can run next to another project's Mailpit. |
 | Azurite | `mcr.microsoft.com/azure-storage/azurite:3.34.0` | Blob on :10000 | `AzureBlobStore`, with the well-known development account. |
