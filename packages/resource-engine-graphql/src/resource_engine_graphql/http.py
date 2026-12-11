@@ -39,7 +39,10 @@ def mount_graphql(
     - ``POST`` with ``{"query", "variables", "operationName"}`` (JSON) runs
       queries and mutations; ``GET ?query=...`` runs queries only.
     - ``actor_dependency``: the same dependency as ``mount_resources``
-      (``bearer_actor(authenticator)``); its result is the caller.
+      (``bearer_actor(authenticator)``); its result is the caller. Without
+      it, ``authenticator`` signs in HTTP requests as well
+      (``bearer_actor(authenticator, required=auth_required,
+      rate_limiter=rate_limiter)``); without either, they're anonymous.
     - ``GET {path}/schema.graphql`` returns the schema in SDL.
     - ``hub`` (an ``EventHub``): adds subscriptions, served over WebSocket on
       the same path (``graphql-transport-ws``). ``authenticator`` checks the
@@ -63,6 +66,26 @@ def mount_graphql(
     """
     from fastapi import Depends, Request
     from fastapi.responses import JSONResponse, PlainTextResponse
+
+    if actor_dependency is _no_actor and authenticator is not None:
+        # the WebSockets' authenticator signs in HTTP callers too: never anonymous by omission
+        try:
+            from resource_engine_fastapi import bearer_actor, install_exception_handlers
+        except ImportError as exc:  # pragma: no cover - depends on the install
+            from resource_engine.errors import ConfigurationError
+
+            raise ConfigurationError(
+                "mount_graphql(authenticator=...) needs actor_dependency for HTTP requests",
+                hint="Pass actor_dependency=..., or install resource-engine-fastapi.",
+                doc="docs/security.md#graphql",
+            ) from exc
+        actor_dependency = bearer_actor(
+            authenticator, required=auth_required, rate_limiter=rate_limiter
+        )
+        from resource_engine.errors import ResourceEngineError
+
+        if ResourceEngineError not in app.exception_handlers:  # 401/429, not a 500
+            install_exception_handlers(app)
 
     adapter = GraphQLAdapter(
         registry,

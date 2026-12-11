@@ -62,6 +62,84 @@ meaning for it (CORS and response headers for MCP over stdio).
 | `websocket` | 10 s to `connection_init`, 5 min idle, 50 operations, 1000 connections, 10 per caller, closed when the token expires |
 | `outbound` | the clients' own settings |
 
+## A complete setup
+
+One `SecurityConfig`, one rate limiter and one authenticator, shared by
+every interface:
+
+```python
+import os
+
+from redis.asyncio import Redis
+from resource_engine.authz import ApiKeyAuthenticator
+from resource_engine.ratelimit import Limit, SlidingWindowLimiter
+from resource_engine.security import (
+    HSTS,
+    ConcurrencyPolicy,
+    CORSPolicy,
+    GraphQLLimits,
+    RequestLimits,
+    ResourceLimits,
+    SecurityConfig,
+    SecurityHeaders,
+)
+from resource_engine_fastapi import bearer_actor, mount_resources
+from resource_engine_graphql import mount_graphql
+from resource_engine_mcp import ResourceMcpServer
+from resource_engine_redis import RedisConcurrencyLimiter, RedisRateLimitStore
+
+redis = Redis.from_url(os.environ["REDIS_URL"])
+security = SecurityConfig(
+    headers=SecurityHeaders(hsts=HSTS()),
+    cors=CORSPolicy.from_origins(os.environ["CORS_ORIGINS"]),
+    request_limits=RequestLimits(max_body_bytes=2 * 1024 * 1024, timeout=30),
+    resource_limits=ResourceLimits(max_page_size=200),
+    concurrency=ConcurrencyPolicy(per_principal=8, per_tenant=50),
+    graphql=GraphQLLimits(introspection=False),
+)
+limiter = SlidingWindowLimiter(
+    RedisRateLimitStore(redis),
+    default=Limit(600, per=60),
+    anonymous=Limit(60, per=60),
+    failed_auth=Limit(10, per=300),
+)
+keys = ApiKeyAuthenticator(uow_factory, fallback=oidc, rate_limiter=limiter)
+actor = bearer_actor(keys, rate_limiter=limiter)  # HTTP callers, REST and GraphQL
+
+manager = ResourceManager(
+    registry,
+    uow_factory,
+    authorizer=authorizer,
+    security=security,
+    concurrency_limiter=RedisConcurrencyLimiter(redis),
+)
+mount_resources(app, registry, manager, actor_dependency=actor, security=security)
+mount_graphql(
+    app,
+    registry,
+    manager,
+    actor_dependency=actor,  # GraphQL over HTTP
+    hub=hub,
+    authenticator=keys,  # its WebSockets
+    rate_limiter=limiter,
+    security=security,
+)
+ResourceMcpServer(registry, manager, rate_limiter=limiter).mount(app, authenticator=keys)
+```
+
+- The manager enforces record and concurrency limits for every interface.
+- The HTTP middleware (installed once by `mount_resources`) covers REST,
+  GraphQL over HTTP, MCP and the app's own routes.
+- GraphQL adds its query limits, and its WebSockets their own checks.
+  GraphQL over HTTP needs `actor_dependency`: `authenticator` only signs
+  in its WebSockets.
+- Refused tokens count toward `failed_auth` on every interface, so an
+  address can't spread its guesses across REST, GraphQL and MCP.
+- `RedisRateLimitStore` lets requests through, unlimited, when Redis can't
+  be reached (logged as an error and reported to the limit observers); pass
+  `fail_open=False` to refuse them instead. See
+  [rate limits](rate-limits.md#store-failures).
+
 ## In the manager
 
 ```python
@@ -256,6 +334,10 @@ many times (a "fragment bomb") is refused in milliseconds instead of being
 expanded. Turn introspection off in production when the schema is not meant
 to be public: the generated clients and the explorer need it in development.
 
+Callers over HTTP are signed in by `actor_dependency`, or else by the
+`authenticator` that also signs in the WebSockets; with neither, they're
+anonymous and permissions decide what they see.
+
 Without `security`, `GraphQLAdapter` keeps its earlier limits (`max_depth`,
 `max_cost`) and has no alias, field or token limit. `limits=` and
 `max_depth=`/`max_cost=` can't be mixed (RE-E001).
@@ -346,3 +428,91 @@ resolves to must be allowed, and the connection goes to the checked address
 (TLS still verifies the certificate for the name). Its timeouts and redirect
 limit come from the policy, and proxies from the environment are ignored,
 since a proxy would resolve names where they can't be checked.
+
+## Behind a reverse proxy
+
+Most deployments put a proxy or load balancer (nginx, Envoy, a cloud load
+balancer) in front of the application. The engine never reads
+`X-Forwarded-*` headers itself: it uses the client address and scheme the
+ASGI server reports. Make them the real ones:
+
+```console
+uvicorn app:app --proxy-headers --forwarded-allow-ips=10.0.0.5
+```
+
+`--forwarded-allow-ips` lists the proxies' addresses, never `*` on a
+server clients can reach directly: anyone could then claim any address.
+What depends on it:
+
+| Feature | Without trusted proxy headers |
+|---|---|
+| Rate limits by address (`anonymous`, `failed_auth`) | every client shares the proxy's address: one client's failures block everyone |
+| API keys' `allowed_networks` | checked against the proxy's address |
+| WebSocket limits for anonymous callers | counted per proxy |
+| HSTS, CSRF's own origin | the request looks like HTTP: no HSTS, and same-origin writes are refused under CSRF |
+| DPoP proofs | name a URL the server doesn't see (or pass `public_url`) |
+
+The proxy is also where some limits belong:
+
+- **Header size**, which the application can't limit
+  ([request limits](#request-and-resource-limits)).
+- **Connections and requests per address**, before they reach Python.
+- **Body size**: keep the proxy's limit at or above `max_upload_bytes`, or
+  uploads fail with the proxy's error instead of RE-E110.
+- **Timeouts**: the proxy's read timeout above `RequestLimits.timeout`, so
+  the application's 504 (with its error body) arrives first. WebSockets
+  need the proxy's idle timeout above `WebSocketLimits.idle_timeout`.
+- **Client certificates** (mTLS): the proxy verifies them and forwards the
+  certificate in a header (`forwarded_client_certificate()`). It must
+  remove that header from clients' requests, or anyone could send one.
+
+## Production checklist
+
+Before going live, check each line. The ones in bold are off or open by
+default.
+
+**Interfaces**
+
+- [ ] The same `SecurityConfig` is passed to the manager and to
+      `mount_resources` (and `mount_graphql`, the MCP app).
+- [ ] **`cors`** lists the front ends' origins, per environment.
+- [ ] **`headers.hsts`** is set, once every host serves HTTPS for good.
+- [ ] **`csrf`** is set if any client authenticates with cookies.
+- [ ] **`graphql.introspection`** is off unless the schema is public.
+- [ ] The explorer and the API docs are mounted only where needed.
+
+**Identity and keys**
+
+- [ ] The OIDC `audience` is this API's.
+- [ ] API keys have expiries; partners' keys have `allowed_networks`.
+- [ ] `purge_api_keys` runs on a schedule.
+- [ ] No MCP endpoint over HTTP uses `fixed_actor=True` on a reachable
+      network; no event receiver uses `public=True`.
+
+**Limits**
+
+- [ ] **A `RateLimiter`** with `default`, `anonymous` and `failed_auth`,
+      on a shared store (Redis) when there are several instances.
+- [ ] **`concurrency`** with a shared `ConcurrencyLimiter`.
+- [ ] `RedisRateLimitStore`'s `fail_open` is a decision, not a default:
+      `True` keeps serving when Redis is down, `False` refuses.
+- [ ] `ResourceLimits` and `RequestLimits` fit the largest real requests
+      (exports, uploads).
+- [ ] The limit observers feed metrics and alerts (`store_error`,
+      refusals).
+
+**Network**
+
+- [ ] Uvicorn trusts only the proxies' addresses
+      ([behind a reverse proxy](#behind-a-reverse-proxy)).
+- [ ] The proxy limits header size, connections per address and
+      timeouts, and strips client-certificate headers.
+- [ ] Outbound HTTP to addresses users choose (webhooks, imports by URL)
+      goes through `guarded_client` with an `OutboundPolicy`.
+
+**Operations**
+
+- [ ] The audit trail is on, and exported off the database
+      ([audit](audit.md)).
+- [ ] Error reports and logs carry request ids, never tokens.
+- [ ] `pip-audit` (or equivalent) runs on the locked dependencies.

@@ -220,3 +220,38 @@ def test_connections_per_caller_and_in_total():
         with client.websocket_connect("/graphql", subprotocols=PROTOCOL) as again:
             init(again)
             assert again.receive_json() == {"type": "connection_ack"}
+
+
+def test_connection_init_has_a_deadline():
+    security = SecurityConfig(websocket=WebSocketLimits(init_timeout=0.2))
+    with (
+        TestClient(app(security)) as client,
+        client.websocket_connect("/graphql", subprotocols=PROTOCOL) as ws,
+    ):
+        assert closed_code(ws) == 4408
+
+
+def test_operations_per_connection():
+    changes = "subscription { invoiceChanged { event id } }"
+    security = SecurityConfig(websocket=WebSocketLimits(max_operations=1))
+    with (
+        TestClient(app(security)) as client,
+        client.websocket_connect("/graphql", subprotocols=PROTOCOL) as ws,
+    ):
+        init(ws)
+        assert ws.receive_json() == {"type": "connection_ack"}
+        ws.send_json({"id": "1", "type": "subscribe", "payload": {"query": changes}})
+        ws.send_json({"id": "2", "type": "subscribe", "payload": {"query": changes}})
+        refused = ws.receive_json()
+        assert refused["id"] == "2" and refused["type"] == "error"
+        ws.send_json({"type": "ping"})
+        assert ws.receive_json() == {"type": "pong"}  # the connection stays open
+
+
+def test_the_authenticator_also_signs_in_http_requests():
+    with TestClient(app(SecurityConfig())) as client:
+        query = {"query": "{ customers { total } }"}
+        anonymous = client.post("/graphql", json=query)
+        signed_in = client.post("/graphql", json=query, headers={"Authorization": "Bearer user-a"})
+    assert anonymous.status_code == 401
+    assert signed_in.json()["data"]["customers"]["total"] == 0

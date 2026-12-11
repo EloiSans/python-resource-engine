@@ -1,11 +1,15 @@
 # Security review
 
-A review of identity, permissions, tenancy and the explorer, done in December
-2026 by reading the code against a checklist and testing what it found. It
+Two internal reviews, both from December 2026: identity, permissions,
+tenancy and the explorer first, then the [transport hardening](#transport-hardening)
+of the [security configuration](security.md). Each read the code against a
+checklist and tested what it found. It
 is an internal review, not an audit by a third party. Report problems as
 [SECURITY.md](https://github.com/EloiSans/python-resource-engine/blob/main/SECURITY.md) says.
 
-## Scope and method
+## Identity, permissions and the explorer
+
+### Scope and method
 
 - **Identity:** OIDC token verification, key sets, opaque-token
   introspection, sender-constrained tokens (DPoP, mTLS), API keys, the
@@ -20,7 +24,7 @@ is an internal review, not an audit by a third party. Report problems as
 - **Tools:** ruff's security rules (`S`, bandit) on all code, CodeQL, and
   `pip-audit` on every locked dependency. All three run in CI.
 
-## What holds
+### What holds
 
 | Area | Checked |
 |---|---|
@@ -36,7 +40,7 @@ is an internal review, not an audit by a third party. Report problems as
 | The explorer's DOM | Built with text nodes only: no `innerHTML`, no `eval`. Sign-in uses the authorization code with PKCE and checks `state`; the token stays in the tab's session storage. |
 | Explorer endpoints | Each needs its engine action; `events:publish:<Event>` is granted only by name; publishing also needs `allow_publish=True`. |
 
-## Findings and fixes
+### Findings and fixes
 
 | Finding | Risk | Fix |
 |---|---|---|
@@ -45,7 +49,7 @@ is an internal review, not an audit by a third party. Report problems as
 | **The `.docx` text extractor parsed uploads without limits** (found by the lint step): a small zip could unpack to gigabytes, and a document could declare entities. | Medium | Parts that unpack past `max_bytes` and documents with a DTD are skipped. |
 | Anonymous callers got different answers per interface (RE-E708, RE-E702), found by the conformance suite. | Low | RE-E701 everywhere. |
 
-## What remains
+### What remains
 
 - **The explorer keeps the token in session storage.** A script injected into
   the page could read it; the strict policy and the DOM built from text are
@@ -59,3 +63,51 @@ is an internal review, not an audit by a third party. Report problems as
   emulators and fakes.
 - **This was an internal review.** An audit by a third party would find what
   the authors can't see; it is worth doing before 1.0.
+
+## Transport hardening
+
+The second review covered what `SecurityConfig` adds: HTTP headers, CORS,
+CSRF and request limits; record and concurrency limits in the manager;
+GraphQL and WebSocket limits; MCP over HTTP; outbound HTTP (SSRF); and the
+API key controls. Each protection has tests in the package that enforces
+it, and `examples/invoices/tests/test_invoices_security.py` checks the
+[complete setup](security.md#a-complete-setup) across REST, GraphQL and MCP.
+
+### What holds
+
+| Area | Checked |
+|---|---|
+| Configuration | Policies are immutable and checked when built; unsafe combinations (CORS `*` with credentials, CORS credentials for origins CSRF doesn't trust, HSTS preload without subdomains) are `ConfigurationError`s at startup. |
+| Request limits | Bodies are counted as they arrive, so a missing or false `Content-Length` doesn't pass; refusals happen before the application runs. |
+| Record limits | Enforced in the manager on the worst case, before reading, with the same answer from REST, GraphQL and MCP. |
+| Concurrency | Slots are released on success, error, cancellation and timeout; the Redis limiter is atomic and uses Redis's clock; a lost release expires. |
+| GraphQL | Fragments are measured once, so reuse can't multiply the work; parsing stops at `max_tokens`. |
+| WebSockets | Oversized messages, idle and expired-token connections are closed; connections are capped per caller and in total. |
+| Outbound HTTP | Every resolved address is checked, redirects included; the connection goes to the checked address (no DNS rebinding); IPv6 forms of IPv4 addresses are unwrapped. |
+| API keys | Allowed networks fail closed when the address is unknown; a key's rate limit is never skipped; rotation needs the key's own permissions. |
+
+### Findings and fixes
+
+| Finding | Risk | Fix |
+|---|---|---|
+| **GraphQL depth and cost took exponential time on fragment reuse.** A query of 30 fragments, each spreading the next twice, was walked 2³⁰ times before any limit could refuse it. | High: one request could hold a worker | Fragments are measured once and memoised; the "fragment bomb" is now refused in milliseconds (a test pins it). |
+| **An MCP endpoint over HTTP with a fixed `actor` and no authenticator served everyone as that actor.** | High, when reachable | It now needs `fixed_actor=True`, said explicitly. |
+| **`mount_graphql(authenticator=...)` signed in only WebSockets**: without `actor_dependency`, GraphQL over HTTP ran anonymously, also in this guide's first draft of the complete setup. | Medium: permissions still apply to anonymous callers | The authenticator signs in HTTP requests too unless `actor_dependency` is given. |
+| The Redis and Memcached rate stores decided by themselves to let requests through when they failed, with only a warning in the log. | Medium | The limiter decides (`on_store_failure`, defaulting to the store's `fail_open`); store errors are logged at error level and reported to the limit observers. |
+| Refused tokens on MCP's HTTP endpoint weren't counted toward `failed_auth`, so guesses could go there unlimited. | Low | They are counted per address like on REST and GraphQL. |
+
+### What remains
+
+- **`RedisRateLimitStore` still defaults to `fail_open=True`**: requests
+  are served unlimited while Redis is down. It's logged and reported, and
+  the [production checklist](security.md#production-checklist) asks for a
+  decision; the default becomes fail-closed in a later minor release.
+- **WebSocket connection caps are per process.** Limit connections per
+  address at the proxy too.
+- **The client address is what the ASGI server reports.** Rate limits by
+  address and API keys' networks are only as good as the proxy
+  configuration ([behind a reverse proxy](security.md#behind-a-reverse-proxy)).
+- **Header size and slow clients** (slowloris) can only be limited by the
+  HTTP server or proxy.
+- **API key scopes are carried, not enforced by themselves**: they act
+  through policies (`subject.scopes`) and MCP's `required_scopes`.

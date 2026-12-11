@@ -143,3 +143,13 @@ async def test_a_real_connection_to_the_pinned_address():
         server.shutdown()
     assert r.text == "ok"
     assert seen == [f"svc.test:{port}"]
+
+
+async def test_ipv6_addresses_are_pinned_too():
+    upstream = Upstream()
+    table = {"v6.example": ["2606:2800:220:1:248:1893:25c8:1946"]}
+    async with client(OutboundPolicy(), upstream, table) as c:
+        await c.get("https://v6.example:8443/x")
+    [sent] = upstream.sent
+    assert str(sent.url) == "https://[2606:2800:220:1:248:1893:25c8:1946]:8443/x"
+    assert sent.headers["host"] == "v6.example:8443"
