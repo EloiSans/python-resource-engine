@@ -39,6 +39,7 @@ from resource_engine.security.csrf import CSRFPolicy
 from resource_engine.security.headers import HSTS, SWAGGER_UI_CSP, SecurityHeaders
 from resource_engine.security.limits import LimitOverride, RequestLimits, ResourceLimits
 from resource_engine.security.outbound import DestinationNotAllowed, OutboundPolicy
+from resource_engine.security.protocols import GraphQLLimits, WebSocketLimits
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,8 @@ class SecurityConfig:
         concurrency: Operations running at once (``None``: unlimited).
         outbound: Destinations the application's own HTTP calls may reach
             (``None``: the clients' own settings).
+        graphql: Size and complexity of GraphQL operations.
+        websocket: WebSocket connections and their lifetime.
     """
 
     headers: SecurityHeaders | None = field(default_factory=SecurityHeaders)
@@ -67,6 +70,8 @@ class SecurityConfig:
     resource_limits: ResourceLimits = field(default_factory=ResourceLimits)
     concurrency: ConcurrencyPolicy | None = None
     outbound: OutboundPolicy | None = None
+    graphql: GraphQLLimits = field(default_factory=GraphQLLimits)
+    websocket: WebSocketLimits = field(default_factory=WebSocketLimits)
 
     def __post_init__(self) -> None:
         expected = {
@@ -77,6 +82,8 @@ class SecurityConfig:
             "resource_limits": (ResourceLimits,),
             "concurrency": (ConcurrencyPolicy, type(None)),
             "outbound": (OutboundPolicy, type(None)),
+            "graphql": (GraphQLLimits,),
+            "websocket": (WebSocketLimits,),
         }
         for name, types in expected.items():
             if not isinstance(getattr(self, name), types):
@@ -120,6 +127,7 @@ __all__ = [
     "ConcurrencyLimit",
     "ConcurrencyPolicy",
     "DestinationNotAllowed",
+    "GraphQLLimits",
     "InMemoryConcurrencyLimiter",
     "LimitOverride",
     "OutboundPolicy",
@@ -127,4 +135,5 @@ __all__ = [
     "ResourceLimits",
     "SecurityConfig",
     "SecurityHeaders",
+    "WebSocketLimits",
 ]

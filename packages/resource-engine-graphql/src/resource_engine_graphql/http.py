@@ -9,13 +9,9 @@ from collections.abc import Callable
 from typing import Any
 
 from resource_engine import ResourceManager, ResourceRegistry
+from resource_engine.security import SecurityConfig
 
-from resource_engine_graphql.execution import (
-    DEFAULT_MAX_COST,
-    DEFAULT_MAX_DEPTH,
-    GraphQLAdapter,
-    PersistedQueries,
-)
+from resource_engine_graphql.execution import GraphQLAdapter, PersistedQueries
 
 
 def _no_actor() -> None:
@@ -29,13 +25,14 @@ def mount_graphql(
     *,
     path: str = "/graphql",
     actor_dependency: Callable[..., Any] = _no_actor,
-    max_depth: int = DEFAULT_MAX_DEPTH,
-    max_cost: int = DEFAULT_MAX_COST,
+    max_depth: int | None = None,
+    max_cost: int | None = None,
     hub: Any = None,
     persisted: PersistedQueries | None = None,
     authenticator: Any = None,
     auth_required: bool = True,
     rate_limiter: Any = None,
+    security: SecurityConfig | None = None,
 ) -> GraphQLAdapter:
     """Serve the generated schema at ``path`` on a FastAPI ``app``.
 
@@ -52,6 +49,13 @@ def mount_graphql(
       ``actor_dependency``: ``bearer_actor(..., rate_limiter=)``).
     - ``max_cost`` / ``persisted``: see ``GraphQLAdapter``. ``extensions``
       (APQ) is read from the POST body or the GET parameter (JSON).
+    - ``security``: the application's ``SecurityConfig``. Its ``graphql``
+      limits replace ``max_depth`` / ``max_cost`` (aliases, fields, parser
+      tokens, introspection), its ``websocket`` limits govern the
+      subscription sockets, and ``request_limits.max_message_bytes`` their
+      messages. Headers, CORS and body limits come from
+      ``mount_resources(..., security=)`` on the same app
+      (docs/security.md#graphql).
 
     Responses follow GraphQL over HTTP: 200 with ``{"data", "errors"}``,
     errors carrying the engine's ``code`` in ``extensions``; 400 for a body
@@ -61,7 +65,13 @@ def mount_graphql(
     from fastapi.responses import JSONResponse, PlainTextResponse
 
     adapter = GraphQLAdapter(
-        registry, manager, max_depth=max_depth, max_cost=max_cost, hub=hub, persisted=persisted
+        registry,
+        manager,
+        max_depth=max_depth,
+        max_cost=max_cost,
+        hub=hub,
+        persisted=persisted,
+        limits=security.graphql if security is not None else None,
     )
 
     def bad(message: str) -> JSONResponse:
@@ -121,7 +131,9 @@ def mount_graphql(
     if hub is not None:
         from fastapi import WebSocket
 
-        from resource_engine_graphql.ws import serve_websocket
+        from resource_engine_graphql.ws import Connections, serve_websocket
+
+        connections = Connections()
 
         async def socket(websocket: WebSocket) -> None:
             await serve_websocket(
@@ -130,11 +142,17 @@ def mount_graphql(
                 authenticator=authenticator,
                 required=auth_required,
                 rate_limiter=rate_limiter,
+                limits=security.websocket if security is not None else None,
+                max_message_bytes=(
+                    security.request_limits.max_message_bytes if security is not None else None
+                ),
+                connections=connections,
             )
 
         app.add_api_websocket_route(path, socket)
     app.add_api_route(path, get, methods=["GET"], include_in_schema=False)
-    app.add_api_route(f"{path}/schema.graphql", sdl, methods=["GET"], include_in_schema=False)
+    if adapter.limits.introspection:
+        app.add_api_route(f"{path}/schema.graphql", sdl, methods=["GET"], include_in_schema=False)
     return adapter
 
 

@@ -515,3 +515,44 @@ def test_list_tools_advertise_the_lowered_page_size():
     tools = build_tools(registry, _manager(security=limits), resources=["invoices"])
     limit = tools["invoices_list"].input_schema["properties"]["limit"]
     assert (limit["maximum"], limit["default"]) == (20, 20)
+
+
+# -------------------------------------------------------------- security
+
+
+async def test_http_counts_refused_tokens_per_address(secured):
+    from resource_engine.ratelimit import InMemoryRateLimitStore, Limit, SlidingWindowLimiter
+
+    limiter = SlidingWindowLimiter(InMemoryRateLimitStore(), failed_auth=Limit(2, per=60))
+    app = FastAPI()
+    server = ResourceMcpServer(registry, secured, rate_limiter=limiter)
+    server.mount(app, authenticator=FakeAuthenticator(), stateless_http=True, json_response=True)
+    async with app.router.lifespan_context(app), _http_client(app, "wrong") as http:
+        assert (await http.post("/mcp", json={})).status_code == 401
+        assert (await http.post("/mcp", json={})).status_code == 401
+        blocked = await http.post("/mcp", json={})
+        assert blocked.status_code == 429
+        assert blocked.json()["error"]["code"] == "RE-E710"
+        assert int(blocked.headers["retry-after"]) >= 1
+
+
+def test_a_fixed_actor_over_http_must_be_explicit(manager):
+    server = ResourceMcpServer(registry, manager, actor=ADMIN)
+    with pytest.raises(ConfigurationError, match="fixed actor"):
+        server.http_app()
+    assert server.http_app(fixed_actor=True) is not None
+    assert ResourceMcpServer(registry, manager).http_app() is not None  # anonymous: permissions
+
+
+async def test_standalone_http_app_takes_the_security_config(manager):
+    from resource_engine.security import RequestLimits, SecurityConfig
+
+    server = ResourceMcpServer(registry, manager)
+    security = SecurityConfig(request_limits=RequestLimits(max_body_bytes=100))
+    app = server.http_app(security=security, stateless_http=True, json_response=True)
+    async with server.server.session_manager.run(), _http_client(app) as http:
+        r = await http.post(
+            "/mcp", content=b"x" * 200, headers={"content-type": "application/json"}
+        )
+        assert r.status_code == 413
+        assert r.headers["x-content-type-options"] == "nosniff"

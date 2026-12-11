@@ -7,15 +7,12 @@ covers the policies; [identity](identity.md), [API keys](api-keys.md),
 [permissions](permissions.md), [tenancy](tenancy.md) and
 [rate limits](rate-limits.md) cover the rest.
 
-```{note}
-This page grows with the hardening work. Today the core holds the policies
-and validates them, the manager enforces resource and concurrency limits
-for every adapter ([in the manager](#in-the-manager)), and the HTTP adapter
-applies headers, CORS and request limits
-([applying it over HTTP](#applying-it-over-http)). The GraphQL-, MCP- and
-WebSocket-specific protections come in the next releases; each section says
-what already holds.
-```
+The core holds the policies and validates them. The manager enforces
+resource and concurrency limits for every adapter
+([in the manager](#in-the-manager)). The HTTP adapter applies headers,
+CORS, CSRF and request limits ([applying it over HTTP](#applying-it-over-http)),
+and GraphQL, its WebSockets and MCP add their own checks
+([GraphQL](#graphql), [WebSockets](#websockets), [MCP](#mcp)).
 
 ## Security architecture
 
@@ -61,6 +58,8 @@ meaning for it (CORS and response headers for MCP over stdio).
 | `request_limits` | 1 MiB bodies, 100 MiB uploads, 8 KiB URLs, 1 MiB WebSocket messages, 60 s per request |
 | `resource_limits` | 10 000 records per answer, 3 levels of `expand`, 32 filters, 1000 ids per batch read |
 | `concurrency` | unlimited |
+| `graphql` | depth 10, cost 10 000, 30 aliases, 500 fields, 10 000 tokens, introspection on |
+| `websocket` | 10 s to `connection_init`, 5 min idle, 50 operations, 1000 connections, 10 per caller, closed when the token expires |
 | `outbound` | the clients' own settings |
 
 ## In the manager
@@ -238,6 +237,68 @@ implementations:
   Redis's own clock, so instances with different clocks agree. Taking one
   is one atomic script, so racing instances never pass the limit.
 
+## GraphQL
+
+`mount_graphql(..., security=security)` applies `security.graphql`
+(`GraphQLLimits`) to every query, over HTTP and WebSockets, before it runs:
+
+| Limit | Default | Refusal |
+|---|---|---|
+| `max_depth` | 10 | `QUERY_TOO_DEEP` |
+| `max_cost` | 10 000 (lists count their page size) | `QUERY_TOO_EXPENSIVE` |
+| `max_aliases` | 30 | `TOO_MANY_ALIASES` |
+| `max_fields` | 500, with fragments expanded | `TOO_MANY_FIELDS` |
+| `max_tokens` | 10 000: the parser stops there | a syntax error |
+| `introspection` | on | `__schema` and `__type` refused, `/schema.graphql` not served |
+
+Fragments are measured once each, so a query that spreads the same fragment
+many times (a "fragment bomb") is refused in milliseconds instead of being
+expanded. Turn introspection off in production when the schema is not meant
+to be public: the generated clients and the explorer need it in development.
+
+Without `security`, `GraphQLAdapter` keeps its earlier limits (`max_depth`,
+`max_cost`) and has no alias, field or token limit. `limits=` and
+`max_depth=`/`max_cost=` can't be mixed (RE-E001).
+
+## WebSockets
+
+The GraphQL WebSocket endpoint (`graphql-transport-ws`) applies
+`security.websocket` (`WebSocketLimits`) and
+`security.request_limits.max_message_bytes`:
+
+| Check | Close code |
+|---|---|
+| More than `max_connections` open in this process | 1013 (try again later), before accepting |
+| More than `max_connections_per_principal` for one caller (anonymous callers by address) | 4429 |
+| No `connection_init` within `init_timeout` | 4408 |
+| A message over `max_message_bytes` | 1009 |
+| No operation running and no message for `idle_timeout` | 1001 |
+| The token's `exp` passes (`close_on_token_expiry`) | 4401: reconnect with a fresh token |
+| More than `max_operations` running | not closed: the new operation gets an `error` |
+
+The connection counts are per process: put a per-address limit in the
+reverse proxy as well.
+
+## MCP
+
+`ResourceMcpServer.http_app()` / `.mount()`:
+
+- With an `authenticator`, refused tokens count against the server's
+  `rate_limiter` `failed_auth` per client address; past it the address
+  gets 429 (RE-E710) before its token is checked. The client address also
+  reaches the authenticator (API keys' `allowed_networks`).
+- Without an `authenticator`, a fixed `actor` would serve everyone who
+  reaches the endpoint: that needs `fixed_actor=True`, for endpoints only
+  reachable through something that authenticates (RE-E001 otherwise).
+  Without a fixed actor, calls run anonymously and permissions apply.
+- Mounted in an app with `mount_resources(..., security=)`, that app's
+  middleware covers MCP too. A standalone `http_app(security=security)`
+  applies headers, body, URL and time limits itself (it needs
+  `resource-engine-fastapi`).
+
+Over stdio the caller is whoever started the process: transport limits
+don't apply, the manager's do.
+
 ## CSRF
 
 Only applications that authenticate with cookies need `CSRFPolicy`. Writes
@@ -247,6 +308,12 @@ token in `X-CSRF-Token`, compared in constant time. Requests without
 cookies, safe methods and `exempt_paths` (signed webhooks) aren't checked.
 Refusals are RE-E702 with `details.reason="csrf"`. `SecurityConfig`
 refuses CORS with credentials for origins CSRF doesn't trust.
+
+Over HTTP, `mount_resources(..., security=SecurityConfig(csrf=...))` checks
+writes before the application runs, and sets the CSRF cookie (256 random
+bits, `Secure`, the policy's `SameSite`, not `HttpOnly`) on any answer to a
+request that doesn't carry one yet. The front end reads it and copies it
+into the header; another site's page can't read it.
 
 ## SSRF
 
@@ -263,3 +330,19 @@ The check that matters is `check_address`, on the address actually
 connected to and again after every redirect: a name checked before it is
 resolved can resolve elsewhere a moment later (DNS rebinding). Refusals are
 `DestinationNotAllowed` (RE-E501) and don't echo the address.
+
+`resource_engine_http.guarded_client(policy)` is an
+`httpx.AsyncClient` that does all of it, for any adapter that takes a
+client:
+
+```python
+from resource_engine_http import guarded_client
+
+client = guarded_client(OutboundPolicy(allowed_hosts=["api.partner.example"]))
+```
+
+Every request, redirects included, is checked; every address the host
+resolves to must be allowed, and the connection goes to the checked address
+(TLS still verifies the certificate for the name). Its timeouts and redirect
+limit come from the policy, and proxies from the environment are ignored,
+since a proxy would resolve names where they can't be checked.

@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from graphql import (
+    ASTValidationRule,
     ExecutionResult,
     FieldNode,
     FragmentSpreadNode,
@@ -22,6 +23,7 @@ from graphql import (
     validate,
 )
 from resource_engine import DomainError, ResourceEngineError, ResourceManager, ResourceRegistry
+from resource_engine.security import GraphQLLimits
 
 from resource_engine_graphql.schema import SchemaBuilder
 
@@ -90,11 +92,15 @@ class GraphQLContext:
 
 def depth_limit(max_depth: int) -> type[ValidationRule]:
     """A validation rule refusing operations nested deeper than ``max_depth``
-    fields (introspection fields excepted)."""
+    fields (introspection fields excepted). Each fragment is measured once,
+    so reusing fragments can't make the check itself slow."""
 
     class DepthLimit(ValidationRule):
+        def enter_document(self, *_args: Any) -> None:
+            self._fragments: dict[str, int] = {}
+
         def enter_operation_definition(self, node: OperationDefinitionNode, *_args: Any) -> None:
-            depth = self._depth(node.selection_set, 0, set())
+            depth = self._depth(node.selection_set, frozenset())
             if depth > max_depth:
                 self.report_error(
                     GraphQLError(
@@ -104,30 +110,95 @@ def depth_limit(max_depth: int) -> type[ValidationRule]:
                     )
                 )
 
-        def _depth(self, selection_set: Any, depth: int, fragments: set[str]) -> int:
+        def _depth(self, selection_set: Any, visiting: frozenset[str]) -> int:
+            """Levels of fields below ``selection_set``."""
             if selection_set is None:
-                return depth
-            deepest = depth
+                return 0
+            deepest = 0
             for selection in selection_set.selections:
                 if isinstance(selection, FieldNode):
                     if selection.name.value.startswith("__"):
                         continue
-                    deepest = max(
-                        deepest, self._depth(selection.selection_set, depth + 1, fragments)
-                    )
+                    deepest = max(deepest, 1 + self._depth(selection.selection_set, visiting))
                 elif isinstance(selection, InlineFragmentNode):
-                    deepest = max(deepest, self._depth(selection.selection_set, depth, fragments))
+                    deepest = max(deepest, self._depth(selection.selection_set, visiting))
                 elif isinstance(selection, FragmentSpreadNode):
-                    name = selection.name.value
-                    fragment = self.context.get_fragment(name)
-                    if fragment is not None and name not in fragments:
-                        deepest = max(
-                            deepest,
-                            self._depth(fragment.selection_set, depth, fragments | {name}),
-                        )
+                    deepest = max(deepest, self._fragment(selection.name.value, visiting))
             return deepest
 
+        def _fragment(self, name: str, visiting: frozenset[str]) -> int:
+            if name in self._fragments:
+                return self._fragments[name]
+            fragment = self.context.get_fragment(name)
+            if fragment is None or name in visiting:  # cycles: NoFragmentCycles reports them
+                return 0
+            self._fragments[name] = self._depth(fragment.selection_set, visiting | {name})
+            return self._fragments[name]
+
     return DepthLimit
+
+
+def size_limit(max_aliases: int | None, max_fields: int | None) -> type[ValidationRule]:
+    """A validation rule refusing operations with more than ``max_aliases``
+    aliases or ``max_fields`` fields, counted with every fragment expanded
+    where it's used (introspection fields excepted). Each fragment is
+    counted once, so the check stays linear in the query's size."""
+
+    class SizeLimit(ValidationRule):
+        def enter_document(self, *_args: Any) -> None:
+            self._fragments: dict[str, tuple[int, int]] = {}
+
+        def enter_operation_definition(self, node: OperationDefinitionNode, *_args: Any) -> None:
+            fields_, aliases = self._count(node.selection_set, frozenset())
+            if max_aliases is not None and aliases > max_aliases:
+                self.report_error(
+                    GraphQLError(
+                        f"The query has {aliases} aliases; the limit is {max_aliases}",
+                        node,
+                        extensions={"code": "TOO_MANY_ALIASES"},
+                    )
+                )
+            if max_fields is not None and fields_ > max_fields:
+                self.report_error(
+                    GraphQLError(
+                        f"The query asks for {fields_} fields; the limit is {max_fields}",
+                        node,
+                        extensions={"code": "TOO_MANY_FIELDS"},
+                    )
+                )
+
+        def _count(self, selection_set: Any, visiting: frozenset[str]) -> tuple[int, int]:
+            if selection_set is None:
+                return 0, 0
+            total_fields = total_aliases = 0
+            for selection in selection_set.selections:
+                if isinstance(selection, FieldNode):
+                    if selection.name.value.startswith("__"):
+                        continue
+                    below = self._count(selection.selection_set, visiting)
+                    total_fields += 1 + below[0]
+                    total_aliases += (selection.alias is not None) + below[1]
+                    continue
+                if isinstance(selection, InlineFragmentNode):
+                    below = self._count(selection.selection_set, visiting)
+                elif isinstance(selection, FragmentSpreadNode):
+                    below = self._fragment(selection.name.value, visiting)
+                else:  # pragma: no cover - the grammar has no other selection
+                    continue
+                total_fields += below[0]
+                total_aliases += below[1]
+            return total_fields, total_aliases
+
+        def _fragment(self, name: str, visiting: frozenset[str]) -> tuple[int, int]:
+            if name in self._fragments:
+                return self._fragments[name]
+            fragment = self.context.get_fragment(name)
+            if fragment is None or name in visiting:
+                return 0, 0
+            self._fragments[name] = self._count(fragment.selection_set, visiting | {name})
+            return self._fragments[name]
+
+    return SizeLimit
 
 
 def format_error(error: GraphQLError) -> dict[str, Any]:
@@ -249,11 +320,17 @@ def query_cost(
                 total += cost(selection.selection_set, target, seen)
             elif isinstance(selection, FragmentSpreadNode):
                 name = selection.name.value
+                if name in measured:  # each fragment once: reuse can't make this slow
+                    total += measured[name]
+                    continue
                 fragment = fragments.get(name)
                 if fragment is not None and name not in seen:
                     target = schema.get_type(fragment.type_condition.name.value) or parent
-                    total += cost(fragment.selection_set, target, seen | {name})
+                    measured[name] = cost(fragment.selection_set, target, seen | {name})
+                    total += measured[name]
         return total
+
+    measured: dict[str, int] = {}
 
     root = schema.get_root_type(operation.operation)
     return cost(operation.selection_set, root, frozenset())
@@ -344,6 +421,9 @@ class GraphQLAdapter:
             ``Subscription`` type (``invoiceChanged``...).
         persisted: ``PersistedQueries`` (automatic persisted queries, or an
             allow-list); ``None`` accepts any query text.
+        limits: A ``GraphQLLimits`` (``SecurityConfig.graphql``): depth,
+            cost, aliases, fields, parser tokens and introspection. Given
+            with ``max_depth`` or ``max_cost``, it's a ``ConfigurationError``.
     """
 
     def __init__(
@@ -351,19 +431,46 @@ class GraphQLAdapter:
         registry: ResourceRegistry,
         manager: ResourceManager,
         *,
-        max_depth: int = DEFAULT_MAX_DEPTH,
-        max_cost: int = DEFAULT_MAX_COST,
+        max_depth: int | None = None,
+        max_cost: int | None = None,
         hub: Any = None,
         persisted: PersistedQueries | None = None,
+        limits: GraphQLLimits | None = None,
     ) -> None:
+        if limits is not None and (max_depth is not None or max_cost is not None):
+            from resource_engine.errors import ConfigurationError
+
+            raise ConfigurationError(
+                "Pass the GraphQL limits once: GraphQLLimits, or max_depth / max_cost",
+                hint="Set them in SecurityConfig(graphql=GraphQLLimits(max_depth=...)).",
+                doc="docs/security.md#graphql",
+            )
+        if limits is None:  # without a SecurityConfig: the adapter's historic limits only
+            limits = GraphQLLimits(
+                max_depth=DEFAULT_MAX_DEPTH if max_depth is None else max_depth,
+                max_cost=DEFAULT_MAX_COST if max_cost is None else max_cost,
+                max_aliases=None,
+                max_fields=None,
+                max_tokens=None,
+            )
         self.registry = registry
         self.manager = manager
         self.hub = hub
         self.persisted = persisted
-        self.max_cost = max_cost
+        self.limits = limits
+        self.max_cost = limits.max_cost
         self.builder = SchemaBuilder(registry, manager, hub=hub)
         self.schema: GraphQLSchema = self.builder.build()
-        self.rules = (*specified_rules, depth_limit(max_depth))
+        rules: list[type[ASTValidationRule]] = list(specified_rules)
+        if limits.max_depth is not None:
+            rules.append(depth_limit(limits.max_depth))
+        if limits.max_aliases is not None or limits.max_fields is not None:
+            rules.append(size_limit(limits.max_aliases, limits.max_fields))
+        if not limits.introspection:
+            from graphql import NoSchemaIntrospectionCustomRule
+
+            rules.append(NoSchemaIntrospectionCustomRule)
+        self.rules = tuple(rules)
 
     def sdl(self) -> str:
         """The schema in GraphQL SDL, for clients and code generators."""
@@ -391,14 +498,14 @@ class GraphQLAdapter:
         if not text:
             return {"errors": [{"message": "Missing 'query'"}]}
         try:
-            document = parse(text)
+            document = parse(text, max_tokens=self.limits.max_tokens)
         except GraphQLError as exc:
             return {"errors": [format_error(exc)]}
         errors = validate(self.schema, document, self.rules)
         if errors:
             return {"errors": [format_error(e) for e in errors]}
         cost = query_cost(self.schema, document, operation_name, variables)
-        if cost > self.max_cost:
+        if self.max_cost is not None and cost > self.max_cost:
             return RequestError(
                 f"The query costs {cost}; the limit is {self.max_cost}. Ask for smaller "
                 "pages or fewer nested lists.",
@@ -504,4 +611,5 @@ __all__ = [
     "depth_limit",
     "format_error",
     "query_cost",
+    "size_limit",
 ]

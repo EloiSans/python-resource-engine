@@ -11,6 +11,7 @@ from resource_engine_graphql.execution import (
     depth_limit,
     format_error,
     query_cost,
+    size_limit,
 )
 from resource_engine_graphql.http import mount_graphql
 
@@ -23,4 +24,5 @@ __all__ = [
     "format_error",
     "mount_graphql",
     "query_cost",
+    "size_limit",
 ]

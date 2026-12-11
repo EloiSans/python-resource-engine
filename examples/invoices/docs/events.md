@@ -96,3 +96,4 @@ API keys for machine clients that cannot use OAuth.
 | `ResourceCreated` | authz_api_keys: a record was created. | `resource` = `authz_api_keys`, `entity_id` |
 | `ResourceUpdated` | authz_api_keys: fields of a record changed. | `resource` = `authz_api_keys`, `entity_id`, `changes` |
 | `TransitionExecuted` | authz_api_keys: a record changed state. | `resource` = `authz_api_keys`, `entity_id`, `transition` (revoke), `source` (active, revoked), `target` (active, revoked), `machine` (status) |
+| `ActionExecuted` | authz_api_keys: an action ran on a record. | `resource` = `authz_api_keys`, `entity_id`, `action` (rotate) |

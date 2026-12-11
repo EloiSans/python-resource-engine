@@ -21,6 +21,7 @@ from resource_engine.errors import (
     InvalidPolicy,
     PermissionDenied,
     PrivilegeEscalation,
+    ValidationFailed,
 )
 from resource_engine.ports.identity import Principal
 from resource_engine.testing import InMemoryStore
@@ -164,3 +165,145 @@ async def test_the_key_is_not_kept_for_idempotent_replays(setup):
     replay = await manager.create("authz_api_keys", data, actor=ADMIN, idempotency_key="k-1")
     assert first.key and replay.id == first.id and replay.key is None
     await keys.authenticate(first.key)
+
+
+# ------------------------------------------------------ scopes, networks, limits
+
+
+async def test_scopes_and_networks(setup):
+    from resource_engine.ports.identity import Credentials
+
+    manager, keys = setup
+    made = await manager.create(
+        "authz_api_keys",
+        {
+            "name": "partner",
+            "roles": ["reader"],
+            "scopes": ["notes:read", "notes:read"],
+            "allowed_networks": ["203.0.113.7", "10.0.0.0/8"],
+        },
+        actor=ADMIN,
+    )
+    assert made.scopes == ["notes:read"]
+    assert made.allowed_networks == ["10.0.0.0/8", "203.0.113.7/32"]
+
+    def at(address):
+        return Credentials(token=made.key, client_address=address)
+
+    robot = await keys.authenticate_request(at("10.2.3.4"))
+    assert robot.scopes == frozenset({"notes:read"})
+    await keys.authenticate_request(at("::ffff:203.0.113.7"))
+    for refused in (at("203.0.113.8"), at(None), at("not-an-ip")):
+        with pytest.raises(AuthenticationFailed) as caught:
+            await keys.authenticate_request(refused)
+        assert caught.value.details["reason"] == "address_not_allowed"
+    with pytest.raises(AuthenticationFailed):  # the token alone carries no address
+        await keys.authenticate(made.key)
+
+    with pytest.raises(ValidationFailed) as invalid:
+        await manager.create(
+            "authz_api_keys",
+            {"name": "x", "roles": ["reader"], "allowed_networks": ["office"]},
+            actor=ADMIN,
+        )
+    assert "IP network" in str(invalid.value.details)
+    await manager.update("authz_api_keys", made.id, {"allowed_networks": []}, actor=ADMIN)
+    await keys.authenticate(made.key)
+
+
+async def test_per_key_rate_limit(setup):
+    from resource_engine.errors import ConfigurationError, RateLimited
+    from resource_engine.ratelimit import InMemoryRateLimitStore, SlidingWindowLimiter
+
+    manager, keys = setup
+    made = await manager.create(
+        "authz_api_keys", {"name": "batch", "roles": ["reader"], "rate_limit": 2}, actor=ADMIN
+    )
+    with pytest.raises(ConfigurationError, match="rate_limiter"):  # never skipped
+        await keys.authenticate(made.key)
+    limited = ApiKeyAuthenticator(
+        manager.uow_factory, rate_limiter=SlidingWindowLimiter(InMemoryRateLimitStore())
+    )
+    await limited.authenticate(made.key)
+    await limited.authenticate(made.key)
+    with pytest.raises(RateLimited) as caught:
+        await limited.authenticate(made.key)
+    assert caught.value.details["limit"] == 2
+
+
+async def test_rotation_with_a_grace_period(setup):
+    manager, keys = setup
+    made = await manager.create("authz_api_keys", {"name": "ci", "roles": ["reader"]}, actor=ADMIN)
+    rotated = await manager.run_action(
+        "authz_api_keys", made.id, "rotate", {"grace_seconds": 3600}, actor=ADMIN
+    )
+    assert rotated.key != made.key and rotated.key.startswith(f"rek_{made.id}_")
+    assert rotated.previous_valid_until is not None
+    await keys.authenticate(rotated.key)
+    await keys.authenticate(made.key)  # still, during the grace period
+    later = ApiKeyAuthenticator(
+        manager.uow_factory, clock=lambda: datetime.now(UTC) + timedelta(hours=2)
+    )
+    with pytest.raises(AuthenticationFailed, match="Invalid"):
+        await later.authenticate(made.key)
+    await later.authenticate(rotated.key)
+
+    again = await manager.run_action("authz_api_keys", made.id, "rotate", {}, actor=ADMIN)
+    for old in (made.key, rotated.key):  # no grace: both stop at once
+        with pytest.raises(AuthenticationFailed):
+            await keys.authenticate(old)
+    await keys.authenticate(again.key)
+    stored = await manager.get("authz_api_keys", made.id, actor=ADMIN)
+    assert stored.key is None
+
+
+async def test_rotating_needs_the_keys_permissions(setup):
+    manager, _ = setup
+    await manager.create(
+        "authz_policies",
+        {
+            "name": "Readers rotate keys",
+            "effect": "allow",
+            "subjects": {"roles": ["reader"]},
+            "actions": ["authz_api_keys:get", "authz_api_keys:action:rotate"],
+        },
+        actor=ADMIN,
+    )
+    ops = await manager.create(
+        "authz_api_keys", {"name": "ops", "roles": ["admin"], "tenant": "acme"}, actor=ADMIN
+    )
+    with pytest.raises(PrivilegeEscalation):
+        await manager.run_action("authz_api_keys", ops.id, "rotate", {}, actor=ADA)
+    await manager.transition("authz_api_keys", ops.id, "revoke", actor=ADMIN)
+    from resource_engine.errors import TransitionNotAllowed
+
+    with pytest.raises(TransitionNotAllowed):
+        await manager.run_action("authz_api_keys", ops.id, "rotate", {}, actor=ADMIN)
+
+
+async def test_purge_old_keys(setup):
+    from resource_engine.authz import purge_api_keys
+
+    manager, _ = setup
+    now = datetime.now(UTC)
+    revoked = await manager.create(
+        "authz_api_keys", {"name": "r", "roles": ["reader"]}, actor=ADMIN
+    )
+    await manager.transition("authz_api_keys", revoked.id, "revoke", actor=ADMIN)
+    expiring = await manager.create(
+        "authz_api_keys",
+        {"name": "e", "roles": ["reader"], "expires_at": now + timedelta(days=1)},
+        actor=ADMIN,
+    )
+    kept = await manager.create("authz_api_keys", {"name": "k", "roles": ["reader"]}, actor=ADMIN)
+    await manager.run_action(
+        "authz_api_keys", kept.id, "rotate", {"grace_seconds": 60}, actor=ADMIN
+    )
+
+    assert await purge_api_keys(manager.uow_factory) == 0  # too recent
+    in_100_days = now + timedelta(days=100)
+    assert await purge_api_keys(manager.uow_factory, clock=lambda: in_100_days) == 2
+    left = await manager.list("authz_api_keys", actor=ADMIN)
+    assert [k.id for k in left.items] == [kept.id]
+    assert left.items[0].previous_valid_until is None  # grace over: forgotten
+    assert expiring.id not in {k.id for k in left.items}

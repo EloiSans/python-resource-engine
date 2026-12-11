@@ -15135,6 +15135,89 @@
         }
       }
     },
+    "/authz_api_keys/{entity_id}/actions/rotate": {
+      "post": {
+        "tags": [
+          "authz_api_keys"
+        ],
+        "summary": "Issue a new secret for the key.",
+        "description": "Issue a new secret for the key.\n\nPreconditions:\n    The key is active, and the caller holds every permission of its\n    roles (the new secret acts with them).\n\nPostconditions:\n    The response carries the new key, once. The previous secret works\n    for ``grace_seconds`` more (none by default); a secret older than\n    that stops working at once.",
+        "operationId": "authz_api_keys_rotate_authz_api_keys__entity_id__actions_rotate_post",
+        "parameters": [
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entity Id"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the change without saving it: the answer is the real call's, with the header Dry-Run: true and the events it would publish in Dry-Run-Events (docs/dry-runs.md)"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "title": "Idempotency-Key"
+            },
+            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/audit_log": {
       "get": {
         "tags": [
@@ -17327,6 +17410,38 @@
             ],
             "title": "Tenant",
             "description": "Tenant it acts in (default: the creator's)"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Scopes",
+            "description": "Scopes the key's principal carries"
+          },
+          "allowed_networks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Allowed Networks",
+            "description": "CIDRs the key is accepted from (empty: anywhere)"
+          },
+          "rate_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Limit",
+            "description": "Requests per minute for this key"
           }
         },
         "type": "object",
@@ -17419,6 +17534,58 @@
             ],
             "title": "Created By"
           },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "allowed_networks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Networks"
+          },
+          "rate_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Limit",
+            "description": "Requests per minute"
+          },
+          "previous_valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Valid Until",
+            "description": "Until when the secret before the last rotation works"
+          },
+          "status_changed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Changed At",
+            "description": "When it was revoked"
+          },
           "key": {
             "anyOf": [
               {
@@ -17499,11 +17666,39 @@
               }
             ],
             "title": "Expires At"
+          },
+          "allowed_networks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed Networks"
+          },
+          "rate_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Limit"
           }
         },
         "type": "object",
         "title": "ApiKeyUpdate",
-        "description": "Rename a key or move its expiry (roles never change: create another key)."
+        "description": "Rename a key, move its expiry, or change where it is accepted from and\nits rate limit (roles and scopes never change: create another key)."
       },
       "ApplyDiscount": {
         "properties": {
@@ -19405,6 +19600,21 @@
         "type": "object",
         "title": "RoleUpdate",
         "description": "Changes to a custom role."
+      },
+      "RotateInput": {
+        "properties": {
+          "grace_seconds": {
+            "type": "integer",
+            "maximum": 604800.0,
+            "minimum": 0.0,
+            "title": "Grace Seconds",
+            "description": "Seconds the previous secret is still accepted (at most 7 days)",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "RotateInput",
+        "description": "How long the old secret keeps working."
       },
       "StateChange": {
         "properties": {

@@ -506,3 +506,58 @@ def test_rest_routes_advertise_the_lowered_page_size():
         if p["name"] == "limit"
     ]
     assert (limit["maximum"], limit["default"]) == (20, 20)
+
+
+# --------------------------------------------------------------------- CSRF
+
+
+def csrf_app() -> FastAPI:
+    from resource_engine.security import CSRFPolicy
+
+    policy = CSRFPolicy(trusted_origins=[FRONT], exempt_paths=["/echo"])
+    return make_app(SecurityConfig(csrf=policy))
+
+
+async def test_csrf_cookie_is_issued_once():
+    async with client(csrf_app(), "https://api") as c:
+        first = await c.get("/notes")
+        cookie = first.headers["set-cookie"]
+        assert cookie.startswith("__Host-csrf=")
+        assert "Secure" in cookie and "SameSite=Lax" in cookie and "HttpOnly" not in cookie
+        again = await c.get("/notes")  # the client sends it back now
+    assert "set-cookie" not in again.headers
+
+
+async def test_csrf_writes_with_cookies_need_origin_and_token():
+    async with client(csrf_app(), "https://api") as c:
+        await c.get("/notes")
+        token = c.cookies["__Host-csrf"]
+        c.cookies.set("session", "abc", domain="api")
+        body = {"text": "a"}
+        forged = await c.post("/notes", json=body, headers={"Origin": "https://evil.example"})
+        no_token = await c.post("/notes", json=body, headers={"Origin": FRONT})
+        wrong = await c.post(
+            "/notes", json=body, headers={"Origin": FRONT, "X-CSRF-Token": "guess"}
+        )
+        ok = await c.post("/notes", json=body, headers={"Origin": FRONT, "X-CSRF-Token": token})
+        same_site = await c.post(
+            "/notes",
+            json=body,
+            headers={"Referer": "https://api/page", "X-CSRF-Token": token},
+        )
+        exempt = await c.post("/echo", content=b"x", headers={"Origin": "https://evil.example"})
+    for refused in (forged, no_token, wrong):
+        assert refused.status_code == 403
+        assert refused.json()["error"]["details"] == {"reason": "csrf"}
+    assert ok.status_code == 201 and same_site.status_code == 201
+    assert exempt.status_code == 200
+
+
+async def test_csrf_leaves_requests_without_cookies_alone():
+    async with client(csrf_app(), "https://api") as c:
+        r = await c.post(
+            "/notes",
+            json={"text": "a"},
+            headers={"Authorization": "Bearer x", "Origin": "https://x"},
+        )
+    assert r.status_code == 201

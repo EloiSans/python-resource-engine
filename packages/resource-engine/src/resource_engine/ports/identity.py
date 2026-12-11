@@ -81,6 +81,9 @@ class Credentials:
             as the client sent them (what a DPoP proof's ``htm``/``htu`` name).
         proof: The ``DPoP`` header (a signed proof JWT), if any.
         client_certificate: The TLS client certificate (DER), if any.
+        client_address: The client's IP address as the transport sees it
+            (behind a proxy, only once the proxy is trusted to report it).
+            API keys with ``allowed_networks`` are refused without it.
     """
 
     token: str
@@ -89,6 +92,7 @@ class Credentials:
     url: str | None = None
     proof: str | None = None
     client_certificate: bytes | None = field(default=None, repr=False)
+    client_address: str | None = None
 
 
 class RequestAuthenticator(Authenticator, Protocol):

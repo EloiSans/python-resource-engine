@@ -2,7 +2,7 @@
 
 API keys for machine clients that cannot use OAuth.
 
-**En aquesta pàgina:** [Àmbit de negoci](#àmbit-de-negoci) · [Operacions](#operacions) · [Camps](#camps) · [Màquina d'estats](#màquina-d-estats) · [Què passa en cada operació](#què-passa-en-cada-operació)
+**En aquesta pàgina:** [Àmbit de negoci](#àmbit-de-negoci) · [Operacions](#operacions) · [Camps](#camps) · [Màquina d'estats](#màquina-d-estats) · [Accions](#accions) · [Què passa en cada operació](#què-passa-en-cada-operació)
 
 ## Àmbit de negoci
 
@@ -17,6 +17,7 @@ Permissions
 | `create` | crud | Creates an API key; the response carries the full key, once. | [vegeu els passos](#crear-create) |
 | `update` | crud | Renames a key or changes its expiry. | només valida, desa i confirma |
 | `revoke` | transition | Withdraw the key at once. | només valida, canvia l'estat i confirma |
+| `rotate` | action | Issue a new secret for the key. | només valida, executa i confirma |
 
 ## Camps
 
@@ -31,6 +32,11 @@ Permissions
 | `last_used_at` | `datetime \| None` | — | — | només lectura | Last request (to a minute) |
 | `created_at` | `datetime \| None` | — | — | només lectura | — |
 | `created_by` | `str \| None` | — | — | només lectura | — |
+| `scopes` | `list[str]` | opcional | llargada ≤ 50 | — | Scopes the key's principal carries |
+| `allowed_networks` | `list[str]` | opcional | llargada ≤ 50 | — | CIDRs the key is accepted from (empty: anywhere) |
+| `rate_limit` | `int \| None` | opcional | ≥ 1; ≤ 1000000 | — | Requests per minute |
+| `previous_valid_until` | `datetime \| None` | — | — | només lectura | Until when the secret before the last rotation works |
+| `status_changed_at` | `datetime \| None` | — | — | només lectura | When it was revoked |
 | `key` | `str \| None` | — | — | només lectura | The full key, only in the create response: store it now, it is not shown again |
 
 Auditoria: s'auditen els canvis i els intents denegats.
@@ -57,6 +63,23 @@ stateDiagram-v2
 |---|---|---|---|---|---|
 | `revoke` | `active` | `revoked` | Withdraw the key at once. | `authz_api_keys:transition:revoke` | — |
 
+## Accions
+
+### `rotate`
+
+Issue a new secret for the key.
+
+#### Precondicions
+
+The key is active, and the caller holds every permission of its
+roles (the new secret acts with them).
+
+#### Postcondicions
+
+The response carries the new key, once. The previous secret works
+for ``grace_seconds`` more (none by default); a secret older than
+that stops working at once.
+
 ## Què passa en cada operació
 
 Els passos **abans de confirmar** són dins la transacció: si un falla, el canvi es rebutja i no es desa res. Els passos **després de confirmar** s'executen amb el canvi ja desat: un error queda registrat, però no el desfà.
@@ -66,14 +89,14 @@ Les operacions que no surten aquí no executen res més: validen l'entrada, dese
 ### Crear (`create`)
 
 1. Es valida l'entrada.
-2. Abans de desar: The roles exist and grant nothing the creator lacks; the tenant is the
+2. Abans de desar: The roles grant nothing the creator lacks; the tenant is the
 3. Es desa el registre nou.
 4. Es confirma el canvi, amb l'auditoria i els esdeveniments.
 
 ```mermaid
 flowchart LR
     s0["Validar"]
-    s1["The roles exist and grant nothing the c…"]
+    s1["The roles grant nothing the creator lac…"]
     s0 --> s1
     s2["Desar"]
     s1 --> s2

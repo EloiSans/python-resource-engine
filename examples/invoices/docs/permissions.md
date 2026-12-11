@@ -82,6 +82,7 @@ Els rols de sistema es defineixen al codi i no es poden modificar des del front-
 | `authz_api_keys:create` | ✓ |  |
 | `authz_api_keys:update` | ✓ |  |
 | `authz_api_keys:transition:revoke` | ✓ |  |
+| `authz_api_keys:action:rotate` | ✓ |  |
 | `audit_log:list` | ✓ |  |
 | `audit_log:get` | ✓ |  |
 | `events:read` | ✓ |  |

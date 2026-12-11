@@ -114,3 +114,20 @@ async def test_plain_authenticators_refuse_dpop_tokens():
     refused = await api.get("/me", headers={"Authorization": "DPoP good", "DPoP": "proof"})
     assert refused.status_code == 401
     assert refused.json()["error"]["details"]["reason"] == "unsupported_scheme"
+
+
+async def test_the_client_address_reaches_the_authenticator():
+    recording = RecordingAuthenticator()
+    app = FastAPI()
+    actor = bearer_actor(recording)
+
+    @app.get("/me")
+    async def me(principal: Principal = Depends(actor)):
+        return {}
+
+    transport = httpx.ASGITransport(app=app, client=("198.51.100.4", 5000))
+    async with httpx.AsyncClient(transport=transport, base_url="http://api") as api:
+        await api.get("/me", headers={"X-API-Key": "rek_a_b"})
+    [credentials] = recording.seen
+    assert credentials.client_address == "198.51.100.4"
+    assert credentials.token == "rek_a_b"

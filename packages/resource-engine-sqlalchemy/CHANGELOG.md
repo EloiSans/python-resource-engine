@@ -6,6 +6,7 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `api_keys_table` has the columns of the new API key controls (`scopes`, `allowed_networks`, `rate_limit`, `previous_secret_hash`, `previous_valid_until`, `status_changed_at`): add them with a migration
 ## 0.1.5 (2026-12-09)
 
 - Needs `resource-engine` 0.1.5 or later

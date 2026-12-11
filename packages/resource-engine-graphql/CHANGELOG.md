@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `mount_graphql(security=)` applies `GraphQLLimits` and `WebSocketLimits`: alias, field and token limits, introspection off (and no `/schema.graphql`), WebSocket message size (1009), idle timeout (1001), token expiry (4401) and connection caps (1013, 4429) ([security](https://eloisans.github.io/python-resource-engine/security.html#graphql))
+- Depth and cost are measured once per fragment: queries reusing a fragment many times no longer take exponential time
 - Dry runs: Write mutations take `dryRun: Boolean`, and the response's `extensions.dryRun.events` lists the events each would publish ([dry runs](https://eloisans.github.io/python-resource-engine/dry-runs.html))
 
 First release (0.1.0.dev0 is a development version, not on PyPI yet).

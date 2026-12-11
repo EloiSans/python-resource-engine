@@ -6,6 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- Over HTTP, refused tokens count against the `rate_limiter`'s `failed_auth` per address (429 past it), and the client address reaches the authenticator ([security](https://eloisans.github.io/python-resource-engine/security.html#mcp))
+- `http_app()` without an authenticator refuses a fixed `actor` unless `fixed_actor=True` (RE-E001): before, every caller acted as it. **Breaking** for such deployments
+- `http_app(security=)` applies a `SecurityConfig` to a standalone MCP app
 - List tools advertise the largest page `ResourceLimits.max_page_size` allows (the `limit` argument's maximum and default)
 - Dry runs: Write tools take a `dry_run` argument, and their answer says nothing was saved and which events the real call would publish ([dry runs](https://eloisans.github.io/python-resource-engine/dry-runs.html))
 

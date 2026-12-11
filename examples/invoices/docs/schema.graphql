@@ -753,6 +753,17 @@ type AuthzApiKey {
   lastUsedAt: DateTime
   createdAt: DateTime
   createdBy: String
+  scopes: [String]
+  allowedNetworks: [String]
+
+  """Requests per minute"""
+  rateLimit: Int
+
+  """Until when the secret before the last rotation works"""
+  previousValidUntil: DateTime
+
+  """When it was revoked"""
+  statusChangedAt: DateTime
 
   """
   The full key, only in the create response: store it now, it is not shown again
@@ -1120,6 +1131,9 @@ type Mutation {
   """Run the revoke transition"""
   revokeAuthzApiKey(id: String!, idempotencyKey: String, dryRun: Boolean): AuthzApiKey
 
+  """Issue a new secret for the key."""
+  rotateAuthzApiKey(id: String!, data: RotateInputInput!, idempotencyKey: String, dryRun: Boolean): ApiKeyRead
+
   """
   Export authz_api_keys as CSV or XLSX in the background, with the list's filters, sorting and permissions; follow it with export(id)
   """
@@ -1310,12 +1324,63 @@ input ApiKeyCreateInput {
 
   """Tenant it acts in (default: the creator's)"""
   tenant: String
+
+  """Scopes the key's principal carries"""
+  scopes: [String]
+
+  """CIDRs the key is accepted from (empty: anywhere)"""
+  allowedNetworks: [String]
+
+  """Requests per minute for this key"""
+  rateLimit: Int
 }
 
 """
-Rename a key or move its expiry (roles never change: create another key).
+Rename a key, move its expiry, or change where it is accepted from and its rate limit (roles and scopes never change: create another key).
 """
 input ApiKeyUpdateInput {
   name: String
   expiresAt: DateTime
+  allowedNetworks: [String]
+  rateLimit: Int
+}
+
+"""An API key, without its secret."""
+type ApiKeyRead {
+  """Key id: the key starts with rek_<id>_"""
+  id: String
+  name: String
+  roles: [String]
+  tenant: String
+
+  """active or revoked"""
+  status: String
+  expiresAt: DateTime
+
+  """Last request (to a minute)"""
+  lastUsedAt: DateTime
+  createdAt: DateTime
+  createdBy: String
+  scopes: [String]
+  allowedNetworks: [String]
+
+  """Requests per minute"""
+  rateLimit: Int
+
+  """Until when the secret before the last rotation works"""
+  previousValidUntil: DateTime
+
+  """When it was revoked"""
+  statusChangedAt: DateTime
+
+  """
+  The full key, only in the create response: store it now, it is not shown again
+  """
+  key: String
+}
+
+"""How long the old secret keeps working."""
+input RotateInputInput {
+  """Seconds the previous secret is still accepted (at most 7 days)"""
+  graceSeconds: Int
 }

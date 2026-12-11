@@ -3,7 +3,12 @@
 See docs/permissions.md.
 """
 
-from resource_engine.authz.apikeys import ApiKey, ApiKeyAuthenticator, ApiKeyResource
+from resource_engine.authz.apikeys import (
+    ApiKey,
+    ApiKeyAuthenticator,
+    ApiKeyResource,
+    purge_api_keys,
+)
 from resource_engine.authz.base import RoleBasedAuthorizer, subject_view
 from resource_engine.authz.catalog import ActionInfo, AttributeInfo, Catalog, action_matches
 from resource_engine.authz.conditions import UNKNOWN, Env, evaluate, partial, validate
@@ -70,6 +75,7 @@ __all__ = [
     "mask",
     "partial",
     "plain",
+    "purge_api_keys",
     "related_edges",
     "related_problems",
     "subject_view",

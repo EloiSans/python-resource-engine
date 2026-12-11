@@ -39,11 +39,19 @@ POST /authz_api_keys
   Administrators can mint any key.
 - **Tenant.** A key acts in its creator's tenant. Cross-tenant callers
   (administrators) name one with `tenant`.
-- **Fixed roles.** `PATCH` changes only the name and the expiry. To change
-  roles, create a new key and revoke the old one.
+- **Fixed roles and scopes.** `PATCH` changes the name, the expiry,
+  `allowed_networks` and `rate_limit`. To change roles or scopes, create a
+  new key and revoke the old one.
+- **Scopes** (`scopes`): the principal's scopes, for policies
+  (`subject.scopes`) and MCP's `required_scopes`.
+- **Networks** (`allowed_networks`): CIDRs the key is accepted from
+  (`["203.0.113.0/24"]`; a bare address is a `/32`). See
+  [networks](#networks).
+- **Rate limit** (`rate_limit`): requests per minute for this key. See
+  [rate limits](#rate-limits).
 
 Who may manage keys is a normal permission: `authz_api_keys:create`, `:list`,
-`:get`, `:update`, `:transition:revoke`. These are sensitive actions:
+`:get`, `:update`, `:transition:revoke`, `:action:rotate`. These are sensitive actions:
 wildcards don't match them. A policy can let users manage their own keys with
 a condition on `resource.created_by`.
 
@@ -61,6 +69,51 @@ revoked one and an expired one with RE-E701 (401). It updates `last_used_at`
 at most once a minute per key and instance (`touch_every`). Tokens that don't
 start with `rek_` go to `fallback`. Without a fallback they're refused.
 
+## Networks
+
+A key with `allowed_networks` is refused (RE-E701, `reason:
+address_not_allowed`) from any other address, and whenever the transport
+doesn't know the address. The HTTP, GraphQL WebSocket and MCP adapters pass
+the client address; behind a reverse proxy it's the proxy's unless uvicorn
+trusts it (`--proxy-headers --forwarded-allow-ips`). IPv4-mapped IPv6
+addresses are checked as IPv4. A bare `authenticate(token)` call has no
+address, so such keys need `authenticate_request`.
+
+## Rate limits
+
+A key's `rate_limit` is counted by the authenticator's `rate_limiter`, under
+`apikey:<id>`, on every instance sharing its store:
+
+```python
+keys = ApiKeyAuthenticator(uow_factory, fallback=oidc, rate_limiter=limiter)
+```
+
+Past it, requests get 429 (RE-E710). A key with a limit is refused with
+RE-E001 when the authenticator has no `rate_limiter`: the limit is never
+skipped. It adds to the caller limits of [rate limits](rate-limits.md).
+
+## Rotating
+
+`POST /authz_api_keys/{id}/actions/rotate` issues a new secret for the same
+key id and returns it once, like `create`:
+
+```json
+{"grace_seconds": 3600}
+```
+
+The previous secret keeps working for `grace_seconds` (at most 7 days;
+none by default), so clients can switch without downtime. A secret older
+than that stops at once. Rotating needs `authz_api_keys:action:rotate` and
+every permission the key's roles grant, like creating it, since the caller
+gets a secret that acts with them. Only active keys rotate.
+
+## Cleaning up
+
+`purge_api_keys(uow_factory, retain=timedelta(days=90))` deletes keys
+revoked or expired more than `retain` ago, and forgets previous secrets
+whose grace period ended. Run it on a schedule. The audit trail keeps
+their history.
+
 ## Revoking
 
 `POST /authz_api_keys/{id}/transitions/revoke` stops the key at once, on every
@@ -75,8 +128,9 @@ even checked. See [rate limits](rate-limits.md).
 
 ## Practice
 
-- One key per client and purpose, with an expiry. Rotate by creating the new
-  key, deploying it, then revoking the old one.
+- One key per client and purpose, with an expiry. Rotate with
+  `rotate` and a grace period long enough to deploy the new secret.
+- Partners' servers have fixed addresses: set `allowed_networks`.
 - Give keys the narrowest role. A dedicated custom role per integration makes
   its grants explicit.
 - Keys are secrets: environment or secret manager, never a repository or a

@@ -65,9 +65,13 @@ class SecurityMiddleware:
     4. The application runs for up to ``timeout`` seconds until it starts its
        answer, or it's cancelled and answered 504 (RE-E014). A streamed answer
        (a download, an export) isn't cut once it has started.
-    5. Every answer, errors included, gets the security headers and CORS
+    5. With ``csrf``: a write that carries cookies must come from a trusted
+       origin with the CSRF token (403, RE-E702, ``details.reason = "csrf"``),
+       before the application runs.
+    6. Every answer, errors included, gets the security headers and CORS
        headers it doesn't already carry: a route's own ``Cache-Control`` or
-       the explorer's own CSP are kept.
+       the explorer's own CSP are kept. With ``csrf``, an answer to a request
+       without the CSRF cookie sets one.
 
     Args:
         config: The policies.
@@ -136,6 +140,20 @@ class SecurityMiddleware:
             return
 
         max_bytes = self._max_body(scope, request)
+        csrf = self.config.csrf
+        if csrf is not None:
+            try:
+                csrf.check(
+                    method=request.method,
+                    path=scope["path"],
+                    own_origin=_own_origin(scope, request),
+                    headers=request.headers,
+                    cookies=request.cookies,
+                )
+            except PermissionDenied as refused:
+                await _answer(secured, refused)
+                return
+
         declared = request.content_length
         if max_bytes is not None and declared is not None and declared > max_bytes:
             await _answer(secured, _too_large(max_bytes))
@@ -242,6 +260,9 @@ class SecurityMiddleware:
         for name, value in added:
             if name.encode() not in present:
                 headers.append((name.encode(), value.encode("latin-1")))
+        csrf = self.config.csrf
+        if csrf is not None and csrf.cookie_name not in request.cookies:
+            headers.append((b"set-cookie", _csrf_cookie(csrf).encode("latin-1")))
         return headers
 
 
@@ -256,6 +277,21 @@ class _RequestHeaders:
 
     def get(self, name: str) -> str | None:
         return self._headers.get(name)
+
+    @property
+    def headers(self) -> dict[str, str]:
+        return self._headers
+
+    @property
+    def cookies(self) -> dict[str, str]:
+        from http.cookies import CookieError, SimpleCookie
+
+        jar: SimpleCookie = SimpleCookie()
+        try:
+            jar.load(self.get("cookie") or "")
+        except CookieError:
+            return {}
+        return {name: morsel.value for name, morsel in jar.items()}
 
     @property
     def origin(self) -> str | None:
@@ -277,6 +313,29 @@ class _RequestHeaders:
     def content_length(self) -> int | None:
         value = (self.get("content-length") or "").strip()
         return int(value) if value.isdigit() else None
+
+
+def _own_origin(scope: dict[str, Any], request: _RequestHeaders) -> str:
+    """This API's origin as the request reached it (scheme and ``Host``)."""
+    scheme = "https" if scope.get("scheme") in ("https", "wss") else "http"
+    host = request.get("host")
+    if not host:
+        server = scope.get("server") or ("localhost", None)
+        host = f"{server[0]}:{server[1]}" if server[1] else str(server[0])
+    return f"{scheme}://{host}"
+
+
+def _csrf_cookie(csrf: Any) -> str:
+    """A fresh CSRF cookie. Not ``HttpOnly``: the application's own scripts
+    read it to copy it into the header, which other sites' pages can't."""
+    parts = [
+        f"{csrf.cookie_name}={csrf.new_token()}",
+        "Path=/",
+        f"SameSite={csrf.same_site.title()}",
+    ]
+    if csrf.secure:
+        parts.append("Secure")
+    return "; ".join(parts)
 
 
 def _vary(headers: Headers, value: str) -> Headers:

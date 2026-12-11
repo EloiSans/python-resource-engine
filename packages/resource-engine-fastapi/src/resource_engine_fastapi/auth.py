@@ -62,6 +62,7 @@ def request_credentials(
         url=base + request.url.path,
         proof=proofs[0] if proofs else None,
         client_certificate=client_certificate(request) if client_certificate else None,
+        client_address=request.client.host if request.client else None,
     )
 
 

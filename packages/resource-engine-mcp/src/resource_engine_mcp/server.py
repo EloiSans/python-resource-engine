@@ -20,6 +20,7 @@ import json
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Collection, Mapping
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from typing import Any
 
 import mcp_types as types
@@ -68,8 +69,13 @@ class PrincipalVerifier:
 
     async def verify_token(self, token: str) -> AccessToken | None:
         """The MCP access token for ``token``, or ``None`` when it is not valid."""
+        from resource_engine.identity import authenticate
+        from resource_engine.ports.identity import Credentials
+
         try:
-            principal = await self.authenticator.authenticate(token)
+            principal = await authenticate(
+                self.authenticator, Credentials(token=token, client_address=_client.get())
+            )
         except ResourceEngineError:
             return None
         if principal is None:
@@ -445,6 +451,8 @@ class ResourceMcpServer:
         resource_url: str | None = None,
         issuer_url: str | None = None,
         required_scopes: list[str] | None = None,
+        security: Any = None,
+        fixed_actor: bool = False,
         **options: Any,
     ) -> Any:
         """A Starlette app serving Streamable HTTP at ``path``.
@@ -456,7 +464,35 @@ class ResourceMcpServer:
         MCP clients use to sign in. Other ``options`` go to the SDK's
         ``streamable_http_app`` (``stateless_http``, ``json_response``,
         ``transport_security``, ``host``...).
+
+        - The server's ``rate_limiter`` also counts refused tokens per client
+          address (``failed_auth``): past the limit, the address gets 429
+          before its token is checked.
+        - Without ``authenticator`` every request runs as the server's fixed
+          ``actor``: over HTTP that's anyone who reaches the endpoint, so it
+          needs ``fixed_actor=True`` (a private network, a gateway that
+          authenticates). Without a fixed actor, calls run anonymously and
+          permissions apply.
+        - ``security`` (a ``SecurityConfig``) applies headers, CORS, body,
+          URL and time limits to this app on its own (it needs
+          ``resource-engine-fastapi``). Mounted in an app that has
+          ``mount_resources(..., security=)``, that app's middleware already
+          covers it (docs/security.md#mcp).
         """
+        if (
+            authenticator is None
+            and self.actor is not None
+            and self.resolve_actor is None
+            and not fixed_actor
+        ):
+            from resource_engine.errors import ConfigurationError
+
+            raise ConfigurationError(
+                "Over HTTP without an authenticator, every caller would act as the fixed actor",
+                hint="Pass authenticator=..., or fixed_actor=True when the endpoint is only "
+                "reachable through something that authenticates.",
+                doc="docs/security.md#mcp",
+            )
         verifier = None
         auth = None
         if authenticator is not None:
@@ -469,9 +505,25 @@ class ResourceMcpServer:
                     # the Authenticator checks the audience (OIDC ``audience=``)
                     validate_token_resource=False,
                 )
-        return self.server.streamable_http_app(
+        app: Any = self.server.streamable_http_app(
             streamable_http_path=path, token_verifier=verifier, auth=auth, **options
         )
+        if authenticator is not None:
+            app = FailedAuthLimit(app, self.rate_limiter)
+        if security is not None:
+            try:
+                from resource_engine_fastapi.security import SecurityMiddleware
+            except ImportError as exc:  # pragma: no cover - depends on the install
+                from resource_engine.errors import ConfigurationError
+
+                raise ConfigurationError(
+                    "http_app(security=...) needs resource-engine-fastapi",
+                    hint="Install it, or mount the MCP app in an app with "
+                    "mount_resources(..., security=...).",
+                    doc="docs/security.md#mcp",
+                ) from exc
+            app = _Secured(app, SecurityMiddleware(app, config=security))
+        return app
 
     def mount(self, app: Any, **http_options: Any) -> Any:
         """Add the HTTP endpoint to a Starlette or FastAPI ``app`` (after its own
@@ -489,6 +541,82 @@ class ResourceMcpServer:
 
         app.router.lifespan_context = lifespan
         return mcp_app
+
+
+_client: ContextVar[str | None] = ContextVar("resource_engine_mcp_client", default=None)
+
+
+class FailedAuthLimit:
+    """ASGI wrapper of the MCP app: hands the client address to the token
+    check (API keys' ``allowed_networks``) and, with a ``rate_limiter``
+    that has ``failed_auth``, counts refused tokens (401) per address and
+    answers 429 to an address past it, before its token is checked."""
+
+    def __init__(self, app: Any, rate_limiter: Any) -> None:
+        self.app = app
+        self.rate_limiter = rate_limiter
+
+    def __getattr__(self, name: str) -> Any:  # the SDK app's routes, state...
+        return getattr(self.app, name)
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        """Handle one ASGI call."""
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        client = scope.get("client")
+        address = client[0] if client else None
+        bound = _client.set(address)
+        try:
+            await self._guarded(scope, receive, send, address)
+        finally:
+            _client.reset(bound)
+
+    async def _guarded(self, scope: Any, receive: Any, send: Any, address: str | None) -> None:
+        from resource_engine.errors import RateLimited
+
+        if not getattr(self.rate_limiter, "failed_auth", None):
+            await self.app(scope, receive, send)
+            return
+        try:
+            await self.rate_limiter.before_auth(address)
+        except RateLimited as exc:
+            import json
+
+            details = exc.details if isinstance(exc.details, dict) else {}
+            body = json.dumps({"error": exc.to_dict()}).encode()
+            headers = [
+                (b"content-type", b"application/json"),
+                (b"retry-after", str(int(details.get("retry_after") or 1)).encode()),
+            ]
+            await send({"type": "http.response.start", "status": 429, "headers": headers})
+            await send({"type": "http.response.body", "body": body})
+            return
+        status = 0
+
+        async def watch(message: dict[str, Any]) -> None:
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+            await send(message)
+
+        await self.app(scope, receive, watch)
+        if status == 401:
+            await self.rate_limiter.failed(address)
+
+
+class _Secured:
+    """The MCP app behind ``SecurityMiddleware``, still exposing the app."""
+
+    def __init__(self, app: Any, secured: Any) -> None:
+        self.app = app
+        self.secured = secured
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.app, name)
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        await self.secured(scope, receive, send)
 
 
 async def _report(exc: BaseException, tool: ResourceTool, actor: Any) -> None:

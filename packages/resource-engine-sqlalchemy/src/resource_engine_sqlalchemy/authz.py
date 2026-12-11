@@ -5,7 +5,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from resource_engine.authz import Policy, Role, RoleAssignment
-from sqlalchemy import JSON, Boolean, Column, DateTime, MetaData, String, Table, Text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Column,
+    DateTime,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+    text,
+)
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import registry as orm_registry
 
@@ -84,6 +95,12 @@ def api_keys_table(metadata: MetaData, name: str = "resource_engine_api_keys") -
         Column("last_used_at", DateTime(timezone=True)),
         Column("created_at", DateTime(timezone=True)),
         Column("created_by", String(300), index=True),
+        Column("scopes", JSON, nullable=False, server_default=text("'[]'")),
+        Column("allowed_networks", JSON, nullable=False, server_default=text("'[]'")),
+        Column("rate_limit", Integer),
+        Column("previous_secret_hash", String(64)),
+        Column("previous_valid_until", DateTime(timezone=True)),
+        Column("status_changed_at", DateTime(timezone=True)),
     )
 
 
