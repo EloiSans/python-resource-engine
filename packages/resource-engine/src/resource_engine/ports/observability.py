@@ -1,4 +1,6 @@
-"""Operation metrics port: an observer called after every manager operation.
+"""Metrics ports: observers called after every manager operation
+(``OperationObserver``) and after every rate or concurrency limit decision
+(``LimitObserver``).
 
 ``ResourceManager(observers=[...])`` calls each observer once per operation
 (``list``, ``get``, ``create``... and the document operations), whether it
@@ -13,6 +15,8 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 type OperationOutcome = Literal["ok", "failed"]
+type LimitKind = Literal["rate", "concurrency"]
+type LimitOutcome = Literal["allowed", "refused", "released", "store_error"]
 
 
 @dataclass(frozen=True)
@@ -53,7 +57,43 @@ class OperationObserver(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class LimitEvent:
+    """One decision of a rate or concurrency limit.
+
+    Attributes:
+        kind: ``rate`` or ``concurrency``.
+        outcome: ``allowed``, ``refused``, ``released`` (a concurrency slot
+            given back) or ``store_error`` (the counters' store failed).
+        scope: What was limited, without who: ``requests``, an action
+            pattern (``invoices:create``), ``principal``, ``tenant``. Never
+            an id, so it is safe as a metric attribute.
+        active: Concurrency slots held under the key after the decision,
+            when known.
+        failed_open: For ``store_error``: the request went through anyway.
+    """
+
+    kind: LimitKind
+    outcome: LimitOutcome
+    scope: str
+    active: int | None = None
+    failed_open: bool = False
+
+
+class LimitObserver(Protocol):
+    """Port: called after each rate or concurrency limit decision (metrics:
+    requests refused, store errors, operations running)."""
+
+    def __call__(self, event: LimitEvent) -> Awaitable[None] | None:
+        """Observe one decision."""
+        ...
+
+
 __all__ = [
+    "LimitEvent",
+    "LimitKind",
+    "LimitObserver",
+    "LimitOutcome",
     "OperationObserver",
     "OperationOutcome",
     "OperationRun",

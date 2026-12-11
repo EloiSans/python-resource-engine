@@ -1189,6 +1189,65 @@ class LockContract:
         assert results.count(True) == 1
 
 
+class ConcurrencyLimiterContract:
+    """Behaviour of a ``ConcurrencyLimiter``. Fixture: ``concurrency_limiter``.
+
+    Keys are unique per test (``contract_key``), so a shared store needs no
+    cleaning between tests.
+    """
+
+    @pytest.fixture
+    def concurrency_limiter(self) -> Any:
+        """Override: the ``ConcurrencyLimiter`` under test."""
+        raise NotImplementedError("Provide the ConcurrencyLimiter under test")
+
+    @pytest.fixture
+    def contract_key(self) -> str:
+        """A key no other test uses."""
+        import secrets
+
+        return f"contract:{secrets.token_hex(6)}"
+
+    async def test_holds_at_most_the_limit(
+        self, concurrency_limiter: Any, contract_key: str
+    ) -> None:
+        first = await concurrency_limiter.acquire(contract_key, 2, 60)
+        second = await concurrency_limiter.acquire(contract_key, 2, 60)
+        assert first is not None and second is not None and first != second
+        assert await concurrency_limiter.acquire(contract_key, 2, 60) is None
+        assert await concurrency_limiter.active(contract_key) == 2
+        assert await concurrency_limiter.acquire(contract_key + ":other", 2, 60) is not None
+
+    async def test_release_frees_a_slot_once(
+        self, concurrency_limiter: Any, contract_key: str
+    ) -> None:
+        lease = await concurrency_limiter.acquire(contract_key, 1, 60)
+        assert lease is not None
+        await concurrency_limiter.release(lease)
+        await concurrency_limiter.release(lease)  # twice: nothing more is freed
+        again = await concurrency_limiter.acquire(contract_key, 1, 60)
+        assert again is not None
+        assert await concurrency_limiter.acquire(contract_key, 1, 60) is None
+        assert await concurrency_limiter.active(contract_key) == 1
+
+    async def test_expired_slots_free_themselves(
+        self, concurrency_limiter: Any, contract_key: str
+    ) -> None:
+        assert await concurrency_limiter.acquire(contract_key, 1, 0.05) is not None
+        await asyncio.sleep(0.2)
+        assert await concurrency_limiter.active(contract_key) == 0
+        assert await concurrency_limiter.acquire(contract_key, 1, 60) is not None
+
+    async def test_racing_callers_never_pass_the_limit(
+        self, concurrency_limiter: Any, contract_key: str
+    ) -> None:
+        leases = await asyncio.gather(
+            *(concurrency_limiter.acquire(contract_key, 3, 60) for _ in range(12))
+        )
+        assert sum(lease is not None for lease in leases) == 3
+        assert await concurrency_limiter.active(contract_key) == 3
+
+
 class IdempotencyContract:
     """Behaviour of an ``IdempotencyStore``. Fixture: ``contract_uow_factory``
     (units of work with ``idempotency()``)."""
@@ -1509,6 +1568,7 @@ __all__ = [
     "ActivityLogContract",
     "AuthorizerContract",
     "BlobStoreContract",
+    "ConcurrencyLimiterContract",
     "ConditionContract",
     "ContractDoc",
     "ContractItem",

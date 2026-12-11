@@ -35,6 +35,14 @@ resource_engine.querying
 resource_engine.ratelimit
 resource_engine.reporting
 resource_engine.schema_examples
+resource_engine.security
+resource_engine.security.concurrency
+resource_engine.security.cors
+resource_engine.security.csrf
+resource_engine.security.headers
+resource_engine.security.limits
+resource_engine.security.outbound
+resource_engine.security.patterns
 resource_engine.templates
 resource_engine.tenancy
 resource_engine.testing
@@ -53,6 +61,7 @@ resource_engine.ports.activity
 resource_engine.ports.audit
 resource_engine.ports.authz
 resource_engine.ports.cache
+resource_engine.ports.concurrency
 resource_engine.ports.email
 resource_engine.ports.event_publisher
 resource_engine.ports.idempotency

@@ -114,6 +114,7 @@ i18n
 :hidden:
 :caption: Security
 
+security
 identity
 api-keys
 saml

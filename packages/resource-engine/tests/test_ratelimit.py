@@ -101,3 +101,42 @@ async def test_actions_are_limited_in_the_manager():
         await manager.create("invoices", data, actor=BOB)  # exempt
         await manager.create("invoices", data, actor=system_principal("job"))  # engine jobs
     await manager.get("invoices", first.id, actor=BOB)
+
+
+async def test_costs_spend_a_shared_budget_faster():
+    limiter = SlidingWindowLimiter(
+        InMemoryRateLimitStore(),
+        actions={"*": Limit(10, per=60)},
+        costs={"reports:*": 3, "reports:action:export": 6},
+        clock=Clock(),
+    )
+    assert limiter.cost_of("invoices:get") == 1
+    assert limiter.cost_of("reports:list") == 3
+    assert limiter.cost_of("reports:action:export") == 6  # the most specific pattern
+    await limiter.action(ADA, "reports:action:export")  # 6 of 10
+    await limiter.action(ADA, "reports:list")  # 9 of 10
+    with pytest.raises(RateLimited) as caught:
+        await limiter.action(ADA, "reports:list")  # would be 12
+    assert caught.value.details["cost"] == 3
+    await limiter.action(BOB, "reports:list")  # another caller's budget
+
+
+async def test_looking_takes_the_cost_into_account():
+    limiter = SlidingWindowLimiter(InMemoryRateLimitStore(), clock=Clock())
+    limit = Limit(10, per=60)
+    for _ in range(8):
+        await limiter.check("k", limit)
+    assert (await limiter.check("k", limit, count=False, cost=2)).allowed
+    assert not (await limiter.check("k", limit, count=False, cost=3)).allowed
+    assert (await limiter.check("k", limit, count=False)).remaining == 2  # looking counted nothing
+
+
+def test_costs_are_validated():
+    with pytest.raises(ValueError, match="whole number"):
+        SlidingWindowLimiter(InMemoryRateLimitStore(), costs={"*": 0})
+    with pytest.raises(ValueError, match="never run"):
+        SlidingWindowLimiter(
+            InMemoryRateLimitStore(),
+            actions={"reports:export": Limit(5)},
+            costs={"reports:export": 6},
+        )

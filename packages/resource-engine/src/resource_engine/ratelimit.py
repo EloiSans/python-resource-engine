@@ -7,6 +7,7 @@ limiter = SlidingWindowLimiter(
     anonymous=Limit(60, per=60),         # per client IP, without credentials
     failed_auth=Limit(10, per=300),      # failed authentications per IP (brute force)
     actions={"invoices:create": Limit(20, per=60), "*:action:*": Limit(30, per=60)},
+    costs={"*:action:export": 10},       # units an action takes from its action limits
 )
 ResourceManager(..., rate_limiter=limiter)                       # per action, every adapter
 bearer_actor(authenticator, rate_limiter=limiter)                # per caller, HTTP
@@ -96,6 +97,11 @@ class SlidingWindowLimiter:
         actions: Per caller and engine action (``invoices:create``, patterns
             like ``invoices:*`` or ``*:action:*``), checked by the manager for
             every adapter. Each matching pattern is a limit of its own.
+        costs: Units an action takes from each ``actions`` limit it matches,
+            by pattern (``{"reports:export": 20, "*:list": 3}``; the most
+            specific matching pattern applies, 1 otherwise). With a broad
+            limit (``actions={"*": Limit(600)}``) every caller gets one budget
+            that expensive actions spend faster.
         exempt: Callers never limited (``lambda principal: principal.has_role(...)``).
             The engine's own system principals (jobs, consumers) always are.
         prefix: Key prefix in the store.
@@ -106,12 +112,36 @@ class SlidingWindowLimiter:
     anonymous: Limit | None = None
     failed_auth: Limit | None = None
     actions: Mapping[str, Limit] = field(default_factory=dict)
+    costs: Mapping[str, int] = field(default_factory=dict)
     exempt: Callable[[Any], bool] | None = None
     prefix: str = "re:rl:"
     clock: Callable[[], float] = time.time
 
-    async def check(self, key: str, limit: Limit, *, count: bool = True) -> Decision:
-        """Count one request for ``key`` (``count=False`` only looks) and decide."""
+    def __post_init__(self) -> None:
+        for pattern, cost in self.costs.items():
+            if isinstance(cost, bool) or not isinstance(cost, int) or cost < 1:
+                raise ValueError(f"costs[{pattern!r}] must be a whole number >= 1")
+            too_small = [
+                p for p, limit in self.actions.items() if p == pattern and limit.requests < cost
+            ]
+            if too_small:
+                raise ValueError(
+                    f"costs[{pattern!r}] = {cost} is more than its limit allows: "
+                    "the action could never run"
+                )
+
+    def cost_of(self, action: str) -> int:
+        """Units ``action`` takes from its ``actions`` limits (1 by default)."""
+        if not self.costs:
+            return 1
+        from resource_engine.security.patterns import most_specific_first
+
+        matching = most_specific_first(self.costs, action)
+        return self.costs[matching[0]] if matching else 1
+
+    async def check(self, key: str, limit: Limit, *, count: bool = True, cost: int = 1) -> Decision:
+        """Count ``cost`` units of a request for ``key`` (``count=False``
+        only looks) and decide."""
         window = limit.window
         now = self.clock()
         index = int(now // window)
@@ -120,16 +150,16 @@ class SlidingWindowLimiter:
             f"{self.prefix}{key}:{int(window)}",
             index,
             ttl=math.ceil(window * 2),
-            amount=1 if count else 0,
+            amount=cost if count else 0,
         )
         used = previous * (1 - elapsed / window) + current
-        # looking: the next request would add one
-        allowed = used <= limit.requests if count else used + 1 <= limit.requests
+        # looking: the next request would add its cost
+        allowed = used <= limit.requests if count else used + cost <= limit.requests
         reset = math.ceil(window - elapsed)
         retry = 0
         if not allowed:
             # until the previous window's weighted share has dropped enough
-            excess = used - limit.requests + (0 if count else 1)
+            excess = used - limit.requests + (0 if count else cost)
             retry = math.ceil(min(excess / previous * window, reset)) if previous else reset
             retry = max(retry, 1)
         return Decision(
@@ -141,9 +171,12 @@ class SlidingWindowLimiter:
             key=key,
         )
 
-    async def enforce(self, key: str, limit: Limit, *, what: str, count: bool = True) -> Decision:
-        """Count a request against ``limit`` and raise ``RateLimited`` past it."""
-        decision = await self.check(key, limit, count=count)
+    async def enforce(
+        self, key: str, limit: Limit, *, what: str, count: bool = True, cost: int = 1
+    ) -> Decision:
+        """Count a request (``cost`` units) against ``limit`` and raise
+        ``RateLimited`` past it."""
+        decision = await self.check(key, limit, count=count, cost=cost)
         if not decision.allowed:
             raise RateLimited(
                 f"Too many {what}: try again in {decision.retry_after} s",
@@ -153,6 +186,7 @@ class SlidingWindowLimiter:
                     "window": int(limit.window),
                     "retry_after": decision.retry_after,
                     "scope": what,
+                    **({"cost": cost} if cost != 1 else {}),
                 },
             )
         return decision
@@ -198,9 +232,10 @@ class SlidingWindowLimiter:
             return
         from resource_engine.authz.catalog import action_matches
 
+        cost = self.cost_of(action)
         for pattern, limit in self.actions.items():
             if action_matches(pattern, action):
-                await self.enforce(f"action:{pattern}:{_id(actor)}", limit, what=action)
+                await self.enforce(f"action:{pattern}:{_id(actor)}", limit, what=action, cost=cost)
 
 
 def _id(actor: Any) -> str:

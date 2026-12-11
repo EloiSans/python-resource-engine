@@ -39,6 +39,24 @@ Action patterns use the permission syntax (`invoices:*`, `*:delete`). Each
 matching pattern is a limit of its own. The engine's system principals (jobs,
 timers, consumers) and `exempt` callers are never limited.
 
+## Costs
+
+Some actions cost more than others. `costs` says how many units an action
+takes from each `actions` limit it matches (1 otherwise); the most specific
+matching pattern sets it. With one broad limit, every caller gets a budget
+that expensive actions spend faster:
+
+```python
+limiter = SlidingWindowLimiter(
+    store,
+    actions={"*": Limit(600, per=60)},  # 600 units a minute per caller
+    costs={"*:list": 3, "reports:action:export": 20},
+)
+```
+
+A cost above a limit on the same pattern is refused when the limiter is
+built: that action could never run. Refusals carry `details.cost`.
+
 ## Responses
 
 A refused request is RE-E710 `RateLimited`: HTTP 429 with `Retry-After`,
