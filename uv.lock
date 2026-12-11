@@ -3441,7 +3441,7 @@ wheels = [
 
 [[package]]
 name = "resource-engine"
-version = "0.1.5"
+version = "0.1.6"
 source = { editable = "packages/resource-engine" }
 dependencies = [
     { name = "pydantic" },
@@ -3612,7 +3612,7 @@ provides-extras = ["clamav", "tika", "gotenberg", "all"]
 
 [[package]]
 name = "resource-engine-devtools"
-version = "0.1.5"
+version = "0.1.6"
 source = { editable = "packages/resource-engine-devtools" }
 dependencies = [
     { name = "babel" },
@@ -3672,7 +3672,7 @@ provides-extras = ["smtp", "postmark", "sendgrid", "all"]
 
 [[package]]
 name = "resource-engine-fastapi"
-version = "0.1.4"
+version = "0.1.5"
 source = { editable = "packages/resource-engine-fastapi" }
 dependencies = [
     { name = "fastapi" },
@@ -3957,7 +3957,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-sqlalchemy"
-version = "0.1.5"
+version = "0.2.0"
 source = { editable = "packages/resource-engine-sqlalchemy" }
 dependencies = [
     { name = "resource-engine" },

@@ -310,6 +310,21 @@ def test_the_transition_order_rule(tmp_path, monkeypatch):
         importlib.sys.modules.pop("upgrade_fixture_app", None)  # type: ignore[attr-defined]
 
 
+def test_the_api_keys_columns_rule(tmp_path):
+    """Applications that register API keys are told about the new columns."""
+    from resource_engine import ResourceRegistry
+
+    rule = next(r for r in RULES if r.id == "api-keys-columns")
+    versions = {"resource-engine-sqlalchemy": ("0.1.5", "0.2.0")}
+    with_keys = ResourceRegistry()
+    with_keys.register_authz()
+    with_keys.register_api_keys()
+    [finding] = upgrade(Project.read([tmp_path], tmp_path, with_keys), versions, rules=[rule])
+    assert "authz_api_keys is registered" in finding.manual[0].text
+    without = Project.read([tmp_path], tmp_path, ResourceRegistry())
+    assert not any(f.manual for f in upgrade(without, versions, rules=[rule]))
+
+
 # ------------------------------------------------------------------ the rules
 
 
@@ -366,5 +381,6 @@ def test_the_command_without_a_version(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     assert main(["upgrade", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["skipped"] == [
-        "resource-engine: no --from and no version in pyproject.toml"
+        "resource-engine: no --from and no version in pyproject.toml",
+        "resource-engine-sqlalchemy: no --from and no version in pyproject.toml",
     ]

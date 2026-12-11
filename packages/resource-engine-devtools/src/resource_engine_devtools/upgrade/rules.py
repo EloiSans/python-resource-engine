@@ -106,6 +106,17 @@ def _before_transition_hooks(project: Project) -> Iterable[Location]:
             yield Location(where[0], where[1], text) if where else Location(None, None, text)
 
 
+def _api_keys(project: Project) -> Iterable[Location]:
+    """The application registers API keys: their SQL table gained columns."""
+    from resource_engine_devtools.upgrade.project import Location
+
+    if project.registry is None:
+        return
+    names = {d.name for d in project.registry}
+    if "authz_api_keys" in names:
+        yield Location(None, None, "authz_api_keys is registered (registry.register_api_keys)")
+
+
 def _source_of(qualname: str) -> tuple[str, int] | None:
     module, _, name = qualname.rpartition(".")
     try:
@@ -132,5 +143,17 @@ RULES: list[Rule] = [
         ),
         doc="lifecycle.html",
         detect=_before_transition_hooks,
+    ),
+    Review(
+        id="api-keys-columns",
+        package="resource-engine-sqlalchemy",
+        version="0.2.0",
+        summary=(
+            "The API keys table (api_keys_table) has new columns: scopes, allowed_networks, "
+            "rate_limit, previous_secret_hash, previous_valid_until and status_changed_at. "
+            "Add them with a migration before deploying, or reading keys fails."
+        ),
+        doc="api-keys.html",
+        detect=_api_keys,
     ),
 ]

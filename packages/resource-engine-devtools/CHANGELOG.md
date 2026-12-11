@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.1.6 (2026-12-11)
+
 - `check` reports `ctx.repository("x")` calls in hooks and actions (and the functions they call) whose name no registered resource has, reads included (RE-C013): the engine only failed when the call ran
 - `check` reports, once, that the application requests emails while `[tool.resource-engine] templates` isn't set, so their templates go unchecked until sent (RE-C014). Set `templates`, or accept it in `[tool.resource-engine.check.ignore]` when another service renders them
 

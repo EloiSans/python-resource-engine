@@ -1,6 +1,6 @@
 [project]
 name = "resource-engine-fastapi"
-version = "0.1.4"
+version = "0.1.5"
 description = "FastAPI HTTP adapter for Resource Engine."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -18,7 +18,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Typing :: Typed",
 ]
-dependencies = ["resource-engine>=0.1.5,<0.2", "fastapi>=0.110", "python-multipart>=0.0.9"]
+dependencies = ["resource-engine>=0.1.6,<0.2", "fastapi>=0.110", "python-multipart>=0.0.9"]
 
 [project.urls]
 Homepage = "https://github.com/EloiSans/python-resource-engine"

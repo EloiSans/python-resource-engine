@@ -6,6 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.1.5 (2026-12-11)
+
+- Needs `resource-engine` 0.1.6 or later
 - `SecurityConfig(csrf=)` is enforced by the security middleware: writes with cookies need a trusted origin and the CSRF token (403, RE-E702), and answers set the CSRF cookie ([security](https://eloisans.github.io/python-resource-engine/security.html#csrf))
 - Authenticators get the client address (`Credentials.client_address`)
 - `mount_resources(..., security=SecurityConfig(...))` (or `install_security(app, config)`) applies the core's security policies to every HTTP answer of the application, errors included: security headers (kept when a route sets its own), CORS with preflights answered by the middleware (403, RE-E702, `details.reason = "cors"`, when refused), bodies over `max_body_bytes` or, for routes that take files, `max_upload_bytes` (413, RE-E110, counted as they arrive, so a false `Content-Length` doesn't help), URLs over `max_url_bytes` (414, RE-E111) and requests that don't start answering within `timeout` (504, RE-E014; started streams aren't cut). Without `security=` nothing changes ([security](https://eloisans.github.io/python-resource-engine/security.html#applying-it-over-http))

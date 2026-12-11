@@ -6,6 +6,10 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.2.0 (2026-12-11)
+
+- Needs `resource-engine` 0.1.6 or later
+- **Breaking:** the API keys table needs the new columns before upgrading. Add them with a migration (the example's `api_key_controls` revision shows one); `resource-engine upgrade` lists this change
 - `api_keys_table` has the columns of the new API key controls (`scopes`, `allowed_networks`, `rate_limit`, `previous_secret_hash`, `previous_valid_until`, `status_changed_at`): add them with a migration
 ## 0.1.5 (2026-12-09)
 
