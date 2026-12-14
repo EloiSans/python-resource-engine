@@ -98,7 +98,7 @@
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/scaffold\_parts.py                      |      326 |       42 |      136 |       27 |     84% |88, 93, 98-99, 111-113, 119-121, 163, 181-\>183, 210-211, 217, 344, 359, 363, 412, 414, 425, 431, 433, 458, 471, 474-475, 495, 499-501, 512-\>525, 520-\>514, 522-523, 525-\>537, 533-534, 562, 564, 583, 603-604, 626, 636-637 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/source\_edit.py                         |      261 |       35 |      102 |       25 |     82% |60-62, 83-84, 91, 114, 118-125, 136, 143, 159, 185, 203, 204-\>212, 249, 261, 263, 276, 287-296, 313-\>312, 349, 376, 378-\>385, 384, 387, 400, 414 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/upgrade/\_\_init\_\_.py                 |       63 |        4 |       24 |        3 |     92% |73, 89-90, 105, 112-\>109 |
-| packages/resource-engine-devtools/src/resource\_engine\_devtools/upgrade/codemod.py                      |      142 |        3 |       96 |       12 |     94% |34-\>42, 72-\>61, 84-\>76, 103, 127-\>121, 148-\>147, 152-\>151, 172, 175-\>170, 178-\>170, 188-\>185, 195 |
+| packages/resource-engine-devtools/src/resource\_engine\_devtools/upgrade/codemod.py                      |      142 |        3 |       96 |       11 |     94% |34-\>42, 72-\>61, 84-\>76, 103, 127-\>121, 148-\>147, 152-\>151, 172, 175-\>170, 178-\>170, 195 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/upgrade/project.py                      |       94 |        5 |       24 |        1 |     93% |141-143, 156-157 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/upgrade/rules.py                        |       72 |        8 |       14 |        4 |     86% |45, 77, 95, 100, 103, 114, 127-128 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/worker.py                               |       55 |        8 |       18 |        2 |     84% | 28, 65-71 |
@@ -131,7 +131,7 @@
 | packages/resource-engine-sqlalchemy/src/resource\_engine\_sqlalchemy/migrations.py                       |       44 |        7 |        6 |        2 |     82% |39, 55-56, 64-73 |
 | packages/resource-engine-sqlalchemy/src/resource\_engine\_sqlalchemy/outbox.py                           |       61 |        2 |       10 |        4 |     92% |60, 133, 143-\>exit, 152-\>exit |
 | packages/resource-engine-sqlalchemy/src/resource\_engine\_sqlalchemy/polymorphism.py                     |       23 |        2 |        6 |        2 |     86% |    51, 55 |
-| packages/resource-engine-sqlalchemy/src/resource\_engine\_sqlalchemy/repository.py                       |      181 |        4 |       70 |        5 |     96% |214, 217, 253, 271, 279-\>280 |
+| packages/resource-engine-sqlalchemy/src/resource\_engine\_sqlalchemy/repository.py                       |      181 |        6 |       70 |        6 |     95% |214, 217, 253, 271, 280, 283 |
 | packages/resource-engine-sqlalchemy/src/resource\_engine\_sqlalchemy/schema.py                           |       51 |        0 |       14 |        2 |     97% |151-\>153, 153-\>155 |
 | packages/resource-engine-sqlalchemy/src/resource\_engine\_sqlalchemy/search.py                           |       68 |        4 |       10 |        0 |     95% |73-74, 116-117 |
 | packages/resource-engine-sqlalchemy/src/resource\_engine\_sqlalchemy/suppressions.py                     |       45 |        1 |        2 |        1 |     96% |        44 |
@@ -221,7 +221,7 @@
 | packages/resource-engine/src/resource\_engine/tracing.py                                                 |       82 |        5 |       10 |        2 |     92% |87-91, 120-\>124 |
 | packages/resource-engine/src/resource\_engine/translatable.py                                            |       27 |        2 |       12 |        2 |     90% |    50, 55 |
 | packages/resource-engine/src/resource\_engine/versions.py                                                |       64 |        4 |       14 |        0 |     92% |118, 127-129 |
-| **TOTAL**                                                                                                | **30379** | **1632** | **9530** | **1156** | **93%** |           |
+| **TOTAL**                                                                                                | **30379** | **1634** | **9530** | **1156** | **93%** |           |
 
 94 files skipped due to complete coverage.
 
