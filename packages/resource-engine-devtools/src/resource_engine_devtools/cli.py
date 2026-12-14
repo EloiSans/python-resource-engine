@@ -1250,6 +1250,68 @@ def cmd_qa_generate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _qa_files(config: dict[str, Any], out: str | None) -> tuple[dict[str, Path], Path]:
+    """The generated test files (kind → path) and the reports directory."""
+    from resource_engine_devtools.qa import GENERATORS
+
+    qa = config.get("qa") or {}
+    directory = Path(out or qa.get("directory") or "tests/generated")
+    files = {kind: directory / generator.FILENAME for kind, generator in GENERATORS.items()}
+    return files, Path(qa.get("reports") or "build/qa")
+
+
+def cmd_qa_run(args: argparse.Namespace) -> int:
+    """``resource-engine qa run``: run the generated tests (and ``paths``) with
+    pytest; write ``junit.xml`` and ``report.json``; report what was executed
+    and what was not checked."""
+    import json as _json
+
+    from resource_engine_devtools.loader import find_config
+    from resource_engine_devtools.qa.report import add_not_checked, build, read_junit, run_pytest
+
+    root = Path.cwd()
+    files, reports = _qa_files(find_config(root), args.out)
+    reports = Path(args.reports or reports)
+    junit = reports / "junit.xml"
+    present = [str(p) for p in files.values() if p.exists()]
+    junit.unlink(missing_ok=True)
+    code = run_pytest([*present, *args.paths], junit, args.pytest_arg or (), quiet=args.json)
+    cases = read_junit(junit) if junit.exists() else []
+    report = build(files, cases, junit, root=root)
+    report.exit_code = code
+    if junit.exists():
+        add_not_checked(junit, report.groups, root=root)
+    data = report.to_dict(strict=args.strict)
+    (reports / "report.json").parent.mkdir(parents=True, exist_ok=True)
+    (reports / "report.json").write_text(
+        _json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    text = report.text(strict=args.strict) + f"\nReports: {junit}, {reports / 'report.json'}"
+    _emit(args, data, text)
+    return 0 if report.passed(strict=args.strict) else 1
+
+
+def cmd_qa_report(args: argparse.Namespace) -> int:
+    """``resource-engine qa report``: the report of a JUnit file already written
+    (``qa run``'s, or CI's), with the not-checked entries of the generated files."""
+    from resource_engine_devtools.loader import find_config
+    from resource_engine_devtools.qa.report import build, read_junit
+
+    root = Path.cwd()
+    files, reports = _qa_files(find_config(root), args.out)
+    junit = Path(args.junit or reports / "junit.xml")
+    if not junit.exists():
+        _emit(
+            args,
+            {"error": f"{junit} not found"},
+            f"{junit} not found. Run: resource-engine qa run",
+        )
+        return 2
+    report = build(files, read_junit(junit), junit, root=root)
+    _emit(args, report.to_dict(strict=args.strict), report.text(strict=args.strict))
+    return 0 if report.passed(strict=args.strict) else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The ``resource-engine`` command's argument parser, with every subcommand."""
     common = argparse.ArgumentParser(add_help=False)
@@ -1589,6 +1651,29 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--check", action="store_true", help="fail if a generated test is out of date")
     p.set_defaults(func=cmd_qa_generate)
+    strict_help = "fail while generated files list scenarios or properties not checked"
+    p = qa.add_parser(
+        "run",
+        parents=[common],
+        help="run the generated tests; write junit.xml and report.json",
+    )
+    p.add_argument("paths", nargs="*", help="other tests to run and report (as 'other')")
+    p.add_argument("--out", help="the generated tests' directory (as for qa generate)")
+    p.add_argument(
+        "--reports", help="directory (default: [tool.resource-engine.qa] reports or build/qa)"
+    )
+    p.add_argument(
+        "--pytest-arg", action="append", help="pass this argument to pytest (repeatable)"
+    )
+    p.add_argument("--strict", action="store_true", help=strict_help)
+    p.set_defaults(func=cmd_qa_run)
+    p = qa.add_parser(
+        "report", parents=[common], help="report on a JUnit file qa run (or CI) wrote"
+    )
+    p.add_argument("--junit", help="the file (default: build/qa/junit.xml)")
+    p.add_argument("--out", help="the generated tests' directory (as for qa generate)")
+    p.add_argument("--strict", action="store_true", help=strict_help)
+    p.set_defaults(func=cmd_qa_report)
     authz = sub.add_parser(
         "authz", help="artefacts for external policy engines (Cedar, OPA)"
     ).add_subparsers(dest="authz_command", required=True)

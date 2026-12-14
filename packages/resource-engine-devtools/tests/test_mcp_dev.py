@@ -75,6 +75,16 @@ async def test_tools_run_against_the_code_as_it_is_now(tmp_path):
         assert qa.structured_content["exit_code"] == 1  # the lifecycle test is new
         statuses = {f["type"]: f["status"] for f in qa.structured_content["output"]["files"]}
         assert statuses == {"permissions": "skipped", "lifecycle": "new", "properties": "new"}
+        assert (await client.call_tool("qa_generate", {})).structured_content["exit_code"] == 0
+        run = await client.call_tool("qa_run", {})
+        assert run.structured_content["exit_code"] == 0, run.structured_content
+        output = run.structured_content["output"]
+        assert output["passed"] and output["totals"]["failed"] == 0
+        kinds = {k["kind"]: k for k in output["kinds"]}
+        assert kinds["lifecycle"]["passed"] > 0 and kinds["properties"]["passed"] > 0
+        assert "resource-engine qa: not checked" in (tmp_path / "build/qa/junit.xml").read_text()
+        report = await client.call_tool("qa_report", {"strict": True})
+        assert report.structured_content["output"]["totals"] == output["totals"]
         no_schema = await client.call_tool("graphql", {})  # no [tool.resource-engine] graphql
         assert no_schema.structured_content["exit_code"] == 2
         no_app = await client.call_tool("typescript_client", {})  # no [tool.resource-engine] app

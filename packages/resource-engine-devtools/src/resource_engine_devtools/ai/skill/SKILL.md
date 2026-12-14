@@ -95,10 +95,13 @@ events, and hooks or handlers elsewhere that read or write it.
    (`[tool.resource-engine.qa] samples`), services (`manager`) or a fix: say
    which, and ask before adding samples that state a business rule. A
    property that does not hold is usually a bug (a 500 for some input): fix
-   it and generate again.
+   it and generate again. `resource-engine qa run` runs them and reports what
+   passed, what failed and what is still not checked: tell the user about the
+   last, a green run doesn't cover it.
 
    With the `resource-engine` MCP server configured (`resource-engine mcp`),
-   call its `check`, `docs_validate`, `qa_generate`, `explain_error` and `scaffold_*` tools
+   call its `check`, `docs_validate`, `qa_generate`, `qa_run`, `explain_error` and
+   `scaffold_*` tools
    instead of shell commands.
 
    Never add entries to `[tool.resource-engine.check.ignore]` yourself, and

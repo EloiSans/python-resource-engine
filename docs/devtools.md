@@ -62,7 +62,7 @@ version = "1.0.0"
 | `paths` | Every command, to import your code. |
 | `source_url` | `docs generate` and `docs site`: links from each part to its line in the code. See [links to the code](docs-site.md#links-to-the-code). |
 | `i18n` | `i18n`, and the languages of the docs. See [translations](i18n.md). |
-| `qa` | `directory`: where `qa generate` writes the generated tests (default `tests/generated`); `samples` and `manager`: valid inputs and a manager with your services, for the lifecycle scenarios and properties; `examples`: inputs each property tries (default 20). See [generated tests](qa.md). |
+| `qa` | `directory`: where `qa generate` writes the generated tests (default `tests/generated`); `samples` and `manager`: valid inputs and a manager with your services, for the lifecycle scenarios and properties; `examples`: inputs each property tries (default 20); `reports`: where `qa run` writes its reports (default `build/qa`). See [generated tests](qa.md). |
 | `asyncapi` | The title, version, servers and channels of the AsyncAPI document. Its `title` and `description` also open the home page of the docs. See [AsyncAPI](asyncapi.md). |
 
 ## Commands
@@ -189,6 +189,8 @@ clients from filtering by it.
 | `scaffold action`, `state-machine`, `hook`, `event`, `slot`, `reference`, `policy` | One part of an existing module, wired into its declaration. | [Scaffolding](scaffold.md) |
 | `scaffold consumer` | A typed consumer and its contract tests from another application's AsyncAPI document. | [Scaffolding](scaffold.md), [contracts](contracts.md) |
 | `qa generate` | Tests generated from the declarations, to commit: the permission matrix of every caller, the lifecycle of every resource and state machine, and properties checked with Hypothesis. `--check` fails when one is out of date. | [Generated tests](qa.md) |
+| `qa run` | Runs the generated tests (and other paths) with pytest; writes `junit.xml` and `report.json`; reports per kind what passed, failed and is not checked. `--strict` fails while something is not checked. | [Running and reporting](qa.md#running-and-reporting) |
+| `qa report` | The same report from a JUnit file already written (`--junit`), without running the tests. | [Running and reporting](qa.md#running-and-reporting) |
 | `upgrade` | What changes for your application between two engine versions, with the lines it affects. `--fix` rewrites what can be rewritten; `--check` fails while something remains. | [Upgrading](upgrading.md) |
 
 ### Coding agents

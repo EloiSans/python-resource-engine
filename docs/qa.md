@@ -11,6 +11,7 @@ was committed.
 ```bash
 resource-engine qa generate          # write tests/generated/
 resource-engine qa generate --check  # in CI: fail while one is out of date
+resource-engine qa run               # run them; report what was and wasn't checked
 ```
 
 The generated files are not meant to be edited. When you change the
@@ -256,9 +257,61 @@ def test_totals(data): ...
 `properties()` and `check(name)` (`ok` or the counterexample). `check` runs
 its own event loops, so call it from synchronous tests.
 
+## Running and reporting
+
+A green run says nothing about what was never asserted. `qa run` runs the
+generated tests with pytest and reports both: what was executed, and what is
+*not checked* (the `NOT_CHECKED` entries of the generated files, with their
+reason).
+
+```bash
+resource-engine qa run                  # the generated tests
+resource-engine qa run tests/           # and other tests, reported as "other"
+resource-engine qa run --strict         # also fail while something is not checked
+resource-engine qa report               # the report again, from build/qa/junit.xml
+resource-engine qa report --junit ci/junit.xml --json
+```
+
+```text
+permissions: 13 passed (tests/generated/test_permissions.py)
+lifecycle: 54 passed, 3 not checked (tests/generated/test_lifecycle.py)
+  not checked: invoices:transition:send:from:unsent: expected ok, got RE-E201
+  not checked: invoices:transition:bounce:from:sent: expected ok, got RE-E201
+  not checked: invoices:transition:resend:from:returned: expected ok, got RE-E201
+properties: 35 passed (tests/generated/test_properties.py)
+QA passed: 102 tests, 102 passed, 0 failed, 0 skipped, 3 not checked
+Reports: build/qa/junit.xml, build/qa/report.json
+```
+
+It writes two reports to `build/qa` (`[tool.resource-engine.qa] reports`, or
+`--reports`):
+
+- `junit.xml`: pytest's JUnit XML, plus a `resource-engine qa: not checked`
+  suite with one skipped case per entry, so CI dashboards show them too.
+- `report.json`: per kind (`permissions`, `lifecycle`, `properties`, `other`),
+  the tests, those passed, those failed (name and message), those skipped and
+  those not checked (name and reason); the totals; and `passed`.
+
+| Option | |
+|---|---|
+| `PATHS` | other tests to run with them |
+| `--strict` | fail while something is not checked |
+| `--pytest-arg ARG` | pass `ARG` to pytest (repeatable): `--pytest-arg=-x` |
+| `--reports DIR` | where to write the reports |
+| `--out DIR` | the generated tests' directory, as for `qa generate` |
+
+The command fails (exit 1) when a test fails or when no test ran. A kind
+without its file was not generated: `qa generate` skips permissions without
+`authz`, properties without Hypothesis.
+
 ## For coding agents
 
-The development MCP server offers the command as `qa_generate` (`check`,
-`types`), so an agent can regenerate the tests after changing declarations,
-and read which files changed and which scenarios were not checked
-(`files[].notes`). See [AI assistance](ai.md).
+The development MCP server offers these commands as tools:
+
+- `qa_generate` (`check`, `types`): regenerate the tests after changing
+  declarations, and read which files changed and which scenarios were not
+  checked (`files[].notes`).
+- `qa_run` (`paths`, `strict`) and `qa_report` (`junit`, `strict`): the
+  report above, as JSON.
+
+See [AI assistance](ai.md).

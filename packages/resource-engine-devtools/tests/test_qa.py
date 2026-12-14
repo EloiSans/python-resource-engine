@@ -258,3 +258,54 @@ def test_the_property_test_and_what_does_not_hold(app, tmp_path, capsys):
     namespace = _load(path)
     assert list(namespace["NOT_CHECKED"]) == ["tickets:create:valid"]
     assert main(["qa", "generate", "--type", "properties", "--check"]) == 0
+
+
+JUNIT = """<?xml version="1.0" encoding="utf-8"?>
+<testsuites><testsuite name="pytest" tests="4">
+<testcase classname="tests.generated.test_permissions" name="test_the_callers" />
+<testcase classname="tests.generated.test_lifecycle" name="test_scenario[tickets:create]" />
+<testcase classname="tests.generated.test_lifecycle" name="test_scenario[tickets:get:unknown]">
+<failure message="assert 'RE-E102' == 'ok'">long traceback</failure></testcase>
+<testcase classname="tests.test_rules" name="test_rule"><skipped message="later" /></testcase>
+</testsuite></testsuites>
+"""
+
+
+def test_the_report_groups_the_cases_and_keeps_what_is_not_checked(app, tmp_path, capsys):
+    generated = tmp_path / "tests" / "generated"
+    generated.mkdir(parents=True)
+    (generated / "test_permissions.py").write_text("")
+    (generated / "test_lifecycle.py").write_text(
+        'EXPECTED = {}\nNOT_CHECKED = {"tickets:close": "expected ok, got RE-E201"}\n'
+    )
+    (tmp_path / "build" / "qa").mkdir(parents=True)
+    (tmp_path / "build" / "qa" / "junit.xml").write_text(JUNIT)
+    assert main(["qa", "report", "--json"]) == 1  # a failure
+    report = json.loads(capsys.readouterr().out)
+    assert report["totals"] == {
+        "tests": 4,
+        "passed": 2,
+        "failed": 1,
+        "skipped": 1,
+        "not_checked": 1,
+    }
+    kinds = {k["kind"]: k for k in report["kinds"]}
+    assert kinds["permissions"]["passed"] == 1
+    assert kinds["lifecycle"]["failed"] == [
+        {"name": "test_scenario[tickets:get:unknown]", "message": "assert 'RE-E102' == 'ok'"}
+    ]
+    assert kinds["lifecycle"]["not_checked"] == [
+        {"name": "tickets:close", "reason": "expected ok, got RE-E201"}
+    ]
+    assert kinds["properties"]["present"] is False
+    assert kinds["other"]["skipped"] == 1
+    assert main(["qa", "report"]) == 1
+    out = capsys.readouterr().out
+    assert "  FAILED test_scenario[tickets:get:unknown]: assert 'RE-E102' == 'ok'" in out
+    assert "properties: not generated (tests/generated/test_properties.py)" in out
+    assert "  not checked: tickets:close: expected ok, got RE-E201" in out
+
+
+def test_the_report_needs_a_junit_file(app, capsys):
+    assert main(["qa", "report"]) == 2
+    assert "Run: resource-engine qa run" in capsys.readouterr().out

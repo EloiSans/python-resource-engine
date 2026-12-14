@@ -296,6 +296,25 @@ async def _qa_generate(server: DevServer, args: dict[str, Any]) -> dict[str, Any
     return await server.cli(*command)
 
 
+async def _qa_run(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
+    command = ["qa", "run", "--json", *args.get("paths", [])]
+    if args.get("strict"):
+        command.append("--strict")
+    result = await server.cli(*command)
+    if result.get("exit_code") == 0:
+        result.pop("stderr", None)  # pytest's progress: the report says it all
+    return result
+
+
+async def _qa_report(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
+    command = ["qa", "report", "--json"]
+    if args.get("junit"):
+        command += ["--junit", args["junit"]]
+    if args.get("strict"):
+        command.append("--strict")
+    return await server.cli(*command)
+
+
 async def _docs_validate(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
     argv = ["docs", "validate", "--json"]
     if args.get("strict", True):
@@ -504,6 +523,36 @@ TOOLS = [
             }
         ),
         _qa_generate,
+    ),
+    DevTool(
+        "qa_run",
+        "Run the generated tests",
+        "resource-engine qa run: run the generated tests (and paths) with pytest; write "
+        "build/qa/junit.xml and build/qa/report.json. output.kinds[] says, per kind "
+        "(permissions, lifecycle, properties, other), what passed, what failed (name and "
+        "message) and what is not checked (scenarios and properties never asserted, with "
+        "the reason). exit_code 1 when a test fails; with strict, also while something is "
+        "not checked.",
+        _schema(
+            {
+                "paths": {**_STRINGS, "description": "Other tests to run and report"},
+                "strict": {"type": "boolean", "default": False},
+            }
+        ),
+        _qa_run,
+    ),
+    DevTool(
+        "qa_report",
+        "QA report",
+        "resource-engine qa report: the report of a JUnit file already written (qa_run's, "
+        "or one from CI), without running the tests again. Same output as qa_run.",
+        _schema(
+            {
+                "junit": {"type": "string", "description": "Default: build/qa/junit.xml"},
+                "strict": {"type": "boolean", "default": False},
+            }
+        ),
+        _qa_report,
     ),
     DevTool(
         "docs_validate",
