@@ -287,6 +287,15 @@ async def _check(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
     return await server.cli("check", "--json", *args.get("paths", []))
 
 
+async def _qa_generate(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
+    command = ["qa", "generate", "--json"]
+    if args.get("check"):
+        command.append("--check")
+    for kind in args.get("types") or ():
+        command += ["--type", kind]
+    return await server.cli(*command)
+
+
 async def _docs_validate(server: DevServer, args: dict[str, Any]) -> dict[str, Any]:
     argv = ["docs", "validate", "--json"]
     if args.get("strict", True):
@@ -473,6 +482,22 @@ TOOLS = [
         "Run it after every change; output.passed tells whether it is clean.",
         _schema({"paths": {**_STRINGS, "description": "Directories to lint (default: .)"}}),
         _check,
+    ),
+    DevTool(
+        "qa_generate",
+        "Generate tests",
+        "resource-engine qa generate: write the tests generated from the declarations "
+        "(tests/generated/test_permissions.py: every caller's permission matrix from the "
+        "system roles and seed policies). Commit them; never edit them. With check, only "
+        "report which are out of date (exit_code 1). Run it after changing roles, policies "
+        "or operations, then review the diff of the matrix.",
+        _schema(
+            {
+                "check": {"type": "boolean", "default": False},
+                "types": {**_STRINGS, "description": "Only these kinds (permissions)"},
+            }
+        ),
+        _qa_generate,
     ),
     DevTool(
         "docs_validate",

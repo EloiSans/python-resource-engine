@@ -1211,6 +1211,44 @@ def cmd_authz(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_qa_generate(args: argparse.Namespace) -> int:
+    """``resource-engine qa generate``: write the tests generated from the
+    declarations, or with ``--check`` fail when the committed ones are out of date."""
+    import asyncio
+
+    from resource_engine_devtools.loader import add_paths, find_config
+    from resource_engine_devtools.qa import GENERATORS, generate
+
+    config = find_config(Path.cwd())
+    add_paths(config, Path.cwd())
+    qa = config.get("qa") or {}
+    directory = Path(args.out or qa.get("directory") or "tests/generated")
+    kinds = args.type or list(GENERATORS)
+    results = asyncio.run(generate(kinds, config, directory, registry_spec=args.app))
+    data = [r.to_dict() for r in results]
+    if args.check:
+        stale = [r for r in results if r.status() in ("new", "changed")]
+        lines = [f"{r.path}: {r.status()}" for r in stale]
+        lines += [f"{r.kind}: skipped, {r.skipped}" for r in results if r.skipped]
+        lines.append(
+            "Run: resource-engine qa generate" if stale else "Generated tests are up to date."
+        )
+        _emit(args, {"up_to_date": not stale, "files": data}, "\n".join(lines))
+        return 1 if stale else 0
+    lines = []
+    for result in results:
+        if result.skipped:
+            lines.append(f"{result.kind}: skipped, {result.skipped}")
+            continue
+        status = result.status()
+        if status != "unchanged":
+            result.path.parent.mkdir(parents=True, exist_ok=True)
+            result.path.write_text(result.source, encoding="utf-8")
+        lines.append(f"{result.path}: {'unchanged' if status == 'unchanged' else 'written'}")
+    _emit(args, {"files": data}, "\n".join(lines))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The ``resource-engine`` command's argument parser, with every subcommand."""
     common = argparse.ArgumentParser(add_help=False)
@@ -1533,6 +1571,23 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.set_defaults(func=cmd_scaffold)
 
+    qa = sub.add_parser("qa", help="tests generated from the declarations").add_subparsers(
+        dest="qa_command", required=True
+    )
+    p = qa.add_parser(
+        "generate", parents=[common], help="write the generated tests (tests/generated)"
+    )
+    p.add_argument(
+        "--type",
+        action="append",
+        choices=["permissions"],
+        help="only this kind of test (repeatable; default: all)",
+    )
+    p.add_argument(
+        "--out", help="directory (default: [tool.resource-engine.qa] directory or tests/generated)"
+    )
+    p.add_argument("--check", action="store_true", help="fail if a generated test is out of date")
+    p.set_defaults(func=cmd_qa_generate)
     authz = sub.add_parser(
         "authz", help="artefacts for external policy engines (Cedar, OPA)"
     ).add_subparsers(dest="authz_command", required=True)

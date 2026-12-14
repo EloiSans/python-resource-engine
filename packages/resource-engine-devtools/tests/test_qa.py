@@ -1,0 +1,155 @@
+"""``resource-engine qa generate``: the generated permission test, ``--check``
+and what is skipped."""
+
+from __future__ import annotations
+
+import asyncio
+import importlib.util
+import json
+import sys
+from dataclasses import dataclass
+
+import pytest
+from pydantic import BaseModel, ConfigDict
+from resource_engine import Action, Resource, ResourceRegistry
+from resource_engine.authz import AuthzConfig, SystemRole
+from resource_engine_devtools.cli import main
+
+
+@dataclass
+class Ticket:
+    title: str
+    id: int | None = None
+
+
+class TicketIn(BaseModel):
+    title: str
+
+
+class TicketOut(TicketIn):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+
+
+class Close(Action):
+    """Closes the ticket."""
+
+    async def execute(self, ctx):
+        return None
+
+
+class TicketResource(Resource):
+    """Support tickets."""
+
+    model = Ticket
+    schemas = {"create": TicketIn, "read": TicketOut}
+    operations = ["list", "get", "create"]
+    actions = [Close]
+
+
+def registry():
+    registry = ResourceRegistry()
+    registry.register(TicketResource)
+    registry.register_authz()
+    return registry
+
+
+SEED = [
+    {
+        "name": "Agents",
+        "effect": "allow",
+        "subjects": {"roles": ["agent"]},
+        "actions": ["tickets:create", "tickets:action:close"],
+    }
+]
+
+
+@pytest.fixture
+def app(tmp_path, monkeypatch):
+    module = type(sys)("qa_tickets_app")
+    module.registry = registry()
+    module.authz = AuthzConfig(system_roles=[SystemRole.admin(), SystemRole.viewer()])
+    module.SEED_POLICIES = list(SEED)
+    monkeypatch.setitem(sys.modules, "qa_tickets_app", module)
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.resource-engine]\nregistry = "qa_tickets_app:registry"\n'
+        'authz = "qa_tickets_app:authz"\npolicies = "qa_tickets_app:SEED_POLICIES"\n'
+    )
+    monkeypatch.chdir(tmp_path)
+    return module
+
+
+def _load(path):
+    spec = importlib.util.spec_from_file_location("generated_permissions", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return vars(module)
+
+
+async def _run(namespace):
+    namespace["test_the_callers"]()
+    for caller in namespace["OPERATIONS"]:
+        await namespace["test_operations"](caller)
+    for caller in namespace["FIELDS"]:
+        await namespace["test_fields"](caller)
+
+
+def test_the_generated_test_holds_the_matrix_and_passes(app, tmp_path, capsys):
+    assert main(["qa", "generate"]) == 0
+    path = tmp_path / "tests" / "generated" / "test_permissions.py"
+    assert capsys.readouterr().out.strip() == f"{path.relative_to(tmp_path)}: written"
+    namespace = _load(path)
+    assert list(namespace["OPERATIONS"]) == [
+        "role:admin",
+        "role:viewer",
+        "role:agent",
+        "authenticated",
+        "anonymous",
+    ]
+    assert namespace["OPERATIONS"]["role:agent"] == {
+        "tickets:action:close": "allowed",
+        "tickets:create": "allowed",
+        "tickets:get": "denied",
+        "tickets:list": "denied",
+    }
+    assert namespace["OPERATIONS"]["role:viewer"]["tickets:get"] == "allowed"
+    assert "Do not edit it" in namespace["__doc__"]
+    asyncio.run(_run(namespace))
+
+
+def test_a_changed_policy_fails_the_test_and_the_check(app, tmp_path, capsys):
+    assert main(["qa", "generate"]) == 0
+    assert main(["qa", "generate", "--check"]) == 0
+    capsys.readouterr()
+
+    app.SEED_POLICIES[0] = {**SEED[0], "actions": ["tickets:*"]}
+    path = tmp_path / "tests" / "generated" / "test_permissions.py"
+    with pytest.raises(AssertionError):
+        asyncio.run(_run(_load(path)))
+    assert main(["qa", "generate", "--check", "--json"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["up_to_date"] is False
+    assert report["files"] == [
+        {"type": "permissions", "path": "tests/generated/test_permissions.py", "status": "changed"}
+    ]
+
+    assert main(["qa", "generate"]) == 0
+    asyncio.run(_run(_load(path)))
+
+
+def test_without_authz_the_permissions_are_skipped(app, tmp_path, capsys):
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.resource-engine]\nregistry = "qa_tickets_app:registry"\n'
+    )
+    assert main(["qa", "generate", "--check"]) == 0
+    assert "permissions: skipped, no AuthzConfig" in capsys.readouterr().out
+    assert not (tmp_path / "tests").exists()
+
+
+def test_the_directory_comes_from_the_option_or_the_config(app, tmp_path):
+    assert main(["qa", "generate", "--out", "checks"]) == 0
+    assert (tmp_path / "checks" / "test_permissions.py").exists()
+    with (tmp_path / "pyproject.toml").open("a") as f:
+        f.write('\n[tool.resource-engine.qa]\ndirectory = "qa_tests"\n')
+    assert main(["qa", "generate", "--type", "permissions"]) == 0
+    assert (tmp_path / "qa_tests" / "test_permissions.py").exists()

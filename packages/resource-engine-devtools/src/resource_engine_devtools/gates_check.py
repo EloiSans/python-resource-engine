@@ -25,7 +25,7 @@ from typing import Any
 from resource_engine import ResourceRegistry
 from resource_engine.authz import Catalog, action_matches
 from resource_engine.errors import ResourceEngineError
-from resource_engine.integration import FIELD_KINDS
+from resource_engine.testing import application_operations
 
 from resource_engine_devtools.check import Violation
 
@@ -53,17 +53,10 @@ def check_gates(
     gates = [r for r in roles if r.name not in catch_all]
     allows = [p for p in policies if p.get("effect") == "allow" and p.get("enabled", True)]
     violations: list[Violation] = []
-    for info in catalog.actions.values():
-        if info.kind in FIELD_KINDS or info.resource not in registry:
-            continue
+    # built-in resources, internal operations and hidden transitions are left out
+    for name in application_operations(registry, catalog):
+        info = catalog.actions[name]
         definition = registry.get(info.resource)
-        if definition.resource_cls.__module__.startswith("resource_engine."):
-            continue  # built-in resources (authz_*, audit_log, documents)
-        operation = info.name.split(":", 1)[1]
-        if info.kind == "crud" and operation in definition.internal_operations:
-            continue  # run by code (processes, jobs), not by callers
-        if info.kind == "transition" and not definition.expose_transitions:
-            continue
         granted = any(
             action_matches(
                 g,

@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `PermissionMatrix` (`resource_engine.testing`): what each caller may do, as a `PolicyAuthorizer` built from the application's system roles and seed policies decides. Its callers are every role, group and user the policies name, an authenticated caller with no role and an anonymous one. `operations(caller)` gives every operation of the application's resources as `allowed`, `conditional` or `denied`, and `fields(caller)` the hidden, read-only and conditional fields. `application_operations(registry)` lists the operations callers can perform, without the built-in resources, internal operations and unexposed transitions ([generated tests](https://eloisans.github.io/python-resource-engine/qa.html#permissions))
+
 ## 0.1.7 (2026-12-14)
 
 - `Action.load_permission`: an instance action with `load_permission = None` needs only `<resource>:action:<name>`, not `<resource>:get` as well, to act on a record. It then never answers with the record's `read` schema, and a refused caller who can't read the record still gets RE-E102. The default (`"get"`) keeps today's rule. `ActionDefinition.returns_record` tells adapters whether an action answers with the record ([permissions](https://eloisans.github.io/python-resource-engine/permissions.html#actions-on-records))

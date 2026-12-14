@@ -127,6 +127,11 @@ system role and no allow policy in the seed grants.
 
 Without `policies` (or `--policies module:attribute`), the rule is skipped.
 
+`resource-engine qa generate` goes further: it writes a test holding the whole
+matrix, every operation and field for every role, group and user of the seed,
+so any change to who may do what shows up as a diff to review. See
+[generated tests](qa.md#permissions).
+
 ## Where roles come from
 
 A deployment choice:

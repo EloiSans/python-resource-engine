@@ -147,6 +147,9 @@ graphql = "invoices.graphql_api:schema"   # its SDL next to the docs (schema.gra
 metadata = "invoices.infrastructure.persistence:metadata"
 paths = ["examples"]
 
+[tool.resource-engine.qa]
+directory = "examples/invoices/tests/generated"   # resource-engine qa generate
+
 [tool.resource-engine.i18n]
 # The example's texts (docstrings, templates, messages) are written in Catalan;
 # catalogues translate them to English and Spanish.

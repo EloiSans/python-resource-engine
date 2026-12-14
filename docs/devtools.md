@@ -53,8 +53,8 @@ version = "1.0.0"
 | `registry` | Every command that reads the resources. `--app` overrides it. |
 | `app` | `docs openapi`, `client typescript`, and the OpenAPI document next to the generated docs. |
 | `graphql` | `docs graphql`, and the SDL next to the generated docs. |
-| `authz` | The permissions in the docs, `check` RE-C004, the AI context and `authz opa-bundle`. |
-| `policies` | `check` RE-C004 (operations nobody but `admin` can perform), RE-C010 and RE-C011 (`related` conditions), the permissions matrix of the docs site, its access sentences and the graph's "access" edges. |
+| `authz` | The permissions in the docs, `check` RE-C004, the AI context, `authz opa-bundle` and `qa generate`. |
+| `policies` | `check` RE-C004 (operations nobody but `admin` can perform), RE-C010 and RE-C011 (`related` conditions), the permissions matrix of the docs site, its access sentences, the graph's "access" edges and `qa generate`. |
 | `templates` | `check` RE-C007 (emails without a template; without it, RE-C014 reports that they go unchecked), and the emails page of the docs site. `email_prefix` changes the template folder (default `email/`). |
 | `metadata` | `db init`, and `check` RE-C011 (indexes of `related` conditions) and RE-C012 (indexes of what lists filter and sort by). |
 | `worker` | `worker`, and the background jobs page of the docs. |
@@ -62,6 +62,7 @@ version = "1.0.0"
 | `paths` | Every command, to import your code. |
 | `source_url` | `docs generate` and `docs site`: links from each part to its line in the code. See [links to the code](docs-site.md#links-to-the-code). |
 | `i18n` | `i18n`, and the languages of the docs. See [translations](i18n.md). |
+| `qa` | `directory`: where `qa generate` writes the generated tests (default `tests/generated`). See [generated tests](qa.md). |
 | `asyncapi` | The title, version, servers and channels of the AsyncAPI document. Its `title` and `description` also open the home page of the docs. See [AsyncAPI](asyncapi.md). |
 
 ## Commands
@@ -187,6 +188,7 @@ clients from filtering by it.
 | `scaffold resource` | A new module with one resource, laid out like the reference module. | [Scaffolding](scaffold.md) |
 | `scaffold action`, `state-machine`, `hook`, `event`, `slot`, `reference`, `policy` | One part of an existing module, wired into its declaration. | [Scaffolding](scaffold.md) |
 | `scaffold consumer` | A typed consumer and its contract tests from another application's AsyncAPI document. | [Scaffolding](scaffold.md), [contracts](contracts.md) |
+| `qa generate` | Tests generated from the declarations, to commit: the permission matrix of every caller. `--check` fails when one is out of date. | [Generated tests](qa.md) |
 | `upgrade` | What changes for your application between two engine versions, with the lines it affects. `--fix` rewrites what can be rewritten; `--check` fails while something remains. | [Upgrading](upgrading.md) |
 
 ### Coding agents
@@ -216,6 +218,7 @@ out of date:
 resource-engine check
 resource-engine docs validate --strict
 resource-engine ai sync --check
+resource-engine qa generate --check
 resource-engine i18n extract --check
 resource-engine i18n status --strict
 resource-engine docs openapi --check published/openapi.json

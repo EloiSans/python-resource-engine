@@ -158,6 +158,7 @@ observability
 
 devtools
 scaffold
+qa
 ai
 docs-site
 dependencies

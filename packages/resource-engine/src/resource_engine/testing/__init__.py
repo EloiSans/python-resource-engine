@@ -13,6 +13,7 @@ from resource_engine.testing.memory import (
     RecordingEventPublisher,
     RecordingMessagePublisher,
 )
+from resource_engine.testing.permissions import PermissionMatrix, application_operations
 from resource_engine.testing.search import InMemorySearch
 from resource_engine.testing.storage import InMemoryBlobStore
 from resource_engine.testing.tracing import RecordedSpan, RecordingTracer
@@ -28,9 +29,11 @@ __all__ = [
     "InMemorySearch",
     "InMemoryStore",
     "InMemoryUnitOfWork",
+    "PermissionMatrix",
     "RecordedSpan",
     "RecordingEmailSender",
     "RecordingEventPublisher",
     "RecordingMessagePublisher",
     "RecordingTracer",
+    "application_operations",
 ]

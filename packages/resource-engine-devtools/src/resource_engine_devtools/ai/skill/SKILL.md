@@ -85,10 +85,15 @@ events, and hooks or handlers elsewhere that read or write it.
    resource-engine docs validate --strict
    pytest
    resource-engine ai sync --check       # skill and project context up to date
+   resource-engine qa generate --check   # generated tests (permission matrix) up to date
    ```
 
+   After changing roles, policies or operations, run `resource-engine qa
+   generate` and show the user the diff of `tests/generated/`: it is what the
+   change does to who may do what. Never edit generated files by hand.
+
    With the `resource-engine` MCP server configured (`resource-engine mcp`),
-   call its `check`, `docs_validate`, `explain_error` and `scaffold_*` tools
+   call its `check`, `docs_validate`, `qa_generate`, `explain_error` and `scaffold_*` tools
    instead of shell commands.
 
    Never add entries to `[tool.resource-engine.check.ignore]` yourself, and

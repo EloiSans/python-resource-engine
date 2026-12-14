@@ -6,6 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `qa generate`: tests generated from the declarations, to commit and never edit. The first kind, `permissions`, writes `tests/generated/test_permissions.py` with every caller's permission matrix (operations and fields) from `authz` and the seed `policies`, and tests the authorizer against it. `--check` fails in CI while a generated file is out of date; `--out`, `[tool.resource-engine.qa] directory` and `--type` choose where and what. The development MCP server offers it as `qa_generate` ([generated tests](https://eloisans.github.io/python-resource-engine/qa.html))
+- `check` RE-C004 lists the operations through `resource_engine.testing.application_operations`, the same list the generated tests use. Needs the next resource-engine release
+
 ## 0.1.7 (2026-12-14)
 
 - `upgrade` rule `request-validation-errors`: applications that mount the FastAPI routes are told that FastAPI's validation errors now answer as RE-E101 (`resource-engine-fastapi` 0.2.0)
