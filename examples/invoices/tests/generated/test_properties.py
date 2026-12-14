@@ -27,6 +27,7 @@ PROPERTIES = Properties(registry)
 EXPECTED = {
     "customers:create:valid": "ok",
     "customers:create:any": "ok",
+    "customers:update:valid": "ok",
     "customers:filter:country": "ok",
     "customers:filter:name": "ok",
     "customers:filter:tax_id": "ok",
@@ -43,6 +44,7 @@ EXPECTED = {
     "invoice_tags:filter:tag_id": "ok",
     "invoices:create:valid": "ok",
     "invoices:create:any": "ok",
+    "invoices:update:valid": "ok",
     "invoices:filter:status": "ok",
     "invoices:filter:delivery_status": "ok",
     "invoices:filter:customer": "ok",
@@ -59,10 +61,7 @@ EXPECTED = {
     "tags:sort:name": "ok",
 }
 
-NOT_CHECKED = {
-    "customers:update:valid": "update raised ValidationError: 1 validation error for CustomerRead for {'name': None}",
-    "invoices:update:valid": "update raised ValidationError: 1 validation error for InvoiceRead for {'customer': None}",
-}
+NOT_CHECKED = {}
 
 
 def test_the_properties():

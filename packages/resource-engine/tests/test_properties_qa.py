@@ -3,15 +3,18 @@ checked against what the declarations promise."""
 
 from __future__ import annotations
 
+import asyncio
 import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Any, Literal
 
+import pytest
 from hypothesis import given, settings
 from pydantic import BaseModel, ConfigDict, Field
 from resource_engine import Listing, Resource, ResourceRegistry, hook
 from resource_engine.domain import DomainError
+from resource_engine.errors import ValidationFailed
 from resource_engine.testing import Properties, any_inputs, from_json_schema, valid_inputs
 from statemachine import State, StateMachine
 
@@ -176,3 +179,31 @@ class Wrong(OrderResource):
 def test_a_state_the_machine_does_not_declare_is_a_counterexample():
     outcome = Properties(registry(Wrong)).check("orders:events:status")
     assert outcome == "reopen from sent ended in done, not draft"
+
+
+class LoosePatch(BaseModel):
+    title: str | None = None  # optional to send, not to hold
+
+
+class Loose(OrderResource):
+    """Orders whose update schema accepts a null title."""
+
+    schemas = {"create": OrderIn, "update": LoosePatch, "read": OrderOut}
+
+
+def test_an_update_that_leaves_a_sent_field_unreadable_is_invalid_input():
+    from resource_engine.testing.lifecycle import default_manager
+
+    reg = registry(Loose)
+
+    async def scenario():
+        manager = default_manager(reg)
+        order = await manager.create("orders", {"title": "Tea", "amount": 3, "kind": "small"})
+        with pytest.raises(ValidationFailed) as caught:
+            await manager.update("orders", order.id, {"title": None})
+        assert caught.value.code == "RE-E101"
+        assert [e["loc"] for e in caught.value.details] == [("title",)]
+        assert (await manager.get("orders", order.id)).title == "Tea"  # nothing written
+
+    asyncio.run(scenario())
+    assert Properties(reg, examples=10).check("orders:update:valid") == "ok"

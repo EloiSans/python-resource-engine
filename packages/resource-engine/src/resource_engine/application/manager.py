@@ -316,6 +316,24 @@ class ResourceManager:
                 ) from exc
         await hooks.run(HookPoint.AFTER_VALIDATE, ctx, None)
 
+    def _readable_after(self, ctx: OperationContext, entity: Any, sent: Mapping[str, Any]) -> None:
+        """Refuse an update that leaves a field the caller sent unreadable (a
+        ``null`` the update schema accepts and the read schema doesn't), as
+        invalid input (RE-E101) rather than a failure after the write. Errors
+        on fields the caller did not send are the application's: left alone."""
+        try:
+            self._to_read(ctx, entity)
+        except ValidationError as exc:
+            errors = exc.errors(include_url=False, include_context=False)
+            theirs = [e for e in errors if e["loc"] and e["loc"][0] in sent]
+            if theirs:
+                raise ValidationFailed(
+                    f"Invalid input for {ctx.resource.name}.{ctx.operation}",
+                    hint="The record would not be valid with these values; "
+                    "check `details` for the offending fields.",
+                    details=theirs,
+                ) from exc
+
     async def _load(self, ctx: OperationContext) -> Any:
         records = self.records
         cached = records is not None and (
@@ -2101,6 +2119,7 @@ class ResourceManager:
             sent = ctx.data.model_dump(exclude_unset=True)
             before = {k: getattr(entity, k, None) for k in sent}
             definition.resource_cls.apply_update(entity, ctx.data, ctx)
+            self._readable_after(ctx, entity, sent)
             changes = {
                 k: (old, getattr(entity, k, None))
                 for k, old in before.items()

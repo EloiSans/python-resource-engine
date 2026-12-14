@@ -226,12 +226,12 @@ and the command prints it:
 
 ```text
 tests/generated/test_properties.py: written
-  does not hold: customers:update:valid: update raised ValidationError: 1 validation error for CustomerRead for {'name': None}
+  does not hold: orders:create:valid: create raised KeyError: 'rate' for {'title': '00', 'amount': 501, 'kind': 'small'}
 ```
 
-Here the update schema accepts `null` for a field the read schema requires,
-so the record can't be read back. Most entries are bugs like this one: fix
-them and generate again.
+Here a hook looks up a rate that doesn't exist for amounts over 500: a
+client would get a 500. Hypothesis shrank the input to the smallest amount
+that fails. Most entries are bugs like this one: fix them and generate again.
 
 ### Strategies
 
