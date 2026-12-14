@@ -56,8 +56,8 @@
         </aside>
         <h2>
             <span class="text">484 statements &nbsp;</span>
-            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">455<span class="text"> run</span></button>
-            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">29<span class="text"> missing</span></button>
+            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">458<span class="text"> run</span></button>
+            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">26<span class="text"> missing</span></button>
             <button type="button" class="exc show_exc button_toggle_exc" value="exc" data-shortcut="x" title="Toggle lines excluded">0<span class="text"> excluded</span></button>
             <button type="button" class="par run show_par button_toggle_par" value="par" data-shortcut="p" title="Toggle lines partially run">26<span class="text"> partial</span></button>
         </h2>
@@ -66,8 +66,8 @@
             <a id="indexLink" class="nav" href="index.html">&Hat; index</a> &nbsp; &nbsp;
             <a id="nextFileLink" class="nav" href="z_d181ba68638b0e86_ws_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
-            <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-12-13 19:45 +0000
+            <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
+            created at 2026-12-14 12:41 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -194,8 +194,8 @@
     <p class="pln"><span class="n"><a id="t110" href="#t110">110</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t111" href="#t111">111</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t112" href="#t112">112</a></span><span class="t"><span class="key">def</span> <span class="nam">_literal_string</span><span class="op">(</span><span class="nam">node</span><span class="op">:</span> <span class="nam">Any</span><span class="op">,</span> <span class="nam">_variables</span><span class="op">:</span> <span class="nam">Any</span> <span class="op">=</span> <span class="key">None</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">Any</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t113" href="#t113">113</a></span><span class="t">    <span class="key">if</span> <span class="nam">isinstance</span><span class="op">(</span><span class="nam">node</span><span class="op">,</span> <span class="nam">StringValueNode</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t114" href="#t114">114</a></span><span class="t">        <span class="key">return</span> <span class="nam">node</span><span class="op">.</span><span class="nam">value</span>&nbsp;</span><span class="r"></span></p>
+    <p class="par run show_par"><span class="n"><a id="t113" href="#t113">113</a></span><span class="t">    <span class="key">if</span> <span class="nam">isinstance</span><span class="op">(</span><span class="nam">node</span><span class="op">,</span> <span class="nam">StringValueNode</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"><span class="annotate short">113&#x202F;&#x219B;&#x202F;115</span><span class="annotate long">line 113 didn't jump to line 115 because the condition on line 113 was always true</span></span></p>
+    <p class="run"><span class="n"><a id="t114" href="#t114">114</a></span><span class="t">        <span class="key">return</span> <span class="nam">node</span><span class="op">.</span><span class="nam">value</span>&nbsp;</span><span class="r"></span></p>
     <p class="mis show_mis"><span class="n"><a id="t115" href="#t115">115</a></span><span class="t">    <span class="key">return</span> <span class="nam">value_from_ast_untyped</span><span class="op">(</span><span class="nam">node</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t116" href="#t116">116</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t117" href="#t117">117</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
@@ -862,10 +862,10 @@
     <p class="run run2"><span class="n"><a id="t778" href="#t778">778</a></span><span class="t">                <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t779" href="#t779">779</a></span><span class="t">                <span class="key">if</span> <span class="nam">action</span><span class="op">.</span><span class="nam">output_schema</span> <span class="key">is</span> <span class="key">not</span> <span class="key">None</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t780" href="#t780">780</a></span><span class="t">                    <span class="nam">result</span><span class="op">:</span> <span class="nam">Any</span> <span class="op">=</span> <span class="nam">self</span><span class="op">.</span><span class="nam">graphql_type</span><span class="op">(</span><span class="nam">action</span><span class="op">.</span><span class="nam">output_schema</span><span class="op">,</span> <span class="nam">input</span><span class="op">=</span><span class="key">False</span><span class="op">,</span> <span class="nam">hint</span><span class="op">=</span><span class="str">&quot;out&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p class="par run show_par"><span class="n"><a id="t781" href="#t781">781</a></span><span class="t">                <span class="key">elif</span> <span class="nam">action</span><span class="op">.</span><span class="nam">instance</span><span class="op">:</span>&nbsp;</span><span class="r"><span class="annotate short">781&#x202F;&#x219B;&#x202F;784</span><span class="annotate long">line 781 didn't jump to line 784 because the condition on line 781 was always true</span></span></p>
+    <p class="run"><span class="n"><a id="t781" href="#t781">781</a></span><span class="t">                <span class="key">elif</span> <span class="nam">action</span><span class="op">.</span><span class="nam">returns_record</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t782" href="#t782">782</a></span><span class="t">                    <span class="nam">result</span> <span class="op">=</span> <span class="nam">r</span><span class="op">.</span><span class="nam">type</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t783" href="#t783">783</a></span><span class="t">                <span class="key">else</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t784" href="#t784">784</a></span><span class="t">                    <span class="nam">result</span> <span class="op">=</span> <span class="nam">JSONScalar</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t784" href="#t784">784</a></span><span class="t">                    <span class="nam">result</span> <span class="op">=</span> <span class="nam">JSONScalar</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t785" href="#t785">785</a></span><span class="t">                <span class="nam">add</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t786" href="#t786">786</a></span><span class="t">                    <span class="fst">f&quot;</span><span class="op">{</span><span class="nam">camel</span><span class="op">(</span><span class="nam">action</span><span class="op">.</span><span class="nam">name</span><span class="op">)</span><span class="op">}</span><span class="op">{</span><span class="nam">type_name</span><span class="op">}</span><span class="fst">&quot;</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t787" href="#t787">787</a></span><span class="t">                    <span class="nam">GraphQLField</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
@@ -1146,8 +1146,8 @@
             <a class="nav" href="index.html">&Hat; index</a> &nbsp; &nbsp;
             <a class="nav" href="z_d181ba68638b0e86_ws_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
-            <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-12-13 19:45 +0000
+            <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
+            created at 2026-12-14 12:41 +0000
         </p>
     </div>
 </footer>
