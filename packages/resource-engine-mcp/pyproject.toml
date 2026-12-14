@@ -18,7 +18,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Typing :: Typed",
 ]
-dependencies = ["resource-engine>=0.1.0.dev0,<0.2", "mcp>=2.3,<3"]
+dependencies = ["resource-engine>=0.1.7,<0.2", "mcp>=2.3,<3"]
 
 [project.urls]
 Homepage = "https://github.com/EloiSans/python-resource-engine"

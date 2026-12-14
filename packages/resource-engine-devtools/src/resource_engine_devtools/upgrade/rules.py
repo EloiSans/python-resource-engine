@@ -156,4 +156,19 @@ RULES: list[Rule] = [
         doc="api-keys.html",
         detect=_api_keys,
     ),
+    Review(
+        id="request-validation-errors",
+        package="resource-engine-fastapi",
+        version="0.2.0",
+        summary=(
+            "FastAPI's own validation errors (body, path, query) answer like the engine's: "
+            '422 {"error": {"code": "RE-E101", "details": [...]}} instead of {"detail": [...]}. '
+            "Clients that read detail on a 422 read error.details instead."
+        ),
+        doc="errors.html",
+        uses=(
+            "resource_engine_fastapi:mount_resources",
+            "resource_engine_fastapi:install_exception_handlers",
+        ),
+    ),
 ]

@@ -6,7 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
-- FastAPI's own validation errors (`RequestValidationError`: body, path, query) answer like the engine's: 422 `{"error": {"code": "RE-E101", "details": [...]}}` with `type`, `loc`, `msg` and `input`, instead of FastAPI's `{"detail": [...]}`. A body field's `loc` starts at the field, as the engine's does. `request_validation_details` converts them
+## 0.2.0 (2026-12-14)
+
+- **Breaking:** FastAPI's own validation errors (`RequestValidationError`: body, path, query) answer like the engine's: 422 `{"error": {"code": "RE-E101", "details": [...]}}` with `type`, `loc`, `msg` and `input`, instead of FastAPI's `{"detail": [...]}`. A body field's `loc` starts at the field, as the engine's does. `request_validation_details` converts them. Clients that read `detail` on a 422 read `error.details` instead, as they already did for the engine's own validation errors (`resource-engine upgrade` lists the applications affected)
 - Fixed: a 404 on a record with a UUID id answered 500
 - Actions with `load_permission = None` document no record as their answer
 - Needs `resource-engine` 0.1.7 or later

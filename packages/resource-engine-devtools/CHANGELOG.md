@@ -6,6 +6,10 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.1.7 (2026-12-14)
+
+- `upgrade` rule `request-validation-errors`: applications that mount the FastAPI routes are told that FastAPI's validation errors now answer as RE-E101 (`resource-engine-fastapi` 0.2.0)
+
 ## 0.1.6 (2026-12-11)
 
 - `check` reports `ctx.repository("x")` calls in hooks and actions (and the functions they call) whose name no registered resource has, reads included (RE-C013): the engine only failed when the call ran

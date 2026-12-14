@@ -325,6 +325,17 @@ def test_the_api_keys_columns_rule(tmp_path):
     assert not any(f.manual for f in upgrade(without, versions, rules=[rule]))
 
 
+def test_the_request_validation_errors_rule(tmp_path):
+    """Applications that mount the FastAPI routes are told about the new 422 body."""
+    rule = next(r for r in RULES if r.id == "request-validation-errors")
+    versions = {"resource-engine-fastapi": ("0.1.5", "0.2.0")}
+    app = "from resource_engine_fastapi import mount_resources\n"
+    [finding] = upgrade(_project(tmp_path, {"app.py": app}), versions, rules=[rule])
+    assert [(x.file, x.line) for x in finding.manual] == [("app.py", 1)]
+    other = _project(tmp_path / "other", {"app.py": "x = 1\n"})
+    assert not any(f.manual for f in upgrade(other, versions, rules=[rule]))
+
+
 # ------------------------------------------------------------------ the rules
 
 
@@ -382,5 +393,6 @@ def test_the_command_without_a_version(tmp_path, monkeypatch, capsys):
     assert main(["upgrade", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["skipped"] == [
         "resource-engine: no --from and no version in pyproject.toml",
+        "resource-engine-fastapi: no --from and no version in pyproject.toml",
         "resource-engine-sqlalchemy: no --from and no version in pyproject.toml",
     ]
