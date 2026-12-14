@@ -85,7 +85,7 @@ events, and hooks or handlers elsewhere that read or write it.
    resource-engine docs validate --strict
    pytest
    resource-engine ai sync --check       # skill and project context up to date
-   resource-engine qa generate --check   # generated tests (permissions, lifecycle) up to date
+   resource-engine qa generate --check   # generated tests up to date
    ```
 
    After changing resources, state machines, roles or policies, run
@@ -93,7 +93,9 @@ events, and hooks or handlers elsewhere that read or write it.
    `tests/generated/`: it is what the change does. Never edit generated files
    by hand. Scenarios it reports as not checked need valid data
    (`[tool.resource-engine.qa] samples`), services (`manager`) or a fix: say
-   which, and ask before adding samples that state a business rule.
+   which, and ask before adding samples that state a business rule. A
+   property that does not hold is usually a bug (a 500 for some input): fix
+   it and generate again.
 
    With the `resource-engine` MCP server configured (`resource-engine mcp`),
    call its `check`, `docs_validate`, `qa_generate`, `explain_error` and `scaffold_*` tools

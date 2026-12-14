@@ -74,7 +74,7 @@ async def test_tools_run_against_the_code_as_it_is_now(tmp_path):
         qa = await client.call_tool("qa_generate", {"check": True})
         assert qa.structured_content["exit_code"] == 1  # the lifecycle test is new
         statuses = {f["type"]: f["status"] for f in qa.structured_content["output"]["files"]}
-        assert statuses == {"permissions": "skipped", "lifecycle": "new"}  # no authz
+        assert statuses == {"permissions": "skipped", "lifecycle": "new", "properties": "new"}
         no_schema = await client.call_tool("graphql", {})  # no [tool.resource-engine] graphql
         assert no_schema.structured_content["exit_code"] == 2
         no_app = await client.call_tool("typescript_client", {})  # no [tool.resource-engine] app

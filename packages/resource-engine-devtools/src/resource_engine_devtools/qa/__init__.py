@@ -8,20 +8,23 @@ up as a diff to review. See docs/qa.md.
 
 - ``permissions``: the permission matrix (``qa/permissions.py``);
 - ``lifecycle``: create, read, update, delete and every transition, as declared
-  (``qa/lifecycle.py``).
+  (``qa/lifecycle.py``);
+- ``properties``: inputs drawn from the schemas with Hypothesis, against what
+  the declarations promise (``qa/properties.py``).
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from resource_engine_devtools.qa import lifecycle, permissions
+from resource_engine_devtools.qa import lifecycle, permissions, properties
 from resource_engine_devtools.qa.render import Skipped
 
-GENERATORS = {"permissions": permissions, "lifecycle": lifecycle}
+GENERATORS = {"permissions": permissions, "lifecycle": lifecycle, "properties": properties}
 
 
 @dataclass(frozen=True)
@@ -60,13 +63,24 @@ async def generate(
     """The test modules of ``kinds`` for the application ``config``
     (``[tool.resource-engine]``) describes, in ``directory``."""
     out = []
-    for kind in kinds:
-        generator = GENERATORS[kind]
-        path = directory / generator.FILENAME
-        try:
-            source = await generator.generate(config, registry_spec=registry_spec)
-        except Skipped as exc:
-            out.append(Generated(kind, path, "", skipped=str(exc)))
-            continue
-        out.append(Generated(kind, path, source.text, notes=tuple(source.notes)))
+    quiet = logging.getLogger("resource_engine")
+    level = quiet.level
+    quiet.setLevel(logging.CRITICAL)  # failures the scenarios provoke are the report
+    try:
+        for kind in kinds:
+            out.append(await _one(kind, config, directory, registry_spec))
+    finally:
+        quiet.setLevel(level)
     return out
+
+
+async def _one(
+    kind: str, config: Mapping[str, Any], directory: Path, registry_spec: str | None
+) -> Generated:
+    generator = GENERATORS[kind]
+    path = directory / generator.FILENAME
+    try:
+        source = await generator.generate(config, registry_spec=registry_spec)
+    except Skipped as exc:
+        return Generated(kind, path, "", skipped=str(exc))
+    return Generated(kind, path, source.text, notes=tuple(source.notes))

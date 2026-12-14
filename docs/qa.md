@@ -2,7 +2,8 @@
 
 Your declarations already say a lot about how the application should behave:
 who may perform each operation, which fields each caller may see, what a
-record needs to be created, which transitions each state allows.
+record needs to be created, which transitions each state allows, which
+inputs are valid.
 `resource-engine qa generate` turns them into pytest modules. You commit them
 next to your own tests, and they fail when the behaviour stops matching what
 was committed.
@@ -24,7 +25,7 @@ guess a business rule. What they can't decide, they mark for your own tests.
 | Option | Default |
 |---|---|
 | `--out DIR` | `[tool.resource-engine.qa] directory`, else `tests/generated` |
-| `--type KIND` | every kind: `permissions`, `lifecycle` (repeatable) |
+| `--type KIND` | every kind: `permissions`, `lifecycle`, `properties` (repeatable) |
 | `--check` | write nothing; exit with 1 when a file is new or changed |
 | `--json` | one JSON document: each file's `type`, `path`, `status` and `notes` |
 
@@ -192,6 +193,68 @@ await lifecycle.run("invoices:refuse:submit:from:paid")  # "RE-E201"
 
 `run` answers `ok`, the error code the scenario ended with, or what went
 wrong (`ends in 'draft', not 'sent'`).
+
+## Properties
+
+`tests/generated/test_properties.py` checks what must hold for *any* input
+the schemas allow, not only for one sample. [Hypothesis](https://hypothesis.readthedocs.io)
+draws the inputs and shrinks a failure to its smallest example.
+
+| Property | What must hold |
+|---|---|
+| `invoices:create:valid` | Any input the create schema accepts ends with the record (read back) or a refusal: an engine error or a `DomainError`. |
+| `invoices:create:any` | The same for any JSON values under the schema's field names, most of them wrong. |
+| `invoices:update:valid` | The same for updates of an existing record. |
+| `invoices:filter:customer` | For each `filterable` field, filtering by a record's value returns that record and only records with that value. |
+| `invoices:sort:amount` | For each `sortable` field, a list is in order, both ways. |
+| `invoices:events:approval` | Any sequence of events follows the state machine. An event with a transition from the current state reaches its target or is refused by a rule (a guard, a missing document). An event without one is refused (RE-E201). |
+
+Any other exception is a counterexample: a client would get a 500 where the
+declarations promise an answer.
+
+The runs are deterministic (`derandomize`), so the file and its tests give
+the same answer every time. Each property tries 20 inputs; set
+`[tool.resource-engine.qa] examples` for more. `samples` and `manager` work
+as for the lifecycle. It needs Hypothesis, through the core's `testing` extra:
+
+```bash
+pip install 'resource-engine[testing]'
+```
+
+A property that doesn't hold goes into `NOT_CHECKED` with the counterexample,
+and the command prints it:
+
+```text
+tests/generated/test_properties.py: written
+  does not hold: customers:update:valid: update raised ValidationError: 1 validation error for CustomerRead for {'name': None}
+```
+
+Here the update schema accepts `null` for a field the read schema requires,
+so the record can't be read back. Most entries are bugs like this one: fix
+them and generate again.
+
+### Strategies
+
+The strategies are public, for your own property tests:
+
+```python
+from hypothesis import given
+from resource_engine.testing import any_inputs, from_json_schema, valid_inputs
+
+
+@given(valid_inputs(InvoiceCreate))
+def test_totals(data): ...
+```
+
+- `from_json_schema(schema)`: values that meet a JSON Schema as Pydantic writes
+  it (types, bounds, lengths, formats, patterns, enums, required and optional
+  properties).
+- `valid_inputs(Model)`: dicts the model accepts.
+- `any_inputs(Model)`: dicts with the model's field names and any JSON values.
+
+`Properties(registry, samples=..., manager=..., examples=20)` has
+`properties()` and `check(name)` (`ok` or the counterexample). `check` runs
+its own event loops, so call it from synchronous tests.
 
 ## For coding agents
 

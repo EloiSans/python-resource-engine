@@ -101,6 +101,7 @@ def test_the_generated_test_holds_the_matrix_and_passes(app, tmp_path, capsys):
     assert capsys.readouterr().out.splitlines() == [
         "tests/generated/test_permissions.py: written",
         "tests/generated/test_lifecycle.py: written",
+        "tests/generated/test_properties.py: written",
     ]
     namespace = _load(path)
     assert list(namespace["OPERATIONS"]) == [
@@ -136,6 +137,7 @@ def test_a_changed_policy_fails_the_test_and_the_check(app, tmp_path, capsys):
     assert report["files"] == [
         {"type": "permissions", "path": "tests/generated/test_permissions.py", "status": "changed"},
         {"type": "lifecycle", "path": "tests/generated/test_lifecycle.py", "status": "unchanged"},
+        {"type": "properties", "path": "tests/generated/test_properties.py", "status": "unchanged"},
     ]
 
     assert main(["qa", "generate"]) == 0
@@ -151,7 +153,8 @@ def test_without_authz_the_permissions_are_skipped(app, tmp_path, capsys):
     assert main(["qa", "generate"]) == 0
     assert "permissions: skipped, no AuthzConfig" in capsys.readouterr().out
     assert sorted(p.name for p in (tmp_path / "tests" / "generated").iterdir()) == [
-        "test_lifecycle.py"
+        "test_lifecycle.py",
+        "test_properties.py",
     ]
 
 
@@ -220,3 +223,38 @@ def test_the_lifecycle_test_and_what_it_cannot_check(app, tmp_path, capsys):
         asyncio.run(_scenarios(namespace))
     finally:
         sys.modules.pop("qa_tickets_samples", None)
+
+
+@hook.before("create")
+def chokes_on_empty_titles(ctx):
+    if not ctx.entity.title:
+        raise IndexError("title")
+
+
+class ChokingTickets(TicketResource):
+    """Tickets whose hook fails on empty titles."""
+
+    name = "tickets"
+    hooks = [chokes_on_empty_titles]
+
+
+def test_the_property_test_and_what_does_not_hold(app, tmp_path, capsys):
+    with (tmp_path / "pyproject.toml").open("a") as f:
+        f.write("\n[tool.resource-engine.qa]\nexamples = 15\n")
+    assert main(["qa", "generate", "--type", "properties"]) == 0
+    path = tmp_path / "tests" / "generated" / "test_properties.py"
+    capsys.readouterr()
+    namespace = _load(path)
+    assert namespace["EXPECTED"] == {"tickets:create:valid": "ok", "tickets:create:any": "ok"}
+    assert "Properties(registry, examples=15)" in path.read_text()
+    namespace["test_the_properties"]()
+    for name in namespace["EXPECTED"]:
+        namespace["test_property"](name)
+
+    app.registry = registry(ChokingTickets)
+    assert main(["qa", "generate", "--type", "properties"]) == 0
+    out = capsys.readouterr().out
+    assert "  does not hold: tickets:create:valid: create raised IndexError: title for " in out
+    namespace = _load(path)
+    assert list(namespace["NOT_CHECKED"]) == ["tickets:create:valid"]
+    assert main(["qa", "generate", "--type", "properties", "--check"]) == 0

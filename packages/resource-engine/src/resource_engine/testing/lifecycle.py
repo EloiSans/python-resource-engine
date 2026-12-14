@@ -336,9 +336,18 @@ class _Run:
         data = self.payload(d) if "create" in d.schemas else {}
         return {k: v for k, v in data.items() if k in fields}
 
-    async def create(self, d: ResourceDefinition, depth: int = 0, **without: bool) -> Any:
-        data = self.payload(d)
+    async def create(
+        self,
+        d: ResourceDefinition,
+        depth: int = 0,
+        *,
+        data: Mapping[str, Any] | None = None,
+        without: tuple[str, ...] = (),
+    ) -> Any:
+        """A new record of ``d``: from ``data`` (default: the sample), with each
+        reference it holds pointing to a record created first."""
         given = self.lifecycle.samples.get(f"{d.name}:create") or {}
+        data = dict(self.payload(d) if data is None else data)
         for ref in d.references.values():
             if ref.field in data and ref.field not in given and depth < MAX_DEPTH:
                 target = self.lifecycle.registry.get(ref.target)
@@ -365,7 +374,7 @@ class _Run:
             case ["create"]:
                 return await self.created()
             case ["create", "without", field]:
-                await self.create(d, **{field: True})
+                await self.create(d, without=(field,))
                 return OK
             case ["update"]:
                 record = await self.create(d)

@@ -489,14 +489,18 @@ TOOLS = [
         "resource-engine qa generate: write the tests generated from the declarations "
         "(tests/generated/test_permissions.py: every caller's permission matrix from the "
         "system roles and seed policies; test_lifecycle.py: create, read, update, delete and "
-        "every transition as declared). Commit them; never edit them. output.files[].notes "
-        "lists lifecycle scenarios not checked: read them, they need samples, services or a "
-        "fix. With check, only report which files are out of date (exit_code 1). Run it after "
-        "changing declarations, then review the diff.",
+        "every transition as declared; test_properties.py: Hypothesis inputs against what the "
+        "declarations promise). Commit them; never edit them. output.files[].notes lists "
+        "scenarios not checked and properties that don't hold: read them, they need samples, "
+        "services or a fix. With check, only report which files are out of date "
+        "(exit_code 1). Run it after changing declarations, then review the diff.",
         _schema(
             {
                 "check": {"type": "boolean", "default": False},
-                "types": {**_STRINGS, "description": "Only these kinds (permissions, lifecycle)"},
+                "types": {
+                    **_STRINGS,
+                    "description": "Only these kinds (permissions, lifecycle, properties)",
+                },
             }
         ),
         _qa_generate,
