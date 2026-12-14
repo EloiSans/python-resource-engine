@@ -6,6 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- Actions with `load_permission = None` declare no record as their output
+- Needs `resource-engine` 0.1.7 or later
+
 - Over HTTP, refused tokens count against the `rate_limiter`'s `failed_auth` per address (429 past it), and the client address reaches the authenticator ([security](https://eloisans.github.io/python-resource-engine/security.html#mcp))
 - `http_app()` without an authenticator refuses a fixed `actor` unless `fixed_actor=True` (RE-E001): before, every caller acted as it. **Breaking** for such deployments
 - `http_app(security=)` applies a `SecurityConfig` to a standalone MCP app

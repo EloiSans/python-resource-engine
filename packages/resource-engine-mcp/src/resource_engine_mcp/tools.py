@@ -494,7 +494,7 @@ class _Builder:
                 self._id(schema)
             self._data(schema, action.input_schema, "Action input")
             self._tail(schema, write=True, versioned=action.instance)
-            returns = action.output_schema or (self.read if action.instance else None)
+            returns = action.output_schema or (self.read if action.returns_record else None)
             output, wrapped = _output(returns)
             tools.append(
                 self.tool(

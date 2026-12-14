@@ -266,6 +266,15 @@ class ActionDefinition:
     output_schema: type[BaseModel] | None
     instance: bool
     description: str | None
+    #: What the caller needs to see the record (``Action.load_permission``).
+    load_permission: str | None = "get"
+
+    @property
+    def returns_record(self) -> bool:
+        """Whether the action answers with the record's ``read`` schema: an
+        instance action without an ``output_schema`` whose caller may read the
+        record."""
+        return self.instance and self.output_schema is None and self.load_permission is not None
 
 
 @dataclass(frozen=True)
@@ -438,6 +447,12 @@ class ResourceDefinition:
             action_name = action_cls.action_name()
             if action_name in actions:
                 raise ConfigurationError(f"{owner}: duplicate action name {action_name!r}")
+            if action_cls.load_permission not in ("get", None):
+                raise ConfigurationError(
+                    f"{owner}: action {action_name!r} has load_permission "
+                    f"{action_cls.load_permission!r}",
+                    hint='Use "get" (the default) or None (the action\'s permission is enough).',
+                )
             actions[action_name] = ActionDefinition(
                 name=action_name,
                 action_cls=action_cls,
@@ -445,6 +460,7 @@ class ResourceDefinition:
                 output_schema=action_cls.output_schema,
                 instance=action_cls.instance,
                 description=inspect.getdoc(action_cls),
+                load_permission=action_cls.load_permission if action_cls.instance else None,
             )
 
         slots: dict[str, DocumentSlot] = {}

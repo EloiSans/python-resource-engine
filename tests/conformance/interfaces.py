@@ -39,7 +39,7 @@ class Call:
 
     op: str  # list, get, create, update, delete, transition, action, related
     resource: str
-    id: int | None = None
+    id: Any = None  # an int, or a UUID
     data: dict[str, Any] | None = None
     name: str | None = None  # transition event, action or relation
     filters: dict[str, Any] = field(default_factory=dict)
@@ -219,7 +219,7 @@ def _literal(value: Any) -> str:
         return "{" + ", ".join(f"{_camel(k)}: {_literal(v)}" for k, v in value.items()) + "}"
     if isinstance(value, list | tuple):
         return "[" + ", ".join(_literal(v) for v in value) + "]"
-    return json.dumps(value)
+    return json.dumps(value, default=str)  # UUIDs as text
 
 
 def _unwrap(gtype: Any) -> Any:
@@ -281,7 +281,7 @@ class GraphQL:
         if call.op == "get":
             return (
                 "query",
-                f"{_camel(call.resource.removesuffix('s'))}(id: {call.id})",
+                f"{_camel(call.resource.removesuffix('s'))}(id: {_literal(call.id)})",
                 f"{{ {one} }}",
             )
         if call.op == "related":
@@ -291,17 +291,20 @@ class GraphQL:
             gtype = self.schema.get_type(type_name)
             items = _unwrap(_unwrap(gtype.fields[relation].type).fields["items"].type)  # type: ignore[union-attr]
             inner = f"{relation} {{ total items {{ {' '.join(self._scalars(items))} }} }}"
-            head = f"{_camel(target.removesuffix('s'))}(id: {call.id})"
+            head = f"{_camel(target.removesuffix('s'))}(id: {_literal(call.id)})"
             return "query", head, f"{{ {inner} }}"
         data = f"data: {_literal(call.data)}" if call.data else None
         if call.op == "create":
             return "mutation", f"create{type_name}({data})", f"{{ {one} }}"
         if call.op == "update":
-            return "mutation", f"update{type_name}(id: {call.id}, {data})", f"{{ {one} }}"
+            return "mutation", f"update{type_name}(id: {_literal(call.id)}, {data})", f"{{ {one} }}"
         if call.op == "delete":
-            return "mutation", f"delete{type_name}(id: {call.id})", ""
-        args = ", ".join(a for a in (f"id: {call.id}", data) if a)
+            return "mutation", f"delete{type_name}(id: {_literal(call.id)})", ""
+        args = ", ".join(a for a in (f"id: {_literal(call.id)}", data) if a)
         name = _camel(call.name or "")
+        action = self.registry.get(call.resource).actions.get(call.name or "")
+        if call.op == "action" and action is not None and not action.returns_record:
+            return "mutation", f"{name}{type_name}({args})", ""  # a JSON result
         return "mutation", f"{name}{type_name}({args})", f"{{ {one} }}"
 
     def _filter(self, filters: dict[str, Any]) -> str:
@@ -351,7 +354,7 @@ class Mcp:
             return Answer(f"no tool {call.resource}_{suffix}")
         args: dict[str, Any] = {}
         if call.id is not None:
-            args["id"] = call.id
+            args["id"] = call.id if isinstance(call.id, int) else str(call.id)  # JSON
         if call.data is not None:
             args["data"] = call.data
         if call.filters:

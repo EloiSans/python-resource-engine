@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from pydantic import BaseModel
 
@@ -30,12 +30,20 @@ class Action:
             ``read`` schema is used for instance actions returning the entity.
         instance: ``True`` if the action targets one entity (``/{id}/actions/x``),
             ``False`` for collection-level actions (``/actions/x``).
+        load_permission: For instance actions, what the caller needs to see the
+            record before acting on it. ``"get"`` (the default): ``<resource>:get``
+            as well as ``<resource>:action:<name>``. ``None``: the action's
+            permission is enough. The action then never answers with the
+            record's ``read`` schema (without an ``output_schema`` it returns
+            what ``execute`` returns), and a refused caller who can't read the
+            record gets a 404, as if it didn't exist.
     """
 
     name: ClassVar[str | None] = None
     input_schema: ClassVar[type[BaseModel] | None] = None
     output_schema: ClassVar[type[BaseModel] | None] = None
     instance: ClassVar[bool] = True
+    load_permission: ClassVar[Literal["get"] | None] = "get"
 
     @classmethod
     def action_name(cls) -> str:

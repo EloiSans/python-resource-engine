@@ -489,29 +489,54 @@ class ResourceManager:
         raise error
 
     async def _gate_record(
-        self, ctx: OperationContext, action: str, entity: Any, *, input: Any = ...
+        self,
+        ctx: OperationContext,
+        action: str,
+        entity: Any,
+        *,
+        input: Any = ...,
+        needs_get: bool = True,
     ) -> None:
-        """Step 5b: the record must be visible (else 404) and the action allowed."""
+        """Step 5b: the record must be visible (else 404) and the action allowed.
+
+        ``needs_get=False`` (an action with ``load_permission=None``): the
+        action's permission is enough; a refused caller who can't read the
+        record either gets the 404, so the answer reveals nothing more."""
         if self.authorizer is None:
             return
-        if ctx.resource.enabled("get"):
-            visible = await self.authorizer.check(
-                ctx.actor, f"{ctx.resource.name}:get", resource=entity
+        if not needs_get:
+            try:
+                await self._gate(ctx, action, resource=entity, input=input)
+            except PermissionDenied:
+                if not await self._can_read(ctx, entity):
+                    raise self._not_found(ctx) from None
+                raise
+            return
+        if not await self._can_read(ctx, entity):
+            await self._audit_denied(
+                ctx,
+                action,
+                PermissionDenied("record not visible", details={"reason": "not visible"}),
             )
-            visible = await self._settle(ctx, visible)
-            if visible.allowed is not True:
-                error = EntityNotFound(
-                    f"{ctx.resource.name} {ctx.entity_id!r} does not exist",
-                    details={"resource": ctx.resource.name, "id": ctx.entity_id},
-                )
-                await self._audit_denied(
-                    ctx,
-                    action,
-                    PermissionDenied("record not visible", details={"reason": "not visible"}),
-                )
-                raise error
+            raise self._not_found(ctx)
         if action != "get":
             await self._gate(ctx, action, resource=entity, input=input)
+
+    async def _can_read(self, ctx: OperationContext, entity: Any) -> bool:
+        """Whether the caller may read ``entity`` (always, when ``get`` is off)."""
+        if self.authorizer is None or not ctx.resource.enabled("get"):
+            return True
+        permission = f"{ctx.resource.name}:get"
+        visible = await self.authorizer.check(ctx.actor, permission, resource=entity)
+        visible = await self._settle(ctx, visible)
+        return visible.allowed is True
+
+    @staticmethod
+    def _not_found(ctx: OperationContext) -> EntityNotFound:
+        return EntityNotFound(
+            f"{ctx.resource.name} {ctx.entity_id!r} does not exist",
+            details={"resource": ctx.resource.name, "id": ctx.entity_id},
+        )
 
     async def _scoped(self, ctx: OperationContext, query: ListQuery) -> ListQuery | None:
         """Row-level filter for ``list``; ``None`` when nothing is visible."""
@@ -2463,7 +2488,13 @@ class ResourceManager:
         async with self._transaction(ctx) as uow:
             if action_def.instance:
                 entity = await self._load(ctx)
-                await self._gate_record(ctx, f"action:{action}", entity, input=ctx.data)
+                await self._gate_record(
+                    ctx,
+                    f"action:{action}",
+                    entity,
+                    input=ctx.data,
+                    needs_get=action_def.load_permission is not None,
+                )
                 if definition.version_field:  # claim the version before the action writes
                     await self._check_version(ctx, entity)
                     ctx.entity = await self._write(ctx, entity)
@@ -2483,7 +2514,7 @@ class ResourceManager:
                     if isinstance(result, action_def.output_schema)
                     else action_def.output_schema.model_validate(result, from_attributes=True)
                 )
-            elif result is None and action_def.instance and "read" in definition.schemas:
+            elif result is None and action_def.returns_record and "read" in definition.schemas:
                 ctx.result = self._to_read(ctx, ctx.entity, await self._read_rules(ctx))
             else:
                 ctx.result = result

@@ -14,7 +14,19 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
+from pydantic_core import to_jsonable_python
+
 DOCS_BASE = "docs/errors.md"
+
+
+def _jsonable(value: Any) -> Any:
+    """``value`` ready for JSON on every transport: ids may be UUIDs, values
+    dates or decimals. What JSON can't hold becomes its text; bytes that are
+    not UTF-8, base64."""
+    try:
+        return to_jsonable_python(value, fallback=str)
+    except UnicodeDecodeError:
+        return to_jsonable_python(value, fallback=str, bytes_mode="base64")
 
 
 class ResourceEngineError(Exception):
@@ -53,14 +65,14 @@ class ResourceEngineError(Exception):
         return pgettext(self.code, TITLES.get(self.code, TITLES["RE-E000"]))
 
     def to_dict(self) -> dict[str, Any]:
-        """The error as JSON-ready data: code, title, message and hint."""
+        """The error as JSON-ready data: code, title, message, hint and details."""
         data: dict[str, Any] = {"code": self.code, "title": self.title, "message": self.message}
         if self.hint:
             data["hint"] = self.hint
         if self.doc:
             data["doc"] = self.doc
         if self.details is not None:
-            data["details"] = self.details
+            data["details"] = _jsonable(self.details)
         return data
 
 

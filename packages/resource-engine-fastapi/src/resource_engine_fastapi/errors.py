@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from resource_engine import DomainError, ResourceEngineError
 from resource_engine import errors as e
@@ -70,8 +71,30 @@ def status_for(exc: ResourceEngineError) -> int:
     return 500
 
 
+def request_validation_details(exc: RequestValidationError) -> list[dict[str, Any]]:
+    """FastAPI's validation errors in the engine's form (``type``, ``loc``,
+    ``msg``, ``input``, as ``ValidationFailed`` has them). A body field's
+    ``loc`` starts at the field, as the engine's does (``["amount"]``, not
+    ``["body", "amount"]``); other places keep theirs (``["query", "limit"]``,
+    ``["path", "entity_id"]``), and so does a body that isn't valid JSON."""
+    details: list[dict[str, Any]] = []
+    for error in exc.errors():
+        loc = list(error.get("loc", ()))
+        if len(loc) > 1 and loc[0] == "body" and error.get("type") != "json_invalid":
+            loc = loc[1:]
+        detail: dict[str, Any] = {"type": error.get("type"), "loc": loc, "msg": error.get("msg")}
+        if "input" in error:
+            detail["input"] = error["input"]
+        details.append(detail)
+    return details
+
+
 def install_exception_handlers(app: FastAPI) -> None:
     """Map engine and domain errors to JSON responses ``{"error": {...}}``.
+
+    FastAPI's own validation of the body, path and query
+    (``RequestValidationError``) answers like the engine's: 422 ``RE-E101``
+    with the fields in ``details`` (``request_validation_details``).
 
     5xx answers (engine failures, and any other exception as a 500 ``RE-E000``
     "Internal error") are reported (``resource_engine.reporting``)."""
@@ -98,6 +121,15 @@ def install_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(DomainError)
     async def _domain_error(request: Request, exc: DomainError) -> JSONResponse:
         return JSONResponse(status_code=422, content={"error": exc.to_dict()})
+
+    @app.exception_handler(RequestValidationError)
+    async def _request_invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
+        error = e.ValidationFailed(
+            "Invalid request",
+            hint="Check `details` for the offending fields.",
+            details=request_validation_details(exc),
+        )
+        return JSONResponse(status_code=422, content={"error": error.to_dict()})
 
     app.add_middleware(UnexpectedErrorMiddleware)
     app.add_middleware(RateLimitHeadersMiddleware)

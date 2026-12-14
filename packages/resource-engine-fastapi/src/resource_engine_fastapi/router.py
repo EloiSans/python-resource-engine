@@ -827,7 +827,7 @@ def build_resource_router(
             if action.instance
             else f"/actions/{action.name}"
         )
-        response_model = action.output_schema or (out if action.instance else None)
+        response_model = action.output_schema or (out if action.returns_record else None)
         router.add_api_route(
             path,
             make_action(),

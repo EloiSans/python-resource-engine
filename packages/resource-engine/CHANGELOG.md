@@ -6,6 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `Action.load_permission`: an instance action with `load_permission = None` needs only `<resource>:action:<name>`, not `<resource>:get` as well, to act on a record. It then never answers with the record's `read` schema, and a refused caller who can't read the record still gets RE-E102. The default (`"get"`) keeps today's rule. `ActionDefinition.returns_record` tells adapters whether an action answers with the record ([permissions](https://eloisans.github.io/python-resource-engine/permissions.html#actions-on-records))
+- Fixed: `ResourceEngineError.to_dict()` makes `details` JSON-ready (UUIDs, dates, decimals as text). A 404 on a record with a UUID id was a 500 over REST and GraphQL
+
 ## 0.1.6 (2026-12-11)
 
 - `SecurityConfig.graphql` (`GraphQLLimits`: depth, cost, aliases, fields, tokens, introspection) and `.websocket` (`WebSocketLimits`: init and idle timeouts, operations, connections in total and per caller, closing on token expiry) ([security](https://eloisans.github.io/python-resource-engine/security.html#graphql))

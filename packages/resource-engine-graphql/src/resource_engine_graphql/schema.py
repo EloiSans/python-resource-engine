@@ -778,7 +778,7 @@ class SchemaBuilder:
                 )
                 if action.output_schema is not None:
                     result: Any = self.graphql_type(action.output_schema, input=False, hint="out")
-                elif action.instance:
+                elif action.returns_record:
                     result = r.type
                 else:
                     result = JSONScalar

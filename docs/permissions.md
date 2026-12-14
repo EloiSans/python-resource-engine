@@ -62,6 +62,46 @@ way. An action marked `exact` (publishing events by hand) is granted only by a
 grant or policy naming it: no wildcard matches it, not even for `include_sensitive`
 roles.
 
+### Actions on records
+
+An operation on one record checks two things: that the caller may perform it,
+and that they may see the record. A record they can't see doesn't exist for
+them (404, RE-E102), so an answer never reveals it.
+
+| Operation | Permissions needed | Refused and can't read the record | Refused, can read it |
+|---|---|---|---|
+| `get` | `<resource>:get` | 404 RE-E102 | – |
+| `update`, `delete`, transitions | the operation's, and `<resource>:get` | 404 RE-E102 | 403 RE-E702 |
+| Instance action (default) | `<resource>:action:<name>`, and `<resource>:get` | 404 RE-E102 | 403 RE-E702 |
+| Instance action with `load_permission = None` | `<resource>:action:<name>` only | 404 RE-E102 | 403 RE-E702 |
+| Collection action | `<resource>:action:<name>` | – | 403 RE-E702 |
+
+`<resource>:get` is needed only while the resource enables `get`. Every check
+takes the record into account, so a policy's conditions apply to it.
+
+An action whose callers must act on a record without reading it declares
+`load_permission = None`. One example is marking a notice as read without
+seeing its management statistics:
+
+```python
+class MarkRead(Action):
+    """Marks the notice as read."""
+
+    load_permission = None  # notices:action:mark_read is enough
+
+    async def execute(self, ctx: OperationContext) -> None:
+        ctx.entity.read = True
+        await ctx.repository().update(ctx.entity)
+```
+
+Such an action never answers with the record. Without an `output_schema` it
+returns what `execute` returns (`null` for `None`), where other instance
+actions return the record's `read` schema. REST, GraphQL, MCP and the
+OpenAPI and GraphQL schemas reflect this. A caller it refuses who can't read
+the record still gets the 404. Without `load_permission = None`, removing
+`get` from the resource's operations is the only way to let such callers act,
+and it takes `get` away from everyone.
+
 ## Checking the gates
 
 Policies are data, so `resource-engine check` can't see the ones in your
@@ -396,6 +436,8 @@ The suite also pins what the answers must be:
 | Hidden fields can't be probed | Filtering or sorting by one, also through a related filter (`project.budget`), is refused with RE-E707 on every interface. |
 | Tenancy holds | Another organization's records, and rows a policy hides, don't exist (RE-E102). A reference to them is a bad reference (RE-E108). |
 | Permissions come first | Missing grants are refused before any record is read (RE-E702). A deny policy beats an allow. |
+| Actions need the right permissions | An instance action needs `<resource>:get` as well, unless it declares `load_permission = None`. Then its own permission is enough and it never answers with the record. A refused caller who can't read the record gets RE-E102 ([actions on records](#actions-on-records)). |
+| Any id type answers alike | Errors naming a UUID id (a 404 on a missing record) answer with their code on every interface, never a 500. |
 | Failing engines deny | A policy engine that is down or broken fails closed on every interface, with no data and the same code. |
 | Changes apply at once | A disabled policy stops granting on the next call, through every interface. |
 | Caches don't widen access | A record cached for one caller is still filtered for the next one. |
@@ -407,5 +449,6 @@ The suite also pins what the answers must be:
 
 The suite runs with the rest of the tests (the worker's tenancy in
 `examples/invoices/tests/test_invoices_tenancy_sql.py`). Its domain is in
-`tests/conformance/world.py`, and adding an interface means adding a client in
+`tests/conformance/world.py`; records with UUID ids and actions on records
+are in `test_records_conformance.py`. Adding an interface means adding a client in
 `interfaces.py` that answers a `Call` with an `Answer`.

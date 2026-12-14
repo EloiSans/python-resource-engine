@@ -189,7 +189,9 @@ Every error has the same body:
   code, `resource-engine i18n export` gives you the titles in every language.
 - **Validation errors** (422, `RE-E101`) carry Pydantic's list in `details`:
   `[{"loc": ["amount"], "msg": "...", "type": "decimal_parsing"}, ...]`. Map
-  `loc` to form fields.
+  `loc` to form fields. The body is the same whether the API's framework or
+  the engine finds the error; a wrong path or query parameter has its place
+  first (`["query", "limit"]`).
 - **Business rule errors** raised by the domain have their own codes, such as
   `INVOICE`. They are 422s with the same body.
 

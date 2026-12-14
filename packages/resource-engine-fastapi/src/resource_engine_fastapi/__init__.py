@@ -10,7 +10,11 @@ from resource_engine_fastapi.auth import (
 )
 from resource_engine_fastapi.docs import mount_docs
 from resource_engine_fastapi.email_events import mount_email_events
-from resource_engine_fastapi.errors import install_exception_handlers, status_for
+from resource_engine_fastapi.errors import (
+    install_exception_handlers,
+    request_validation_details,
+    status_for,
+)
 from resource_engine_fastapi.events import build_event_receiver, default_decoder
 from resource_engine_fastapi.explorer import mount_explorer
 from resource_engine_fastapi.i18n import LocaleMiddleware, install_locale
@@ -38,5 +42,6 @@ __all__ = [
     "mount_explorer",
     "mount_resources",
     "request_credentials",
+    "request_validation_details",
     "status_for",
 ]
