@@ -1245,6 +1245,7 @@ def cmd_qa_generate(args: argparse.Namespace) -> int:
             result.path.parent.mkdir(parents=True, exist_ok=True)
             result.path.write_text(result.source, encoding="utf-8")
         lines.append(f"{result.path}: {'unchanged' if status == 'unchanged' else 'written'}")
+        lines += [f"  {note}" for note in result.notes]
     _emit(args, {"files": data}, "\n".join(lines))
     return 0
 
@@ -1580,7 +1581,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--type",
         action="append",
-        choices=["permissions"],
+        choices=["permissions", "lifecycle"],
         help="only this kind of test (repeatable; default: all)",
     )
     p.add_argument(

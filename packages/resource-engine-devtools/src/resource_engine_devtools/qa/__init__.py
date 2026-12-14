@@ -6,19 +6,22 @@ are regenerated, never edited, and ``resource-engine qa generate --check``
 fails in CI while one is out of date, so a change in the declarations shows
 up as a diff to review. See docs/qa.md.
 
-- ``permissions``: the permission matrix (``qa/permissions.py``).
+- ``permissions``: the permission matrix (``qa/permissions.py``);
+- ``lifecycle``: create, read, update, delete and every transition, as declared
+  (``qa/lifecycle.py``).
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from resource_engine_devtools.qa import permissions
+from resource_engine_devtools.qa import lifecycle, permissions
+from resource_engine_devtools.qa.render import Skipped
 
-GENERATORS = {"permissions": permissions}
+GENERATORS = {"permissions": permissions, "lifecycle": lifecycle}
 
 
 @dataclass(frozen=True)
@@ -30,6 +33,8 @@ class Generated:
     path: Path
     source: str
     skipped: str | None = None
+    #: What the command reports about the file (scenarios not checked...).
+    notes: Sequence[str] = field(default_factory=tuple)
 
     def status(self) -> str:
         """``written``-to-be state: ``skipped``, ``new``, ``changed`` or ``unchanged``."""
@@ -44,6 +49,8 @@ class Generated:
         out: dict[str, Any] = {"type": self.kind, "path": str(self.path), "status": self.status()}
         if self.skipped:
             out["skipped"] = self.skipped
+        if self.notes:
+            out["notes"] = list(self.notes)
         return out
 
 
@@ -58,8 +65,8 @@ async def generate(
         path = directory / generator.FILENAME
         try:
             source = await generator.generate(config, registry_spec=registry_spec)
-        except generator.Skipped as exc:
+        except Skipped as exc:
             out.append(Generated(kind, path, "", skipped=str(exc)))
             continue
-        out.append(Generated(kind, path, source))
+        out.append(Generated(kind, path, source.text, notes=tuple(source.notes)))
     return out

@@ -119,7 +119,7 @@ same command:
 | `inspect` | Resolved definitions as JSON, all or one resource |
 | `graph` | The [dependency graph](dependencies.md), or with `around` what a resource uses and what uses it |
 | `check` | Architecture, hook/effect, gate and event lints (RE-C001…C006) |
-| `qa_generate` | Writes the [generated tests](qa.md) (the permission matrix), or with `check` reports which are out of date |
+| `qa_generate` | Writes the [generated tests](qa.md) (permission matrix, lifecycle scenarios) and lists the scenarios not checked, or with `check` reports which files are out of date |
 | `docs_validate` | Documentation rules (RE-D001…D011), strict by default; only the findings |
 | `asyncapi` | The AsyncAPI document, or with `check_against` the changes that would break consumers |
 | `graphql` | The GraphQL schema, or with `check_against` the changes that would break clients |

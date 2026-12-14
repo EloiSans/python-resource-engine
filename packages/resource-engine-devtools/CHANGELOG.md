@@ -6,6 +6,7 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `qa generate` writes `tests/generated/test_lifecycle.py` too: the lifecycle scenarios of every resource and state machine (`resource_engine.testing.Lifecycle`). Scenarios that don't end as declared when generated are listed as not checked, with what happened, never asserted. `[tool.resource-engine.qa] samples` and `manager` give valid inputs and services ([generated tests](https://eloisans.github.io/python-resource-engine/qa.html#lifecycle))
 - `qa generate`: tests generated from the declarations, to commit and never edit. The first kind, `permissions`, writes `tests/generated/test_permissions.py` with every caller's permission matrix (operations and fields) from `authz` and the seed `policies`, and tests the authorizer against it. `--check` fails in CI while a generated file is out of date; `--out`, `[tool.resource-engine.qa] directory` and `--type` choose where and what. The development MCP server offers it as `qa_generate` ([generated tests](https://eloisans.github.io/python-resource-engine/qa.html))
 - `check` RE-C004 lists the operations through `resource_engine.testing.application_operations`, the same list the generated tests use. Needs the next resource-engine release
 

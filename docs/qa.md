@@ -1,7 +1,8 @@
 # Generated tests
 
 Your declarations already say a lot about how the application should behave:
-who may perform each operation, which fields each caller may see.
+who may perform each operation, which fields each caller may see, what a
+record needs to be created, which transitions each state allows.
 `resource-engine qa generate` turns them into pytest modules. You commit them
 next to your own tests, and they fail when the behaviour stops matching what
 was committed.
@@ -23,9 +24,9 @@ guess a business rule. What they can't decide, they mark for your own tests.
 | Option | Default |
 |---|---|
 | `--out DIR` | `[tool.resource-engine.qa] directory`, else `tests/generated` |
-| `--type KIND` | every kind (repeatable) |
+| `--type KIND` | every kind: `permissions`, `lifecycle` (repeatable) |
 | `--check` | write nothing; exit with 1 when a file is new or changed |
-| `--json` | one JSON document: each file's `type`, `path` and `status` |
+| `--json` | one JSON document: each file's `type`, `path`, `status` and `notes` |
 
 A kind of test whose inputs the application doesn't configure is reported as
 `skipped`, with the reason, and doesn't fail `--check`.
@@ -108,8 +109,93 @@ await matrix.fields("role:viewer")  # {"invoices": {"hidden": ["notes"], ...}}
 matrix.principal("role:approver")  # the Principal that stands for the caller
 ```
 
+## Lifecycle
+
+`tests/generated/test_lifecycle.py` holds the scenarios your resources and
+state machines declare, each with the outcome the declarations imply:
+
+| Scenario | Expected |
+|---|---|
+| `invoices:create` | `ok`: created, read back, listed, in each machine's initial state |
+| `invoices:create:without:amount` | RE-E101, for each required field |
+| `invoices:get:unknown`, `update:unknown`, `delete:unknown` | RE-E102 |
+| `invoices:update`, `invoices:delete` | `ok`; a deleted record is gone |
+| `invoices:list:disabled` | RE-E003, for each operation the resource doesn't enable |
+| `invoices:transition:approve:from:pending` | `ok`: from a new record, along the shortest path to `pending`, `approve` ends in its target state |
+| `invoices:refuse:submit:from:paid` | RE-E201: from each state, an event it has no transition for |
+
+The scenarios run on a fresh manager over the in-memory adapters, as
+`system_principal("qa")`, so permissions don't apply (the permission matrix
+covers them). Records come from your create schemas: the required fields, with
+values that meet their declared constraints (lengths, bounds, formats, enums).
+References get a record created first. A transition gets its input schema's
+sample, and a small file in each slot it needs (`required_for`).
+
+### What is not checked
+
+The generator runs each scenario once. One that ends as declared becomes a
+test (`EXPECTED`). One that doesn't is listed in `NOT_CHECKED` with what
+happened, and the command prints it:
+
+```text
+$ resource-engine qa generate
+tests/generated/test_lifecycle.py: written
+  not checked: invoices:transition:send:from:unsent: expected ok, got RE-E201
+```
+
+A scenario is not checked for one of three reasons:
+
+- **A rule the schema doesn't show.** A hook or a domain rule refuses the
+  sample. For example, `amount` must be over 100, or a guard needs another
+  machine's state. Give valid inputs in `samples`.
+- **A service.** A hook needs something the default manager doesn't have.
+  Give a `manager`.
+- **A bug.** Read the list before accepting it.
+
+The generator never turns what happened into what is expected. A failure is
+listed, never asserted.
+
+```toml
+[tool.resource-engine.qa]
+samples = "invoices.tests.samples:SAMPLES"   # valid inputs, by action name
+manager = "invoices.tests.samples:build"     # registry -> ResourceManager
+```
+
+```python
+SAMPLES = {
+    "invoices:create": {"customer": "ACME", "amount": "120.00"},
+    "invoices:transition:reject": {"reason": "Wrong VAT"},
+    "invoices:update": {"notes": "Checked"},
+}
+
+
+def build(registry):
+    return ResourceManager(
+        registry,
+        InMemoryStore.from_registry(registry).unit_of_work,
+        services={"notifier": FakeNotifier()},
+    )
+```
+
+Samples state business rules, so write them yourself. A coding agent should
+ask before adding one.
+
+### In Python
+
+```python
+from resource_engine.testing import Lifecycle
+
+lifecycle = Lifecycle(registry, samples=SAMPLES, manager=build)
+lifecycle.scenarios()  # {"invoices:create": "ok", ...}
+await lifecycle.run("invoices:refuse:submit:from:paid")  # "RE-E201"
+```
+
+`run` answers `ok`, the error code the scenario ended with, or what went
+wrong (`ends in 'draft', not 'sent'`).
+
 ## For coding agents
 
 The development MCP server offers the command as `qa_generate` (`check`,
-`types`), so an agent can regenerate the tests after changing roles, policies
-or operations, and read which files changed. See [AI assistance](ai.md).
+`types`), so an agent can regenerate the tests after changing declarations,
+and read which files changed and which scenarios were not checked
+(`files[].notes`). See [AI assistance](ai.md).

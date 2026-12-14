@@ -11,8 +11,9 @@ from dataclasses import dataclass
 
 import pytest
 from pydantic import BaseModel, ConfigDict
-from resource_engine import Action, Resource, ResourceRegistry
+from resource_engine import Action, Resource, ResourceRegistry, hook
 from resource_engine.authz import AuthzConfig, SystemRole
+from resource_engine.domain import DomainError
 from resource_engine_devtools.cli import main
 
 
@@ -47,9 +48,9 @@ class TicketResource(Resource):
     actions = [Close]
 
 
-def registry():
+def registry(cls=TicketResource):
     registry = ResourceRegistry()
-    registry.register(TicketResource)
+    registry.register(cls)
     registry.register_authz()
     return registry
 
@@ -97,7 +98,10 @@ async def _run(namespace):
 def test_the_generated_test_holds_the_matrix_and_passes(app, tmp_path, capsys):
     assert main(["qa", "generate"]) == 0
     path = tmp_path / "tests" / "generated" / "test_permissions.py"
-    assert capsys.readouterr().out.strip() == f"{path.relative_to(tmp_path)}: written"
+    assert capsys.readouterr().out.splitlines() == [
+        "tests/generated/test_permissions.py: written",
+        "tests/generated/test_lifecycle.py: written",
+    ]
     namespace = _load(path)
     assert list(namespace["OPERATIONS"]) == [
         "role:admin",
@@ -130,7 +134,8 @@ def test_a_changed_policy_fails_the_test_and_the_check(app, tmp_path, capsys):
     report = json.loads(capsys.readouterr().out)
     assert report["up_to_date"] is False
     assert report["files"] == [
-        {"type": "permissions", "path": "tests/generated/test_permissions.py", "status": "changed"}
+        {"type": "permissions", "path": "tests/generated/test_permissions.py", "status": "changed"},
+        {"type": "lifecycle", "path": "tests/generated/test_lifecycle.py", "status": "unchanged"},
     ]
 
     assert main(["qa", "generate"]) == 0
@@ -141,9 +146,13 @@ def test_without_authz_the_permissions_are_skipped(app, tmp_path, capsys):
     (tmp_path / "pyproject.toml").write_text(
         '[tool.resource-engine]\nregistry = "qa_tickets_app:registry"\n'
     )
-    assert main(["qa", "generate", "--check"]) == 0
+    assert main(["qa", "generate", "--type", "permissions", "--check"]) == 0
     assert "permissions: skipped, no AuthzConfig" in capsys.readouterr().out
-    assert not (tmp_path / "tests").exists()
+    assert main(["qa", "generate"]) == 0
+    assert "permissions: skipped, no AuthzConfig" in capsys.readouterr().out
+    assert sorted(p.name for p in (tmp_path / "tests" / "generated").iterdir()) == [
+        "test_lifecycle.py"
+    ]
 
 
 def test_the_directory_comes_from_the_option_or_the_config(app, tmp_path):
@@ -153,3 +162,61 @@ def test_the_directory_comes_from_the_option_or_the_config(app, tmp_path):
         f.write('\n[tool.resource-engine.qa]\ndirectory = "qa_tests"\n')
     assert main(["qa", "generate", "--type", "permissions"]) == 0
     assert (tmp_path / "qa_tests" / "test_permissions.py").exists()
+
+
+async def _scenarios(namespace):
+    namespace["test_the_scenarios"]()
+    for scenario in namespace["EXPECTED"]:
+        await namespace["test_scenario"](scenario)
+
+
+@hook.before("create")
+def titles_start_with_z(ctx):
+    if not ctx.entity.title.startswith("Z"):
+        raise DomainError("titles start with Z")
+
+
+class PickyTickets(TicketResource):
+    """Tickets whose titles start with Z."""
+
+    name = "tickets"
+    hooks = [titles_start_with_z]
+
+
+def test_the_lifecycle_test_and_what_it_cannot_check(app, tmp_path, capsys):
+    assert main(["qa", "generate", "--type", "lifecycle"]) == 0
+    path = tmp_path / "tests" / "generated" / "test_lifecycle.py"
+    capsys.readouterr()
+    namespace = _load(path)
+    assert namespace["EXPECTED"] == {
+        "tickets:update:disabled": "RE-E003",
+        "tickets:delete:disabled": "RE-E003",
+        "tickets:get:unknown": "RE-E102",
+        "tickets:create": "ok",
+        "tickets:create:without:title": "RE-E101",
+    }
+    assert namespace["NOT_CHECKED"] == {}
+    asyncio.run(_scenarios(namespace))
+
+    app.registry = registry(PickyTickets)
+    try:
+        assert main(["qa", "generate", "--type", "lifecycle"]) == 0
+        out = capsys.readouterr().out
+        assert "  not checked: tickets:create: expected ok, got DomainError DOMAIN: titles" in out
+        namespace = _load(path)
+        assert "tickets:create" not in namespace["EXPECTED"]
+        asyncio.run(_scenarios(namespace))
+
+        module = type(sys)("qa_tickets_samples")
+        module.SAMPLES = {"tickets:create": {"title": "Zebra"}}
+        sys.modules["qa_tickets_samples"] = module
+        with (tmp_path / "pyproject.toml").open("a") as f:
+            f.write('\n[tool.resource-engine.qa]\nsamples = "qa_tickets_samples:SAMPLES"\n')
+        assert main(["qa", "generate", "--type", "lifecycle"]) == 0
+        namespace = _load(path)
+        assert namespace["EXPECTED"]["tickets:create"] == "ok"
+        assert namespace["NOT_CHECKED"] == {}
+        assert "from qa_tickets_samples import SAMPLES as samples" in path.read_text()
+        asyncio.run(_scenarios(namespace))
+    finally:
+        sys.modules.pop("qa_tickets_samples", None)

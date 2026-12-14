@@ -3,6 +3,7 @@
 from resource_engine.testing.activity import InMemoryActivityLog
 from resource_engine.testing.email import RecordingEmailSender
 from resource_engine.testing.engine import ConditionEngine
+from resource_engine.testing.lifecycle import Lifecycle
 from resource_engine.testing.memory import (
     InMemoryInbox,
     InMemoryLocks,
@@ -29,6 +30,7 @@ __all__ = [
     "InMemorySearch",
     "InMemoryStore",
     "InMemoryUnitOfWork",
+    "Lifecycle",
     "PermissionMatrix",
     "RecordedSpan",
     "RecordingEmailSender",
