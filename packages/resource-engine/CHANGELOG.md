@@ -6,6 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `EventConsuming` (`resource_engine.messaging`): the types the application's `EventRouter`s receive from other systems, with a dry run and running the consumer by hand. `catalogue()` lists each type under its real name with its consumer, description, payload schema and handlers. `validate` checks a payload exactly as `dispatch` does and answers the validated value or the `MessageRejected` error (RE-E406), running no handler (`consumers:check`). `run` hands a first delivery tagged `origin=console` to the application's `MessageProcessor` (or one a factory builds) and reports its outcome (ack, retry, dead letter), error and duration; it needs `run_consumers=True` and the exact `consumers:run` permission, and each run is audited with the payload's SHA-256 (`audit_payload="full"` or `"none"`). `register_explorer` adds both actions ([explorer](https://eloisans.github.io/python-resource-engine/explorer.html#consumed))
+- `EventRouter.register(..., description=...)` and `on(..., description=...)` describe a consumed type; `description_of(type)` gives it, else the handler's docstring, else the payload model's own. A parametrized generic (`Envelope[Order]`) has its generic's docstring, and pydantic's and other libraries' base class texts are never used (the AsyncAPI document showed pydantic's "Usage docs" for models without a docstring). The AsyncAPI document, the documentation site and the explorer use it ([typed payloads](https://eloisans.github.io/python-resource-engine/messaging.html#typed-payloads))
+
 ## 0.1.8 (2026-12-15)
 
 - `Lifecycle.payload(resource)` and `Lifecycle.record(manager, resource)`: valid create data, and a record created from it (references first), for contract tests' provider states. `sample(schema, defs)` is exported from `resource_engine.testing`

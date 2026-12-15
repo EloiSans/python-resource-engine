@@ -1071,3 +1071,27 @@ msgstr "els usuaris amb el rol {roles}"
 msgid "{who} with a `{related}` record on the record ({pairs})"
 msgstr "{who} amb un registre de `{related}` sobre el registre ({pairs})"
 
+
+msgid "Consumed events"
+msgstr "Esdeveniments consumits"
+
+msgid "consumed events"
+msgstr "esdeveniments consumits"
+
+msgid "Handled by"
+msgstr "Gestionat per"
+
+msgid "JSON schema of the data"
+msgstr "Esquema JSON de les dades"
+
+msgid "Message"
+msgstr "Missatge"
+
+msgid "Messages the application receives from other systems, by consumer: what each one is, the handlers that process it and the data it must carry. A message whose data doesn't fit is rejected without retries (dead letter)."
+msgstr "Missatges que l'aplicació rep d'altres sistemes, per consumidor: què és cadascun, els gestors que el processen i les dades que ha de portar. Un missatge amb dades que no encaixen es rebutja sense reintents (cua de lletres mortes)."
+
+msgid "Schema version"
+msgstr "Versió de l'esquema"
+
+msgid "Untyped: the handler reads the data as it comes."
+msgstr "Sense tipus: el gestor llegeix les dades tal com arriben."

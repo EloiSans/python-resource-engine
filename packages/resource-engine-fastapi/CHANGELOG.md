@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `mount_explorer(..., consume=EventConsuming(...))`: a `consumed` section with a `MSG` row per type the application's consumers receive from other systems, by consumer, under its real name, with its description, handlers and schema. A dry run validates a payload with the consumer's own rules, running no handler; "Run the consumer" hands it to the application's `MessageProcessor` and shows the outcome. Running needs `consumers:run` (exact) and `run_consumers=True`; without it the endpoint isn't mounted and the button isn't shown. Catalan and Spanish texts. Needs `resource-engine` 0.1.9 or later ([explorer](https://eloisans.github.io/python-resource-engine/explorer.html#consumed))
+
 ## 0.2.1 (2026-12-15)
 
 - `verify_pacts` and `PactVerification` (`resource_engine_fastapi.testing`) verify consumers' Pact files against an app served on a local port, a fresh one per interaction. Provider states `"<resource> <id> exists"` create the record from the samples; others take a handler (`states=`). A state without a handler, or one that fails, is reported at once. Extra `pact` (`pact-python`, `uvicorn`) ([consumer contracts](https://eloisans.github.io/python-resource-engine/qa.html#consumer-contracts-pact))

@@ -89,5 +89,7 @@ Els rols de sistema es defineixen al codi i no es poden modificar des del front-
 | `events:redrive` | ✓ |  |
 | `jobs:read` | ✓ |  |
 | `jobs:run` | ✓ |  |
+| `consumers:check` | ✓ |  |
+| `consumers:run` |  |  |
 | `events:publish:InvoiceTotalsRecalculated` |  |  |
 | `events:publish:PaymentOverdue` |  |  |

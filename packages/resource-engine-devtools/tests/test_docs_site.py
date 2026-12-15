@@ -363,3 +363,92 @@ def test_docs_site_strict_fails_on_an_untranslated_text(tmp_path, monkeypatch, c
     assert cli.main(args) == 0
     assert "1 texts not translated to es:\n  - Factures" in capsys.readouterr().err
     assert cli.main([*args, "--strict"]) == 1
+
+
+# ------------------------------------------------------------ consumed events
+
+
+class _Envelope[T](BaseModel):
+    data: T
+
+
+class _Order(BaseModel):
+    id: int
+    status: str
+
+
+class _Invoice(BaseModel):
+    id: int
+
+
+async def handle_order(envelope, payload):
+    """An order changed in the vendor's system."""
+
+
+async def handle_invoice(envelope, payload):
+    pass
+
+
+def _external():
+    from resource_engine.messaging import EventRouter
+
+    router = EventRouter(name="external", description="Messages from the vendor.")
+    router.register("vendor/orders/updated", handle_order, payload=_Envelope[_Order])
+    router.register(
+        "vendor/invoices/paid",
+        handle_invoice,
+        payload=_Envelope[_Invoice],
+        description="The vendor was paid.",
+    )
+    router.register("vendor/raw", handle_invoice)
+    return router
+
+
+def _consumed_site(**kw):
+    consumers = [_external()]
+    kw.setdefault("locales", ["en"])
+    return render_site(
+        introspect(registry, authz, consumers=consumers),
+        asyncapi=asyncapi_document(registry, consumers=consumers),
+        **kw,
+    )
+
+
+def test_consumed_types_have_their_own_page_under_their_real_names():
+    files = _consumed_site()
+    page = files["consumed-events.html"]
+    assert '<h1 id="consumed-events">Consumed events</h1>' in page
+    assert '<h2 id="external">external</h2>' in page and "Messages from the vendor." in page
+    # the real name in the text, a sanitized id only for the anchor
+    assert '<h3 id="vendor-orders-updated"><code>vendor/orders/updated</code></h3>' in page
+    assert 'href="#vendor-orders-updated"' in page
+    assert "An order changed in the vendor's system." in page
+    assert "The vendor was paid." in page
+    assert "Usage docs" not in page  # never pydantic's own text
+    assert f"<code>{__name__}.handle_order</code>" in page
+    assert "&quot;data&quot;" in page  # the payload's JSON schema
+    assert "Untyped" in page  # vendor/raw
+    assert 'href="consumed-events.html"' in files["index.html"]  # in the menu
+
+
+def test_the_published_events_page_lists_only_the_published_ones():
+    page = _consumed_site()["events.html"]
+    assert "vendor" not in page and "external" not in page
+    assert "InvoiceApproved" in page or "invoices" in page
+
+
+def test_the_consumed_page_is_translated():
+    page = _consumed_site(locales=["ca"])["consumed-events.html"]
+    assert "Esdeveniments consumits" in page and "Gestionat per" in page
+
+
+def test_docs_generate_writes_the_consumed_page_too():
+    from resource_engine_devtools.documentation.generators.markdown import render_markdown
+
+    with docs_locale("en"):
+        pages = render_markdown(introspect(registry, authz, consumers=[_external()]))
+    text = pages["consumed-events.md"]
+    assert (
+        "### `vendor/invoices/paid`" in text
+        and "[consumed events](consumed-events.md)" in (pages["index.md"])
+    )

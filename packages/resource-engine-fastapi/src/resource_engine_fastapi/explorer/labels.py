@@ -109,6 +109,7 @@ LABELS: dict[str, str] = {
     "verb_patch": "change",
     "verb_delete": "delete",
     "verb_pub": "publish an event",
+    "verb_msg": "a message from another system",
     "verb_sub": "watch events live",
     "verb_cron": "runs on a schedule",
     # the accordions of a resource
@@ -141,6 +142,31 @@ LABELS: dict[str, str] = {
     "message": "Message",
     "check_event": "the event",
     "check_consumer": "consumer",
+    # messages from other systems (MSG)
+    "consumed_section": "consumed",
+    "consumed_intro": (
+        "Messages the application receives from other systems, by consumer. A dry run "
+        "checks one with the consumer's own rules; running the consumer calls its handlers."
+    ),
+    "check_message": "Check without running",
+    "run_consumer": "Run the consumer",
+    "confirm_message": "Type the message's type to run the consumer",
+    "confirm_message_needed": "Type {type} in the confirmation field to run the consumer.",
+    "run_off": "Running consumers by hand is turned off in this application; dry runs work.",
+    "run_not_allowed": "Running the consumer needs the consumers:run permission.",
+    "consume_note": (
+        "A dry run validates the data like the consumer does, without calling any handler. "
+        "Running hands it to the application's message processor as a first delivery and "
+        "shows what it decided; nothing is sent to the broker. Each run is audited."
+    ),
+    "consumer_accepts": "The consumer accepts it. The data its handlers would get:",
+    "consumer_rejects": "The consumer would reject it, without retries",
+    "handled_by": "Handled by",
+    "payload_schema": "JSON schema of the data",
+    "outcome_ack": "Handled: the message would be acknowledged",
+    "outcome_duplicate": "Already processed: the message would be acknowledged",
+    "outcome_retry": "Failed: the message would be retried",
+    "outcome_dead_letter": "Failed: the message would go to the dead letters",
     # signing in
     "authorize": "Authorize",
     "authorize_note": "Sign in with the identity provider, or paste a token or API key below.",

@@ -931,6 +931,9 @@ def render_markdown(model: DocumentationModel) -> dict[str, str]:
     if model.jobs:
         sections.append(("jobs.md", t("background jobs")))
         pages["jobs.md"] = render_jobs(model)
+    if model.consumers:
+        sections.append(("consumed-events.md", t("consumed events")))
+        pages["consumed-events.md"] = render_consumed(model)
     if model.integrations:
         sections.append(("integrations.md", t("calls to other systems")))
         pages["integrations.md"] = render_integrations(model)
@@ -1031,6 +1034,59 @@ def _when(job: Any) -> str:
     if job.at:
         return t("at {times}", times=job.at) + zone
     return t("on the schedule `{cron}`", cron=job.cron) + zone
+
+
+def render_consumed(model: DocumentationModel) -> str:
+    """The messages the application receives from other systems, by
+    consumer (``EventRouter``), under their real names."""
+    import json
+
+    out = [
+        f"# {t('Consumed events')}",
+        "",
+        t(
+            "Messages the application receives from other systems, by consumer: what each "
+            "one is, the handlers that process it and the data it must carry. A message "
+            "whose data doesn't fit is rejected without retries (dead letter)."
+        ),
+    ]
+    for consumer in model.consumers:
+        out += ["", f"## {consumer.name}", ""]
+        if consumer.description:
+            out += [consumer.description.strip(), ""]
+        if consumer.types:
+            out += [f"| {t('Message')} | {t('Description')} |", "|---|---|"]
+            for item in consumer.types:
+                out.append(
+                    f"| [`{item.type}`](#{_slug(item.type)}) | {_cell(item.doc.summary) or '—'} |"
+                )
+        for item in consumer.types:
+            out += ["", f"### `{item.type}`", "", *_text(item.doc, heading="####"), ""]
+            sources = item.sources or [None] * len(item.handlers)
+            handlers = []
+            for name, source in zip(item.handlers, sources, strict=False):
+                link = where(source, model.source_url)
+                handlers.append(f"`{name}`" + (f" ({link})" if link else ""))
+            out.append(f"- {t('Handled by')}: {', '.join(handlers) or '—'}")
+            if item.schema_version:
+                out.append(f"- {t('Schema version')}: {item.schema_version}")
+            if item.schema is None:
+                out += ["", t("Untyped: the handler reads the data as it comes.")]
+                continue
+            if item.fields:
+                out += [
+                    "",
+                    f"| {t('Field')} | {t('Type')} | {t('Required')} | {t('Description')} |",
+                    "|---|---|---|---|",
+                ]
+                for f in item.fields:
+                    out.append(
+                        f"| `{f.name}` | `{_cell(f.type)}` | {_yes(f.required)} "
+                        f"| {_cell(f.description) or '—'} |"
+                    )
+            schema = json.dumps(item.schema, indent=2, ensure_ascii=False)
+            out += ["", f"{t('JSON schema of the data')}:", "", "```json", schema, "```"]
+    return "\n".join(out) + "\n"
 
 
 def render_integrations(model: DocumentationModel) -> str:

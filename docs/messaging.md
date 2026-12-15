@@ -194,6 +194,15 @@ async def mark_paid(envelope, payment: PaymentReceived):
 - **Documentation:** the type is the message schema in the
   [AsyncAPI document](asyncapi.md). `EventRouter(name=..., description=...)`
   names and describes the consumer's channel.
+- **Description of each type:** `register(..., description="...")` (or
+  `on(..., description=...)`), else the handler's docstring, else the
+  payload model's own docstring (`router.description_of(type)`). A generic
+  envelope shared by many types (`Envelope[OrderChanged]`) has its
+  generic's docstring, and the base classes of pydantic and other libraries
+  never count, so give each type its own description or handler docstring.
+  The [AsyncAPI document](asyncapi.md), the
+  [documentation site](docs-site.md#consumed-events) and the
+  [explorer](explorer.md#consumed) show it.
 
 ### Ordering
 

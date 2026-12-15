@@ -412,6 +412,129 @@ async def test_pub_dry_run_and_publish_over_http():
     assert record.envelope.id == envelope["id"]
 
 
+# ----------------------------------------------------------------- MSG
+
+
+def consumed_app(*, run_consumers: bool = True):
+    from resource_engine.domain.exceptions import DomainError
+    from resource_engine.messaging import EventConsuming, EventRouter, MessageProcessor
+
+    class OrderChanged(BaseModel):
+        id: int
+        status: str
+
+    handled: list[dict] = []
+    router = EventRouter(name="external", description="Messages from the vendor.")
+
+    @router.on("vendor/orders/updated", payload=OrderChanged)
+    async def handle_order(envelope, payload: OrderChanged) -> None:
+        """An order changed in the vendor's system."""
+        if payload.status == "closed":
+            raise DomainError("order closed")
+        if payload.status == "flaky":
+            raise ConnectionError("vendor down")
+        handled.append(payload.model_dump())
+
+    registry = ResourceRegistry()
+    registry.register(NoteResource)
+    registry.register_authz()
+    registry.register_audit()
+    register_explorer(registry)
+    store = InMemoryStore.from_registry(registry)
+    config = AuthzConfig(
+        role_source=IdpRoleSource({"operators": "operator", "watchers": "watcher"}),
+        system_roles=[
+            SystemRole("operator", grants=["consumers:check", "consumers:run"]),
+            SystemRole("watcher", grants=["*"], include_sensitive=True),
+        ],
+    )
+    manager = ResourceManager(
+        registry,
+        store.unit_of_work,
+        authorizer=PolicyAuthorizer(config, store.unit_of_work),
+        audit=True,
+    )
+    processor = MessageProcessor(router, name="external")
+    consuming = EventConsuming(manager, [router], processor=processor, run_consumers=run_consumers)
+    app = FastAPI()
+    mount_resources(app, registry, manager, actor_dependency=actor)
+    mount_explorer(app, manager, actor_dependency=actor, consume=consuming)
+    return app, manager, handled
+
+
+async def test_msg_rows_dry_run_and_run_the_consumer_over_http():
+    app, manager, handled = consumed_app()
+    operator = {"Authorization": "Bearer operator"}
+    watcher = {"Authorization": "Bearer watcher"}
+    async with client(app) as api:
+        config_js = (await api.get("/explorer/config.js")).text
+        data = json.loads(config_js.removeprefix("window.CONSOLE = ").rstrip(";\n"))
+        [consumer] = data["consume"]["consumers"]
+        assert consumer["name"] == "external"
+        assert consumer["description"] == "Messages from the vendor."
+        [item] = consumer["types"]
+        assert item["type"] == "vendor/orders/updated"  # the real name
+        assert item["summary"] == "An order changed in the vendor's system."
+        assert set(item["schema"]["properties"]) == {"id", "status"}
+        assert item["handlers"][0].endswith("handle_order")
+        assert data["consume"]["run"] == "/_explorer/consumers/run"
+        assert data["labels"]["verb_msg"]
+        assert (await api.get("/explorer/assets/consume.js")).status_code == 200
+
+        me = await api.get("/_explorer/consumers/me", headers=operator)
+        assert me.json() == {"check": True, "run": True}
+        assert (await api.get("/_explorer/consumers/me", headers=watcher)).json()["run"] is False
+
+        bad = {"consumer": "external", "type": "vendor/orders/updated", "payload": {"id": "x"}}
+        check = (await api.post("/_explorer/consumers/dry-run", json=bad, headers=operator)).json()
+        assert check["ok"] is False and check["error"]["code"] == "RE-E406"
+        good = {**bad, "payload": {"id": 1, "status": "open"}}
+        check = (await api.post("/_explorer/consumers/dry-run", json=good, headers=operator)).json()
+        assert check == {"ok": True, "value": {"id": 1, "status": "open"}, "error": None,
+                         "note": None}  # fmt: skip
+        assert handled == []  # a dry run calls no handler
+
+        # "*" with sensitive actions isn't enough: 403 and no handler call
+        refused = await api.post("/_explorer/consumers/run", json=good, headers=watcher)
+        assert refused.status_code == 403 and handled == []
+
+        run = (await api.post("/_explorer/consumers/run", json=good, headers=operator)).json()
+        assert run["outcome"] == "ack" and handled == [{"id": 1, "status": "open"}]
+        closed = {**good, "payload": {"id": 1, "status": "closed"}}
+        run = (await api.post("/_explorer/consumers/run", json=closed, headers=operator)).json()
+        assert (run["outcome"], run["exception"]) == ("dead_letter", "DomainError")
+        flaky = {**good, "payload": {"id": 1, "status": "flaky"}}
+        run = (await api.post("/_explorer/consumers/run", json=flaky, headers=operator)).json()
+        assert run["outcome"] == "retry" and "vendor down" in run["error"]
+        unknown = {**good, "type": "vendor/nope"}
+        assert (await api.post("/_explorer/consumers/dry-run", json=unknown,
+                               headers=operator)).status_code == 404  # fmt: skip
+    from resource_engine.authz import system_principal
+
+    page = await manager.list("audit_log", actor=system_principal("tests"))
+    runs = [e for e in page.items if e.action == "consumers:run"]
+    assert sorted(e.details["outcome"] for e in runs if e.outcome != "denied") == [
+        "ack",
+        "dead_letter",
+        "retry",
+    ]
+
+
+async def test_without_run_consumers_the_run_endpoint_is_not_mounted():
+    app, _, handled = consumed_app(run_consumers=False)
+    operator = {"Authorization": "Bearer operator"}
+    body = {"consumer": "external", "type": "vendor/orders/updated",
+            "payload": {"id": 1, "status": "open"}}  # fmt: skip
+    async with client(app) as api:
+        response = await api.post("/_explorer/consumers/run", json=body, headers=operator)
+        assert response.status_code in (404, 405) and handled == []
+        assert (await api.get("/_explorer/consumers/me", headers=operator)).json()["run"] is False
+        config_js = (await api.get("/explorer/config.js")).text
+        assert '"run": null' in config_js
+        dry = await api.post("/_explorer/consumers/dry-run", json=body, headers=operator)
+        assert dry.json()["ok"] is True  # the dry run doesn't depend on the switch
+
+
 # ------------------------------------------ outbox, sign-in, file answers
 
 

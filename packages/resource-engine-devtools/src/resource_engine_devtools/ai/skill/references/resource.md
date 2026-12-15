@@ -172,7 +172,12 @@ change and sent by `OutboxRelay`; consumers use `EventRouter` and
 `MessageProcessor(manager=...)` for exactly-once effects. Give consumed events a
 payload model (`router.on("PaymentReceived", payload=PaymentReceived)`): the
 handler gets `(envelope, payment)`, invalid payloads are dead-lettered, and the
-AsyncAPI document shows the schema. For another service's events, start with
+AsyncAPI document shows the schema. Describe each consumed type with
+`description=` (or a handler docstring): a shared envelope model can't tell
+types apart. The docs site lists them on its consumed events page, and
+`mount_explorer(..., consume=EventConsuming(manager, [router],
+processor=...))` lets operators check a message and run the consumer by hand
+(`run_consumers=True`, `consumers:run`). For another service's events, start with
 `resource-engine scaffold consumer <name> --package ... --asyncapi <their
 document>`: it writes the models, the router and contract tests; keep the
 generated `test_contract` passing.

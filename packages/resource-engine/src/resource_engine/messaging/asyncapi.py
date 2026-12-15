@@ -381,19 +381,6 @@ def _internal_machine(d: ResourceDefinition) -> bool:
     return issubclass(d.resource_cls, DocumentResource)
 
 
-def _event_doc(router: EventRouter, event_type: str) -> str | None:
-    payload = router.payload_type(event_type)
-    for handler in router.handlers(event_type):
-        doc = inspect.getdoc(handler)
-        if doc:
-            return doc
-    if isinstance(payload, type) and dataclasses.is_dataclass(payload):
-        return event_doc(payload)
-    if isinstance(payload, type):
-        return inspect.getdoc(payload)
-    return None
-
-
 def asyncapi_document(
     registry: ResourceRegistry,
     *,
@@ -492,9 +479,10 @@ def asyncapi_document(
                 if payload_type is not None
                 else {"type": "object", "description": "Untyped: the handler reads a dict"}
             )
-            text = _event_doc(router, event_type)
+            text = router.description_of(event_type)
+            key = _key(consumer, event_type)
             consumed[_key(event_type)] = builder.message(
-                _key(consumer, event_type),
+                key,
                 event_type,
                 payload,
                 resource=None,

@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `docs site` and `docs generate` write a consumed events page (`consumed-events`): the types the `[tool.resource-engine] consumers` receive, by consumer, under their real names (only the anchors are sanitized), with their description, handlers, version, fields and JSON schema. The published events page lists only the events the application publishes; it showed consumed types too, under sanitized names. `i18n extract` takes the consumers' texts. Needs `resource-engine` 0.1.9 or later ([documentation site](https://eloisans.github.io/python-resource-engine/docs-site.html#consumed-events))
+
 ## 0.1.8 (2026-12-15)
 
 - `qa generate` can write `tests/generated/test_pact.py`: the consumer contract (Pact) of the application's REST repositories (`resource_engine_http.testing.PactContract`); running it writes the Pact file for the provider. Opt-in: `[tool.resource-engine.qa] pact` names the endpoints, `pact_consumer` and `pact_provider` the sides, `pact_directory` where the file goes. Interactions a repository doesn't keep are listed, never asserted ([consumer contracts](https://eloisans.github.io/python-resource-engine/qa.html#consumer-contracts-pact))

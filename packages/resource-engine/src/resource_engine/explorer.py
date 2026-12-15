@@ -12,6 +12,10 @@ authorization catalogue, so the policy editor offers them like any other:
 - ``events:publish:<Event>``: publish that event by hand. It is *exact*: no
   wildcard grants it (``*`` and ``events:*`` don't), only a role or policy
   naming it.
+- ``consumers:check``: check a message against a consumer's payload model
+  (the consumed rows' dry run; no handler runs).
+- ``consumers:run``: run a consumer's handlers on a message written by hand.
+  *Exact*, like publishing.
 
 The explorer's endpoints check them with ``require``. Without an authorizer
 every one of them is refused, unless the app opens the explorer explicitly
@@ -57,6 +61,23 @@ JOBS_RUN = ActionInfo(
 )
 
 
+CONSUMERS_CHECK = ActionInfo(
+    "consumers:check",
+    resource="consumers",
+    kind="engine",
+    description="Check a message against a consumer's payload model (no handler runs)",
+    wildcards=False,
+)
+CONSUMERS_RUN = ActionInfo(
+    "consumers:run",
+    resource="consumers",
+    kind="engine",
+    description="Run a consumer's handlers on a message written by hand",
+    wildcards=False,
+    exact=True,
+)
+
+
 def publish_action(event_type: str) -> ActionInfo:
     """``events:publish:<event_type>``: granted only by name."""
     return ActionInfo(
@@ -71,7 +92,12 @@ def publish_action(event_type: str) -> ActionInfo:
 
 
 def register_explorer(
-    registry: Any, *, events: bool = True, jobs: bool = True, publish: bool = True
+    registry: Any,
+    *,
+    events: bool = True,
+    jobs: bool = True,
+    publish: bool = True,
+    consumers: bool = True,
 ) -> None:
     """Add the explorer's actions to the registry's catalogue (before the
     ``ResourceManager`` is built)."""
@@ -80,6 +106,8 @@ def register_explorer(
         actions += [EVENTS_READ, EVENTS_REDRIVE]
     if jobs:
         actions += [JOBS_READ, JOBS_RUN]
+    if consumers:
+        actions += [CONSUMERS_CHECK, CONSUMERS_RUN]
     if publish:
         from resource_engine.messaging.publishing import publishable_events
 
@@ -121,6 +149,8 @@ async def require(
 
 
 __all__ = [
+    "CONSUMERS_CHECK",
+    "CONSUMERS_RUN",
     "EVENTS_READ",
     "EVENTS_REDRIVE",
     "JOBS_READ",

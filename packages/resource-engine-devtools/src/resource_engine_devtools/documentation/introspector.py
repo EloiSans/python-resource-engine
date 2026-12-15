@@ -19,6 +19,8 @@ from resource_engine.integration import event_doc, external_system, has_external
 from resource_engine_devtools.documentation.docstrings import DocText, parse_doc
 from resource_engine_devtools.documentation.model import (
     ActionDoc,
+    ConsumedTypeDoc,
+    ConsumerDoc,
     DocumentationModel,
     DocumentTemplateDoc,
     DocumentUseDoc,
@@ -484,9 +486,72 @@ def introspect(
         dependencies=build_graph(registry, resources, consumers, access),
         jobs=_jobs(runner),
         integrations=_integrations(registry, consumers, root),
+        consumers=_consumer_docs(consumers, root),
         source_url=source_url,
         access=access,
     )
+
+
+def _consumer_docs(consumers: list[Any], root: Path | None) -> list[ConsumerDoc]:
+    """What each ``EventRouter`` receives from other systems, under the
+    types' real names. A router without a name is ``consumer_<n>``, as in
+    the AsyncAPI document and the explorer."""
+    from pydantic import TypeAdapter
+    from resource_engine.messaging import handler_name
+
+    out = []
+    for index, router in enumerate(consumers, start=1):
+        doc = ConsumerDoc(
+            getattr(router, "name", None) or f"consumer_{index}",
+            getattr(router, "description", None),
+        )
+        for event_type in router.event_types:
+            payload = router.payload_type(event_type)
+            schema = TypeAdapter(payload).json_schema() if payload is not None else None
+            text = router.description_of(event_type)
+            handlers = router.handlers(event_type)
+            doc.types.append(
+                ConsumedTypeDoc(
+                    type=event_type,
+                    doc=parse_doc(inspect.cleandoc(text)) if text else DocText(),
+                    handlers=[handler_name(h) for h in handlers],
+                    fields=_schema_fields(schema),
+                    schema=schema,
+                    schema_version=router.schema_version(event_type),
+                    sources=[_source(getattr(h, "func", h), root) for h in handlers],
+                )
+            )
+        out.append(doc)
+    return out
+
+
+def _schema_fields(schema: dict[str, Any] | None) -> list[FieldDoc]:
+    """The top-level fields of a JSON schema (a payload model's)."""
+    if not schema:
+        return []
+    required = set(schema.get("required", ()))
+    return [
+        FieldDoc(
+            name=name,
+            type=_json_type(prop),
+            required=name in required,
+            description=prop.get("description"),
+        )
+        for name, prop in schema.get("properties", {}).items()
+    ]
+
+
+def _json_type(prop: dict[str, Any]) -> str:
+    if "$ref" in prop:
+        return str(prop["$ref"]).rsplit("/", 1)[-1]
+    if "anyOf" in prop:
+        return " | ".join(_json_type(p) for p in prop["anyOf"])
+    kind = prop.get("type", "any")
+    if kind == "array":
+        return f"list[{_json_type(prop.get('items', {}))}]"
+    if "enum" in prop:
+        return " | ".join(repr(v) for v in prop["enum"])
+    return {"null": "None"}.get(str(kind), str(kind))
 
 
 def _integrations(

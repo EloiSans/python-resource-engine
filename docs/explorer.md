@@ -11,6 +11,7 @@ to the HTTP verbs it lists what else the application does:
 | `SUB` | An event type a resource publishes (`invoices/ResourceCreated`, with its schema version) | Its committed events, live, filtered by record id; each with its envelope, payload, record and which consumers handled it |
 | `CRON` | A timed transition (`invoices/reject`), or a worker job in the `worker` section | When it fires and when it is due for one record; a job's schedule, runs and "run now" |
 | `PUB` | An event the application lets people publish by hand (`invoices/InvoiceTotalsRecalculated`) | A payload to start from per schema version, a dry run against the event and its consumers, and publishing through the outbox |
+| `MSG` | In the `consumed` section, by consumer: a message type the application receives from another system (`external/vendor/orders/updated`) | What it is, its handlers and schema, a dry run with the consumer's own rules, and running the consumer |
 | `OUTBOX` `DLQ` | In the `messages` section: the messages not sent yet, and the ones consumers gave up on | Their attempts and errors, and "send again" |
 
 Inside each resource the rows are grouped in collapsible blocks by what they
@@ -138,6 +139,8 @@ see them like any other action ([permissions](permissions.md#actions)):
 | `events:redrive` | Sending an outbox message again |
 | `jobs:read`, `jobs:run` | The workers' jobs and their runs; asking for a run now |
 | `events:publish:<Event>` | A dry run of that event, and publishing it by hand. **Exact:** no wildcard grants it, not even `*` |
+| `consumers:check` | A dry run of a message other systems send (no handler runs) |
+| `consumers:run` | Running a consumer on a message written by hand. **Exact**, like publishing |
 
 Without `events:read`, a caller still sees the events about records they can
 read: their permission, row filter and tenant apply. They see the record as
@@ -312,6 +315,67 @@ mount_explorer(app, manager, ..., publish=publishing)
 
 The example mounts it with its process managers as consumers. Dry runs always
 work; `EXPLORER_PUBLISH=1` turns publishing on.
+
+## Consumed
+
+Besides its own events, an application often consumes messages another
+system sends over a broker, with an `EventRouter`. The `consumed` section
+replaces the home-made test server that lets operators trigger such a
+consumer with a payload:
+
+```python
+from resource_engine.messaging import EventConsuming
+
+consuming = EventConsuming(
+    manager,
+    [external],  # the EventRouters of the messages from other systems
+    processor=processor,  # the queue's MessageProcessor, or a factory (router) -> processor
+    run_consumers=settings.run_consumers,
+)
+mount_explorer(app, manager, ..., consume=consuming)
+```
+
+- **Rows:** a `MSG` row per type registered in each router, grouped by
+  consumer (the router's name and description). Each row shows the type's
+  real name (`vendor/orders/updated`, never sanitized), its description,
+  the handlers, the payload model's JSON schema and an example to start
+  from. A router without a name is `consumer_<n>`, as in the
+  [AsyncAPI document](asyncapi.md).
+- **Description:** `register(..., description=...)`, else the handler's
+  docstring, else the payload model's own docstring
+  ([typed payloads](messaging.md#typed-payloads)). The explorer, the
+  [documentation site](docs-site.md) and the AsyncAPI document show the
+  same text.
+- **Dry run** (`POST /_explorer/consumers/dry-run`, `consumers:check`): the
+  payload is validated exactly as `EventRouter.dispatch` does. The answer is
+  the value the handlers would get, or the `MessageRejected` error (RE-E406)
+  with Pydantic's errors in `details`. No handler runs. A version the
+  handlers aren't written for comes back with a note: dispatch would
+  acknowledge it without calling them.
+- **Running the consumer** (`POST /_explorer/consumers/run`,
+  `consumers:run`):
+  - The payload becomes a `ReceivedMessage`, a first delivery tagged
+    `origin=console` and `publishedby=<actor>`, handed to the
+    application's `MessageProcessor.process`. Its handlers, transaction,
+    inbox, retry policy and permanent errors decide, as for a message from
+    the broker. The processor comes from the application because the
+    handlers need its composition (dependencies, app context).
+  - The answer is the outcome (`ack`, `duplicate`, `retry`,
+    `dead_letter`), the error and the exception's type, and how long it
+    took. Nothing is acknowledged or retried anywhere, and nothing goes to
+    the broker.
+  - Each run writes an `audit_log` entry (`resource="consumers"`): the
+    actor, consumer, type, outcome and duration, and the payload's SHA-256.
+    `audit_payload="full"` keeps the payload itself; `"none"` neither.
+  - It needs `run_consumers=True`. Without it the endpoint isn't mounted,
+    and the page shows no button. Dry runs don't depend on it.
+- **Permission:** `consumers:run` is exact: no wildcard grants it, not even
+  the administrator's `*`. Grant it by name, like
+  [`events:publish:<Event>`](#pub). Without it the page shows no "Run the
+  consumer" button (`GET /_explorer/consumers/me` says what the caller may
+  do), and the endpoint answers 403 without calling any handler.
+- **In the page:** running needs "Allow changes" and the message's type
+  typed in the confirmation field.
 
 ## Outbox and dead letters
 

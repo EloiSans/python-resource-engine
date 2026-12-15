@@ -153,4 +153,7 @@ details.subgroup > div { padding-left: 1.2rem; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --outbox: #8aa6c8; --dlq: #e07a98; } }
 .op-outbox { --verb: var(--outbox); }
 .op-dlq { --verb: var(--dlq); }
+:root { --msg: #2f7d4f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --msg: #6cc391; } }
+.op-msg { --verb: var(--msg); }
 .console pre.curl { white-space: pre-wrap; word-break: break-all; }

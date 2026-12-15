@@ -484,6 +484,39 @@ class AccessDoc:
 
 
 @dataclass
+class ConsumedTypeDoc:
+    """A message type a consumer receives from another system.
+
+    Attributes:
+        type: Its real name, as the other system sends it (``vendor/orders/updated``).
+        doc: What it is: ``register(description=...)``, else the handler's
+            docstring, else the payload model's (``EventRouter.description_of``).
+        handlers: The handlers, ``module.function``.
+        fields: The payload's top-level fields (empty when untyped).
+        schema: The payload model's JSON schema (``None`` when untyped).
+        schema_version: The version the handlers are written for (``None``: any).
+        sources: ``path:line`` of each handler, relative to the project.
+    """
+
+    type: str
+    doc: DocText
+    handlers: list[str] = field(default_factory=list)
+    fields: list[FieldDoc] = field(default_factory=list)
+    schema: dict[str, Any] | None = None
+    schema_version: str | None = None
+    sources: list[str | None] = field(default_factory=list)
+
+
+@dataclass
+class ConsumerDoc:
+    """A consumer of messages from other systems: an ``EventRouter``."""
+
+    name: str
+    description: str | None = None
+    types: list[ConsumedTypeDoc] = field(default_factory=list)
+
+
+@dataclass
 class DocumentationModel:
     """The documentation of a whole application: resources, actions, roles, events and templates."""
 
@@ -497,6 +530,8 @@ class DocumentationModel:
     dependencies: DependencyGraph = field(default_factory=DependencyGraph)
     jobs: list[JobDoc] = field(default_factory=list)
     integrations: list[IntegrationDoc] = field(default_factory=list)
+    #: the consumers of messages from other systems (``EventRouter``)
+    consumers: list[ConsumerDoc] = field(default_factory=list)
     #: seed policies that give access through related records
     access: list[AccessDoc] = field(default_factory=list)
     #: links to the code: ``https://host/repo/blob/main/{path}#L{line}``

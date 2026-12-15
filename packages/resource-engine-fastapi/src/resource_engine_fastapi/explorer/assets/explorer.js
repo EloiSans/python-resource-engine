@@ -4,7 +4,9 @@
    - SUB: an event type the resource publishes, live (events.js);
    - CRON: a timed transition of the resource, or a worker job in the
      "worker" section (jobs.js);
-   - PUB: publishing an event, when the application enables it.
+   - PUB: publishing an event, when the application enables it;
+   - MSG: a message another system sends, in the "consumed" section, by
+     consumer (consume.js).
    Each row opens into its "Try it" form. Inside a resource the rows are
    grouped in accordions by what they do (CRUD, transitions and actions,
    relations, documents, export, events, schedule). */
@@ -98,14 +100,14 @@
   }
 
   // One accordion of a resource's rows: its name, how many, which verbs.
-  function subgroup(key, kind, children, open) {
+  function subgroup(key, kind, children, open, title) {
     var verbs = [];
     children.forEach(function (child) {
       var verb = child.querySelector(".verb").textContent;
       if (verbs.indexOf(verb) < 0) verbs.push(verb);
     });
     var head = el("summary", {}, [
-      el("span", { className: "kind", text: L["group_" + kind] }),
+      el("span", { className: "kind", text: title || L["group_" + kind] }),
       el("span", { className: "count", text: String(children.length) }),
       el("span", { className: "chips" }, verbs.map(function (verb) {
         return el("span", { className: "op-" + verb.toLowerCase() }, [
@@ -181,6 +183,20 @@
     groups.appendChild(section(name, group.summary, children));
   });
 
+  // ------------------------------------------- messages from other systems
+  if (R.consume) {
+    var consumers = C.consume.consumers.map(function (consumer) {
+      var children = consumer.types.map(function (item) {
+        var extra = item.version ? el("span", { className: "badge", text: "v" + item.version }) : null;
+        return row(L.consumed_section, "MSG", consumer.name + "/" + item.type, item.summary,
+          function () { return R.consume(consumer, item); }, extra);
+      });
+      var title = consumer.name + (consumer.description ? " · " + consumer.description : "");
+      return subgroup("consumed/" + consumer.name, "consumed", children, true, title);
+    });
+    if (consumers.length) groups.appendChild(section(L.consumed_section, L.consumed_intro, consumers));
+  }
+
   // ------------------------------------------------ outbox and dead letters
   if (R.messages) {
     groups.appendChild(section(L.messages_section, L.messages_intro, [
@@ -245,10 +261,11 @@
     input.addEventListener("change", function () { window.dispatchEvent(new Event("re-token")); });
   });
   var legend = el("p", { className: "legend" }, ["GET", "POST", "PUT", "PATCH", "DELETE", "PUB",
-    "SUB", "CRON", "OUTBOX", "DLQ"].filter(function (verb) {
+    "SUB", "MSG", "CRON", "OUTBOX", "DLQ"].filter(function (verb) {
     if (verb === "SUB") return C.events;
     if (verb === "CRON") return C.jobs;
     if (verb === "PUB") return C.publish;
+    if (verb === "MSG") return C.consume;
     if (verb === "OUTBOX" || verb === "DLQ") return C.messages;
     return true;
   }).map(function (verb) {

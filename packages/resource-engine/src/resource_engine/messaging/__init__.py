@@ -4,7 +4,8 @@ consumers and retention."""
 from resource_engine.messaging.asyncapi import asyncapi_document
 from resource_engine.messaging.cloudevents import CONTENT_TYPE as CLOUDEVENTS_CONTENT_TYPE
 from resource_engine.messaging.cloudevents import from_cloudevent, to_cloudevent, to_cloudevent_json
-from resource_engine.messaging.consumer import EventRouter
+from resource_engine.messaging.consumer import EventRouter, handler_name
+from resource_engine.messaging.consuming import EventConsuming
 from resource_engine.messaging.delivery import (
     AfterCommitDelivery,
     EventDelivery,
@@ -39,6 +40,7 @@ __all__ = [
     "ActivityMessageObserver",
     "AfterCommitDelivery",
     "ConsumerStats",
+    "EventConsuming",
     "EventDelivery",
     "EventEnvelope",
     "EventHub",
@@ -66,6 +68,7 @@ __all__ = [
     "decode_http",
     "envelope_from_json",
     "from_cloudevent",
+    "handler_name",
     "to_cloudevent",
     "to_cloudevent_json",
     "to_jsonable",

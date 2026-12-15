@@ -432,3 +432,55 @@ msgstr "cron {expression}"
 #, python-brace-format
 msgid "next {when}"
 msgstr "próxima {when}"
+
+msgid "a message from another system"
+msgstr "un mensaje de otro sistema"
+
+msgid "consumed"
+msgstr "consumidos"
+
+msgid "Messages the application receives from other systems, by consumer. A dry run checks one with the consumer's own rules; running the consumer calls its handlers."
+msgstr "Mensajes que la aplicación recibe de otros sistemas, por consumidor. Una prueba en seco comprueba uno con las reglas del propio consumidor; ejecutar el consumidor llama a sus manejadores."
+
+msgid "Run the consumer"
+msgstr "Ejecutar el consumidor"
+
+msgid "Type the message's type to run the consumer"
+msgstr "Escribe el tipo del mensaje para ejecutar el consumidor"
+
+#, python-brace-format
+msgid "Type {type} in the confirmation field to run the consumer."
+msgstr "Escribe {type} en el campo de confirmación para ejecutar el consumidor."
+
+msgid "Running consumers by hand is turned off in this application; dry runs work."
+msgstr "Ejecutar consumidores a mano está desactivado en esta aplicación; las pruebas en seco funcionan."
+
+msgid "Running the consumer needs the consumers:run permission."
+msgstr "Ejecutar el consumidor necesita el permiso consumers:run."
+
+msgid "A dry run validates the data like the consumer does, without calling any handler. Running hands it to the application's message processor as a first delivery and shows what it decided; nothing is sent to the broker. Each run is audited."
+msgstr "Una prueba en seco valida los datos como lo hace el consumidor, sin llamar a ningún manejador. Ejecutarlo los pasa al procesador de mensajes de la aplicación como una primera entrega y muestra qué ha decidido; no se envía nada al broker. Cada ejecución queda auditada."
+
+msgid "The consumer accepts it. The data its handlers would get:"
+msgstr "El consumidor lo acepta. Los datos que recibirían sus manejadores:"
+
+msgid "The consumer would reject it, without retries"
+msgstr "El consumidor lo rechazaría, sin reintentos"
+
+msgid "JSON schema of the data"
+msgstr "Esquema JSON de los datos"
+
+msgid "Handled: the message would be acknowledged"
+msgstr "Gestionado: el mensaje se confirmaría"
+
+msgid "Already processed: the message would be acknowledged"
+msgstr "Ya procesado: el mensaje se confirmaría"
+
+msgid "Failed: the message would be retried"
+msgstr "Ha fallado: el mensaje se reintentaría"
+
+msgid "Failed: the message would go to the dead letters"
+msgstr "Ha fallado: el mensaje iría a los mensajes muertos"
+
+msgid "Check without running"
+msgstr "Comprobar sin ejecutar"

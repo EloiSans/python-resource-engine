@@ -30,7 +30,8 @@ resource and state-machine docstrings, permissions and events.
 | `jobs.html` | The worker's jobs and services with their schedule (with `[tool.resource-engine] worker`). |
 | `integrations.html` | The calls to other systems, read from the code of hooks, actions and consumers: the clients they use (`httpx`, `boto3`…) and the functions marked `@external_effect`, by the name `@external_effect("…")` gives the other system. |
 | `permissions.html` | The system roles and the matrix of actions each one grants (with an authorization config). |
-| `events.html` | The published events per channel, with their data. |
+| `events.html` | The events the application publishes, per channel, with their data. |
+| `consumed-events.html` | The messages the application receives from other systems, per consumer (with `[tool.resource-engine] consumers`): see [consumed events](#consumed-events). |
 | `openapi.json`, `asyncapi.json`, `schema.graphql` | The API's machine-readable documents (see [API documents](#api-documents)). |
 
 Every page has the menu, with the resources grouped by business area, and a
@@ -89,6 +90,27 @@ described for you; your own take the first line of their class docstring.
 Building the runner connects to nothing; if it fails anyway (a missing
 setting), the site is written without the page and the reason goes to
 stderr.
+
+## Consumed events
+
+With `[tool.resource-engine] consumers` set (the `EventRouter`s of the
+messages other systems send), the site gets a page of them, separate from
+the published events:
+
+- **By consumer:** a section per router, with its name and description
+  (`EventRouter(name=..., description=...)`).
+- **Real names:** each type under its name as the other system sends it
+  (`vendor/orders/updated`). Only the anchor is sanitized
+  (`#vendor-orders-updated`); the text never is.
+- **Per type:** its description (`register(..., description=...)`, else the
+  handler's docstring, else the payload model's,
+  [typed payloads](messaging.md#typed-payloads)), the handlers (linked to
+  the code with a `source_url`), the version the handlers are written for,
+  the payload's fields and its JSON schema. An untyped handler says so.
+
+`docs generate` writes the same page, `consumed-events.md`. The published
+events page lists only what the application publishes; `asyncapi.json`
+still describes both.
 
 ## Calls to other systems
 

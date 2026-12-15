@@ -19,6 +19,9 @@ Laid out like Swagger UI: a section per resource, a row per verb.
   worker job with its runs and "run now".
 - ``PUB`` (``publish=`` an ``EventPublishing``): each event the application
   lets people publish by hand, with a dry run.
+- ``MSG`` (``consume=`` an ``EventConsuming``), in a "consumed" section: each
+  message type the application's ``EventRouter``s receive from other systems,
+  with a dry run and, when it allows it, running the consumer.
 - ``OUTBOX`` and ``DLQ`` (``outbox=True``): messages not sent yet, the ones
   consumers gave up on (with ``activity``), and "send again".
 
@@ -54,7 +57,7 @@ from resource_engine_fastapi.explorer.labels import locales
 
 if TYPE_CHECKING:
     from resource_engine import ResourceManager
-    from resource_engine.messaging import EventHub, EventPublishing
+    from resource_engine.messaging import EventConsuming, EventHub, EventPublishing
     from resource_engine.ports.activity import ActivityLog
 
     from resource_engine_fastapi.router import ActorDependency
@@ -101,6 +104,7 @@ ASSETS = (
     "events.js",
     "jobs.js",
     "publish.js",
+    "consume.js",
     "messages.js",
     "explorer.js",
     "explorer.css",
@@ -202,6 +206,7 @@ def explorer_config(
     publish: Any = None,
     oidc: OidcSignIn | None = None,
     outbox: bool = False,
+    consume: Any = None,
 ) -> dict[str, Any]:
     """What the explorer's scripts read as ``window.CONSOLE``."""
     openapi = app.openapi()
@@ -235,6 +240,10 @@ def explorer_config(
         from resource_engine_fastapi.explorer.publish import publish_config
 
         config["publish"] = publish_config(publish, api_prefix)
+    if consume is not None:
+        from resource_engine_fastapi.explorer.consume import consume_config
+
+        config["consume"] = consume_config(consume, api_prefix)
     if oidc is not None:
         config["oidc"] = {"issuer": oidc.issuer, "client_id": oidc.client_id, "scope": oidc.scope}
     if outbox:
@@ -275,6 +284,7 @@ def _page(title: str, locale: str | None, root: str) -> str:
             f"assets/events.js?v={version}",
             f"assets/jobs.js?v={version}",
             f"assets/publish.js?v={version}",
+            f"assets/consume.js?v={version}",
             f"assets/messages.js?v={version}",
             f"assets/explorer.js?v={version}",
         )
@@ -308,6 +318,7 @@ def mount_explorer(
     activity: ActivityLog | None = None,
     jobs: bool = False,
     publish: EventPublishing | None = None,
+    consume: EventConsuming | None = None,
     oidc: OidcSignIn | None = None,
     outbox: bool = False,
     open: bool = False,
@@ -325,6 +336,10 @@ def mount_explorer(
             ``JobRunner(activity=...)`` on the same log.
         publish: An ``EventPublishing``: the ``PUB`` rows (a dry run, and
             publishing when it allows it).
+        consume: An ``EventConsuming``: the ``MSG`` rows of the types the
+            application's consumers receive from other systems (a dry run,
+            and running the consumer when it allows it: without
+            ``run_consumers=True`` that endpoint isn't mounted).
         oidc: An ``OidcSignIn``: the "Authorize" button (sign in with the
             identity provider instead of pasting a token).
         outbox: The outbox and dead letters (dead letters need ``activity``,
@@ -372,6 +387,10 @@ def mount_explorer(
         from resource_engine_fastapi.explorer.publish import build_publish_router
 
         api.include_router(build_publish_router(publish, actor_dependency=actor_dependency))
+    if consume is not None:
+        from resource_engine_fastapi.explorer.consume import build_consume_router
+
+        api.include_router(build_consume_router(consume, actor_dependency=actor_dependency))
     app.include_router(api)
     root = path.rstrip("/")
     page_title = title or getattr(app, "title", None) or "API"
@@ -402,6 +421,7 @@ def mount_explorer(
             publish=publish,
             oidc=oidc,
             outbox=outbox,
+            consume=consume,
         )
         body = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
         return Response(

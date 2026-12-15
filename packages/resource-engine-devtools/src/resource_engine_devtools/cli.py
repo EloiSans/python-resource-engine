@@ -1116,7 +1116,7 @@ def cmd_i18n(args: argparse.Namespace) -> int:
         model = None
         try:
             registry = _registry(args)
-            model = introspect(registry, load_authz(Path.cwd()))
+            model = introspect(registry, load_authz(Path.cwd()), consumers=_consumers(args))
             model.description = (project.get("asyncapi") or {}).get("description")
         except SystemExit:
             pass  # no registry configured: code and templates only

@@ -28,6 +28,10 @@ class EventRouter:
     retries. The payload types also describe the consumed events in the
     AsyncAPI document.
 
+    Each type's description (AsyncAPI, the documentation site, the explorer)
+    is ``register(..., description=...)``, else its handler's docstring, else
+    the payload model's own (``description_of``).
+
     Args:
         ignore_unknown: Acknowledge types without a handler instead of
             raising ``NoHandler``.
@@ -47,6 +51,7 @@ class EventRouter:
         self._versions: dict[str, str] = {}
         self._payloads: dict[str, Any] = {}
         self._adapters: dict[str, TypeAdapter[Any]] = {}
+        self._descriptions: dict[str, str] = {}
         self.ignore_unknown = ignore_unknown
         self.name = name
         self.description = description
@@ -58,11 +63,23 @@ class EventRouter:
         *,
         payload: Any = None,
         schema_version: int | str | None = None,
+        description: str | None = None,
     ) -> MessageHandler:
         """``schema_version``: the payload version the handler is written for;
         other versions of the type (published side by side) are acknowledged
-        without calling it. ``None``: every version."""
+        without calling it. ``None``: every version.
+
+        ``description``: what this type is, for the documentation and the
+        explorer (default: the handler's docstring, then the payload model's)."""
         name = event_type if isinstance(event_type, str) else event_type.__name__
+        if description is not None:
+            known_text = self._descriptions.get(name)
+            if known_text is not None and known_text != description:
+                raise ConfigurationError(
+                    f"Event type {name!r} is registered with two descriptions",
+                    hint="Describe the type once, in one of its register() calls.",
+                    doc="docs/messaging.md#typed-payloads",
+                )
         if schema_version is not None:
             known_version = self._versions.get(name)
             if known_version is not None and known_version != str(schema_version):
@@ -82,6 +99,8 @@ class EventRouter:
                 )
             self._payloads[name] = payload
             self._adapters[name] = TypeAdapter(payload)
+        if description is not None:
+            self._descriptions[name] = description
         self._handlers.setdefault(name, []).append((handler, payload is not None))
         return handler
 
@@ -97,6 +116,7 @@ class EventRouter:
                     handler,
                     payload=payload,
                     schema_version=other._versions.get(event_type),
+                    description=other._descriptions.get(event_type),
                 )
         return self
 
@@ -106,10 +126,15 @@ class EventRouter:
         *,
         payload: Any = None,
         schema_version: int | str | None = None,
+        description: str | None = None,
     ) -> Callable[[MessageHandler], MessageHandler]:
         """Decorator form of ``register``."""
         return lambda handler: self.register(
-            event_type, handler, payload=payload, schema_version=schema_version
+            event_type,
+            handler,
+            payload=payload,
+            schema_version=schema_version,
+            description=description,
         )
 
     def schema_version(self, event_type: str) -> str | None:
@@ -124,6 +149,20 @@ class EventRouter:
     def payload_type(self, event_type: str) -> Any:
         """The payload type registered for ``event_type``, or ``None``."""
         return self._payloads.get(event_type)
+
+    def description_of(self, event_type: str) -> str | None:
+        """What ``event_type`` is: the ``description`` given to ``register``,
+        else the first handler docstring, else the payload model's own
+        docstring (a parametrized generic, ``Envelope[Order]``, has its
+        generic's; pydantic's and other libraries' base classes never count)."""
+        explicit = self._descriptions.get(event_type)
+        if explicit:
+            return explicit
+        for handler in self.handlers(event_type):
+            doc = _callable_doc(handler)
+            if doc:
+                return doc
+        return type_doc(self._payloads.get(event_type))
 
     def handlers(self, event_type: str) -> list[MessageHandler]:
         """The handlers of ``event_type``, in registration order."""
@@ -163,3 +202,57 @@ class EventRouter:
             result = handler(envelope, payload) if typed else handler(envelope)  # type: ignore[call-arg]
             if inspect.isawaitable(result):
                 await result
+
+
+#: Modules whose classes' docstrings describe the library, not the event.
+_LIBRARY_MODULES = (
+    "abc",
+    "builtins",
+    "collections",
+    "dataclasses",
+    "enum",
+    "functools",
+    "pydantic",
+    "typing",
+    "unittest",
+)
+
+
+def _library(cls: type) -> bool:
+    module = getattr(cls, "__module__", "") or ""
+    return module.split(".", 1)[0] in _LIBRARY_MODULES
+
+
+def type_doc(payload: Any) -> str | None:
+    """A payload type's own docstring, or the nearest one of the
+    application's base classes; ``None`` for no type, for library classes
+    (pydantic's ``BaseModel`` text) and for the signature ``@dataclass``
+    writes when there is none."""
+    if not isinstance(payload, type):
+        return None
+    for cls in payload.__mro__:
+        if _library(cls):
+            return None
+        doc = cls.__dict__.get("__doc__")
+        if doc and not doc.startswith(f"{cls.__name__}("):
+            return inspect.cleandoc(doc)
+    return None
+
+
+def _callable_doc(handler: Any) -> str | None:
+    """A handler's own docstring: a function's or a method's; for a callable
+    object, its class's (``functools.partial`` and other library callables
+    don't count)."""
+    if inspect.isfunction(handler) or inspect.ismethod(handler):
+        doc = getattr(handler, "__doc__", None)
+        return inspect.cleandoc(doc) if doc else None
+    return type_doc(type(handler))
+
+
+def handler_name(handler: Any) -> str:
+    """``module.qualname`` of a handler (a ``functools.partial``'s function),
+    for the documentation and the explorer."""
+    target = getattr(handler, "func", handler)
+    module = getattr(target, "__module__", None) or ""
+    name = getattr(target, "__qualname__", None) or type(target).__qualname__
+    return f"{module}.{name}" if module else name

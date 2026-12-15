@@ -29,9 +29,10 @@ is allowed. Engine jobs act as `system_principal("job-name")`, always allowed.
 a trailing `*` the rest (`invoices:*`, `*:list`).
 
 The explorer's actions belong to no resource (`register_explorer(registry)`,
-before the manager): `events:read`, `jobs:read`, `jobs:run` and
-`events:publish:<Event>`. The last is *exact*: never grant it through a
-wildcard, name it (see docs/explorer.md).
+before the manager): `events:read`, `jobs:read`, `jobs:run`,
+`events:publish:<Event>`, `consumers:check` and `consumers:run`.
+`events:publish:<Event>` and `consumers:run` are *exact*: never grant them
+through a wildcard, name them (see docs/explorer.md).
 
 ## Policies (data)
 

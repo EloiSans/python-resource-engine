@@ -35,12 +35,16 @@ def api_pages(
     """``(pages, documents)``: the events page, and the API documents to
     write next to the pages. ``gettext`` translates the events page's
     descriptions; the documents stay as written."""
-    from resource_engine_devtools.documentation.generators.site import render_events
+    from resource_engine_devtools.documentation.generators.site import (
+        published_channels,
+        render_events,
+    )
 
     pages: dict[str, str] = {}
     documents: dict[str, str] = {}
     if asyncapi and asyncapi.get("channels"):
-        pages["events.md"] = render_events(asyncapi, gettext)
+        if published_channels(asyncapi):
+            pages["events.md"] = render_events(asyncapi, gettext)
         documents["asyncapi.json"] = _json(asyncapi)
     if openapi:
         documents["openapi.json"] = _json(openapi)

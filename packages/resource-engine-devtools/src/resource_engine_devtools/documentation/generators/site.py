@@ -35,6 +35,7 @@ def labels() -> dict[str, str]:
         "home": t("Home"),
         "permissions": t("Permissions"),
         "events": t("Events"),
+        "consumed": t("Consumed events"),
         "machines": t("State machines"),
         "emails": t("Emails"),
         "documents": t("Documents"),
@@ -162,8 +163,20 @@ def _render_site(
     return files
 
 
+def published_channels(asyncapi: Mapping[str, Any]) -> dict[str, Any]:
+    """The channels the application publishes to: not those of its consumers
+    (the ``receive`` operations), which the consumed events page shows."""
+    received = {
+        _ref_name(operation.get("channel", {}))
+        for operation in asyncapi.get("operations", {}).values()
+        if operation.get("action") == "receive"
+    }
+    return {k: v for k, v in asyncapi.get("channels", {}).items() if k not in received}
+
+
 def render_events(asyncapi: Mapping[str, Any], gettext: Callable[[str], str] | None = None) -> str:
-    """The published events (AsyncAPI) as a page: one section per channel.
+    """The published events (AsyncAPI) as a page: one section per channel
+    the application publishes to (consumed types have their own page).
     ``gettext`` translates the descriptions (the resources' and events'
     docstrings) like the rest of the pages."""
 
@@ -178,7 +191,7 @@ def render_events(asyncapi: Mapping[str, Any], gettext: Callable[[str], str] | N
         "",
         t("Messages the application publishes after each committed change."),
     ]
-    for name, channel in asyncapi.get("channels", {}).items():
+    for name, channel in published_channels(asyncapi).items():
         out += ["", f"## {name}", ""]
         if channel.get("description"):
             out += [tr(channel["description"].strip().splitlines()[0]), ""]
@@ -293,6 +306,7 @@ def _navigation(model: DocumentationModel, pages: set[str]) -> list[NavItem]:
         ("dependencies.md", "dependencies"),
         ("permissions.md", "permissions"),
         ("events.md", "events"),
+        ("consumed-events.md", "consumed"),
         ("jobs.md", "jobs"),
         ("integrations.md", "integrations"),
     ):
@@ -420,4 +434,11 @@ def _asset(name: str) -> str:
     return (files(__package__) / "site_assets" / name).read_text(encoding="utf-8")
 
 
-__all__ = ["MERMAID_URL", "SiteOptions", "labels", "render_events", "render_site"]
+__all__ = [
+    "MERMAID_URL",
+    "SiteOptions",
+    "labels",
+    "published_channels",
+    "render_events",
+    "render_site",
+]

@@ -432,3 +432,55 @@ msgstr "cron {expression}"
 #, python-brace-format
 msgid "next {when}"
 msgstr "propera {when}"
+
+msgid "a message from another system"
+msgstr "un missatge d'un altre sistema"
+
+msgid "consumed"
+msgstr "consumits"
+
+msgid "Messages the application receives from other systems, by consumer. A dry run checks one with the consumer's own rules; running the consumer calls its handlers."
+msgstr "Missatges que l'aplicació rep d'altres sistemes, per consumidor. Una prova en sec en comprova un amb les regles del mateix consumidor; executar el consumidor crida els seus gestors."
+
+msgid "Run the consumer"
+msgstr "Executa el consumidor"
+
+msgid "Type the message's type to run the consumer"
+msgstr "Escriu el tipus del missatge per executar el consumidor"
+
+#, python-brace-format
+msgid "Type {type} in the confirmation field to run the consumer."
+msgstr "Escriu {type} al camp de confirmació per executar el consumidor."
+
+msgid "Running consumers by hand is turned off in this application; dry runs work."
+msgstr "Executar consumidors a mà està desactivat en aquesta aplicació; les proves en sec funcionen."
+
+msgid "Running the consumer needs the consumers:run permission."
+msgstr "Executar el consumidor necessita el permís consumers:run."
+
+msgid "A dry run validates the data like the consumer does, without calling any handler. Running hands it to the application's message processor as a first delivery and shows what it decided; nothing is sent to the broker. Each run is audited."
+msgstr "Una prova en sec valida les dades com ho fa el consumidor, sense cridar cap gestor. Executar-lo les passa al processador de missatges de l'aplicació com un primer lliurament i mostra què ha decidit; no s'envia res al broker. Cada execució queda auditada."
+
+msgid "The consumer accepts it. The data its handlers would get:"
+msgstr "El consumidor l'accepta. Les dades que rebrien els seus gestors:"
+
+msgid "The consumer would reject it, without retries"
+msgstr "El consumidor el rebutjaria, sense reintents"
+
+msgid "JSON schema of the data"
+msgstr "Esquema JSON de les dades"
+
+msgid "Handled: the message would be acknowledged"
+msgstr "Gestionat: el missatge es confirmaria"
+
+msgid "Already processed: the message would be acknowledged"
+msgstr "Ja processat: el missatge es confirmaria"
+
+msgid "Failed: the message would be retried"
+msgstr "Ha fallat: el missatge es reintentaria"
+
+msgid "Failed: the message would go to the dead letters"
+msgstr "Ha fallat: el missatge aniria a les lletres mortes"
+
+msgid "Check without running"
+msgstr "Comprova sense executar"

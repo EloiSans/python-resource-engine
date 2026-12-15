@@ -58,7 +58,7 @@ version = "1.0.0"
 | `templates` | `check` RE-C007 (emails without a template; without it, RE-C014 reports that they go unchecked), and the emails page of the docs site. `email_prefix` changes the template folder (default `email/`). |
 | `metadata` | `db init`, and `check` RE-C011 (indexes of `related` conditions) and RE-C012 (indexes of what lists filter and sort by). |
 | `worker` | `worker`, and the background jobs page of the docs. |
-| `consumers` | `graph`, `docs asyncapi` and `docs site`, for the events your application consumes. |
+| `consumers` | `graph`, `docs generate`, `docs asyncapi` and `docs site` (its consumed events page), for the events your application consumes. |
 | `paths` | Every command, to import your code. |
 | `source_url` | `docs generate` and `docs site`: links from each part to its line in the code. See [links to the code](docs-site.md#links-to-the-code). |
 | `i18n` | `i18n`, and the languages of the docs. See [translations](i18n.md). |

@@ -1072,3 +1072,27 @@ msgstr "los usuarios con el rol {roles}"
 msgid "{who} with a `{related}` record on the record ({pairs})"
 msgstr "{who} con un registro de `{related}` sobre el registro ({pairs})"
 
+
+msgid "Consumed events"
+msgstr "Eventos consumidos"
+
+msgid "consumed events"
+msgstr "eventos consumidos"
+
+msgid "Handled by"
+msgstr "Gestionado por"
+
+msgid "JSON schema of the data"
+msgstr "Esquema JSON de los datos"
+
+msgid "Message"
+msgstr "Mensaje"
+
+msgid "Messages the application receives from other systems, by consumer: what each one is, the handlers that process it and the data it must carry. A message whose data doesn't fit is rejected without retries (dead letter)."
+msgstr "Mensajes que la aplicación recibe de otros sistemas, por consumidor: qué es cada uno, los manejadores que lo procesan y los datos que debe llevar. Un mensaje con datos que no encajan se rechaza sin reintentos (cola de mensajes muertos)."
+
+msgid "Schema version"
+msgstr "Versión del esquema"
+
+msgid "Untyped: the handler reads the data as it comes."
+msgstr "Sin tipo: el manejador lee los datos tal como llegan."
