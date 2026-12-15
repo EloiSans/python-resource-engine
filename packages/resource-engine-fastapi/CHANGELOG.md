@@ -6,10 +6,14 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.2.1 (2026-12-15)
+
 - `verify_pacts` and `PactVerification` (`resource_engine_fastapi.testing`) verify consumers' Pact files against an app served on a local port, a fresh one per interaction. Provider states `"<resource> <id> exists"` create the record from the samples; others take a handler (`states=`). A state without a handler, or one that fails, is reported at once. Extra `pact` (`pact-python`, `uvicorn`) ([consumer contracts](https://eloisans.github.io/python-resource-engine/qa.html#consumer-contracts-pact))
 - `mount_resources` sets `app.state.manager` to its manager unless the app set one
 - `resource_engine_fastapi.testing.ApiChecks` checks each operation of an app against its OpenAPI document with Schemathesis: documented status codes and bodies, no 5xx, valid requests accepted. Deterministic runs; a fresh app per operation. Extra `testing` (`schemathesis`). `resource-engine qa generate` builds a test from it ([API contract](https://eloisans.github.io/python-resource-engine/qa.html#api-contract))
 - The OpenAPI document describes the answers the API gives. Every operation has a `default` response with the error body (`{"error": {...}}`, schemas `Error` and `ErrorResponse`), and its 422 is that body rather than FastAPI's `HTTPValidationError`, which was never sent. `order_by`, `expand`, `If-Match` and the `in` / `nin` filters carry the values they accept as a pattern: the sortable fields, the relations (nested, with page sizes on reverse ones), a version ETag, and comma-separated values of the field's type. Requests are still checked as before (a wrong `order_by` stays 400 RE-E103). Client generators and contract tests (Schemathesis) now expect what they get
+- Needs `resource-engine` 0.1.8 or later
+
 ## 0.2.0 (2026-12-14)
 
 - **Breaking:** FastAPI's own validation errors (`RequestValidationError`: body, path, query) answer like the engine's: 422 `{"error": {"code": "RE-E101", "details": [...]}}` with `type`, `loc`, `msg` and `input`, instead of FastAPI's `{"detail": [...]}`. A body field's `loc` starts at the field, as the engine's does. `request_validation_details` converts them. Clients that read `detail` on a 422 read `error.details` instead, as they already did for the engine's own validation errors (`resource-engine upgrade` lists the applications affected)

@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.1.8 (2026-12-15)
+
 - `Lifecycle.payload(resource)` and `Lifecycle.record(manager, resource)`: valid create data, and a record created from it (references first), for contract tests' provider states. `sample(schema, defs)` is exported from `resource_engine.testing`
 - An update whose values leave the record unreadable (a `null` the update schema accepts for a field the read schema requires) is refused as invalid input (RE-E101, 422), with the fields in `details`, and nothing is written. It was a 500. Found by the generated property tests
 - Property-based testing with Hypothesis (`testing` extra, which now includes `hypothesis`): `from_json_schema`, `valid_inputs` and `any_inputs` (`resource_engine.testing`) draw inputs from JSON Schemas and Pydantic models, within their declared constraints. `Properties(registry)` checks what the declarations promise for any input: create and update end with the record or a refusal, never another exception; filters and sorting by the declared fields return what they promise; any sequence of events follows the state machine. Runs are deterministic, and a failure is shrunk to its smallest example ([generated tests](https://eloisans.github.io/python-resource-engine/qa.html#properties))
