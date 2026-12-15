@@ -131,6 +131,51 @@ def _query_filters(kw: Mapping[str, Any]) -> dict[str, Any]:
     return filters
 
 
+#: One value of an ``in`` / ``nin`` list, by the field's JSON Schema type or
+#: format: a subset of what the engine takes, so that every match is valid
+#: (dates stop at day 28, integers at 18 digits).
+_DATE = r"[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])"
+_ITEM_PATTERNS = {
+    "integer": r"-?[0-9]{1,18}",  # within 64 bits, as the databases store them
+    "number": r"-?[0-9]+(\.[0-9]+)?",
+    "boolean": "true|false",
+    "date": _DATE,
+    "date-time": _DATE + r"T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z",
+    "uuid": r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+}
+
+
+def _item_pattern(schema: Mapping[str, Any]) -> str | None:
+    """A regex for one value of a comma-separated list of ``schema``'s type
+    (``None`` when it can't say)."""
+    branches = [b for b in schema.get("anyOf", [schema]) if b.get("type") != "null"]
+    if len(branches) != 1:
+        return None
+    one = branches[0]
+    if "enum" in one or "const" in one:
+        values = one.get("enum", [one.get("const")])
+        if all(isinstance(v, str) and "," not in v for v in values):
+            return "|".join(re.escape(v) for v in values)
+        return None
+    if one.get("format") in _ITEM_PATTERNS:
+        return _ITEM_PATTERNS[one["format"]]
+    if one.get("type") == "string" and not one.get("pattern"):
+        return "[^,]*"
+    return _ITEM_PATTERNS.get(one.get("type", ""))
+
+
+def _list_pattern(annotation: Any) -> str | None:
+    """``in`` / ``nin``: comma-separated values of the field's type, as a regex."""
+    from pydantic import TypeAdapter
+
+    try:
+        schema = TypeAdapter(annotation).json_schema()
+    except Exception:  # a type without a JSON Schema: say nothing
+        return None
+    item = _item_pattern(schema)
+    return f"^({item})(,({item}))*$" if item else None
+
+
 def _operator_params(fld: str, annotation: Any) -> list[inspect.Parameter]:
     """``amount[gte]``-style query parameters for one filterable field: the
     comparisons for ordered types, ``ne``, and ``in`` and ``nin`` as
@@ -148,6 +193,11 @@ def _operator_params(fld: str, annotation: Any) -> list[inspect.Parameter]:
                     None,
                     alias=f"{fld}[{op}]",
                     description=f"{fld} {op}" + (" (comma-separated values)" if listed else ""),
+                    json_schema_extra=(
+                        {"pattern": pattern}
+                        if listed and (pattern := _list_pattern(annotation))
+                        else None
+                    ),
                 ),
             )
         )

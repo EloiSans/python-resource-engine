@@ -430,6 +430,7 @@
                 }
               ],
               "description": "country in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Country[In]"
             },
             "description": "country in (comma-separated values)"
@@ -448,6 +449,7 @@
                 }
               ],
               "description": "country nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Country[Nin]"
             },
             "description": "country nin (comma-separated values)"
@@ -500,6 +502,7 @@
                 }
               ],
               "description": "name in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[In]"
             },
             "description": "name in (comma-separated values)"
@@ -518,6 +521,7 @@
                 }
               ],
               "description": "name nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[Nin]"
             },
             "description": "name nin (comma-separated values)"
@@ -570,6 +574,7 @@
                 }
               ],
               "description": "tax_id in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tax Id[In]"
             },
             "description": "tax_id in (comma-separated values)"
@@ -588,6 +593,7 @@
                 }
               ],
               "description": "tax_id nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tax Id[Nin]"
             },
             "description": "tax_id nin (comma-separated values)"
@@ -856,6 +862,7 @@
                 }
               ],
               "description": "country in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Country[In]"
             },
             "description": "country in (comma-separated values)"
@@ -874,6 +881,7 @@
                 }
               ],
               "description": "country nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Country[Nin]"
             },
             "description": "country nin (comma-separated values)"
@@ -926,6 +934,7 @@
                 }
               ],
               "description": "name in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[In]"
             },
             "description": "name in (comma-separated values)"
@@ -944,6 +953,7 @@
                 }
               ],
               "description": "name nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[Nin]"
             },
             "description": "name nin (comma-separated values)"
@@ -996,6 +1006,7 @@
                 }
               ],
               "description": "tax_id in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tax Id[In]"
             },
             "description": "tax_id in (comma-separated values)"
@@ -1014,6 +1025,7 @@
                 }
               ],
               "description": "tax_id nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tax Id[Nin]"
             },
             "description": "tax_id nin (comma-separated values)"
@@ -1160,6 +1172,7 @@
                 }
               ],
               "description": "country in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Country[In]"
             },
             "description": "country in (comma-separated values)"
@@ -1178,6 +1191,7 @@
                 }
               ],
               "description": "country nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Country[Nin]"
             },
             "description": "country nin (comma-separated values)"
@@ -1230,6 +1244,7 @@
                 }
               ],
               "description": "name in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[In]"
             },
             "description": "name in (comma-separated values)"
@@ -1248,6 +1263,7 @@
                 }
               ],
               "description": "name nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[Nin]"
             },
             "description": "name nin (comma-separated values)"
@@ -1300,6 +1316,7 @@
                 }
               ],
               "description": "tax_id in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tax Id[In]"
             },
             "description": "tax_id in (comma-separated values)"
@@ -1318,6 +1335,7 @@
                 }
               ],
               "description": "tax_id nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tax Id[Nin]"
             },
             "description": "tax_id nin (comma-separated values)"
@@ -2073,6 +2091,7 @@
                 }
               ],
               "description": "status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[In]"
             },
             "description": "status in (comma-separated values)"
@@ -2091,6 +2110,7 @@
                 }
               ],
               "description": "status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[Nin]"
             },
             "description": "status nin (comma-separated values)"
@@ -2143,6 +2163,7 @@
                 }
               ],
               "description": "delivery_status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Delivery Status[In]"
             },
             "description": "delivery_status in (comma-separated values)"
@@ -2161,6 +2182,7 @@
                 }
               ],
               "description": "delivery_status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Delivery Status[Nin]"
             },
             "description": "delivery_status nin (comma-separated values)"
@@ -2213,6 +2235,7 @@
                 }
               ],
               "description": "customer in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Customer[In]"
             },
             "description": "customer in (comma-separated values)"
@@ -2231,6 +2254,7 @@
                 }
               ],
               "description": "customer nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Customer[Nin]"
             },
             "description": "customer nin (comma-separated values)"
@@ -2355,6 +2379,7 @@
                 }
               ],
               "description": "customer_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Customer Id[In]"
             },
             "description": "customer_id in (comma-separated values)"
@@ -2373,6 +2398,7 @@
                 }
               ],
               "description": "customer_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Customer Id[Nin]"
             },
             "description": "customer_id nin (comma-separated values)"
@@ -2695,6 +2721,7 @@
                 }
               ],
               "description": "status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[In]"
             },
             "description": "status in (comma-separated values)"
@@ -2713,6 +2740,7 @@
                 }
               ],
               "description": "status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[Nin]"
             },
             "description": "status nin (comma-separated values)"
@@ -2765,6 +2793,7 @@
                 }
               ],
               "description": "delivery_status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Delivery Status[In]"
             },
             "description": "delivery_status in (comma-separated values)"
@@ -2783,6 +2812,7 @@
                 }
               ],
               "description": "delivery_status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Delivery Status[Nin]"
             },
             "description": "delivery_status nin (comma-separated values)"
@@ -2835,6 +2865,7 @@
                 }
               ],
               "description": "customer in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Customer[In]"
             },
             "description": "customer in (comma-separated values)"
@@ -2853,6 +2884,7 @@
                 }
               ],
               "description": "customer nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Customer[Nin]"
             },
             "description": "customer nin (comma-separated values)"
@@ -2977,6 +3009,7 @@
                 }
               ],
               "description": "customer_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Customer Id[In]"
             },
             "description": "customer_id in (comma-separated values)"
@@ -2995,6 +3028,7 @@
                 }
               ],
               "description": "customer_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Customer Id[Nin]"
             },
             "description": "customer_id nin (comma-separated values)"
@@ -3195,6 +3229,7 @@
                 }
               ],
               "description": "status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[In]"
             },
             "description": "status in (comma-separated values)"
@@ -3213,6 +3248,7 @@
                 }
               ],
               "description": "status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[Nin]"
             },
             "description": "status nin (comma-separated values)"
@@ -3265,6 +3301,7 @@
                 }
               ],
               "description": "delivery_status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Delivery Status[In]"
             },
             "description": "delivery_status in (comma-separated values)"
@@ -3283,6 +3320,7 @@
                 }
               ],
               "description": "delivery_status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Delivery Status[Nin]"
             },
             "description": "delivery_status nin (comma-separated values)"
@@ -3335,6 +3373,7 @@
                 }
               ],
               "description": "customer in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Customer[In]"
             },
             "description": "customer in (comma-separated values)"
@@ -3353,6 +3392,7 @@
                 }
               ],
               "description": "customer nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Customer[Nin]"
             },
             "description": "customer nin (comma-separated values)"
@@ -3477,6 +3517,7 @@
                 }
               ],
               "description": "customer_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Customer Id[In]"
             },
             "description": "customer_id in (comma-separated values)"
@@ -3495,6 +3536,7 @@
                 }
               ],
               "description": "customer_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Customer Id[Nin]"
             },
             "description": "customer_id nin (comma-separated values)"
@@ -6084,6 +6126,7 @@
                 }
               ],
               "description": "name in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[In]"
             },
             "description": "name in (comma-separated values)"
@@ -6102,6 +6145,7 @@
                 }
               ],
               "description": "name nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[Nin]"
             },
             "description": "name nin (comma-separated values)"
@@ -6370,6 +6414,7 @@
                 }
               ],
               "description": "name in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[In]"
             },
             "description": "name in (comma-separated values)"
@@ -6388,6 +6433,7 @@
                 }
               ],
               "description": "name nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[Nin]"
             },
             "description": "name nin (comma-separated values)"
@@ -6534,6 +6580,7 @@
                 }
               ],
               "description": "name in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[In]"
             },
             "description": "name in (comma-separated values)"
@@ -6552,6 +6599,7 @@
                 }
               ],
               "description": "name nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[Nin]"
             },
             "description": "name nin (comma-separated values)"
@@ -7265,6 +7313,7 @@
                 }
               ],
               "description": "invoice_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Invoice Id[In]"
             },
             "description": "invoice_id in (comma-separated values)"
@@ -7283,6 +7332,7 @@
                 }
               ],
               "description": "invoice_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Invoice Id[Nin]"
             },
             "description": "invoice_id nin (comma-separated values)"
@@ -7407,6 +7457,7 @@
                 }
               ],
               "description": "tag_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Tag Id[In]"
             },
             "description": "tag_id in (comma-separated values)"
@@ -7425,6 +7476,7 @@
                 }
               ],
               "description": "tag_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Tag Id[Nin]"
             },
             "description": "tag_id nin (comma-separated values)"
@@ -7855,6 +7907,7 @@
                 }
               ],
               "description": "invoice_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Invoice Id[In]"
             },
             "description": "invoice_id in (comma-separated values)"
@@ -7873,6 +7926,7 @@
                 }
               ],
               "description": "invoice_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Invoice Id[Nin]"
             },
             "description": "invoice_id nin (comma-separated values)"
@@ -7997,6 +8051,7 @@
                 }
               ],
               "description": "tag_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Tag Id[In]"
             },
             "description": "tag_id in (comma-separated values)"
@@ -8015,6 +8070,7 @@
                 }
               ],
               "description": "tag_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Tag Id[Nin]"
             },
             "description": "tag_id nin (comma-separated values)"
@@ -8323,6 +8379,7 @@
                 }
               ],
               "description": "invoice_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Invoice Id[In]"
             },
             "description": "invoice_id in (comma-separated values)"
@@ -8341,6 +8398,7 @@
                 }
               ],
               "description": "invoice_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Invoice Id[Nin]"
             },
             "description": "invoice_id nin (comma-separated values)"
@@ -8465,6 +8523,7 @@
                 }
               ],
               "description": "tag_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Tag Id[In]"
             },
             "description": "tag_id in (comma-separated values)"
@@ -8483,6 +8542,7 @@
                 }
               ],
               "description": "tag_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Tag Id[Nin]"
             },
             "description": "tag_id nin (comma-separated values)"
@@ -8911,6 +8971,7 @@
                 }
               ],
               "description": "status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[In]"
             },
             "description": "status in (comma-separated values)"
@@ -8929,6 +8990,7 @@
                 }
               ],
               "description": "status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[Nin]"
             },
             "description": "status nin (comma-separated values)"
@@ -9053,6 +9115,7 @@
                 }
               ],
               "description": "invoice_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Invoice Id[In]"
             },
             "description": "invoice_id in (comma-separated values)"
@@ -9071,6 +9134,7 @@
                 }
               ],
               "description": "invoice_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Invoice Id[Nin]"
             },
             "description": "invoice_id nin (comma-separated values)"
@@ -9311,6 +9375,7 @@
                 }
               ],
               "description": "status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[In]"
             },
             "description": "status in (comma-separated values)"
@@ -9329,6 +9394,7 @@
                 }
               ],
               "description": "status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[Nin]"
             },
             "description": "status nin (comma-separated values)"
@@ -9453,6 +9519,7 @@
                 }
               ],
               "description": "invoice_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Invoice Id[In]"
             },
             "description": "invoice_id in (comma-separated values)"
@@ -9471,6 +9538,7 @@
                 }
               ],
               "description": "invoice_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Invoice Id[Nin]"
             },
             "description": "invoice_id nin (comma-separated values)"
@@ -9689,6 +9757,7 @@
                 }
               ],
               "description": "status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[In]"
             },
             "description": "status in (comma-separated values)"
@@ -9707,6 +9776,7 @@
                 }
               ],
               "description": "status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[Nin]"
             },
             "description": "status nin (comma-separated values)"
@@ -9831,6 +9901,7 @@
                 }
               ],
               "description": "invoice_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Invoice Id[In]"
             },
             "description": "invoice_id in (comma-separated values)"
@@ -9849,6 +9920,7 @@
                 }
               ],
               "description": "invoice_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Invoice Id[Nin]"
             },
             "description": "invoice_id nin (comma-separated values)"
@@ -10239,6 +10311,7 @@
                 }
               ],
               "description": "customer_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Customer Id[In]"
             },
             "description": "customer_id in (comma-separated values)"
@@ -10257,6 +10330,7 @@
                 }
               ],
               "description": "customer_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Customer Id[Nin]"
             },
             "description": "customer_id nin (comma-separated values)"
@@ -10551,6 +10625,7 @@
                 }
               ],
               "description": "customer_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Customer Id[In]"
             },
             "description": "customer_id in (comma-separated values)"
@@ -10569,6 +10644,7 @@
                 }
               ],
               "description": "customer_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Customer Id[Nin]"
             },
             "description": "customer_id nin (comma-separated values)"
@@ -10841,6 +10917,7 @@
                 }
               ],
               "description": "customer_id in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Customer Id[In]"
             },
             "description": "customer_id in (comma-separated values)"
@@ -10859,6 +10936,7 @@
                 }
               ],
               "description": "customer_id nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Customer Id[Nin]"
             },
             "description": "customer_id nin (comma-separated values)"
@@ -11159,6 +11237,7 @@
                 }
               ],
               "description": "owner_resource in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Owner Resource[In]"
             },
             "description": "owner_resource in (comma-separated values)"
@@ -11177,6 +11256,7 @@
                 }
               ],
               "description": "owner_resource nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Owner Resource[Nin]"
             },
             "description": "owner_resource nin (comma-separated values)"
@@ -11229,6 +11309,7 @@
                 }
               ],
               "description": "owner_id in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Owner Id[In]"
             },
             "description": "owner_id in (comma-separated values)"
@@ -11247,6 +11328,7 @@
                 }
               ],
               "description": "owner_id nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Owner Id[Nin]"
             },
             "description": "owner_id nin (comma-separated values)"
@@ -11299,6 +11381,7 @@
                 }
               ],
               "description": "slot in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Slot[In]"
             },
             "description": "slot in (comma-separated values)"
@@ -11317,6 +11400,7 @@
                 }
               ],
               "description": "slot nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Slot[Nin]"
             },
             "description": "slot nin (comma-separated values)"
@@ -11369,6 +11453,7 @@
                 }
               ],
               "description": "status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[In]"
             },
             "description": "status in (comma-separated values)"
@@ -11387,6 +11472,7 @@
                 }
               ],
               "description": "status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[Nin]"
             },
             "description": "status nin (comma-separated values)"
@@ -11518,6 +11604,7 @@
                 }
               ],
               "description": "owner_resource in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Owner Resource[In]"
             },
             "description": "owner_resource in (comma-separated values)"
@@ -11536,6 +11623,7 @@
                 }
               ],
               "description": "owner_resource nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Owner Resource[Nin]"
             },
             "description": "owner_resource nin (comma-separated values)"
@@ -11588,6 +11676,7 @@
                 }
               ],
               "description": "owner_id in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Owner Id[In]"
             },
             "description": "owner_id in (comma-separated values)"
@@ -11606,6 +11695,7 @@
                 }
               ],
               "description": "owner_id nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Owner Id[Nin]"
             },
             "description": "owner_id nin (comma-separated values)"
@@ -11658,6 +11748,7 @@
                 }
               ],
               "description": "slot in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Slot[In]"
             },
             "description": "slot in (comma-separated values)"
@@ -11676,6 +11767,7 @@
                 }
               ],
               "description": "slot nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Slot[Nin]"
             },
             "description": "slot nin (comma-separated values)"
@@ -11728,6 +11820,7 @@
                 }
               ],
               "description": "status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[In]"
             },
             "description": "status in (comma-separated values)"
@@ -11746,6 +11839,7 @@
                 }
               ],
               "description": "status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[Nin]"
             },
             "description": "status nin (comma-separated values)"
@@ -11874,6 +11968,7 @@
                 }
               ],
               "description": "owner_resource in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Owner Resource[In]"
             },
             "description": "owner_resource in (comma-separated values)"
@@ -11892,6 +11987,7 @@
                 }
               ],
               "description": "owner_resource nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Owner Resource[Nin]"
             },
             "description": "owner_resource nin (comma-separated values)"
@@ -11944,6 +12040,7 @@
                 }
               ],
               "description": "owner_id in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Owner Id[In]"
             },
             "description": "owner_id in (comma-separated values)"
@@ -11962,6 +12059,7 @@
                 }
               ],
               "description": "owner_id nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Owner Id[Nin]"
             },
             "description": "owner_id nin (comma-separated values)"
@@ -12014,6 +12112,7 @@
                 }
               ],
               "description": "slot in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Slot[In]"
             },
             "description": "slot in (comma-separated values)"
@@ -12032,6 +12131,7 @@
                 }
               ],
               "description": "slot nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Slot[Nin]"
             },
             "description": "slot nin (comma-separated values)"
@@ -12084,6 +12184,7 @@
                 }
               ],
               "description": "status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[In]"
             },
             "description": "status in (comma-separated values)"
@@ -12102,6 +12203,7 @@
                 }
               ],
               "description": "status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[Nin]"
             },
             "description": "status nin (comma-separated values)"
@@ -12293,6 +12395,7 @@
                 }
               ],
               "description": "effect in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Effect[In]"
             },
             "description": "effect in (comma-separated values)"
@@ -12311,6 +12414,7 @@
                 }
               ],
               "description": "effect nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Effect[Nin]"
             },
             "description": "effect nin (comma-separated values)"
@@ -12397,6 +12501,7 @@
                 }
               ],
               "description": "name in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[In]"
             },
             "description": "name in (comma-separated values)"
@@ -12415,6 +12520,7 @@
                 }
               ],
               "description": "name nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[Nin]"
             },
             "description": "name nin (comma-separated values)"
@@ -12628,6 +12734,7 @@
                 }
               ],
               "description": "effect in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Effect[In]"
             },
             "description": "effect in (comma-separated values)"
@@ -12646,6 +12753,7 @@
                 }
               ],
               "description": "effect nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Effect[Nin]"
             },
             "description": "effect nin (comma-separated values)"
@@ -12732,6 +12840,7 @@
                 }
               ],
               "description": "name in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[In]"
             },
             "description": "name in (comma-separated values)"
@@ -12750,6 +12859,7 @@
                 }
               ],
               "description": "name nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[Nin]"
             },
             "description": "name nin (comma-separated values)"
@@ -12878,6 +12988,7 @@
                 }
               ],
               "description": "effect in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Effect[In]"
             },
             "description": "effect in (comma-separated values)"
@@ -12896,6 +13007,7 @@
                 }
               ],
               "description": "effect nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Effect[Nin]"
             },
             "description": "effect nin (comma-separated values)"
@@ -12982,6 +13094,7 @@
                 }
               ],
               "description": "name in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[In]"
             },
             "description": "name in (comma-separated values)"
@@ -13000,6 +13113,7 @@
                 }
               ],
               "description": "name nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Name[Nin]"
             },
             "description": "name nin (comma-separated values)"
@@ -13897,6 +14011,7 @@
                 }
               ],
               "description": "role in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Role[In]"
             },
             "description": "role in (comma-separated values)"
@@ -13915,6 +14030,7 @@
                 }
               ],
               "description": "role nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Role[Nin]"
             },
             "description": "role nin (comma-separated values)"
@@ -13967,6 +14083,7 @@
                 }
               ],
               "description": "principal in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Principal[In]"
             },
             "description": "principal in (comma-separated values)"
@@ -13985,6 +14102,7 @@
                 }
               ],
               "description": "principal nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Principal[Nin]"
             },
             "description": "principal nin (comma-separated values)"
@@ -14037,6 +14155,7 @@
                 }
               ],
               "description": "group in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Group[In]"
             },
             "description": "group in (comma-separated values)"
@@ -14055,6 +14174,7 @@
                 }
               ],
               "description": "group nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Group[Nin]"
             },
             "description": "group nin (comma-separated values)"
@@ -14268,6 +14388,7 @@
                 }
               ],
               "description": "role in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Role[In]"
             },
             "description": "role in (comma-separated values)"
@@ -14286,6 +14407,7 @@
                 }
               ],
               "description": "role nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Role[Nin]"
             },
             "description": "role nin (comma-separated values)"
@@ -14338,6 +14460,7 @@
                 }
               ],
               "description": "principal in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Principal[In]"
             },
             "description": "principal in (comma-separated values)"
@@ -14356,6 +14479,7 @@
                 }
               ],
               "description": "principal nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Principal[Nin]"
             },
             "description": "principal nin (comma-separated values)"
@@ -14408,6 +14532,7 @@
                 }
               ],
               "description": "group in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Group[In]"
             },
             "description": "group in (comma-separated values)"
@@ -14426,6 +14551,7 @@
                 }
               ],
               "description": "group nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Group[Nin]"
             },
             "description": "group nin (comma-separated values)"
@@ -14554,6 +14680,7 @@
                 }
               ],
               "description": "role in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Role[In]"
             },
             "description": "role in (comma-separated values)"
@@ -14572,6 +14699,7 @@
                 }
               ],
               "description": "role nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Role[Nin]"
             },
             "description": "role nin (comma-separated values)"
@@ -14624,6 +14752,7 @@
                 }
               ],
               "description": "principal in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Principal[In]"
             },
             "description": "principal in (comma-separated values)"
@@ -14642,6 +14771,7 @@
                 }
               ],
               "description": "principal nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Principal[Nin]"
             },
             "description": "principal nin (comma-separated values)"
@@ -14694,6 +14824,7 @@
                 }
               ],
               "description": "group in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Group[In]"
             },
             "description": "group in (comma-separated values)"
@@ -14712,6 +14843,7 @@
                 }
               ],
               "description": "group nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Group[Nin]"
             },
             "description": "group nin (comma-separated values)"
@@ -14977,6 +15109,7 @@
                 }
               ],
               "description": "status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[In]"
             },
             "description": "status in (comma-separated values)"
@@ -14995,6 +15128,7 @@
                 }
               ],
               "description": "status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[Nin]"
             },
             "description": "status nin (comma-separated values)"
@@ -15047,6 +15181,7 @@
                 }
               ],
               "description": "tenant in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tenant[In]"
             },
             "description": "tenant in (comma-separated values)"
@@ -15065,6 +15200,7 @@
                 }
               ],
               "description": "tenant nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tenant[Nin]"
             },
             "description": "tenant nin (comma-separated values)"
@@ -15117,6 +15253,7 @@
                 }
               ],
               "description": "created_by in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Created By[In]"
             },
             "description": "created_by in (comma-separated values)"
@@ -15135,6 +15272,7 @@
                 }
               ],
               "description": "created_by nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Created By[Nin]"
             },
             "description": "created_by nin (comma-separated values)"
@@ -15348,6 +15486,7 @@
                 }
               ],
               "description": "status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[In]"
             },
             "description": "status in (comma-separated values)"
@@ -15366,6 +15505,7 @@
                 }
               ],
               "description": "status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[Nin]"
             },
             "description": "status nin (comma-separated values)"
@@ -15418,6 +15558,7 @@
                 }
               ],
               "description": "tenant in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tenant[In]"
             },
             "description": "tenant in (comma-separated values)"
@@ -15436,6 +15577,7 @@
                 }
               ],
               "description": "tenant nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tenant[Nin]"
             },
             "description": "tenant nin (comma-separated values)"
@@ -15488,6 +15630,7 @@
                 }
               ],
               "description": "created_by in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Created By[In]"
             },
             "description": "created_by in (comma-separated values)"
@@ -15506,6 +15649,7 @@
                 }
               ],
               "description": "created_by nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Created By[Nin]"
             },
             "description": "created_by nin (comma-separated values)"
@@ -15634,6 +15778,7 @@
                 }
               ],
               "description": "status in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[In]"
             },
             "description": "status in (comma-separated values)"
@@ -15652,6 +15797,7 @@
                 }
               ],
               "description": "status nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Status[Nin]"
             },
             "description": "status nin (comma-separated values)"
@@ -15704,6 +15850,7 @@
                 }
               ],
               "description": "tenant in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tenant[In]"
             },
             "description": "tenant in (comma-separated values)"
@@ -15722,6 +15869,7 @@
                 }
               ],
               "description": "tenant nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tenant[Nin]"
             },
             "description": "tenant nin (comma-separated values)"
@@ -15774,6 +15922,7 @@
                 }
               ],
               "description": "created_by in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Created By[In]"
             },
             "description": "created_by in (comma-separated values)"
@@ -15792,6 +15941,7 @@
                 }
               ],
               "description": "created_by nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Created By[Nin]"
             },
             "description": "created_by nin (comma-separated values)"
@@ -16363,6 +16513,7 @@
                 }
               ],
               "description": "resource in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Resource[In]"
             },
             "description": "resource in (comma-separated values)"
@@ -16381,6 +16532,7 @@
                 }
               ],
               "description": "resource nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Resource[Nin]"
             },
             "description": "resource nin (comma-separated values)"
@@ -16433,6 +16585,7 @@
                 }
               ],
               "description": "entity_id in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Entity Id[In]"
             },
             "description": "entity_id in (comma-separated values)"
@@ -16451,6 +16604,7 @@
                 }
               ],
               "description": "entity_id nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Entity Id[Nin]"
             },
             "description": "entity_id nin (comma-separated values)"
@@ -16503,6 +16657,7 @@
                 }
               ],
               "description": "tenant in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tenant[In]"
             },
             "description": "tenant in (comma-separated values)"
@@ -16521,6 +16676,7 @@
                 }
               ],
               "description": "tenant nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tenant[Nin]"
             },
             "description": "tenant nin (comma-separated values)"
@@ -16573,6 +16729,7 @@
                 }
               ],
               "description": "actor in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Actor[In]"
             },
             "description": "actor in (comma-separated values)"
@@ -16591,6 +16748,7 @@
                 }
               ],
               "description": "actor nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Actor[Nin]"
             },
             "description": "actor nin (comma-separated values)"
@@ -16643,6 +16801,7 @@
                 }
               ],
               "description": "outcome in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Outcome[In]"
             },
             "description": "outcome in (comma-separated values)"
@@ -16661,6 +16820,7 @@
                 }
               ],
               "description": "outcome nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Outcome[Nin]"
             },
             "description": "outcome nin (comma-separated values)"
@@ -16713,6 +16873,7 @@
                 }
               ],
               "description": "operation in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Operation[In]"
             },
             "description": "operation in (comma-separated values)"
@@ -16731,6 +16892,7 @@
                 }
               ],
               "description": "operation nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Operation[Nin]"
             },
             "description": "operation nin (comma-separated values)"
@@ -16783,6 +16945,7 @@
                 }
               ],
               "description": "correlation_id in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Correlation Id[In]"
             },
             "description": "correlation_id in (comma-separated values)"
@@ -16801,6 +16964,7 @@
                 }
               ],
               "description": "correlation_id nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Correlation Id[Nin]"
             },
             "description": "correlation_id nin (comma-separated values)"
@@ -16925,6 +17089,7 @@
                 }
               ],
               "description": "seal in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Seal[In]"
             },
             "description": "seal in (comma-separated values)"
@@ -16943,6 +17108,7 @@
                 }
               ],
               "description": "seal nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Seal[Nin]"
             },
             "description": "seal nin (comma-separated values)"
@@ -17074,6 +17240,7 @@
                 }
               ],
               "description": "resource in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Resource[In]"
             },
             "description": "resource in (comma-separated values)"
@@ -17092,6 +17259,7 @@
                 }
               ],
               "description": "resource nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Resource[Nin]"
             },
             "description": "resource nin (comma-separated values)"
@@ -17144,6 +17312,7 @@
                 }
               ],
               "description": "entity_id in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Entity Id[In]"
             },
             "description": "entity_id in (comma-separated values)"
@@ -17162,6 +17331,7 @@
                 }
               ],
               "description": "entity_id nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Entity Id[Nin]"
             },
             "description": "entity_id nin (comma-separated values)"
@@ -17214,6 +17384,7 @@
                 }
               ],
               "description": "tenant in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tenant[In]"
             },
             "description": "tenant in (comma-separated values)"
@@ -17232,6 +17403,7 @@
                 }
               ],
               "description": "tenant nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tenant[Nin]"
             },
             "description": "tenant nin (comma-separated values)"
@@ -17284,6 +17456,7 @@
                 }
               ],
               "description": "actor in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Actor[In]"
             },
             "description": "actor in (comma-separated values)"
@@ -17302,6 +17475,7 @@
                 }
               ],
               "description": "actor nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Actor[Nin]"
             },
             "description": "actor nin (comma-separated values)"
@@ -17354,6 +17528,7 @@
                 }
               ],
               "description": "outcome in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Outcome[In]"
             },
             "description": "outcome in (comma-separated values)"
@@ -17372,6 +17547,7 @@
                 }
               ],
               "description": "outcome nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Outcome[Nin]"
             },
             "description": "outcome nin (comma-separated values)"
@@ -17424,6 +17600,7 @@
                 }
               ],
               "description": "operation in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Operation[In]"
             },
             "description": "operation in (comma-separated values)"
@@ -17442,6 +17619,7 @@
                 }
               ],
               "description": "operation nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Operation[Nin]"
             },
             "description": "operation nin (comma-separated values)"
@@ -17494,6 +17672,7 @@
                 }
               ],
               "description": "correlation_id in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Correlation Id[In]"
             },
             "description": "correlation_id in (comma-separated values)"
@@ -17512,6 +17691,7 @@
                 }
               ],
               "description": "correlation_id nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Correlation Id[Nin]"
             },
             "description": "correlation_id nin (comma-separated values)"
@@ -17636,6 +17816,7 @@
                 }
               ],
               "description": "seal in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Seal[In]"
             },
             "description": "seal in (comma-separated values)"
@@ -17654,6 +17835,7 @@
                 }
               ],
               "description": "seal nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Seal[Nin]"
             },
             "description": "seal nin (comma-separated values)"
@@ -17782,6 +17964,7 @@
                 }
               ],
               "description": "resource in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Resource[In]"
             },
             "description": "resource in (comma-separated values)"
@@ -17800,6 +17983,7 @@
                 }
               ],
               "description": "resource nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Resource[Nin]"
             },
             "description": "resource nin (comma-separated values)"
@@ -17852,6 +18036,7 @@
                 }
               ],
               "description": "entity_id in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Entity Id[In]"
             },
             "description": "entity_id in (comma-separated values)"
@@ -17870,6 +18055,7 @@
                 }
               ],
               "description": "entity_id nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Entity Id[Nin]"
             },
             "description": "entity_id nin (comma-separated values)"
@@ -17922,6 +18108,7 @@
                 }
               ],
               "description": "tenant in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tenant[In]"
             },
             "description": "tenant in (comma-separated values)"
@@ -17940,6 +18127,7 @@
                 }
               ],
               "description": "tenant nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Tenant[Nin]"
             },
             "description": "tenant nin (comma-separated values)"
@@ -17992,6 +18180,7 @@
                 }
               ],
               "description": "actor in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Actor[In]"
             },
             "description": "actor in (comma-separated values)"
@@ -18010,6 +18199,7 @@
                 }
               ],
               "description": "actor nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Actor[Nin]"
             },
             "description": "actor nin (comma-separated values)"
@@ -18062,6 +18252,7 @@
                 }
               ],
               "description": "outcome in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Outcome[In]"
             },
             "description": "outcome in (comma-separated values)"
@@ -18080,6 +18271,7 @@
                 }
               ],
               "description": "outcome nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Outcome[Nin]"
             },
             "description": "outcome nin (comma-separated values)"
@@ -18132,6 +18324,7 @@
                 }
               ],
               "description": "operation in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Operation[In]"
             },
             "description": "operation in (comma-separated values)"
@@ -18150,6 +18343,7 @@
                 }
               ],
               "description": "operation nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Operation[Nin]"
             },
             "description": "operation nin (comma-separated values)"
@@ -18202,6 +18396,7 @@
                 }
               ],
               "description": "correlation_id in (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Correlation Id[In]"
             },
             "description": "correlation_id in (comma-separated values)"
@@ -18220,6 +18415,7 @@
                 }
               ],
               "description": "correlation_id nin (comma-separated values)",
+              "pattern": "^([^,]*)(,([^,]*))*$",
               "title": "Correlation Id[Nin]"
             },
             "description": "correlation_id nin (comma-separated values)"
@@ -18344,6 +18540,7 @@
                 }
               ],
               "description": "seal in (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Seal[In]"
             },
             "description": "seal in (comma-separated values)"
@@ -18362,6 +18559,7 @@
                 }
               ],
               "description": "seal nin (comma-separated values)",
+              "pattern": "^(-?[0-9]{1,18})(,(-?[0-9]{1,18}))*$",
               "title": "Seal[Nin]"
             },
             "description": "seal nin (comma-separated values)"

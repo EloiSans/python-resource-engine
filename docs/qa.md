@@ -291,13 +291,14 @@ An operation that doesn't answer as documented goes into `NOT_CHECKED`, with
 the check that failed and the request that shows it:
 
 ```text
-does not answer as documented: GET /invoice_payments: ST202 Schema-valid request rejected | answered 400 | curl -X GET -H 'Authorization: [Filtered]' 'http://testserver/invoice_payments?invoice_id%5Bin%5D=0.1.5'
+does not answer as documented: POST /invoices: ST202 Schema-valid request rejected | answered 422 | curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{"amount": "0.1.5", "customer": "0.1.5"}' http://testserver/invoices
 ```
 
-Here the document allows any text for `invoice_id[in]`, and the API wants a
-list of ids. Most entries are gaps in the document like this one; some are
+Here the document allows any text for a decimal `amount`, and the API wants a
+number. Most entries are gaps in the document like this one; some are
 business rules that a schema can't state (a transition a guard refuses). The
-first runs on the example found a 500 (an id past 64 bits), now fixed.
+first runs on the example found a 500 (an id past 64 bits) and gaps for
+`order_by`, `expand`, `If-Match` and `in` lists, all fixed since.
 
 Each check builds a fresh app, so it takes minutes: the example's 102
 operations take about four to generate and three to run. In CI, give it a job

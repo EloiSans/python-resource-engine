@@ -44,6 +44,8 @@ EXPECTED = {
     "GET /customers/{entity_id}/invoices": "ok",
     "GET /customers/{entity_id}/balance": "ok",
     "GET /invoices": "ok",
+    "GET /invoices/export": "ok",
+    "POST /invoices/exports": "ok",
     "GET /invoices/{entity_id}": "ok",
     "GET /invoices/{entity_id}/printouts/invoice": "ok",
     "GET /invoices/{entity_id}/transitions": "ok",
@@ -62,8 +64,13 @@ EXPECTED = {
     "DELETE /tags/{entity_id}": "ok",
     "GET /tags/{entity_id}/invoices": "ok",
     "GET /invoice_tags": "ok",
+    "GET /invoice_tags/export": "ok",
+    "POST /invoice_tags/exports": "ok",
     "GET /invoice_tags/{entity_id}": "ok",
     "DELETE /invoice_tags/{entity_id}": "ok",
+    "GET /invoice_payments": "ok",
+    "GET /invoice_payments/export": "ok",
+    "POST /invoice_payments/exports": "ok",
     "GET /invoice_payments/{entity_id}": "ok",
     "GET /customer_balances": "ok",
     "GET /customer_balances/export": "ok",
@@ -110,8 +117,6 @@ EXPECTED = {
 
 NOT_CHECKED = {
     "POST /invoices": 'ST202 Schema-valid request rejected | answered 422 | curl -X POST -H \'Authorization: [Filtered]\' -H \'Content-Type: application/json\' -d \'{"amount": "0.1.5", "customer": "0.1.5"}\' http://testserver/invoices',
-    "GET /invoices/export": "ST202 Schema-valid request rejected | answered 400 | curl -X GET -H 'Authorization: [Filtered]' 'http://testserver/invoices/export?customer_id%5Bin%5D=0.1.5'",
-    "POST /invoices/exports": "ST202 Schema-valid request rejected | answered 400 | curl -X POST -H 'Authorization: [Filtered]' 'http://testserver/invoices/exports?customer_id%5Bin%5D=0.1.5'",
     "PATCH /invoices/{entity_id}": "ST202 Schema-valid request rejected | answered 422 | curl -X PATCH -H 'Idempotency-Key: [Filtered]' -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{}' http://testserver/invoices/1",
     "DELETE /invoices/{entity_id}": "ST202 Schema-valid request rejected | answered 422 | curl -X DELETE -H 'Idempotency-Key: [Filtered]' -H 'Authorization: [Filtered]' http://testserver/invoices/1",
     "POST /invoices/{entity_id}/transitions/submit": "ST202 Schema-valid request rejected | answered 422 | curl -X POST -H 'Idempotency-Key: [Filtered]' -H 'Authorization: [Filtered]' http://testserver/invoices/1/transitions/submit",
@@ -126,11 +131,6 @@ NOT_CHECKED = {
     "POST /invoices/{entity_id}/documents/{slot}": "ST202 Schema-valid request rejected | answered 415 | curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: multipart/form-data; boundary=4b766ee71e54af5c1213b798114d415a' -d $'--4b766ee71e54af5c1213b798114d415a\\r\\nContent-Disposition: form-data; name=\"file\"; filename=\"file.png\"\\r\\nContent-Type: application/octet-stream\\r\\n\\r\\n�PNG\\r\\n\\x1a\\n\\x00\\x00\\x00\\rIHDR\\x00\\x00\\x00\\x01\\x00\\x00\\x00\\x01\\x08\\x00\\x00\\x00\\x00:~�U\\x00\\x00\\x00\\nIDATx�c`\\x00\\x00\\x00\\x02\\x00\\x01H��q\\x00\\x00\\x00\\x00IEND�B`�\\r\\n--4b766ee71e54af5c1213b798114d415a--\\r\\n' http://testserver/invoices/3/documents/summary",
     "POST /invoices/{entity_id}/documents/{slot}/uploads": 'ST202 Schema-valid request rejected | answered 405 | curl -X POST -H \'Authorization: [Filtered]\' -H \'Content-Type: application/json\' -d \'{"content_type": "0.1.5", "filename": "0.1.5"}\' http://testserver/invoices/56/documents/summary/uploads',
     "POST /invoice_tags": "ST202 Schema-valid request rejected | answered 422 | curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{\"invoice_id\": 0, \"tag_id\": 0}' http://testserver/invoice_tags",
-    "GET /invoice_tags/export": "ST202 Schema-valid request rejected | answered 400 | curl -X GET -H 'Authorization: [Filtered]' 'http://testserver/invoice_tags/export?format=csv&tag_id%5Bnin%5D=0.1.5'",
-    "POST /invoice_tags/exports": "ST202 Schema-valid request rejected | answered 400 | curl -X POST -H 'Authorization: [Filtered]' 'http://testserver/invoice_tags/exports?format=csv&tag_id%5Bnin%5D=0.1.5'",
-    "GET /invoice_payments": "ST202 Schema-valid request rejected | answered 400 | curl -X GET -H 'Authorization: [Filtered]' 'http://testserver/invoice_payments?invoice_id%5Bin%5D=0.1.5'",
-    "GET /invoice_payments/export": "ST202 Schema-valid request rejected | answered 400 | curl -X GET -H 'Authorization: [Filtered]' 'http://testserver/invoice_payments/export?invoice_id%5Bnin%5D=0.1.5'",
-    "POST /invoice_payments/exports": "ST202 Schema-valid request rejected | answered 400 | curl -X POST -H 'Authorization: [Filtered]' 'http://testserver/invoice_payments/exports?invoice_id%5Bnin%5D=0.1.5'",
     "POST /authz_api_keys": 'ST202 Schema-valid request rejected | answered 422 | curl -X POST -H \'Authorization: [Filtered]\' -H \'Content-Type: application/json\' -d \'{"name": "0.1.5", "roles": [""], "allowed_networks": [""]}\' http://testserver/authz_api_keys',
 }
 
