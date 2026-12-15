@@ -24,6 +24,16 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -44,6 +54,16 @@
                   "additionalProperties": true,
                   "type": "object",
                   "title": "Response Me Authz Me Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -82,11 +102,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -124,11 +154,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -166,11 +206,21 @@
             "description": "Redirect to a presigned URL"
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -207,11 +257,21 @@
             "description": "Redirect to a presigned URL"
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -249,11 +309,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -306,10 +376,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, name",
+              "pattern": "^-?(id|name)(,-?(id|name))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, name"
           },
           {
             "name": "country",
@@ -535,6 +606,7 @@
                 }
               ],
               "description": "Comma-separated relations to include: invoices[:size], balance[:size] (reverse relations embed one page, 10 by default). Nest with dots (invoices.customer_record), up to 3 levels",
+              "pattern": "^(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Comma-separated relations to include: invoices[:size], balance[:size] (reverse relations embed one page, 10 by default). Nest with dots (invoices.customer_record), up to 3 levels"
@@ -570,11 +642,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -660,11 +742,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -710,10 +802,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, name",
+              "pattern": "^-?(id|name)(,-?(id|name))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, name"
           },
           {
             "name": "country",
@@ -953,11 +1046,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1003,10 +1106,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, name",
+              "pattern": "^-?(id|name)(,-?(id|name))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, name"
           },
           {
             "name": "country",
@@ -1249,11 +1353,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1293,6 +1407,7 @@
                 }
               ],
               "description": "Comma-separated relations to include: invoices[:size], balance[:size] (reverse relations embed one page, 10 by default). Nest with dots (invoices.customer_record), up to 3 levels",
+              "pattern": "^(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Comma-separated relations to include: invoices[:size], balance[:size] (reverse relations embed one page, 10 by default). Nest with dots (invoices.customer_record), up to 3 levels"
@@ -1328,11 +1443,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1427,11 +1552,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1509,11 +1644,21 @@
             "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1575,10 +1720,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, amount, issue_date",
+              "pattern": "^-?(id|amount|issue_date)(,-?(id|amount|issue_date))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, amount, issue_date"
           },
           {
             "name": "status",
@@ -1642,6 +1788,7 @@
                 }
               ],
               "description": "Relations of the listed records to include",
+              "pattern": "^(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Relations of the listed records to include"
@@ -1675,11 +1822,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1741,10 +1898,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: total, outstanding, paid, last_issue_date",
+              "pattern": "^-?(total|outstanding|paid|last_issue_date)(,-?(total|outstanding|paid|last_issue_date))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: total, outstanding, paid, last_issue_date"
           },
           {
             "name": "expand",
@@ -1760,6 +1918,7 @@
                 }
               ],
               "description": "Relations of the listed records to include",
+              "pattern": "^(?:customer(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:customer(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Relations of the listed records to include"
@@ -1793,11 +1952,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1850,10 +2019,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, amount, issue_date",
+              "pattern": "^-?(id|amount|issue_date)(,-?(id|amount|issue_date))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, amount, issue_date"
           },
           {
             "name": "status",
@@ -2275,6 +2445,7 @@
                 }
               ],
               "description": "Comma-separated relations to include: customer_record, payments[:size], tags[:size] (reverse relations embed one page, 10 by default). Nest with dots (invoices.customer_record), up to 3 levels",
+              "pattern": "^(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Comma-separated relations to include: customer_record, payments[:size], tags[:size] (reverse relations embed one page, 10 by default). Nest with dots (invoices.customer_record), up to 3 levels"
@@ -2310,11 +2481,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -2400,11 +2581,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -2450,10 +2641,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, amount, issue_date",
+              "pattern": "^-?(id|amount|issue_date)(,-?(id|amount|issue_date))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, amount, issue_date"
           },
           {
             "name": "status",
@@ -2889,11 +3081,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -2939,10 +3141,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, amount, issue_date",
+              "pattern": "^-?(id|amount|issue_date)(,-?(id|amount|issue_date))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, amount, issue_date"
           },
           {
             "name": "status",
@@ -3381,11 +3584,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -3425,6 +3638,7 @@
                 }
               ],
               "description": "Comma-separated relations to include: customer_record, payments[:size], tags[:size] (reverse relations embed one page, 10 by default). Nest with dots (invoices.customer_record), up to 3 levels",
+              "pattern": "^(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Comma-separated relations to include: customer_record, payments[:size], tags[:size] (reverse relations embed one page, 10 by default). Nest with dots (invoices.customer_record), up to 3 levels"
@@ -3460,11 +3674,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -3532,6 +3756,7 @@
                 }
               ],
               "description": "ETag of the record as read; a stale one is refused (409)",
+              "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
             },
             "description": "ETag of the record as read; a stale one is refused (409)"
@@ -3577,11 +3802,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -3649,6 +3884,7 @@
                 }
               ],
               "description": "ETag of the record as read; a stale one is refused (409)",
+              "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
             },
             "description": "ETag of the record as read; a stale one is refused (409)"
@@ -3677,11 +3913,21 @@
             "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -3769,11 +4015,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -3833,11 +4089,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -3920,11 +4186,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -3994,6 +4270,7 @@
                 }
               ],
               "description": "ETag of the record as read; a stale one is refused (409)",
+              "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
             },
             "description": "ETag of the record as read; a stale one is refused (409)"
@@ -4029,11 +4306,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4103,6 +4390,7 @@
                 }
               ],
               "description": "ETag of the record as read; a stale one is refused (409)",
+              "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
             },
             "description": "ETag of the record as read; a stale one is refused (409)"
@@ -4138,11 +4426,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4212,6 +4510,7 @@
                 }
               ],
               "description": "ETag of the record as read; a stale one is refused (409)",
+              "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
             },
             "description": "ETag of the record as read; a stale one is refused (409)"
@@ -4257,11 +4556,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4331,6 +4640,7 @@
                 }
               ],
               "description": "ETag of the record as read; a stale one is refused (409)",
+              "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
             },
             "description": "ETag of the record as read; a stale one is refused (409)"
@@ -4366,11 +4676,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4440,6 +4760,7 @@
                 }
               ],
               "description": "ETag of the record as read; a stale one is refused (409)",
+              "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
             },
             "description": "ETag of the record as read; a stale one is refused (409)"
@@ -4475,11 +4796,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4549,6 +4880,7 @@
                 }
               ],
               "description": "ETag of the record as read; a stale one is refused (409)",
+              "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
             },
             "description": "ETag of the record as read; a stale one is refused (409)"
@@ -4584,11 +4916,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4658,6 +5000,7 @@
                 }
               ],
               "description": "ETag of the record as read; a stale one is refused (409)",
+              "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
             },
             "description": "ETag of the record as read; a stale one is refused (409)"
@@ -4693,11 +5036,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4767,6 +5120,7 @@
                 }
               ],
               "description": "ETag of the record as read; a stale one is refused (409)",
+              "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
             },
             "description": "ETag of the record as read; a stale one is refused (409)"
@@ -4802,11 +5156,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4876,6 +5240,7 @@
                 }
               ],
               "description": "ETag of the record as read; a stale one is refused (409)",
+              "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
             },
             "description": "ETag of the record as read; a stale one is refused (409)"
@@ -4921,11 +5286,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4995,6 +5370,7 @@
                 }
               ],
               "description": "ETag of the record as read; a stale one is refused (409)",
+              "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
             },
             "description": "ETag of the record as read; a stale one is refused (409)"
@@ -5030,11 +5406,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -5096,10 +5482,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: id",
+              "pattern": "^-?(id)(,-?(id))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: id"
           },
           {
             "name": "status",
@@ -5131,6 +5518,7 @@
                 }
               ],
               "description": "Relations of the listed records to include",
+              "pattern": "^(?:invoice(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:invoice(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Relations of the listed records to include"
@@ -5164,11 +5552,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -5230,10 +5628,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: name",
+              "pattern": "^-?(name)(,-?(name))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: name"
           },
           {
             "name": "name",
@@ -5280,11 +5679,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -5347,11 +5756,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -5413,11 +5832,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -5480,11 +5909,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -5524,11 +5963,21 @@
             "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -5581,10 +6030,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: name",
+              "pattern": "^-?(name)(,-?(name))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: name"
           },
           {
             "name": "name",
@@ -5670,6 +6120,7 @@
                 }
               ],
               "description": "Comma-separated relations to include: invoices[:size] (reverse relations embed one page, 10 by default). Nest with dots (invoices.customer_record), up to 3 levels",
+              "pattern": "^(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Comma-separated relations to include: invoices[:size] (reverse relations embed one page, 10 by default). Nest with dots (invoices.customer_record), up to 3 levels"
@@ -5705,11 +6156,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -5795,11 +6256,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -5845,10 +6316,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: name",
+              "pattern": "^-?(name)(,-?(name))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: name"
           },
           {
             "name": "name",
@@ -5948,11 +6420,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -5998,10 +6480,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: name",
+              "pattern": "^-?(name)(,-?(name))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: name"
           },
           {
             "name": "name",
@@ -6104,11 +6587,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -6148,6 +6641,7 @@
                 }
               ],
               "description": "Comma-separated relations to include: invoices[:size] (reverse relations embed one page, 10 by default). Nest with dots (invoices.customer_record), up to 3 levels",
+              "pattern": "^(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Comma-separated relations to include: invoices[:size] (reverse relations embed one page, 10 by default). Nest with dots (invoices.customer_record), up to 3 levels"
@@ -6183,11 +6677,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -6282,11 +6786,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -6364,11 +6878,21 @@
             "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -6430,10 +6954,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, amount, issue_date",
+              "pattern": "^-?(id|amount|issue_date)(,-?(id|amount|issue_date))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: id, amount, issue_date"
           },
           {
             "name": "status",
@@ -6513,6 +7038,7 @@
                 }
               ],
               "description": "Relations of the listed records to include",
+              "pattern": "^(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Relations of the listed records to include"
@@ -6546,11 +7072,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -6603,10 +7139,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: none",
+              "pattern": "^$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: none"
           },
           {
             "name": "invoice_id",
@@ -6996,6 +7533,7 @@
                 }
               ],
               "description": "Comma-separated relations to include: invoice, tag. Nest with dots (invoices.customer_record), up to 3 levels",
+              "pattern": "^(?:invoice(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?|tag(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:invoice(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?|tag(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Comma-separated relations to include: invoice, tag. Nest with dots (invoices.customer_record), up to 3 levels"
@@ -7031,11 +7569,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -7121,11 +7669,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -7171,10 +7729,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: none",
+              "pattern": "^$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: none"
           },
           {
             "name": "invoice_id",
@@ -7578,11 +8137,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -7628,10 +8197,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: none",
+              "pattern": "^$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: none"
           },
           {
             "name": "invoice_id",
@@ -8038,11 +8608,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -8082,6 +8662,7 @@
                 }
               ],
               "description": "Comma-separated relations to include: invoice, tag. Nest with dots (invoices.customer_record), up to 3 levels",
+              "pattern": "^(?:invoice(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?|tag(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:invoice(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?|tag(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Comma-separated relations to include: invoice, tag. Nest with dots (invoices.customer_record), up to 3 levels"
@@ -8117,11 +8698,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -8199,11 +8790,21 @@
             "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -8256,10 +8857,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: id",
+              "pattern": "^-?(id)(,-?(id))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: id"
           },
           {
             "name": "status",
@@ -8559,6 +9161,7 @@
                 }
               ],
               "description": "Comma-separated relations to include: invoice. Nest with dots (invoices.customer_record), up to 3 levels",
+              "pattern": "^(?:invoice(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:invoice(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Comma-separated relations to include: invoice. Nest with dots (invoices.customer_record), up to 3 levels"
@@ -8594,11 +9197,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -8644,10 +9257,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: id",
+              "pattern": "^-?(id)(,-?(id))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: id"
           },
           {
             "name": "status",
@@ -8961,11 +9575,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -9011,10 +9635,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: id",
+              "pattern": "^-?(id)(,-?(id))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: id"
           },
           {
             "name": "status",
@@ -9331,11 +9956,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -9375,6 +10010,7 @@
                 }
               ],
               "description": "Comma-separated relations to include: invoice. Nest with dots (invoices.customer_record), up to 3 levels",
+              "pattern": "^(?:invoice(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:invoice(?:\\.(?:customer_record(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?))?|payments(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoice))?|tags(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:invoices(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Comma-separated relations to include: invoice. Nest with dots (invoices.customer_record), up to 3 levels"
@@ -9410,11 +10046,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -9467,10 +10113,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: total, outstanding, paid, last_issue_date",
+              "pattern": "^-?(total|outstanding|paid|last_issue_date)(,-?(total|outstanding|paid|last_issue_date))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: total, outstanding, paid, last_issue_date"
           },
           {
             "name": "customer_id",
@@ -9682,6 +10329,7 @@
                 }
               ],
               "description": "Comma-separated relations to include: customer. Nest with dots (invoices.customer_record), up to 3 levels",
+              "pattern": "^(?:customer(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:customer(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Comma-separated relations to include: customer. Nest with dots (invoices.customer_record), up to 3 levels"
@@ -9717,11 +10365,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -9767,10 +10425,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: total, outstanding, paid, last_issue_date",
+              "pattern": "^-?(total|outstanding|paid|last_issue_date)(,-?(total|outstanding|paid|last_issue_date))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: total, outstanding, paid, last_issue_date"
           },
           {
             "name": "customer_id",
@@ -9996,11 +10655,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -10046,10 +10715,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: total, outstanding, paid, last_issue_date",
+              "pattern": "^-?(total|outstanding|paid|last_issue_date)(,-?(total|outstanding|paid|last_issue_date))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: total, outstanding, paid, last_issue_date"
           },
           {
             "name": "customer_id",
@@ -10278,11 +10948,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -10322,6 +11002,7 @@
                 }
               ],
               "description": "Comma-separated relations to include: customer. Nest with dots (invoices.customer_record), up to 3 levels",
+              "pattern": "^(?:customer(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?)(?:,(?:customer(?:\\.(?:balance(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer))?|invoices(?::(?:[1-9]|[1-9]\\d|100))?(?:\\.(?:customer_record|payments(?::(?:[1-9]|[1-9]\\d|100))?|tags(?::(?:[1-9]|[1-9]\\d|100))?))?))?))*$",
               "title": "Expand"
             },
             "description": "Comma-separated relations to include: customer. Nest with dots (invoices.customer_record), up to 3 levels"
@@ -10357,11 +11038,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -10414,10 +11105,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: created_at, filename, size",
+              "pattern": "^-?(created_at|filename|size)(,-?(created_at|filename|size))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: created_at, filename, size"
           },
           {
             "name": "owner_resource",
@@ -10712,11 +11404,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -10762,10 +11464,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: created_at, filename, size",
+              "pattern": "^-?(created_at|filename|size)(,-?(created_at|filename|size))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: created_at, filename, size"
           },
           {
             "name": "owner_resource",
@@ -11057,11 +11760,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -11107,10 +11820,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: created_at, filename, size",
+              "pattern": "^-?(created_at|filename|size)(,-?(created_at|filename|size))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: created_at, filename, size"
           },
           {
             "name": "owner_resource",
@@ -11405,11 +12119,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -11448,11 +12172,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -11505,10 +12239,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: name, created_at, updated_at",
+              "pattern": "^-?(name|created_at|updated_at)(,-?(name|created_at|updated_at))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: name, created_at, updated_at"
           },
           {
             "name": "effect",
@@ -11697,11 +12432,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -11769,11 +12514,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -11819,10 +12574,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: name, created_at, updated_at",
+              "pattern": "^-?(name|created_at|updated_at)(,-?(name|created_at|updated_at))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: name, created_at, updated_at"
           },
           {
             "name": "effect",
@@ -12008,11 +12764,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -12058,10 +12824,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: name, created_at, updated_at",
+              "pattern": "^-?(name|created_at|updated_at)(,-?(name|created_at|updated_at))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: name, created_at, updated_at"
           },
           {
             "name": "effect",
@@ -12250,11 +13017,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -12293,11 +13070,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -12374,11 +13161,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -12438,11 +13235,21 @@
             "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -12495,10 +13302,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: name",
+              "pattern": "^-?(name)(,-?(name))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: name"
           }
         ],
         "responses": {
@@ -12513,11 +13321,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -12585,11 +13403,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -12635,10 +13463,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: name",
+              "pattern": "^-?(name)(,-?(name))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: name"
           }
         ],
         "responses": {
@@ -12650,11 +13479,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -12700,10 +13539,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: name",
+              "pattern": "^-?(name)(,-?(name))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: name"
           }
         ],
         "responses": {
@@ -12718,11 +13558,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -12761,11 +13611,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -12842,11 +13702,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -12906,11 +13776,21 @@
             "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -12963,10 +13843,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: none",
+              "pattern": "^$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: none"
           },
           {
             "name": "role",
@@ -13191,11 +14072,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -13263,11 +14154,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -13313,10 +14214,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: none",
+              "pattern": "^$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: none"
           },
           {
             "name": "role",
@@ -13538,11 +14440,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -13588,10 +14500,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: none",
+              "pattern": "^$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: none"
           },
           {
             "name": "role",
@@ -13816,11 +14729,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -13859,11 +14782,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -13923,11 +14856,21 @@
             "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -13980,10 +14923,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: name, created_at, last_used_at, expires_at",
+              "pattern": "^-?(name|created_at|last_used_at|expires_at)(,-?(name|created_at|last_used_at|expires_at))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: name, created_at, last_used_at, expires_at"
           },
           {
             "name": "status",
@@ -14208,11 +15152,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -14280,11 +15234,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -14330,10 +15294,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: name, created_at, last_used_at, expires_at",
+              "pattern": "^-?(name|created_at|last_used_at|expires_at)(,-?(name|created_at|last_used_at|expires_at))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: name, created_at, last_used_at, expires_at"
           },
           {
             "name": "status",
@@ -14555,11 +15520,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -14605,10 +15580,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: name, created_at, last_used_at, expires_at",
+              "pattern": "^-?(name|created_at|last_used_at|expires_at)(,-?(name|created_at|last_used_at|expires_at))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: name, created_at, last_used_at, expires_at"
           },
           {
             "name": "status",
@@ -14833,11 +15809,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -14876,11 +15862,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -14957,11 +15953,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -15003,11 +16009,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -15050,11 +16066,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -15123,11 +16149,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -15206,11 +16242,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -15263,10 +16309,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: at",
+              "pattern": "^-?(at)(,-?(at))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: at"
           },
           {
             "name": "resource",
@@ -15913,11 +16960,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -15963,10 +17020,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: at",
+              "pattern": "^-?(at)(,-?(at))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: at"
           },
           {
             "name": "resource",
@@ -16610,11 +17668,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -16660,10 +17728,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated fields; prefix '-' for descending",
+              "description": "Comma-separated fields; prefix '-' for descending. Sortable: at",
+              "pattern": "^-?(at)(,-?(at))*$",
               "title": "Order By"
             },
-            "description": "Comma-separated fields; prefix '-' for descending"
+            "description": "Comma-separated fields; prefix '-' for descending. Sortable: at"
           },
           {
             "name": "resource",
@@ -17310,11 +18379,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -17353,11 +18432,21 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Invalid input",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -18672,19 +19761,6 @@
         "title": "ExportJobOut",
         "description": "A background export."
       },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "type": "array",
-            "title": "Detail"
-          }
-        },
-        "type": "object",
-        "title": "HTTPValidationError"
-      },
       "InvoiceCreate": {
         "properties": {
           "customer": {
@@ -19883,45 +20959,47 @@
         "title": "UploadTicketOut",
         "description": "Answer to an upload request: the pending document and where to upload its content."
       },
-      "ValidationError": {
+      "Error": {
+        "title": "Error",
+        "type": "object",
+        "description": "What went wrong: the code (docs/errors.md) and, for people, the title and message; hint and details when there are some.",
         "properties": {
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Location"
-          },
-          "msg": {
+          "code": {
             "type": "string",
-            "title": "Message"
+            "examples": [
+              "RE-E102"
+            ]
           },
-          "type": {
-            "type": "string",
-            "title": "Error Type"
+          "title": {
+            "type": "string"
           },
-          "input": {
-            "title": "Input"
+          "message": {
+            "type": "string"
           },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
+          "hint": {
+            "type": "string"
+          },
+          "doc": {
+            "type": "string"
+          },
+          "details": {}
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "ErrorResponse": {
+        "title": "ErrorResponse",
+        "type": "object",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/Error"
           }
         },
-        "type": "object",
         "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError"
+          "error"
+        ]
       }
     }
   }

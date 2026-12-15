@@ -80,3 +80,12 @@ class TestSqlAlchemyIdempotency(IdempotencyContract):
     @pytest.fixture
     def contract_uow_factory(self, uow_factory):
         return uow_factory
+
+
+@pytest.mark.asyncio
+async def test_an_id_past_bigint_names_no_record(uow_factory):
+    async with uow_factory() as uow:
+        repository = uow.repository(CONTRACT_RESOURCE)
+        assert await repository.get(2**63) is None  # the database would raise OverflowError
+        assert await repository.get(-(2**63) - 1) is None
+        assert await repository.get(2**63 - 1) is None  # in range: the query runs

@@ -27,6 +27,9 @@ from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+#: The range of the widest integer column (BIGINT): ids outside it name no record.
+INT64_MIN, INT64_MAX = -(2**63), 2**63 - 1
+
 
 class SqlAlchemyRepository[E](Repository[E]):
     """Generic repository for an imperatively mapped domain entity.
@@ -64,6 +67,8 @@ class SqlAlchemyRepository[E](Repository[E]):
 
     @override
     async def get(self, entity_id: Any) -> E | None:
+        if isinstance(entity_id, int) and not INT64_MIN <= entity_id <= INT64_MAX:
+            return None  # no column stores it; the database would refuse it (a 500)
         return await self.session.get(self.entity_cls, entity_id)
 
     def _column(self, name: str, query: ListQuery) -> Any:

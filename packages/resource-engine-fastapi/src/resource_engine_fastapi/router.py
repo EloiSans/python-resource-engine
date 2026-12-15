@@ -8,6 +8,7 @@ the resource's Pydantic schemas and documents them in OpenAPI.
 from __future__ import annotations
 
 import inspect
+import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal, Union
 
@@ -52,6 +53,60 @@ _KW = inspect.Parameter.KEYWORD_ONLY
 
 def _no_actor() -> None:
     return None
+
+
+def _order_query(definition: ResourceDefinition) -> Any:
+    """``order_by``: its sortable fields in the OpenAPI document (a pattern, so
+    clients and contract tests know them); the engine checks it (400 RE-E103)."""
+    fields = "|".join(re.escape(f) for f in definition.sortable)
+    pattern = f"^-?({fields})(,-?({fields}))*$" if fields else "^$"
+    return Query(
+        None,
+        description="Comma-separated fields; prefix '-' for descending. Sortable: "
+        + (", ".join(definition.sortable) or "none"),
+        json_schema_extra={"pattern": pattern},
+    )
+
+
+#: How deep ``expand`` nests (the engine's ``MAX_EXPAND_DEPTH``).
+EXPAND_DEPTH = 3
+
+
+def _up_to(limit: int) -> str:
+    """A regex for the integers 1 to ``limit`` (no leading zeros)."""
+    digits = str(limit)
+    parts = ["[1-9]" + r"\d" * (n - 1) for n in range(1, len(digits))]
+    for i, ch in enumerate(digits):
+        lowest = 1 if i == 0 else 0
+        if int(ch) > lowest:
+            rest = r"\d" * (len(digits) - i - 1)
+            parts.append(f"{digits[:i]}[{lowest}-{int(ch) - 1}]{rest}")
+    parts.append(digits)
+    return "(?:" + "|".join(parts) + ")"
+
+
+def _expand_pattern(manager: ResourceManager, definition: ResourceDefinition) -> str | None:
+    """The ``expand`` values the engine accepts, as a regex: relation names,
+    ``:size`` on reverse ones (1 to their page size), nested with dots."""
+    limits = manager.resource_limits
+    depth = EXPAND_DEPTH if limits is None else min(EXPAND_DEPTH, limits.max_expand_depth)
+    registry = manager.registry
+
+    def item(d: ResourceDefinition, levels: int) -> str | None:
+        alternatives = []
+        relations = [(n, r.target, False) for n, r in d.references.items()]
+        relations += [(n, r.owner, True) for n, r in manager.reverse.get(d.name, {}).items()]
+        for name, target, sized in sorted(relations):
+            related = registry.get(target)
+            text = re.escape(name)
+            if sized:
+                text += f"(?::{_up_to(manager.page_size_limit(related))})?"
+            nested = item(related, levels - 1) if levels > 1 else None
+            alternatives.append(text + (rf"(?:\.{nested})?" if nested else ""))
+        return "(?:" + "|".join(alternatives) + ")" if alternatives else None
+
+    one = item(definition, depth)
+    return f"^{one}(?:,{one})*$" if one else None
 
 
 def _param(name: str, annotation: Any, default: Any) -> inspect.Parameter:
@@ -266,6 +321,7 @@ def build_resource_router(
                     None,
                     alias="If-Match",
                     description="ETag of the record as read; a stale one is refused (409)",
+                    json_schema_extra={"pattern": r'^(\*|(W/)?"[0-9]+")$'},
                 ),
             )
         ]
@@ -316,6 +372,7 @@ def build_resource_router(
                         else ""
                     )
                     + nested_hint,
+                    json_schema_extra={"pattern": _expand_pattern(manager, definition)},
                 ),
             )
         ]
@@ -430,13 +487,7 @@ def build_resource_router(
                 [
                     _param("offset", int, Query(0, ge=0)),
                     _param("limit", int, _limit_query(manager, definition)),
-                    _param(
-                        "order_by",
-                        str | None,
-                        Query(
-                            None, description="Comma-separated fields; prefix '-' for descending"
-                        ),
-                    ),
+                    _param("order_by", str | None, _order_query(definition)),
                     *filter_params,
                     *expand_params,
                     *tenant_params,
@@ -493,13 +544,7 @@ def build_resource_router(
                         Literal["csv", "xlsx"],
                         Query("csv", description="csv (UTF-8, with a BOM for Excel) or xlsx"),
                     ),
-                    _param(
-                        "order_by",
-                        str | None,
-                        Query(
-                            None, description="Comma-separated fields; prefix '-' for descending"
-                        ),
-                    ),
+                    _param("order_by", str | None, _order_query(definition)),
                     *filter_params,
                     *tenant_params,
                     actor_param,
@@ -550,14 +595,7 @@ def build_resource_router(
                             Literal["csv", "xlsx"],
                             Query("csv", description="csv or xlsx"),
                         ),
-                        _param(
-                            "order_by",
-                            str | None,
-                            Query(
-                                None,
-                                description="Comma-separated fields; prefix '-' for descending",
-                            ),
-                        ),
+                        _param("order_by", str | None, _order_query(definition)),
                         *filter_params,
                         *tenant_params,
                         actor_param,
@@ -883,11 +921,7 @@ def _related_endpoint(
         id_param,
         _param("offset", int, Query(0, ge=0)),
         _param("limit", int, _limit_query(manager, owner)),
-        _param(
-            "order_by",
-            str | None,
-            Query(None, description="Comma-separated fields; prefix '-' for descending"),
-        ),
+        _param("order_by", str | None, _order_query(owner)),
     ]
     for fld in owner.filterable:
         if fld == ref.field:
@@ -899,7 +933,11 @@ def _related_endpoint(
             _param(
                 "expand",
                 str | None,
-                Query(None, description="Relations of the listed records to include"),
+                Query(
+                    None,
+                    description="Relations of the listed records to include",
+                    json_schema_extra={"pattern": _expand_pattern(manager, owner)},
+                ),
             )
         )
     if definition.tenant_field:

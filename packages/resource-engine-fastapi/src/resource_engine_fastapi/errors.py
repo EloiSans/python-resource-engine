@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -133,6 +134,74 @@ def install_exception_handlers(app: FastAPI) -> None:
 
     app.add_middleware(UnexpectedErrorMiddleware)
     app.add_middleware(RateLimitHeadersMiddleware)
+    document_errors(app)
+
+
+#: The body of every error answer, in the OpenAPI document.
+ERROR_SCHEMAS: dict[str, Any] = {
+    "Error": {
+        "title": "Error",
+        "type": "object",
+        "description": "What went wrong: the code (docs/errors.md) and, for people, "
+        "the title and message; hint and details when there are some.",
+        "properties": {
+            "code": {"type": "string", "examples": ["RE-E102"]},
+            "title": {"type": "string"},
+            "message": {"type": "string"},
+            "hint": {"type": "string"},
+            "doc": {"type": "string"},
+            "details": {},
+        },
+        "required": ["code", "message"],
+    },
+    "ErrorResponse": {
+        "title": "ErrorResponse",
+        "type": "object",
+        "properties": {"error": {"$ref": "#/components/schemas/Error"}},
+        "required": ["error"],
+    },
+}
+
+_ERROR_CONTENT = {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}
+
+
+def document_errors(app: FastAPI) -> None:
+    """Describe the error answers in the app's OpenAPI document: each operation
+    gets a ``default`` response (any error status: 4xx and 5xx) with the
+    ``{"error": {...}}`` body, and its 422 is that body too rather than
+    FastAPI's ``HTTPValidationError``, which the handlers never send. Client
+    generators and contract tests (Schemathesis) then expect what they get."""
+    original = app.openapi
+    documented: list[dict[str, Any]] = []  # the schema this function last completed
+
+    def openapi() -> dict[str, Any]:
+        if documented and app.openapi_schema is documented[0]:
+            return documented[0]
+        schema = original()
+        add_error_responses(schema)
+        documented[:] = [schema]
+        app.openapi_schema = schema
+        return schema
+
+    app.openapi = openapi  # type: ignore[method-assign]
+
+
+def add_error_responses(schema: dict[str, Any]) -> None:
+    """Add the error answers to an OpenAPI document (in place)."""
+    for path in schema.get("paths", {}).values():
+        for method, operation in path.items():
+            if method not in ("get", "put", "post", "delete", "patch", "head", "options"):
+                continue
+            responses = operation.setdefault("responses", {})
+            if "422" in responses:
+                responses["422"] = {"description": "Invalid input", "content": _ERROR_CONTENT}
+            responses.setdefault("default", {"description": "An error", "content": _ERROR_CONTENT})
+    components = schema.setdefault("components", {}).setdefault("schemas", {})
+    components.update(ERROR_SCHEMAS)
+    text = json.dumps(schema.get("paths", {}))
+    for unused in ("HTTPValidationError", "ValidationError"):
+        if f"#/components/schemas/{unused}" not in text:
+            components.pop(unused, None)
 
 
 class RateLimitHeadersMiddleware:
