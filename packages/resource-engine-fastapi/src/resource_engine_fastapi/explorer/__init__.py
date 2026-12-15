@@ -20,7 +20,7 @@ Laid out like Swagger UI: a section per resource, a row per verb.
 - ``PUB`` (``publish=`` an ``EventPublishing``): each event the application
   lets people publish by hand, with a dry run.
 - ``MSG`` (``consume=`` an ``EventConsuming``), in a "consumed" section: each
-  message type the application's ``EventRouter``s receive from other systems,
+  message type the application's ``EventRouter`` instances receive from other systems,
   with a dry run and, when it allows it, running the consumer.
 - ``OUTBOX`` and ``DLQ`` (``outbox=True``): messages not sent yet, the ones
   consumers gave up on (with ``activity``), and "send again".

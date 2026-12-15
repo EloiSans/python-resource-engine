@@ -3578,7 +3578,7 @@ wheels = [
 
 [[package]]
 name = "resource-engine"
-version = "0.1.8"
+version = "0.1.9"
 source = { editable = "packages/resource-engine" }
 dependencies = [
     { name = "pydantic" },
@@ -3751,7 +3751,7 @@ provides-extras = ["clamav", "tika", "gotenberg", "all"]
 
 [[package]]
 name = "resource-engine-devtools"
-version = "0.1.8"
+version = "0.1.9"
 source = { editable = "packages/resource-engine-devtools" }
 dependencies = [
     { name = "babel" },
@@ -3811,7 +3811,7 @@ provides-extras = ["smtp", "postmark", "sendgrid", "all"]
 
 [[package]]
 name = "resource-engine-fastapi"
-version = "0.2.1"
+version = "0.2.2"
 source = { editable = "packages/resource-engine-fastapi" }
 dependencies = [
     { name = "fastapi" },

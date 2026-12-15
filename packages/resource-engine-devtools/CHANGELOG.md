@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.1.9 (2026-12-15)
+
 - `docs site` and `docs generate` write a consumed events page (`consumed-events`): the types the `[tool.resource-engine] consumers` receive, by consumer, under their real names (only the anchors are sanitized), with their description, handlers, version, fields and JSON schema. The published events page lists only the events the application publishes; it showed consumed types too, under sanitized names. `i18n extract` takes the consumers' texts. Needs `resource-engine` 0.1.9 or later ([documentation site](https://eloisans.github.io/python-resource-engine/docs-site.html#consumed-events))
 
 ## 0.1.8 (2026-12-15)
