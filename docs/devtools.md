@@ -62,7 +62,7 @@ version = "1.0.0"
 | `paths` | Every command, to import your code. |
 | `source_url` | `docs generate` and `docs site`: links from each part to its line in the code. See [links to the code](docs-site.md#links-to-the-code). |
 | `i18n` | `i18n`, and the languages of the docs. See [translations](i18n.md). |
-| `qa` | `directory`: where `qa generate` writes the generated tests (default `tests/generated`); `samples` and `manager`: valid inputs and a manager with your services, for the lifecycle scenarios and properties; `examples`: inputs each property tries (default 20); `reports`: where `qa run` writes its reports (default `build/qa`). See [generated tests](qa.md). |
+| `qa` | `directory`: where `qa generate` writes the generated tests (default `tests/generated`); `samples` and `manager`: valid inputs and a manager with your services, for the lifecycle scenarios and properties; `examples`: inputs each property tries (default 20); `reports`: where `qa run` writes its reports (default `build/qa`); `api` and `api_examples`: the app factory for the opt-in API contract test and its requests per operation (default 5). See [generated tests](qa.md). |
 | `asyncapi` | The title, version, servers and channels of the AsyncAPI document. Its `title` and `description` also open the home page of the docs. See [AsyncAPI](asyncapi.md). |
 
 ## Commands

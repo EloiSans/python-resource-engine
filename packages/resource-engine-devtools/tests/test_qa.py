@@ -309,3 +309,81 @@ def test_the_report_groups_the_cases_and_keeps_what_is_not_checked(app, tmp_path
 def test_the_report_needs_a_junit_file(app, capsys):
     assert main(["qa", "report"]) == 2
     assert "Run: resource-engine qa run" in capsys.readouterr().out
+
+
+API_APP = """
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+
+class Thing(BaseModel):
+    name: str
+
+
+def build():
+    app = FastAPI()
+
+    @app.get("/things/{name}", response_model=Thing)
+    def thing(name: str):
+        return {"name": name}
+
+    @app.get("/broken")
+    def broken():
+        return JSONResponse({"oops": True}, status_code=500)
+
+    return app, {"X-Test": "yes"}
+"""
+
+
+def test_the_api_test_is_opt_in_and_lists_what_does_not_answer_as_documented(
+    app, tmp_path, monkeypatch, capsys
+):
+    pytest.importorskip("schemathesis")
+    assert main(["qa", "generate", "--type", "api"]) == 0
+    assert "api: skipped, opt-in: set [tool.resource-engine.qa] api" in capsys.readouterr().out
+
+    (tmp_path / "qa_api_app.py").write_text(API_APP)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    with (tmp_path / "pyproject.toml").open("a") as f:
+        f.write('\n[tool.resource-engine.qa]\napi = "qa_api_app:build"\napi_examples = 3\n')
+    assert main(["qa", "generate", "--type", "api"]) == 0
+    out = capsys.readouterr().out
+    assert "  does not answer as documented: GET /broken: ST101 Server error | answered 500" in out
+    path = tmp_path / "tests" / "generated" / "test_api.py"
+    namespace = _load(path)
+    assert namespace["EXPECTED"] == {"GET /things/{name}": "ok"}
+    assert list(namespace["NOT_CHECKED"]) == ["GET /broken"]
+    assert "ApiChecks(build_app, examples=3)" in path.read_text()
+    namespace["test_the_operations"]()
+    namespace["test_operation"]("GET /things/{name}")
+    assert main(["qa", "generate", "--type", "api", "--check"]) == 0
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "plain",
+        "it's",
+        'say "hi"',
+        """curl -d '{"a": "b"}' 'http://x?q=1'""",
+        """both ' and " once""",
+        "back\\slash, tab\t, lines\r\n, nul\x00, bell\x07,  , �, \U0001f600",
+    ],
+)
+def test_strings_are_rendered_as_ruff_format_writes_them(text):
+    import ast
+    import subprocess
+
+    from resource_engine_devtools.qa.render import literal
+
+    source = f"VALUE = {literal({'key': text})}\n"
+    assert ast.literal_eval(source.split(" = ", 1)[1]) == {"key": text}
+    formatted = subprocess.run(
+        [sys.executable, "-m", "ruff", "format", "-"],
+        input=source,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert formatted == source

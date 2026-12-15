@@ -10,7 +10,9 @@ up as a diff to review. See docs/qa.md.
 - ``lifecycle``: create, read, update, delete and every transition, as declared
   (``qa/lifecycle.py``);
 - ``properties``: inputs drawn from the schemas with Hypothesis, against what
-  the declarations promise (``qa/properties.py``).
+  the declarations promise (``qa/properties.py``);
+- ``api``: the HTTP API against its OpenAPI document, with Schemathesis;
+  opt-in (``qa/api.py``).
 """
 
 from __future__ import annotations
@@ -21,10 +23,26 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from resource_engine_devtools.qa import lifecycle, permissions, properties
+from resource_engine_devtools.qa import api, lifecycle, permissions, properties
 from resource_engine_devtools.qa.render import Skipped
 
-GENERATORS = {"permissions": permissions, "lifecycle": lifecycle, "properties": properties}
+#: Kinds generated only when their settings are there (``[tool.resource-engine.qa]``).
+OPT_IN = {"api": "api"}
+
+
+def default_kinds(config: Mapping[str, Any]) -> list[str]:
+    """The kinds ``qa generate`` and ``qa run`` cover when none is named: every
+    kind, but an opt-in one only when it is configured."""
+    qa = config.get("qa") or {}
+    return [k for k in GENERATORS if k not in OPT_IN or qa.get(OPT_IN[k])]
+
+
+GENERATORS = {
+    "permissions": permissions,
+    "lifecycle": lifecycle,
+    "properties": properties,
+    "api": api,
+}
 
 
 @dataclass(frozen=True)

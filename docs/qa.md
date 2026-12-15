@@ -26,7 +26,7 @@ guess a business rule. What they can't decide, they mark for your own tests.
 | Option | Default |
 |---|---|
 | `--out DIR` | `[tool.resource-engine.qa] directory`, else `tests/generated` |
-| `--type KIND` | every kind: `permissions`, `lifecycle`, `properties` (repeatable) |
+| `--type KIND` | every kind: `permissions`, `lifecycle`, `properties`, and `api` when configured (repeatable) |
 | `--check` | write nothing; exit with 1 when a file is new or changed |
 | `--json` | one JSON document: each file's `type`, `path`, `status` and `notes` |
 
@@ -257,6 +257,55 @@ def test_totals(data): ...
 `properties()` and `check(name)` (`ok` or the counterexample). `check` runs
 its own event loops, so call it from synchronous tests.
 
+## API contract
+
+`tests/generated/test_api.py` checks the HTTP API against its own OpenAPI
+document with [Schemathesis](https://schemathesis.readthedocs.io). For every
+operation, requests drawn from the document must get the answers the document
+describes: documented status codes and bodies, no 5xx, and the requests the
+document allows accepted.
+
+It is opt-in, being the slowest kind: name a factory of the app for tests in
+`pyproject.toml`. It returns the app, or `(app, headers)` with the headers of
+a test caller.
+
+```toml
+[tool.resource-engine.qa]
+api = "invoices.qa:api_app"
+api_examples = 5        # requests per operation (default 5)
+```
+
+```python
+def api_app():
+    tokens = Tokens()
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:", poolclass=StaticPool)
+    app = create_app(engine, authenticator=tokens.authenticator())
+    return app, tokens.headers("qa", ["issuer", "approver", "accountant"], "acme")
+```
+
+Choose the caller with care: every error status is documented, so an
+operation it may not perform answers 403 and passes having checked only that.
+A tenant user with the business roles runs the resources' operations for real.
+
+An operation that doesn't answer as documented goes into `NOT_CHECKED`, with
+the check that failed and the request that shows it:
+
+```text
+does not answer as documented: GET /invoice_payments: ST202 Schema-valid request rejected | answered 400 | curl -X GET -H 'Authorization: [Filtered]' 'http://testserver/invoice_payments?invoice_id%5Bin%5D=0.1.5'
+```
+
+Here the document allows any text for `invoice_id[in]`, and the API wants a
+list of ids. Most entries are gaps in the document like this one; some are
+business rules that a schema can't state (a transition a guard refuses). The
+first runs on the example found a 500 (an id past 64 bits), now fixed.
+
+Each check builds a fresh app, so it takes minutes: the example's 102
+operations take about four to generate and three to run. In CI, give it a job
+of its own (see this repository's `api-contract` job).
+
+`ApiChecks(factory, examples=5)` (`resource_engine_fastapi.testing`, extra
+`resource-engine-fastapi[testing]`) has `operations()` and `check(label)`.
+
 ## Running and reporting
 
 A green run says nothing about what was never asserted. `qa run` runs the
@@ -288,7 +337,7 @@ It writes two reports to `build/qa` (`[tool.resource-engine.qa] reports`, or
 
 - `junit.xml`: pytest's JUnit XML, plus a `resource-engine qa: not checked`
   suite with one skipped case per entry, so CI dashboards show them too.
-- `report.json`: per kind (`permissions`, `lifecycle`, `properties`, `other`),
+- `report.json`: per kind (`permissions`, `lifecycle`, `properties`, `api`, `other`),
   the tests, those passed, those failed (name and message), those skipped and
   those not checked (name and reason); the totals; and `passed`.
 

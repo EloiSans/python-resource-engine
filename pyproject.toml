@@ -40,7 +40,7 @@ resource-engine-sentry = { workspace = true }
 [dependency-groups]
 dev = [
     "resource-engine[xlsx]",
-    "resource-engine-fastapi",
+    "resource-engine-fastapi[testing]",
     "resource-engine-graphql",
     "resource-engine-mcp",
     "resource-engine-sqlalchemy[alembic]",
@@ -149,6 +149,7 @@ paths = ["examples"]
 
 [tool.resource-engine.qa]
 directory = "examples/invoices/tests/generated"   # resource-engine qa generate
+api = "invoices.qa:api_app"                      # the API contract test (Schemathesis)
 
 [tool.resource-engine.i18n]
 # The example's texts (docstrings, templates, messages) are written in Catalan;

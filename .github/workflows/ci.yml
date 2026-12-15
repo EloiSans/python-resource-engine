@@ -37,8 +37,8 @@ jobs:
         run: uv run resource-engine docs asyncapi --check examples/invoices/docs/asyncapi.json
       - name: The GraphQL schema stays compatible
         run: uv run resource-engine docs graphql --check examples/invoices/docs/schema.graphql
-      - name: The generated tests are up to date (permission matrix)
-        run: uv run resource-engine qa generate --check
+      - name: The generated tests are up to date (the API contract has its own job)
+        run: uv run resource-engine qa generate --check --type permissions --type lifecycle --type properties
       - name: The TypeScript client is up to date
         run: uv run resource-engine client typescript --check examples/invoices/client/client.ts
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -61,10 +61,12 @@ jobs:
       - name: Tests (with coverage on 3.13)
         run: |
           if [ "${{ matrix.python }}" = "3.13" ]; then
-            COVERAGE_FILE=.coverage.unit uv run pytest -m "not emulator" --cov --cov-report=
+            COVERAGE_FILE=.coverage.unit uv run pytest -m "not emulator" --ignore="$API_CONTRACT" --cov --cov-report=
           else
-            uv run pytest -m "not emulator"
+            uv run pytest -m "not emulator" --ignore="$API_CONTRACT"
           fi
+        env:
+          API_CONTRACT: examples/invoices/tests/generated/test_api.py
       - if: matrix.python == '3.13'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -101,6 +103,20 @@ jobs:
         with:
           name: dist
           path: dist/
+
+  api-contract:
+    name: API contract (Schemathesis)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - name: The generated API contract test is up to date
+        run: uv run resource-engine qa generate --check --type api
+      - name: Every operation answers as its OpenAPI document says
+        run: uv run pytest examples/invoices/tests/generated/test_api.py
 
   emulators:
     runs-on: ubuntu-latest

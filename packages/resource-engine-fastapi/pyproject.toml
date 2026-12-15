@@ -20,6 +20,10 @@ classifiers = [
 ]
 dependencies = ["resource-engine>=0.1.7,<0.2", "fastapi>=0.110", "python-multipart>=0.0.9"]
 
+[project.optional-dependencies]
+# resource_engine_fastapi.testing: the API against its OpenAPI document
+testing = ["schemathesis>=4"]
+
 [project.urls]
 Homepage = "https://github.com/EloiSans/python-resource-engine"
 Documentation = "https://eloisans.github.io/python-resource-engine/"

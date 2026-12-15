@@ -1217,13 +1217,13 @@ def cmd_qa_generate(args: argparse.Namespace) -> int:
     import asyncio
 
     from resource_engine_devtools.loader import add_paths, find_config
-    from resource_engine_devtools.qa import GENERATORS, generate
+    from resource_engine_devtools.qa import default_kinds, generate
 
     config = find_config(Path.cwd())
     add_paths(config, Path.cwd())
     qa = config.get("qa") or {}
     directory = Path(args.out or qa.get("directory") or "tests/generated")
-    kinds = args.type or list(GENERATORS)
+    kinds = args.type or default_kinds(config)
     results = asyncio.run(generate(kinds, config, directory, registry_spec=args.app))
     data = [r.to_dict() for r in results]
     if args.check:
@@ -1252,11 +1252,11 @@ def cmd_qa_generate(args: argparse.Namespace) -> int:
 
 def _qa_files(config: dict[str, Any], out: str | None) -> tuple[dict[str, Path], Path]:
     """The generated test files (kind → path) and the reports directory."""
-    from resource_engine_devtools.qa import GENERATORS
+    from resource_engine_devtools.qa import GENERATORS, default_kinds
 
     qa = config.get("qa") or {}
     directory = Path(out or qa.get("directory") or "tests/generated")
-    files = {kind: directory / generator.FILENAME for kind, generator in GENERATORS.items()}
+    files = {kind: directory / GENERATORS[kind].FILENAME for kind in default_kinds(config)}
     return files, Path(qa.get("reports") or "build/qa")
 
 
@@ -1643,7 +1643,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--type",
         action="append",
-        choices=["permissions", "lifecycle", "properties"],
+        choices=["permissions", "lifecycle", "properties", "api"],
         help="only this kind of test (repeatable; default: all)",
     )
     p.add_argument(

@@ -64,6 +64,30 @@ def literal(value: Any, indent: int = 0) -> str:
     return string(value)
 
 
+_ESCAPES = {"\\": "\\\\", "\n": "\\n", "\r": "\\r", "\t": "\\t"}
+
+
 def string(value: Any) -> str:
-    """A double-quoted Python string literal."""
-    return '"' + str(value).replace("\\", "\\\\").replace('"', '\\"') + '"'
+    """A Python string literal as ``ruff format`` writes it: double quotes,
+    unless the text holds more of them than single ones; characters that
+    aren't printable escaped."""
+    text = str(value)
+    quote = "'" if text.count('"') > text.count("'") else '"'
+    out = []
+    for ch in text:
+        if ch in _ESCAPES:
+            out.append(_ESCAPES[ch])
+        elif ch == quote:
+            out.append("\\" + ch)
+        elif not ch.isprintable():
+            code = ord(ch)
+            out.append(
+                f"\\x{code:02x}"
+                if code < 0x100
+                else f"\\u{code:04x}"
+                if code < 0x10000
+                else f"\\U{code:08x}"
+            )
+        else:
+            out.append(ch)
+    return quote + "".join(out) + quote
