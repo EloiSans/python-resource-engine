@@ -99,8 +99,16 @@ events, and hooks or handlers elsewhere that read or write it.
    passed, what failed and what is still not checked: tell the user about the
    last, a green run doesn't cover it.
 
+   Two kinds are opt-in, through `[tool.resource-engine.qa]`: `api` (the HTTP
+   API against its OpenAPI document, with Schemathesis; slow, give it its own
+   CI job) and `pact` (what the `RestRepository`s need of the services behind
+   them, as a Pact consumer contract). An operation that doesn't answer as
+   documented is usually a gap in the document or a bug, not a test to
+   loosen. Propose them; don't configure them unasked
+   ([references/testing.md](references/testing.md#generated-tests)).
+
    With the `resource-engine` MCP server configured (`resource-engine mcp`),
-   call its `check`, `docs_validate`, `qa_generate`, `qa_run`, `explain_error` and
+   call its `check`, `docs_validate`, `qa_generate`, `qa_run`, `qa_report`, `explain_error` and
    `scaffold_*` tools
    instead of shell commands.
 

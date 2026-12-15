@@ -187,6 +187,10 @@ instead of sending them: `RestEndpoint(filterable=[...], sortable=[...],
 max_offset=...)` and the same fields on `SoapOperations`. Left out, any filter
 and sort is sent as asked.
 
+To pin down what your repositories need of the service, generate a consumer
+contract (Pact) from the same endpoints, and let the service verify it
+([consumer contracts](qa.md#consumer-contracts-pact)).
+
 ## Storage — `BlobStore`
 
 | Store | Package | Class | Presigned URLs | Tested against | Status |
