@@ -17,15 +17,28 @@ generate``, kind ``api``) gives the same answer every time. Requires
 
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
+import os
 import re
-from collections.abc import Callable
+import socket
+import sys
+import threading
+import time
+from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from functools import partial
+from pathlib import Path
 from typing import Any
 
 #: A factory of the app to test: the app, or ``(app, headers)``.
 AppFactory = Callable[[], Any]
 
 _STATUS = re.compile(r"^\[(\d{3})\]")
+
+
+__all__ = ["ApiChecks", "AppFactory", "PactVerification", "verify_pacts"]
 
 
 def _build(factory: AppFactory) -> tuple[Any, dict[str, str]]:
@@ -121,3 +134,243 @@ class ApiChecks:
         finally:
             quiet.setLevel(level)
             shutdown_lifespans()
+
+
+# ------------------------------------------------------------------ Pact
+
+
+class PactVerification:
+    """Consumers' contracts (Pact files) checked against the app, as provider.
+
+    Each interaction is replayed against a fresh app served on a local port
+    (uvicorn), after its provider state is set up:
+
+    - ``"<resource> <id> exists"``: a record of the resource created from the
+      samples (``Lifecycle.record``), which must get that id; the contracts of
+      ``resource_engine_http.testing.PactContract`` use these.
+    - any other state: ``states[name]``, a coroutine function given the app's
+      manager.
+
+    The app is ``factory()``: an ASGI app, or ``(app, headers)`` with the headers
+    each request carries. Its manager is ``app.state.manager`` (set by
+    ``mount_resources``). Pact's anonymous usage statistics are off unless
+    ``PACT_DO_NOT_TRACK`` is already set. Requires the ``pact`` extra.
+
+    Args:
+        sources: Pact files, or directories of them.
+        provider: The provider's name in the files: only its contracts.
+        samples, tenant: As for ``Lifecycle``: the data and tenant of the
+            records the states create.
+        states: Other provider states: name → ``async (manager) -> None``.
+    """
+
+    def __init__(
+        self,
+        factory: AppFactory,
+        sources: Sequence[str | Path],
+        *,
+        provider: str,
+        samples: Mapping[str, Mapping[str, Any]] | None = None,
+        tenant: str | None = None,
+        states: Mapping[str, Callable[[Any], Awaitable[None]]] | None = None,
+    ) -> None:
+        os.environ.setdefault("PACT_DO_NOT_TRACK", "true")
+        import pact  # noqa: F401  (fail here, not in a check, when it's missing)
+
+        self.factory = factory
+        self.files = _pact_files(sources)
+        self.provider = provider
+        self.samples = samples
+        self.tenant = tenant
+        self.states = dict(states or {})
+
+    def interactions(self) -> list[str]:
+        """Every interaction of the provider's contracts: ``consumer: description``."""
+        out = []
+        for path in self.files:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if data.get("provider", {}).get("name") != self.provider:
+                continue
+            consumer = data.get("consumer", {}).get("name", "?")
+            out += [f"{consumer}: {i['description']}" for i in data.get("interactions", [])]
+        return sorted(out)
+
+    def check(self, label: str) -> str:
+        """Replay one interaction against a fresh app: ``ok``, or what went wrong.
+        Call it from synchronous code (or a thread)."""
+        from pact import Verifier
+
+        consumer, _, description = label.partition(": ")
+        unknown = [
+            name
+            for name in self._states_of(consumer, description)
+            if name not in self.states and not _EXISTS.match(name)
+        ]
+        if unknown:
+            return f"no handler for the provider state {unknown[0]!r}: pass states="
+        app, headers = _build(self.factory)
+        problems: list[str] = []
+        with _Served(app) as served:
+            verifier = (
+                Verifier(self.provider, host=served.host)
+                .add_transport(url=served.url)
+                .filter_consumers(consumer)
+                .filter(f"^{re.escape(description)}$")
+                .state_handler(partial(self._state, served, app, problems), teardown=False)
+                .set_error_on_empty_pact()
+            )
+            if headers:
+                verifier.add_custom_headers(headers)
+            for path in self.files:
+                verifier.add_source(str(path))
+            try:
+                with _output_silenced():  # the verifier prints its report: results has it
+                    verifier.verify()
+            except Exception:
+                return problems[0] if problems else _pact_failure(verifier)
+        return "ok"
+
+    def _states_of(self, consumer: str, description: str) -> list[str]:
+        """The provider states the interaction needs."""
+        for path in self.files:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if data.get("consumer", {}).get("name") != consumer:
+                continue
+            for interaction in data.get("interactions", []):
+                if interaction.get("description") == description:
+                    return [s.get("name", "") for s in interaction.get("providerStates", [])]
+        return []
+
+    def _state(
+        self,
+        served: _Served,
+        app: Any,
+        problems: list[str],
+        state: str,
+        action: str,
+        parameters: Any,
+    ) -> None:
+        """Set up a provider state on the app's event loop. A failure is kept in
+        ``problems`` rather than raised: the verifier retries a failing handler
+        for minutes, while the interaction then fails at once."""
+        if action != "setup" or not state:
+            return
+        try:
+            self._set_up(served, app, state)
+        except Exception as exc:
+            problems.append(f"provider state {state!r}: {type(exc).__name__}: {exc}")
+
+    def _set_up(self, served: _Served, app: Any, state: str) -> None:
+        manager = getattr(app.state, "manager", None)
+        if manager is None:
+            raise LookupError("app.state.manager is not set: mount_resources sets it")
+        if state in self.states:
+            served.call(self.states[state](manager))
+            return
+        match = _EXISTS.match(state)
+        if match is None:
+            raise LookupError(f"no handler for the provider state {state!r}: pass states=")
+        resource, wanted = match.groups()
+        from resource_engine.testing import Lifecycle
+
+        lifecycle = Lifecycle(manager.registry, samples=self.samples, tenant=self.tenant or "qa")
+        record = served.call(lifecycle.record(manager, resource))
+        got = getattr(record, manager.registry.get(resource).id_field, None)
+        if got is None and isinstance(record, Mapping):
+            got = record.get(manager.registry.get(resource).id_field)
+        if str(got) != wanted:
+            raise LookupError(
+                f"{state!r}: the record created got id {got}; set the state up yourself (states=)"
+            )
+
+
+def verify_pacts(
+    factory: AppFactory, sources: Sequence[str | Path], *, provider: str, **options: Any
+) -> dict[str, str]:
+    """Every interaction of the provider's contracts in ``sources`` → ``ok`` or
+    what went wrong (``PactVerification``)."""
+    verification = PactVerification(factory, sources, provider=provider, **options)
+    return {label: verification.check(label) for label in verification.interactions()}
+
+
+_EXISTS = re.compile(r"^(\S+) (\S+) exists$")
+
+
+@contextmanager
+def _output_silenced() -> Iterator[None]:
+    """File descriptors 1 and 2 to /dev/null: what the verifier's native code
+    and its state server print doesn't show (its results say it all)."""
+    sys.stdout.flush()
+    sys.stderr.flush()
+    saved = [os.dup(1), os.dup(2)]
+    try:
+        with open(os.devnull, "wb") as null:
+            os.dup2(null.fileno(), 1)
+            os.dup2(null.fileno(), 2)
+            yield
+    finally:
+        for fd, copy in zip((1, 2), saved, strict=True):
+            os.dup2(copy, fd)
+            os.close(copy)
+
+
+def _pact_files(sources: Sequence[str | Path]) -> list[Path]:
+    files: list[Path] = []
+    for source in map(Path, sources):
+        files += sorted(source.glob("*.json")) if source.is_dir() else [source]
+    return files
+
+
+def _pact_failure(verifier: Any) -> str:
+    """One line: the mismatches the verifier reported."""
+    try:
+        results = verifier.results
+    except Exception:
+        results = None
+    errors = (results or {}).get("errors") or []
+    if not errors:
+        return "the interaction does not hold (no details from the verifier)"
+    parts = []
+    for error in errors:
+        detail = error.get("mismatch") or error
+        text = json.dumps(detail, ensure_ascii=True, sort_keys=True)
+        parts.append(text)
+    return " | ".join(parts)[:600]
+
+
+class _Served:
+    """The app on a free local port (uvicorn, its own thread and event loop)."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+        self.host = "127.0.0.1"
+        with socket.socket() as probe:
+            probe.bind((self.host, 0))
+            self.port = probe.getsockname()[1]
+        self.url = f"http://{self.host}:{self.port}"
+
+    def __enter__(self) -> _Served:
+        import uvicorn
+
+        config = uvicorn.Config(self.app, host=self.host, port=self.port, log_level="error")
+        self.server = uvicorn.Server(config)
+        self.loop = asyncio.new_event_loop()
+        self.thread = threading.Thread(
+            target=self.loop.run_until_complete, args=(self.server.serve(),), daemon=True
+        )
+        self.thread.start()
+        deadline = time.monotonic() + 30
+        while not self.server.started:
+            if not self.thread.is_alive() or time.monotonic() > deadline:
+                raise RuntimeError("the app did not start")
+            time.sleep(0.02)
+        return self
+
+    def call(self, coroutine: Awaitable[Any]) -> Any:
+        """Run ``coroutine`` on the app's event loop; its result."""
+        return asyncio.run_coroutine_threadsafe(coroutine, self.loop).result(timeout=60)  # type: ignore[arg-type]
+
+    def __exit__(self, *exc: object) -> None:
+        self.server.should_exit = True
+        self.thread.join(timeout=30)
+        self.loop.close()

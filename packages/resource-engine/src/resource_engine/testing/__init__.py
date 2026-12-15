@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from resource_engine.testing.activity import InMemoryActivityLog
 from resource_engine.testing.email import RecordingEmailSender
 from resource_engine.testing.engine import ConditionEngine
-from resource_engine.testing.lifecycle import Lifecycle
+from resource_engine.testing.lifecycle import Lifecycle, sample
 from resource_engine.testing.memory import (
     InMemoryInbox,
     InMemoryLocks,
@@ -63,5 +63,6 @@ __all__ = [
     "any_inputs",
     "application_operations",
     "from_json_schema",
+    "sample",
     "valid_inputs",
 ]

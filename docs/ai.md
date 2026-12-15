@@ -119,7 +119,7 @@ same command:
 | `inspect` | Resolved definitions as JSON, all or one resource |
 | `graph` | The [dependency graph](dependencies.md), or with `around` what a resource uses and what uses it |
 | `check` | Architecture, hook/effect, gate and event lints (RE-C001…C006) |
-| `qa_generate` | Writes the [generated tests](qa.md) (permission matrix, lifecycle scenarios, properties, and the opt-in API contract) and lists what was not checked, or with `check` reports which files are out of date |
+| `qa_generate` | Writes the [generated tests](qa.md) (permission matrix, lifecycle scenarios, properties, and the opt-in API and consumer contracts) and lists what was not checked, or with `check` reports which files are out of date |
 | `qa_run` | Runs the generated tests (and `paths`) and returns the [report](qa.md#running-and-reporting): per kind, what passed, what failed and what is not checked; writes `build/qa/junit.xml` and `report.json` |
 | `qa_report` | The same report from a JUnit file already written (`junit`), without running the tests |
 | `docs_validate` | Documentation rules (RE-D001…D011), strict by default; only the findings |

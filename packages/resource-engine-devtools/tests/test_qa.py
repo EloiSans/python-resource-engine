@@ -387,3 +387,32 @@ def test_strings_are_rendered_as_ruff_format_writes_them(text):
         check=True,
     ).stdout
     assert formatted == source
+
+
+def test_the_pact_test_is_opt_in_and_writes_the_consumer_contract(app, tmp_path, capsys):
+    pytest.importorskip("pact")
+    from resource_engine_http import RestEndpoint
+
+    assert main(["qa", "generate", "--type", "pact"]) == 0
+    assert "pact: skipped, opt-in: set [tool.resource-engine.qa] pact" in capsys.readouterr().out
+
+    app.endpoints = {"tickets": RestEndpoint.for_dataclass(Ticket, "/tickets")}
+    with (tmp_path / "pyproject.toml").open("a") as f:
+        f.write(
+            '\n[tool.resource-engine.qa]\npact = "qa_tickets_app:endpoints"\n'
+            'pact_consumer = "desk"\npact_provider = "tickets-service"\n'
+        )
+    assert main(["qa", "generate", "--type", "pact"]) == 0
+    path = tmp_path / "tests" / "generated" / "test_pact.py"
+    namespace = _load(path)
+    names = ["tickets:get", "tickets:get:missing", "tickets:list", "tickets:create"]
+    assert namespace["EXPECTED"] == dict.fromkeys(names, "ok")
+    assert namespace["NOT_CHECKED"] == {}
+    namespace["test_the_interactions"]()
+    namespace["test_interaction"]("tickets:create")
+    namespace["test_the_pact_file"]()
+    pact = json.loads((tmp_path / "build" / "pacts" / "desk-tickets-service.json").read_text())
+    assert len(pact["interactions"]) == 4
+    assert main(["qa", "generate", "--type", "pact", "--check"]) == 0
+    # not a default kind: the default generation leaves it out
+    assert main(["qa", "generate", "--check"]) == 1  # the others are not generated here

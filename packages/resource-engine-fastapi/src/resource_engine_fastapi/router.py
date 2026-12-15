@@ -1144,7 +1144,12 @@ def mount_resources(
 
     ``security`` applies a ``SecurityConfig`` to every HTTP answer of ``app``:
     security headers, CORS, body, URL and time limits (``install_security``,
-    docs/security.md). Without it nothing changes."""
+    docs/security.md). Without it nothing changes.
+
+    ``app.state.manager`` is ``manager`` unless the app set its own (contract
+    tests set provider states up through it)."""
+    if getattr(app.state, "manager", None) is None:
+        app.state.manager = manager
     deprecated = dict(deprecated or {})
     unknown = sorted(set(deprecated) - set(versions))
     if unknown:

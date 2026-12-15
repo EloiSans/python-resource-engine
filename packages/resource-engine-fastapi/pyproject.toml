@@ -23,6 +23,8 @@ dependencies = ["resource-engine>=0.1.7,<0.2", "fastapi>=0.110", "python-multipa
 [project.optional-dependencies]
 # resource_engine_fastapi.testing: the API against its OpenAPI document
 testing = ["schemathesis>=4"]
+# resource_engine_fastapi.testing.verify_pacts: consumers' contracts (Pact)
+pact = ["pact-python>=3", "uvicorn>=0.30"]
 
 [project.urls]
 Homepage = "https://github.com/EloiSans/python-resource-engine"

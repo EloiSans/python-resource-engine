@@ -1643,7 +1643,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--type",
         action="append",
-        choices=["permissions", "lifecycle", "properties", "api"],
+        choices=["permissions", "lifecycle", "properties", "api", "pact"],
         help="only this kind of test (repeatable; default: all)",
     )
     p.add_argument(

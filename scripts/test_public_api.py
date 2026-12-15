@@ -25,6 +25,8 @@ CORE = "resource_engine"
 PUBLIC_SUBMODULES = {
     "resource_engine_devtools.contracts",
     "resource_engine_fastapi.explorer",
+    "resource_engine_fastapi.testing",
+    "resource_engine_http.testing",
     "resource_engine_sap.advanced_event_mesh",
     "resource_engine_sqlalchemy.migration_checks",
     "resource_engine_sqlalchemy.migrations",

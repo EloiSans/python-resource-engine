@@ -12,7 +12,9 @@ up as a diff to review. See docs/qa.md.
 - ``properties``: inputs drawn from the schemas with Hypothesis, against what
   the declarations promise (``qa/properties.py``);
 - ``api``: the HTTP API against its OpenAPI document, with Schemathesis;
-  opt-in (``qa/api.py``).
+  opt-in (``qa/api.py``);
+- ``pact``: what the application's REST repositories need of the services
+  behind them, as a Pact consumer contract; opt-in (``qa/pact.py``).
 """
 
 from __future__ import annotations
@@ -23,11 +25,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from resource_engine_devtools.qa import api, lifecycle, permissions, properties
+from resource_engine_devtools.qa import api, lifecycle, pact, permissions, properties
 from resource_engine_devtools.qa.render import Skipped
 
 #: Kinds generated only when their settings are there (``[tool.resource-engine.qa]``).
-OPT_IN = {"api": "api"}
+OPT_IN = {"api": "api", "pact": "pact"}
 
 
 def default_kinds(config: Mapping[str, Any]) -> list[str]:
@@ -42,6 +44,7 @@ GENERATORS = {
     "lifecycle": lifecycle,
     "properties": properties,
     "api": api,
+    "pact": pact,
 }
 
 

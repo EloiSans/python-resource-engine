@@ -30,6 +30,7 @@ What counts as the public API:
     read or translating a permission condition. Applications don't need it;
     an adapter of your own should use it rather than reach deeper;
   - in the other packages: `resource_engine_fastapi.explorer`,
+    `resource_engine_fastapi.testing`, `resource_engine_http.testing`,
     `resource_engine_sqlalchemy.migrations`, `resource_engine_sqlalchemy.migration_checks`,
     `resource_engine_sap.advanced_event_mesh` and `resource_engine_devtools.contracts`.
 

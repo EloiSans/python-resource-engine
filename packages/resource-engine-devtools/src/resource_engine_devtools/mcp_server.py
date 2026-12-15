@@ -510,7 +510,9 @@ TOOLS = [
         "system roles and seed policies; test_lifecycle.py: create, read, update, delete and "
         "every transition as declared; test_properties.py: Hypothesis inputs against what the "
         "declarations promise; test_api.py, opt-in: the HTTP API against its OpenAPI document "
-        "with Schemathesis). Commit them; never edit them. output.files[].notes lists "
+        "with Schemathesis; test_pact.py, opt-in: what the REST repositories need of the "
+        "services behind them, as a Pact consumer contract). Commit them; never edit them. "
+        "output.files[].notes lists "
         "scenarios not checked and properties that don't hold: read them, they need samples, "
         "services or a fix. With check, only report which files are out of date "
         "(exit_code 1). Run it after changing declarations, then review the diff.",
@@ -519,7 +521,9 @@ TOOLS = [
                 "check": {"type": "boolean", "default": False},
                 "types": {
                     **_STRINGS,
-                    "description": "Only these kinds (permissions, lifecycle, properties, api)",
+                    "description": (
+                        "Only these kinds (permissions, lifecycle, properties, api, pact)"
+                    ),
                 },
             }
         ),
@@ -530,8 +534,8 @@ TOOLS = [
         "Run the generated tests",
         "resource-engine qa run: run the generated tests (and paths) with pytest; write "
         "build/qa/junit.xml and build/qa/report.json. output.kinds[] says, per kind "
-        "(permissions, lifecycle, properties, api, other), what passed, what failed (name and "
-        "message) and what is not checked (scenarios and properties never asserted, with "
+        "(permissions, lifecycle, properties, api, pact, other), what passed, what failed "
+        "(name and message) and what is not checked (scenarios and properties never asserted, with "
         "the reason). exit_code 1 when a test fails; with strict, also while something is "
         "not checked.",
         _schema(

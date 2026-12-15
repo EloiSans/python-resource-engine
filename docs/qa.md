@@ -26,7 +26,7 @@ guess a business rule. What they can't decide, they mark for your own tests.
 | Option | Default |
 |---|---|
 | `--out DIR` | `[tool.resource-engine.qa] directory`, else `tests/generated` |
-| `--type KIND` | every kind: `permissions`, `lifecycle`, `properties`, and `api` when configured (repeatable) |
+| `--type KIND` | every kind: `permissions`, `lifecycle`, `properties`, and `api` and `pact` when configured (repeatable) |
 | `--check` | write nothing; exit with 1 when a file is new or changed |
 | `--json` | one JSON document: each file's `type`, `path`, `status` and `notes` |
 
@@ -307,6 +307,76 @@ of its own (see this repository's `api-contract` job).
 `ApiChecks(factory, examples=5)` (`resource_engine_fastapi.testing`, extra
 `resource-engine-fastapi[testing]`) has `operations()` and `check(label)`.
 
+## Consumer contracts (Pact)
+
+When some of your resources live in another service (`RestRepository`,
+[adapters](adapters.md)), your application depends on that service answering
+as the repositories expect. `tests/generated/test_pact.py` writes that
+expectation down as a [Pact](https://docs.pact.io) contract, derived from the
+declarations: for each remote resource and each operation it enables, the
+request its repository sends (path and method from the `RestEndpoint`, body
+from the create and update schemas) and the answer it needs (status, and a
+body of the read schema's shape). Values are matched by type: the contract
+states shapes, never business values.
+
+| Interaction | Request | Answer | Provider state |
+|---|---|---|---|
+| `<resource>:get` | `GET /path/1` | 200, a record | `<resource> 1 exists` |
+| `<resource>:get:missing` | `GET /path/999999` | 404 | |
+| `<resource>:list` | `GET /path?offset=0&limit=50` | 200, `{"items": [...], "total": n}` | `<resource> 1 exists` |
+| `<resource>:create` | `POST /path`, the create sample | 201, a record | |
+| `<resource>:update` | `PATCH /path/1` (`update_method`), a record | 200, a record | `<resource> 1 exists` |
+| `<resource>:delete` | `DELETE /path/1` | 204 | `<resource> 1 exists` |
+
+`list` is left out for an endpoint with its own `list_params` or `parse_page`:
+the contract can't describe an answer it doesn't know.
+
+It is opt-in: name the endpoints (resource name → `RestEndpoint`) and the
+two sides.
+
+```toml
+[tool.resource-engine.qa]
+pact = "shop.remote:ENDPOINTS"
+pact_consumer = "shop"
+pact_provider = "catalogue"
+pact_directory = "build/pacts"   # default
+```
+
+Each interaction is checked by running the real repository against Pact's
+mock server; one the repository doesn't keep goes into `NOT_CHECKED` and is
+left out of the file. Running the test writes
+`build/pacts/shop-catalogue.json`: hand it to the provider (or publish it to
+a Pact Broker from CI).
+
+### The provider's side
+
+A provider built with Resource Engine verifies its consumers' files with
+`verify_pacts` (`resource_engine_fastapi.testing`, extra
+`resource-engine-fastapi[pact]`). It serves a fresh app per interaction on a
+local port, sets up the provider state, and replays the request:
+
+```python
+from resource_engine_fastapi.testing import verify_pacts
+
+
+def test_consumers_contracts():
+    results = verify_pacts(create_test_app, ["pacts/"], provider="catalogue")
+    assert set(results.values()) == {"ok"}, results
+```
+
+States named `"<resource> <id> exists"` create a record from the samples
+(`samples=`, as for the lifecycle), which must get that id: on a fresh store
+the first record does. Other states need a handler, `states={"name": async
+def (manager) -> None}`; the manager is `app.state.manager`, which
+`mount_resources` sets. A state without a handler, or one that fails, is
+named in the result without waiting on the verifier's retries.
+`PactVerification` has `interactions()` and `check(label)`, for one
+parametrized test per interaction.
+
+Both sides turn Pact's anonymous usage statistics off
+(`PACT_DO_NOT_TRACK=true`) unless you set the variable yourself. The consumer
+side needs `resource-engine-http[pact]`.
+
 ## Running and reporting
 
 A green run says nothing about what was never asserted. `qa run` runs the
@@ -338,7 +408,7 @@ It writes two reports to `build/qa` (`[tool.resource-engine.qa] reports`, or
 
 - `junit.xml`: pytest's JUnit XML, plus a `resource-engine qa: not checked`
   suite with one skipped case per entry, so CI dashboards show them too.
-- `report.json`: per kind (`permissions`, `lifecycle`, `properties`, `api`, `other`),
+- `report.json`: per kind (`permissions`, `lifecycle`, `properties`, `api`, `pact`, `other`),
   the tests, those passed, those failed (name and message), those skipped and
   those not checked (name and reason); the totals; and `passed`.
 

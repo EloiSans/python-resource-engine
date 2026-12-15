@@ -40,7 +40,7 @@ resource-engine-sentry = { workspace = true }
 [dependency-groups]
 dev = [
     "resource-engine[xlsx]",
-    "resource-engine-fastapi[testing]",
+    "resource-engine-fastapi[testing,pact]",
     "resource-engine-graphql",
     "resource-engine-mcp",
     "resource-engine-sqlalchemy[alembic]",
@@ -48,7 +48,7 @@ dev = [
     "resource-engine-aws[all]",
     "resource-engine-azure[all]",
     "resource-engine-gcp[all]",
-    "resource-engine-http[all]",
+    "resource-engine-http[all,pact]",
     "resource-engine-sap[all]",
     "resource-engine-s3",
     "resource-engine-rabbitmq",

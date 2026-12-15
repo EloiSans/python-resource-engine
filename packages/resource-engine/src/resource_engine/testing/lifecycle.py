@@ -218,6 +218,19 @@ class Lifecycle:
 
     # ---------------------------------------------------------- the scenarios
 
+    def payload(self, resource: str) -> dict[str, Any]:
+        """Valid create data for ``resource``: from its create schema, completed
+        by ``samples["<resource>:create"]`` (references not filled in)."""
+        d = self.registry.get(resource)
+        return _Run(self, None, d).payload(d)
+
+    async def record(self, manager: Any, resource: str) -> Any:
+        """Create a record of ``resource`` in ``manager`` from the sample, with a
+        record created first for each reference it holds; its read model. For
+        contract tests' provider states (a record that must exist)."""
+        d = self.registry.get(resource)
+        return await _Run(self, manager, d).create(d)
+
     def scenarios(self) -> dict[str, str]:
         """Every scenario, with the outcome the declarations imply."""
         out: dict[str, str] = {}
