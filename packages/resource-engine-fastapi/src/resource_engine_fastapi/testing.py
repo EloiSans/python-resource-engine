@@ -10,7 +10,8 @@ test: an ASGI app, or ``(app, headers)`` with the headers each request
 carries (a test credential). Use an app for tests: an in-memory database and
 a test authenticator. Each check gets a fresh app, started and stopped.
 
-The runs are deterministic, so a generated test (``resource-engine qa
+The runs are deterministic (a fixed seed, and none of the literals
+Schemathesis would otherwise borrow from the app's code), so a generated test (``resource-engine qa
 generate``, kind ``api``) gives the same answer every time. Requires
 ``schemathesis`` (the ``testing`` extra). See docs/qa.md.
 """
@@ -84,7 +85,14 @@ class ApiChecks:
     def _schema(self, app: Any) -> Any:
         import schemathesis
 
-        return schemathesis.openapi.from_asgi(self.openapi, app)
+        schema = schemathesis.openapi.from_asgi(self.openapi, app)
+        # Schemathesis also draws literals found in the app's code, so the
+        # requests, and the answers, would change with unrelated code (a version
+        # string): only the document and the fixed seed decide them here.
+        analysis = getattr(schema.config, "analysis", None)
+        if analysis is not None:
+            analysis.constants.enabled = False
+        return schema
 
     def operations(self) -> list[str]:
         """Every operation of the document: ``METHOD /path``."""

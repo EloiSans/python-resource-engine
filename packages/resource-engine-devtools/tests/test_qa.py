@@ -360,6 +360,41 @@ def test_the_api_test_is_opt_in_and_lists_what_does_not_answer_as_documented(
     assert main(["qa", "generate", "--type", "api", "--check"]) == 0
 
 
+LITERAL_APP = """
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+
+TRAP = "zz-literal-in-the-code"
+
+
+def build():
+    app = FastAPI()
+
+    @app.get("/echo/{name}")
+    def echo(name: str):
+        if name == TRAP:  # only a literal borrowed from this module reaches it
+            return JSONResponse({"oops": True}, status_code=500)
+        return {"name": name}
+
+    return app
+"""
+
+
+def test_the_api_checks_do_not_borrow_literals_from_the_code(tmp_path, monkeypatch):
+    # Schemathesis draws literals found in the app's modules; the generated test
+    # would then change with unrelated code (a version string), so it doesn't.
+    pytest.importorskip("schemathesis")
+    from resource_engine_fastapi.testing import ApiChecks
+
+    (tmp_path / "qa_literal_app.py").write_text(LITERAL_APP)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    from qa_literal_app import build  # type: ignore[import-not-found]
+
+    checks = ApiChecks(build, examples=50)
+    assert checks._schema(build()).config.analysis.constants.enabled is False
+    assert checks.check("GET /echo/{name}") == "ok"
+
+
 @pytest.mark.parametrize(
     "text",
     [
