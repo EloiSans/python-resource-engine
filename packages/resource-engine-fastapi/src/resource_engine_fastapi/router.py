@@ -28,7 +28,12 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, create_model
 from resource_engine import ListQuery, ResourceDefinition, ResourceManager, ResourceRegistry
 from resource_engine.errors import InvalidQuery
-from resource_engine.integration import EXPAND_PAGE_SIZE, dump_read, needs_dump
+from resource_engine.integration import (
+    EXPAND_PAGE_SIZE,
+    IDEMPOTENCY_KEY_PATTERN,
+    dump_read,
+    needs_dump,
+)
 from resource_engine.security import SecurityConfig
 from resource_engine.versions import ApiVersion, Deprecation
 
@@ -408,8 +413,11 @@ def build_resource_router(
             Header(
                 None,
                 alias="Idempotency-Key",
-                description="Retry-safe key: the same request with the same key runs once "
-                "and later calls return its result; another request with it is refused (422)",
+                description="Retry-safe key of 1 to 255 printable ASCII characters, no "
+                "spaces: the same request with the same key runs once and later calls "
+                "return its result; another request with it is refused (422)",
+                # the engine's own rule, in the document: clients and contract tests know it
+                pattern=IDEMPOTENCY_KEY_PATTERN,
             ),
         ),
         # every write can be tried: it runs in full, then rolls back

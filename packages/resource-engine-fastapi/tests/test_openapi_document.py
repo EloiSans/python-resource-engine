@@ -1,10 +1,11 @@
 """The OpenAPI document describes the answers and the values the API takes
 (the invoices example): error responses, 64-bit bounds for integer filters,
-and patterns for ``order_by``, ``expand``, ``If-Match`` and ``in`` / ``nin``
-lists. Each pattern matches only values the API accepts."""
+and patterns for ``order_by``, ``expand``, ``If-Match``, ``Idempotency-Key``
+and ``in`` / ``nin`` lists. Each pattern matches only values the API accepts."""
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import date
 from uuid import UUID
@@ -90,6 +91,30 @@ def test_if_match_takes_a_version_etag(document):
     pattern = _pattern(document, "/invoices/{entity_id}", "If-Match", "patch")
     assert pattern.match('"3"') and pattern.match('W/"12"') and pattern.match("*")
     assert not pattern.match("3") and not pattern.match('"x"')
+
+
+def test_headers_are_never_null(document):
+    # a header has no JSON null: a client sending that branch sends the text "null"
+    for path, item in document["paths"].items():
+        for method in METHODS:
+            for parameter in item.get(method, {}).get("parameters", []):
+                if parameter["in"] == "header":
+                    assert "null" not in json.dumps(parameter["schema"]), (path, parameter)
+
+
+def test_idempotency_key_takes_the_keys_the_engine_accepts(client, document):
+    pattern = _pattern(document, "/customers", "Idempotency-Key", method="post")
+    assert pattern.match("retry-1") and pattern.match("x" * 255)
+    assert not pattern.match("clé")  # not ASCII: HTTP clients can't even send it
+    for refused in ("", "a b", "x" * 256):  # the engine answers 422 RE-E101 to these
+        assert not pattern.match(refused), refused
+        headers = {"Idempotency-Key": refused}
+        r = client.post("/customers", json={"name": "0", "tax_id": "000"}, headers=headers)
+        assert r.status_code == 422 and r.json()["error"]["code"] == "RE-E101", refused
+    headers = {"Idempotency-Key": "retry-1"}
+    first = client.post("/customers", json={"name": "0", "tax_id": "000"}, headers=headers)
+    again = client.post("/customers", json={"name": "0", "tax_id": "000"}, headers=headers)
+    assert first.status_code == again.status_code == 201 and first.json() == again.json()
 
 
 def test_in_lists_take_values_of_the_field_type(client, document):

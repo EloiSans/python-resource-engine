@@ -180,6 +180,7 @@ def document_errors(app: FastAPI) -> None:
             return documented[0]
         schema = original()
         add_error_responses(schema)
+        drop_null_headers(schema)
         documented[:] = [schema]
         app.openapi_schema = schema
         return schema
@@ -203,6 +204,30 @@ def add_error_responses(schema: dict[str, Any]) -> None:
     for unused in ("HTTPValidationError", "ValidationError"):
         if f"#/components/schemas/{unused}" not in text:
             components.pop(unused, None)
+
+
+def drop_null_headers(schema: dict[str, Any]) -> None:
+    """Optional headers as strings, without ``null`` (in place): a header has
+    no JSON ``null``, a missing one is just absent. FastAPI documents an
+    optional header as ``anyOf: [string, null]``, and a client or contract
+    test that sends the ``null`` branch sends the text ``null`` (``If-Match:
+    null``), which the header's own rule refuses."""
+    for path in schema.get("paths", {}).values():
+        for method, operation in path.items():
+            if method not in ("get", "put", "post", "delete", "patch", "head", "options"):
+                continue
+            for parameter in operation.get("parameters", []):
+                param_schema = parameter.get("schema", {})
+                if parameter.get("in") != "header" or "anyOf" not in param_schema:
+                    continue
+                branches = [b for b in param_schema["anyOf"] if b.get("type") != "null"]
+                if len(branches) == len(param_schema["anyOf"]):
+                    continue
+                rest = {k: v for k, v in param_schema.items() if k != "anyOf"}
+                if len(branches) == 1:
+                    parameter["schema"] = {**branches[0], **rest}
+                else:
+                    parameter["schema"] = {"anyOf": branches, **rest}
 
 
 class RateLimitHeadersMiddleware:

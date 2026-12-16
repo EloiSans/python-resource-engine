@@ -38,7 +38,9 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("resource_engine.idempotency")
 
-KEY = re.compile(r"[\x21-\x7e]{1,255}")  # printable ASCII, no spaces
+#: An idempotency key: 1 to 255 printable ASCII characters, no spaces.
+KEY_PATTERN = r"^[\x21-\x7e]{1,255}$"
+KEY = re.compile(KEY_PATTERN)
 
 
 @dataclass

@@ -15,6 +15,7 @@ against one core version keeps working with that version's patch releases.
 from __future__ import annotations
 
 from resource_engine.application.hooks import external_system, has_external_effect
+from resource_engine.application.idempotency import KEY_PATTERN as IDEMPOTENCY_KEY_PATTERN
 from resource_engine.application.manager import EXPAND_PAGE_SIZE
 from resource_engine.application.relations import LinkDefinition, dump_read, needs_dump
 from resource_engine.application.searching import like_pattern, operators_for
@@ -60,6 +61,7 @@ def engine_events() -> dict[str, type[DomainEvent]]:
 __all__ = [
     "EXPAND_PAGE_SIZE",
     "FIELD_KINDS",
+    "IDEMPOTENCY_KEY_PATTERN",
     "LinkDefinition",
     "Measure",
     "Measured",

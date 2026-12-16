@@ -8,6 +8,7 @@ Notable changes to this package, newest first. Versions follow
 
 - `resource_engine.__version__` is read from the installed package, so it always matches the release. It had stayed at 0.1.5 since that release, so the documentation model, the generated AI context and CEF audit exports showed 0.1.5
 - `DuplicateRecord` (RE-E112): the store refused a write because another record already has the values a unique constraint covers; `details.constraint` when the store names it. Titles in English, Catalan and Spanish ([errors](https://eloisans.github.io/python-resource-engine/errors.html#re-e112))
+- `IDEMPOTENCY_KEY_PATTERN` (`resource_engine.integration`): the keys `idempotency_key=` accepts (1 to 255 printable ASCII characters, no spaces), for interfaces to document
 
 ## 0.1.9 (2026-12-15)
 

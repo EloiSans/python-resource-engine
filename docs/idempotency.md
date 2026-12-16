@@ -35,8 +35,9 @@ Every generated write route accepts the `Idempotency-Key` header: `POST`,
   `tenant`.
 - **Who the caller is:** `Principal.id`, `system:<job>` for engine jobs, or
   `anonymous`.
-- **Keys:** 1 to 255 printable ASCII characters. A UUID per user action is a
-  good choice.
+- **Keys:** 1 to 255 printable ASCII characters, no spaces; others are refused
+  (RE-E101, 422). The OpenAPI document gives the header this pattern. A UUID
+  per user action is a good choice.
 - **Hidden fields** stay hidden on a replay, as in the first response.
 
 ## Setup
