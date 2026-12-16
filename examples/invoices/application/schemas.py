@@ -103,7 +103,7 @@ class InvoiceCreate(BaseModel):
     """Dades per crear una factura."""
 
     customer: str = Field(min_length=1, description="Nom del client")
-    amount: Decimal = Field(description="Import total")
+    amount: Decimal = Field(ge=0, description="Import total")
     issue_date: date | None = Field(default=None, description="Data d'emissió")
     customer_id: int | None = Field(default=None, description=CUSTOMER_ID)
     notes: str | None = None
@@ -113,7 +113,7 @@ class InvoiceUpdate(BaseModel):
     """Camps modificables d'una factura en esborrany."""
 
     customer: str | None = Field(default=None, min_length=1)
-    amount: Decimal | None = None
+    amount: Decimal | None = Field(default=None, ge=0)
     issue_date: date | None = None
     customer_id: int | None = None
     notes: str | None = None

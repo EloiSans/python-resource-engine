@@ -97,10 +97,12 @@ async def test_keys_are_per_caller(store):
     assert ana.id != bob.id
 
 
-async def test_a_failed_write_keeps_no_key(manager, store):
+async def test_a_failed_write_keeps_no_key(manager, store, monkeypatch):
+    _refuse_amounts(monkeypatch)
     with pytest.raises(DomainError):
-        await manager.create("invoices", {"customer": "ACME", "amount": "-1"}, idempotency_key="f")
+        await manager.create("invoices", {"customer": "ACME", "amount": "2"}, idempotency_key="f")
     assert store.tables.get("__idempotency__", {}) == {}
+    monkeypatch.undo()  # the amount rule as it is again
     # the same key works for a corrected retry of the same request? no: it is a new request
     created = await manager.create(
         "invoices", {"customer": "ACME", "amount": "1"}, idempotency_key="f"
@@ -225,3 +227,14 @@ class TestInMemoryIdempotency(IdempotencyContract):
     @pytest.fixture
     def contract_uow_factory(self):
         return InMemoryStore().unit_of_work
+
+
+def _refuse_amounts(monkeypatch) -> None:
+    """The invoice amount rule (an after hook) refuses any amount: the schema
+    already refuses negative ones, so this is how the hook gets to fail."""
+    from invoices.domain.entities import Invoice, InvoiceError
+
+    def refuse(invoice: Invoice) -> None:
+        raise InvoiceError("Invoice amount cannot be negative")
+
+    monkeypatch.setattr(Invoice, "ensure_valid_amount", refuse)

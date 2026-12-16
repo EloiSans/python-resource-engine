@@ -11,7 +11,9 @@ Notable changes to this package, newest first. Versions follow
 - `DuplicateRecord` (RE-E112) answers 409
 - The `Idempotency-Key` header has the engine's key pattern in the OpenAPI document (1 to 255 printable ASCII characters, no spaces), so clients and contract tests know which keys are refused (422, RE-E101). It was documented as any string
 - Optional headers (`If-Match`, `Idempotency-Key`) are documented as strings, without a `null` branch: a client sending that branch sent the text `null`, which the header's rule refused (400). The generated API contract tests drew it
-- `ApiChecks` counts a request refused because it names a record that doesn't exist (RE-E108, 422) as well formed, as Schemathesis counts a 404: the document says which requests are valid, not which records exist. `POST /authz_api_keys` with a role that doesn't exist was reported as rejecting valid requests
+- `ApiChecks` counts a request refused because it names a record that doesn't exist (RE-E108, 422) as well formed, as Schemathesis counts a 404: the document says which requests are valid, not which records exist. Operations whose drawn ids or role names don't exist (`POST /invoice_tags`, `POST /authz_api_keys`) were reported as rejecting valid requests
+- `ApiChecks` counts a request whose idempotency key was used for another request (RE-E107, 422, the status the IETF draft gives it) as a conflict, as Schemathesis counts a 409. `POST /invoices` was reported as rejecting valid requests when Schemathesis drew the same key twice
+- Decimal fields' text form has a pattern in the OpenAPI document: the decimal texts pydantic validates (digits, `max_digits` and `decimal_places`, and no minus sign when the lower bound is zero or more), without exponents. It was any string, and `""` was refused (422, RE-E101)
 
 ## 0.2.2 (2026-12-15)
 

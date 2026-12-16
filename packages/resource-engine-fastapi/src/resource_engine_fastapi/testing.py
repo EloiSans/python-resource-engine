@@ -2,7 +2,8 @@
 Schemathesis: every operation, with requests drawn from the document, must
 answer as the document says (documented status codes and bodies, no 5xx,
 valid requests accepted). A request refused because it names a record that
-doesn't exist (RE-E108) counts as well formed, like a 404.
+doesn't exist (RE-E108) counts as well formed, like a 404, and one whose
+idempotency key was used for another request (RE-E107) like a 409.
 
 ``ApiChecks(factory)`` lists the operations (``operations()``, labels such as
 ``GET /invoices``) and checks one (``check(label)``: ``ok`` or the first
@@ -34,13 +35,14 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from resource_engine.errors import ReferenceNotFound
+from resource_engine.errors import IdempotencyKeyReused, ReferenceNotFound
 
 #: A factory of the app to test: the app, or ``(app, headers)``.
 AppFactory = Callable[[], Any]
 
 _STATUS = re.compile(r"^\[(\d{3})\]")
 REFERENCE_NOT_FOUND = ReferenceNotFound.code
+KEY_REUSED = IdempotencyKeyReused.code
 
 
 __all__ = ["ApiChecks", "AppFactory", "PactVerification", "verify_pacts"]
@@ -69,18 +71,23 @@ def _finding(exc: BaseException) -> str:
 
 
 def _classify_call_outcome(context: Any, case: Any, response: Any) -> Any:
-    """A request that names a record that doesn't exist (RE-E108, a 422) is
-    well formed: the document says which requests are valid, not which
-    records exist, so it counts as a 404 would (unreachable, not rejected)."""
+    """Two 422s are about the server's state, not the request: the document
+    says which requests are valid, not which records exist or which keys were
+    used. A request that names a record that doesn't exist (RE-E108) counts
+    as a 404 would (unreachable), and an idempotency key already used for
+    another request (RE-E107, the status the IETF draft gives it) as a 409
+    (conflict)."""
     from schemathesis.core.transport import CallOutcome
 
     if response.status_code != 422:
         return None
     try:
-        code = response.json().get("code")
+        code = response.json()["error"]["code"]
     except Exception:
         return None
-    return CallOutcome.UNREACHABLE if code == REFERENCE_NOT_FOUND else None
+    if code == REFERENCE_NOT_FOUND:
+        return CallOutcome.UNREACHABLE
+    return CallOutcome.CONFLICT if code == KEY_REUSED else None
 
 
 class ApiChecks:

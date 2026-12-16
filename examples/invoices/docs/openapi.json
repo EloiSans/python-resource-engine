@@ -18947,7 +18947,8 @@
                 "exclusiveMinimum": 0.0
               },
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^\\+?(?:(?:[0-9]+\\.?[0-9]*|\\.[0-9]+))$"
               }
             ],
             "title": "Percent"
@@ -19920,10 +19921,12 @@
           "amount": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "minimum": 0.0
               },
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^\\+?(?:(?:[0-9]+\\.?[0-9]*|\\.[0-9]+))$"
               }
             ],
             "title": "Amount",
@@ -20227,10 +20230,12 @@
           "amount": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "minimum": 0.0
               },
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^\\+?(?:(?:[0-9]+\\.?[0-9]*|\\.[0-9]+))$"
               },
               {
                 "type": "null"

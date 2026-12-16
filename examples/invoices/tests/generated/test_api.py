@@ -44,6 +44,7 @@ EXPECTED = {
     "GET /customers/{entity_id}/invoices": "ok",
     "GET /customers/{entity_id}/balance": "ok",
     "GET /invoices": "ok",
+    "POST /invoices": "ok",
     "GET /invoices/export": "ok",
     "POST /invoices/exports": "ok",
     "GET /invoices/{entity_id}": "ok",
@@ -74,6 +75,7 @@ EXPECTED = {
     "DELETE /tags/{entity_id}": "ok",
     "GET /tags/{entity_id}/invoices": "ok",
     "GET /invoice_tags": "ok",
+    "POST /invoice_tags": "ok",
     "GET /invoice_tags/export": "ok",
     "POST /invoice_tags/exports": "ok",
     "GET /invoice_tags/{entity_id}": "ok",
@@ -127,11 +129,9 @@ EXPECTED = {
 }
 
 NOT_CHECKED = {
-    "POST /invoices": "ST202 Schema-valid request rejected | answered 422 | curl -X POST -H 'Idempotency-Key: [Filtered]' -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{\"amount\": 0.0, \"customer\": \"0\"}' http://testserver/invoices",
-    "POST /invoices/{entity_id}/actions/recalculate_totals": "ST202 Schema-valid request rejected | answered 422 | curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{\"percent\": \"\"}' http://testserver/invoices/90/actions/recalculate_totals",
+    "POST /invoices/{entity_id}/actions/recalculate_totals": "ST202 Schema-valid request rejected | answered 422 | curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{\"percent\": \".0\"}' http://testserver/invoices/173/actions/recalculate_totals",
     "POST /invoices/{entity_id}/documents/{slot}": "ST202 Schema-valid request rejected | answered 415 | curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: multipart/form-data; boundary=4b766ee71e54af5c1213b798114d415a' -d $'--4b766ee71e54af5c1213b798114d415a\\r\\nContent-Disposition: form-data; name=\"file\"; filename=\"file.png\"\\r\\nContent-Type: application/octet-stream\\r\\n\\r\\n�PNG\\r\\n\\x1a\\n\\x00\\x00\\x00\\rIHDR\\x00\\x00\\x00\\x01\\x00\\x00\\x00\\x01\\x08\\x00\\x00\\x00\\x00:~�U\\x00\\x00\\x00\\nIDATx�c`\\x00\\x00\\x00\\x02\\x00\\x01H��q\\x00\\x00\\x00\\x00IEND�B`�\\r\\n--4b766ee71e54af5c1213b798114d415a--\\r\\n' http://testserver/invoices/3/documents/summary",
     "POST /invoices/{entity_id}/documents/{slot}/uploads": 'ST202 Schema-valid request rejected | answered 415 | curl -X POST -H \'Authorization: [Filtered]\' -H \'Content-Type: application/json\' -d \'{"content_type": "000", "filename": "\\u00b6\\u00b6;\\u00a1\\udaec\\ude92\\u00bd2"}\' http://testserver/invoices/68/documents/attachments/uploads',
-    "POST /invoice_tags": "ST202 Schema-valid request rejected | answered 422 | curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{\"invoice_id\": 0, \"tag_id\": 0}' http://testserver/invoice_tags",
 }
 
 

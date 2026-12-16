@@ -29,13 +29,14 @@ def manager_with(metrics: OperationMetrics) -> ResourceManager:
     )
 
 
-async def test_operation_durations_by_outcome():
+async def test_operation_durations_by_outcome(monkeypatch):
     reader = InMemoryMetricReader()
     manager = manager_with(OperationMetrics(MeterProvider(metric_readers=[reader])))
     invoice = await manager.create("invoices", {"customer": "ACME", "amount": "10"})
     await manager.transition("invoices", invoice.id, "submit")
+    _refuse_amounts(monkeypatch)
     with pytest.raises(DomainError) as raised:
-        await manager.create("invoices", {"customer": "ACME", "amount": "-1"})
+        await manager.create("invoices", {"customer": "ACME", "amount": "1"})
     found = {k: p.count for k, p in points(reader, "resource_engine.operation.duration").items()}
     base = {"resource_engine.resource": "invoices"}
     assert found == {
@@ -93,3 +94,14 @@ async def test_without_sdk_it_is_a_no_op():
     manager = manager_with(OperationMetrics())
     await manager.create("invoices", {"customer": "ACME", "amount": "10"})
     JobMetrics()("job", "ok", 0.1, None)
+
+
+def _refuse_amounts(monkeypatch) -> None:
+    """The invoice amount rule (an after hook) refuses any amount: the schema
+    already refuses negative ones, so this is how the hook gets to fail."""
+    from invoices.domain.entities import Invoice, InvoiceError
+
+    def refuse(invoice: Invoice) -> None:
+        raise InvoiceError("Invoice amount cannot be negative")
+
+    monkeypatch.setattr(Invoice, "ensure_valid_amount", refuse)

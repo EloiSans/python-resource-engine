@@ -170,7 +170,7 @@ async def test_mutations(adapter):
     assert deleted["data"] == {"deleteInvoice": True}
 
 
-async def test_errors(adapter):
+async def test_errors(adapter, monkeypatch):
     missing = await run(adapter, "{ invoice(id: 999) { id } }")
     assert missing["data"] == {"invoice": None}
     error = missing["errors"][0]
@@ -180,8 +180,9 @@ async def test_errors(adapter):
         adapter, 'mutation { createInvoice(data: {customer: "", amount: "1"}) { id } }'
     )
     assert invalid["errors"][0]["extensions"]["code"] == "RE-E101"
+    _refuse_amounts(monkeypatch)
     domain = await run(
-        adapter, 'mutation { createInvoice(data: {customer: "x", amount: "-1"}) { id } }'
+        adapter, 'mutation { createInvoice(data: {customer: "x", amount: "1"}) { id } }'
     )
     assert domain["errors"][0]["extensions"]["code"] == "INVOICE"
     unknown = await run(adapter, "{ invoices { items { nope } } }")
@@ -265,3 +266,14 @@ async def test_a_dry_run_mutation_saves_nothing(adapter, manager):
     )
     assert "extensions" not in real
     assert "dryRun: Boolean" in adapter.sdl()
+
+
+def _refuse_amounts(monkeypatch) -> None:
+    """The invoice amount rule (an after hook) refuses any amount: the schema
+    already refuses negative ones, so this is how the hook gets to fail."""
+    from invoices.domain.entities import Invoice, InvoiceError
+
+    def refuse(invoice: Invoice) -> None:
+        raise InvoiceError("Invoice amount cannot be negative")
+
+    monkeypatch.setattr(Invoice, "ensure_valid_amount", refuse)

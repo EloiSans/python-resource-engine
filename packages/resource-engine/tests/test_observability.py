@@ -46,7 +46,7 @@ def make_manager(*observers, notifier=None) -> ResourceManager:
 # ---------------------------------------------------------------- observers
 
 
-async def test_observers_see_every_operation():
+async def test_observers_see_every_operation(monkeypatch):
     runs: list[OperationRun] = []
 
     async def async_observer(run: OperationRun) -> None:
@@ -59,8 +59,9 @@ async def test_observers_see_every_operation():
     invoice = await manager.create("invoices", {"customer": "ACME", "amount": "10"})
     await manager.transition("invoices", invoice.id, "submit")
     await manager.get("invoices", invoice.id)
+    _refuse_amounts(monkeypatch)
     with pytest.raises(DomainError) as raised:
-        await manager.create("invoices", {"customer": "ACME", "amount": "-1"})
+        await manager.create("invoices", {"customer": "ACME", "amount": "1"})
 
     assert [(r.operation, r.outcome) for r in runs] == [
         ("create", "ok"),
@@ -262,3 +263,14 @@ def test_update_outside_a_block_is_a_no_op():
 
     update_log_context(job="leak")
     assert log_context() == {}
+
+
+def _refuse_amounts(monkeypatch) -> None:
+    """The invoice amount rule (an after hook) refuses any amount: the schema
+    already refuses negative ones, so this is how the hook gets to fail."""
+    from invoices.domain.entities import Invoice, InvoiceError
+
+    def refuse(invoice: Invoice) -> None:
+        raise InvoiceError("Invoice amount cannot be negative")
+
+    monkeypatch.setattr(Invoice, "ensure_valid_amount", refuse)

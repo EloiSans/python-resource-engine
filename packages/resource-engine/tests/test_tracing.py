@@ -60,9 +60,11 @@ async def test_operation_span_and_envelope_trace(tracer, manager):
 
 
 async def test_failed_operation_records_the_error(tracer, manager):
-    with pytest.raises(DomainError):
-        await manager.create("invoices", {"customer": "ACME", "amount": "-1"})
-    span = tracer.named("invoices create")
+    invoice = await manager.create("invoices", {"customer": "ACME", "amount": "10"})
+    await manager.transition("invoices", invoice.id, "submit")
+    with pytest.raises(DomainError):  # a submitted invoice is no longer editable
+        await manager.update("invoices", invoice.id, {"notes": "late"})
+    span = tracer.named("invoices update")
     assert isinstance(span.errors[0], DomainError) and span.ended
 
 

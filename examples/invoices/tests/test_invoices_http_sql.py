@@ -84,13 +84,14 @@ def test_validation_list_and_delete(client):
     assert r.status_code == 404 and r.json()["error"]["code"] == "RE-E102"
 
 
-def test_action_endpoint_and_rollback(client):
+def test_action_endpoint_and_rollback(client, monkeypatch):
     client.post("/invoices", json={"customer": "ACME", "amount": "200"})
     r = client.post("/invoices/1/actions/recalculate_totals", json={"percent": "10"})
     assert r.status_code == 200, r.text
     assert r.json()["amount"] == "180.00"
     # a failing after_update hook rolls the SQL transaction back
-    assert client.patch("/invoices/1", json={"amount": "-1"}).status_code == 422
+    _refuse_amounts(monkeypatch)
+    assert client.patch("/invoices/1", json={"amount": "1"}).status_code == 422
     assert client.get("/invoices/1").json()["amount"] == "180.00"
 
 
@@ -362,3 +363,14 @@ def test_cached_records_and_conditional_gets(app, tokens):
             c.get("/customers", headers={**acme, "If-None-Match": page.headers["etag"]}).status_code
             == 304
         )
+
+
+def _refuse_amounts(monkeypatch) -> None:
+    """The invoice amount rule (an after hook) refuses any amount: the schema
+    already refuses negative ones, so this is how the hook gets to fail."""
+    from invoices.domain.entities import Invoice, InvoiceError
+
+    def refuse(invoice: Invoice) -> None:
+        raise InvoiceError("Invoice amount cannot be negative")
+
+    monkeypatch.setattr(Invoice, "ensure_valid_amount", refuse)

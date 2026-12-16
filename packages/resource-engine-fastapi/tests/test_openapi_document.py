@@ -172,3 +172,50 @@ def test_up_to_matches_exactly_one_to_the_limit(limit):
     pattern = re.compile(f"^{_up_to(limit)}$")
     assert [n for n in range(limit + 50) if pattern.match(str(n))] == list(range(1, limit + 1))
     assert not pattern.match("01")
+
+
+def test_decimal_strings_take_the_texts_that_validate(client, document):
+    amount = document["components"]["schemas"]["InvoiceCreate"]["properties"]["amount"]
+    text = next(b for b in amount["anyOf"] if b["type"] == "string")
+    assert re.fullmatch(text["pattern"], "12.50") and not re.search(text["pattern"], "")
+    answer = client.post("/invoices", json={"customer": "Acme", "amount": ""})
+    assert answer.status_code == 422  # what the document now rules out
+
+
+@pytest.mark.parametrize(
+    "constraints",
+    [{}, {"max_digits": 6, "decimal_places": 2}, {"decimal_places": 3}, {"ge": 0}, {"gt": 0}],
+)
+def test_the_decimal_pattern_matches_only_valid_decimals(constraints):
+    from decimal import Decimal
+    from typing import Annotated
+
+    import fastapi._compat.v2 as v2
+    from hypothesis import given, settings
+    from hypothesis import strategies as st
+    from pydantic import BaseModel, Field, TypeAdapter
+    from resource_engine_fastapi.schemas import decimal_strings
+
+    field = Annotated[Decimal, Field(**constraints)]
+
+    class Body(BaseModel):
+        value: field  # type: ignore[valid-type]
+
+    generator = v2.GenerateJsonSchema
+    with decimal_strings():
+        schema = v2.GenerateJsonSchema().generate(Body.__pydantic_core_schema__)
+    assert v2.GenerateJsonSchema is generator  # FastAPI's own again afterwards
+    pattern = next(b for b in schema["properties"]["value"]["anyOf"] if b["type"] == "string")
+    validator = TypeAdapter(field)
+
+    @settings(max_examples=300, derandomize=True, database=None)
+    @given(st.from_regex(pattern["pattern"], fullmatch=True))
+    def validates(text: str) -> None:
+        if constraints.get("gt") == 0 and Decimal(text) == 0:
+            return  # zero is below an exclusive bound, which no pattern says
+        validator.validate_python(text)
+
+    validates()
+    assert not re.fullmatch(pattern["pattern"], "1E5")  # exponents may overflow: left out
+    if "ge" in constraints or "gt" in constraints:
+        assert not re.fullmatch(pattern["pattern"], "-1")

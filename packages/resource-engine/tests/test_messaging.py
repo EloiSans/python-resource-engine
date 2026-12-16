@@ -48,7 +48,7 @@ def test_envelope_json_round_trip():
     assert env.attributes()["event_type"] == "Paid"
 
 
-async def test_outbox_delivery_stores_events_with_the_transaction():
+async def test_outbox_delivery_stores_events_with_the_transaction(monkeypatch):
     store = InMemoryStore.from_registry(registry)
     manager = ResourceManager(
         registry,
@@ -64,8 +64,9 @@ async def test_outbox_delivery_stores_events_with_the_transaction():
     assert env.key == f"invoices:{inv.id}" and env.payload["target"] == "pending"
 
     # a failed operation leaves nothing in the outbox
+    _refuse_amounts(monkeypatch)
     with pytest.raises(DomainError):
-        await manager.create("invoices", {"customer": "ACME", "amount": "-1"})
+        await manager.create("invoices", {"customer": "ACME", "amount": "1"})
     assert len(store.outbox_records()) == 2
 
 
@@ -174,3 +175,14 @@ def env_time():
     from datetime import UTC, datetime
 
     return datetime.now(UTC)
+
+
+def _refuse_amounts(monkeypatch) -> None:
+    """The invoice amount rule (an after hook) refuses any amount: the schema
+    already refuses negative ones, so this is how the hook gets to fail."""
+    from invoices.domain.entities import Invoice, InvoiceError
+
+    def refuse(invoice: Invoice) -> None:
+        raise InvoiceError("Invoice amount cannot be negative")
+
+    monkeypatch.setattr(Invoice, "ensure_valid_amount", refuse)

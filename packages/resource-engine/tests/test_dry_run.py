@@ -121,12 +121,13 @@ async def test_a_dry_run_transition_runs_hooks_and_follow_ups_but_nothing_after_
 # ------------------------------------------------------------------ errors
 
 
-async def test_errors_are_the_real_ones(manager, store):
+async def test_errors_are_the_real_ones(manager, store, monkeypatch):
     invoice = await manager.create("invoices", {"customer": "ACME", "amount": "10"})
     with pytest.raises(ValidationFailed):
         await manager.update("invoices", invoice.id, {"amount": "x"}, dry_run=True)
+    _refuse_amounts(monkeypatch)
     with pytest.raises(DomainError, match="cannot be negative"):  # an after_update hook
-        await manager.update("invoices", invoice.id, {"amount": "-1"}, dry_run=True)
+        await manager.update("invoices", invoice.id, {"amount": "1"}, dry_run=True)
     with pytest.raises(TransitionNotAllowed):
         await manager.transition("invoices", invoice.id, "pay", dry_run=True)
     assert (await manager.get("invoices", invoice.id)).status == "draft"
@@ -226,3 +227,14 @@ async def test_an_idempotency_key_is_neither_replayed_nor_recorded(manager, stor
     assert real.id is not None
     assert len((await manager.list("invoices")).items) == 1
     assert again.amount == real.amount
+
+
+def _refuse_amounts(monkeypatch) -> None:
+    """The invoice amount rule (an after hook) refuses any amount: the schema
+    already refuses negative ones, so this is how the hook gets to fail."""
+    from invoices.domain.entities import Invoice, InvoiceError
+
+    def refuse(invoice: Invoice) -> None:
+        raise InvoiceError("Invoice amount cannot be negative")
+
+    monkeypatch.setattr(Invoice, "ensure_valid_amount", refuse)

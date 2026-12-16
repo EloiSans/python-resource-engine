@@ -7,6 +7,7 @@ from decimal import Decimal
 import pytest
 from invoices.application.customers import CustomerResource
 from invoices.application.resource import InvoiceResource
+from invoices.domain.entities import Invoice, InvoiceError
 from resource_engine import ListQuery, OperationContext, ResourceManager, ResourceRegistry
 from resource_engine.domain import DomainError
 from resource_engine.errors import (
@@ -35,9 +36,20 @@ async def test_validation_error_has_details(manager):
     assert ("customer",) in fields and ("amount",) in fields
 
 
-async def test_domain_rule_in_hook_rolls_back(manager, store, publisher):
+def _refuse_every_amount(monkeypatch):
+    """The amount rule refuses: the schema already refuses negative amounts
+    (ge=0), so this is how the hook's own rule gets to fail."""
+
+    def refuse(invoice: Invoice) -> None:
+        raise InvoiceError("Invoice amount cannot be negative")
+
+    monkeypatch.setattr(Invoice, "ensure_valid_amount", refuse)
+
+
+async def test_domain_rule_in_hook_rolls_back(manager, store, publisher, monkeypatch):
+    _refuse_every_amount(monkeypatch)
     with pytest.raises(DomainError):
-        await manager.create("invoices", {"customer": "ACME", "amount": "-1"})
+        await manager.create("invoices", {"customer": "ACME", "amount": "1"})
     assert store.all("invoices") == []
     assert publisher.events == []
 
@@ -51,10 +63,11 @@ async def test_update_only_sent_fields_and_reports_changes(manager, publisher):
     assert event.changes == {"amount": (Decimal("10"), Decimal("12"))}
 
 
-async def test_after_hook_failure_rolls_back_update(manager, store):
+async def test_after_hook_failure_rolls_back_update(manager, store, monkeypatch):
     created = await manager.create("invoices", {"customer": "ACME", "amount": "10"})
+    _refuse_every_amount(monkeypatch)
     with pytest.raises(DomainError):
-        await manager.update("invoices", created.id, {"amount": "-5"})
+        await manager.update("invoices", created.id, {"amount": "5"})
     assert store.all("invoices")[0].amount == Decimal("10")
 
 

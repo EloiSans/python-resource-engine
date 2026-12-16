@@ -70,11 +70,12 @@ async def test_one_trace_from_operation_to_consumer(exporter):
     assert process.attributes["resource_engine.outcome"] == "ack"
 
 
-async def test_errors_set_status_and_type(exporter):
+async def test_errors_set_status_and_type(exporter, monkeypatch):
     store = InMemoryStore.from_registry(registry)
     manager = ResourceManager(registry, store.unit_of_work, blob_store=InMemoryBlobStore())
+    _refuse_amounts(monkeypatch)
     with pytest.raises(DomainError) as raised:
-        await manager.create("invoices", {"customer": "ACME", "amount": "-1"})
+        await manager.create("invoices", {"customer": "ACME", "amount": "1"})
     span = spans(exporter)["invoices create"]
     assert span.status.status_code is StatusCode.ERROR
     assert span.attributes["error.type"] == raised.value.code
@@ -90,3 +91,14 @@ async def test_outgoing_calls_are_client_spans(exporter):
         pass
     [span] = exporter.get_finished_spans()
     assert span.kind is SpanKind.CLIENT and span.attributes["peer.service"] == "erp"
+
+
+def _refuse_amounts(monkeypatch) -> None:
+    """The invoice amount rule (an after hook) refuses any amount: the schema
+    already refuses negative ones, so this is how the hook gets to fail."""
+    from invoices.domain.entities import Invoice, InvoiceError
+
+    def refuse(invoice: Invoice) -> None:
+        raise InvoiceError("Invoice amount cannot be negative")
+
+    monkeypatch.setattr(Invoice, "ensure_valid_amount", refuse)
