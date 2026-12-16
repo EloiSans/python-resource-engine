@@ -1,7 +1,8 @@
 """Contract tests of the HTTP API against its own OpenAPI document, with
 Schemathesis: every operation, with requests drawn from the document, must
 answer as the document says (documented status codes and bodies, no 5xx,
-valid requests accepted).
+valid requests accepted). A request refused because it names a record that
+doesn't exist (RE-E108) counts as well formed, like a 404.
 
 ``ApiChecks(factory)`` lists the operations (``operations()``, labels such as
 ``GET /invoices``) and checks one (``check(label)``: ``ok`` or the first
@@ -33,10 +34,13 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+from resource_engine.errors import ReferenceNotFound
+
 #: A factory of the app to test: the app, or ``(app, headers)``.
 AppFactory = Callable[[], Any]
 
 _STATUS = re.compile(r"^\[(\d{3})\]")
+REFERENCE_NOT_FOUND = ReferenceNotFound.code
 
 
 __all__ = ["ApiChecks", "AppFactory", "PactVerification", "verify_pacts"]
@@ -62,6 +66,21 @@ def _finding(exc: BaseException) -> str:
     curl = next((line for line in lines if line.startswith("curl ")), "")
     parts = [title, f"answered {status}" if status else "", curl]
     return " | ".join(p for p in parts if p)[:600]
+
+
+def _classify_call_outcome(context: Any, case: Any, response: Any) -> Any:
+    """A request that names a record that doesn't exist (RE-E108, a 422) is
+    well formed: the document says which requests are valid, not which
+    records exist, so it counts as a 404 would (unreachable, not rejected)."""
+    from schemathesis.core.transport import CallOutcome
+
+    if response.status_code != 422:
+        return None
+    try:
+        code = response.json().get("code")
+    except Exception:
+        return None
+    return CallOutcome.UNREACHABLE if code == REFERENCE_NOT_FOUND else None
 
 
 class ApiChecks:
@@ -92,6 +111,7 @@ class ApiChecks:
         analysis = getattr(schema.config, "analysis", None)
         if analysis is not None:
             analysis.constants.enabled = False
+        schema.hook("classify_call_outcome")(_classify_call_outcome)
         return schema
 
     def operations(self) -> list[str]:

@@ -40,7 +40,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any, override
+from typing import Annotated, Any, override
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from statemachine import State, StateMachine
@@ -55,6 +55,7 @@ from resource_engine.errors import (
     AuthenticationFailed,
     ConfigurationError,
     InvalidPolicy,
+    ReferenceNotFound,
     TransitionNotAllowed,
 )
 from resource_engine.ports.identity import Authenticator, Credentials, Principal
@@ -65,6 +66,30 @@ PREFIX = "rek_"
 PROVIDER = "apikey"
 RESOURCE = "authz_api_keys"
 ISSUER = "resource-engine"
+
+_OCTET = "(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])"
+_IPV4 = rf"{_OCTET}(\.{_OCTET}){{3}}"
+_H = "[0-9A-Fa-f]{1,4}"
+_IPV6 = "|".join(
+    [
+        rf"({_H}:){{7}}{_H}",
+        rf"({_H}:){{1,7}}:",
+        *(rf"({_H}:){{1,{7 - n}}}(:{_H}){{1,{n}}}" for n in range(1, 7)),
+        rf":((:{_H}){{1,7}}|:)",
+        # an IPv4 address in the last 32 bits (::ffff:10.0.0.1)
+        rf"({_H}:){{6}}{_IPV4}",
+        rf"::({_H}:){{0,5}}{_IPV4}",
+        *(rf"({_H}:){{{n}}}:({_H}:){{0,{5 - n}}}{_IPV4}" for n in range(1, 6)),
+    ]
+)
+#: The IP networks ``allowed_networks`` takes, as its OpenAPI items say: an
+#: IPv4 or IPv6 address with an optional prefix length (``10.0.0.0/8``,
+#: ``2001:db8::/32``). Every value it matches is accepted.
+NETWORK_PATTERN = (
+    rf"^(({_IPV4})(/(3[0-2]|[12]?[0-9]))?|({_IPV6})(/(12[0-8]|1[01][0-9]|[1-9]?[0-9]))?)$"
+)
+#: An item of ``allowed_networks``: checked by ``_networks``, documented here.
+_Network = Annotated[str, Field(json_schema_extra={"pattern": NETWORK_PATTERN})]
 
 
 @dataclass
@@ -130,7 +155,7 @@ class ApiKeyCreate(BaseModel):
     scopes: list[str] = Field(
         default_factory=list, max_length=50, description="Scopes the key's principal carries"
     )
-    allowed_networks: list[str] = Field(
+    allowed_networks: list[_Network] = Field(
         default_factory=list,
         max_length=50,
         description="CIDRs the key is accepted from (empty: anywhere)",
@@ -151,7 +176,7 @@ class ApiKeyUpdate(BaseModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=200)
     expires_at: datetime | None = None
-    allowed_networks: list[str] | None = Field(default=None, max_length=50)
+    allowed_networks: list[_Network] | None = Field(default=None, max_length=50)
     rate_limit: int | None = Field(default=None, ge=1, le=1_000_000)
 
     @field_validator("allowed_networks")
@@ -235,9 +260,10 @@ async def _require_roles(ctx: OperationContext, key: ApiKey) -> None:
                 )
             continue
         if await ctx.repository("authz_roles").get(role) is None:
-            raise InvalidPolicy(
+            raise ReferenceNotFound(
                 f"Unknown role {role!r}",
-                details={"problems": [{"path": "$.roles", "message": f"no role {role!r}"}]},
+                hint="Use a system role or a role in authz_roles.",
+                details={"field": "roles", "resource": "authz_roles", "id": role},
             )
         for policy in policies:
             if policy.effect == "allow" and role in (policy.subjects or {}).get("roles", []):

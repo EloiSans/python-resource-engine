@@ -39,6 +39,7 @@ from resource_engine.errors import (
     InvalidPolicy,
     PermissionDenied,
     PrivilegeEscalation,
+    ReferenceNotFound,
 )
 from resource_engine.ports.identity import Principal
 from resource_engine.testing import InMemoryBlobStore, InMemoryStore
@@ -306,6 +307,11 @@ async def test_no_privilege_escalation(env):
         await manager.create(
             "authz_role_assignments", {"role": "admin", "principal": editor.id}, actor=editor
         )
+    with pytest.raises(ReferenceNotFound) as unknown:
+        await manager.create(
+            "authz_role_assignments", {"role": "ghost", "principal": editor.id}, actor=ADMIN
+        )
+    assert unknown.value.details == {"field": "role", "resource": "authz_roles", "id": "ghost"}
 
 
 async def test_stored_roles_and_immediate_policy_changes(env):

@@ -263,7 +263,9 @@ its own event loops, so call it from synchronous tests.
 document with [Schemathesis](https://schemathesis.readthedocs.io). For every
 operation, requests drawn from the document must get the answers the document
 describes: documented status codes and bodies, no 5xx, and the requests the
-document allows accepted.
+document allows accepted. A document says which requests are well formed, not
+which records exist: a request refused because it names a record that doesn't
+exist (RE-E108, a 422) counts as accepted, as a 404 does.
 
 It is opt-in, being the slowest kind: name a factory of the app for tests in
 `pyproject.toml`. It returns the app, or `(app, headers)` with the headers of

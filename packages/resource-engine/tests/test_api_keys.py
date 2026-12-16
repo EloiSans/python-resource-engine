@@ -21,6 +21,7 @@ from resource_engine.errors import (
     InvalidPolicy,
     PermissionDenied,
     PrivilegeEscalation,
+    ReferenceNotFound,
     ValidationFailed,
 )
 from resource_engine.ports.identity import Principal
@@ -121,8 +122,9 @@ async def test_no_escalation_and_known_roles(setup):
     manager, _ = setup
     with pytest.raises(PrivilegeEscalation):
         await manager.create("authz_api_keys", {"name": "x", "roles": ["admin"]}, actor=ADA)
-    with pytest.raises(InvalidPolicy, match="Unknown role"):
+    with pytest.raises(ReferenceNotFound, match="Unknown role") as unknown:
         await manager.create("authz_api_keys", {"name": "x", "roles": ["ghost"]}, actor=ADMIN)
+    assert unknown.value.details == {"field": "roles", "resource": "authz_roles", "id": "ghost"}
     with pytest.raises(InvalidPolicy, match="tenant"):
         await manager.create(
             "authz_api_keys", {"name": "x", "roles": ["reader"], "tenant": "globex"}, actor=ADA
@@ -307,3 +309,37 @@ async def test_purge_old_keys(setup):
     assert [k.id for k in left.items] == [kept.id]
     assert left.items[0].previous_valid_until is None  # grace over: forgotten
     assert expiring.id not in {k.id for k in left.items}
+
+
+def test_the_document_gives_the_networks_it_accepts():
+    import ipaddress
+    import re
+
+    from hypothesis import given, settings
+    from hypothesis import strategies as st
+    from resource_engine.authz.apikeys import NETWORK_PATTERN, ApiKeyCreate, ApiKeyUpdate
+
+    for model in (ApiKeyCreate, ApiKeyUpdate):
+        schema = model.model_json_schema()["properties"]["allowed_networks"]
+        items = next(b for b in schema.get("anyOf", [schema]) if "items" in b)["items"]
+        assert items == {"type": "string", "pattern": NETWORK_PATTERN}
+    pattern = re.compile(NETWORK_PATTERN)
+
+    @settings(max_examples=500, derandomize=True, database=None)
+    @given(st.from_regex(NETWORK_PATTERN, fullmatch=True))
+    def matched_is_accepted(value: str) -> None:
+        ApiKeyCreate(name="x", roles=["r"], allowed_networks=[value])
+
+    @settings(max_examples=500, derandomize=True, database=None)
+    @given(st.ip_addresses(), st.integers(0, 128))
+    def accepted_is_matched(address, prefix: int) -> None:
+        network = ipaddress.ip_network(f"{address}/{min(prefix, address.max_prefixlen)}", False)
+        for text in (str(address), address.exploded, str(network), network.exploded):
+            assert pattern.fullmatch(text), text
+
+    matched_is_accepted()
+    accepted_is_matched()
+    for text in ("::ffff:10.0.0.1", "64:ff9b::10.0.0.1/96", "::", "1::"):
+        assert pattern.fullmatch(text), text
+    for text in ("", "office", "01.0.0.0", "10.0.0.0/33", "1::2::3", "::/129", ":1.2.3.4"):
+        assert not pattern.fullmatch(text), text

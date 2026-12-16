@@ -32,7 +32,7 @@ and a `doc` link. Read the hint first.
 | RE-E105 | `VersionConflict` | 409 | Stale version: reload and retry |
 | RE-E106 | `VersionRequired` | 428 | `Versioned(required=True)`: send `If-Match` / `expected_version` |
 | RE-E107 | `IdempotencyKeyReused` | 422 | The idempotency key was used for a different request |
-| RE-E108 | `ReferenceNotFound` | 422 | A reference points to a missing or unreadable record: use an existing id |
+| RE-E108 | `ReferenceNotFound` | 422 | A reference points to a missing or unreadable record (or an API key or role assignment names an unknown role): use an existing id |
 | RE-E109 | `ReferenceInUse` | 409 | Other records still reference it: change or delete them first |
 | RE-E110 | `RequestTooLarge` | 413 | Body over `RequestLimits.max_body_bytes` (uploads: `max_upload_bytes`) |
 | RE-E111 | `URLTooLong` | 414 | Path and query over `RequestLimits.max_url_bytes` |

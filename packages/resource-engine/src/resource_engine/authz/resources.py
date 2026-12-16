@@ -33,7 +33,12 @@ from resource_engine.authz.model import (
 )
 from resource_engine.authz.related import has_related
 from resource_engine.domain.events import DomainEvent
-from resource_engine.errors import ConditionNotSupported, InvalidPolicy, PrivilegeEscalation
+from resource_engine.errors import (
+    ConditionNotSupported,
+    InvalidPolicy,
+    PrivilegeEscalation,
+    ReferenceNotFound,
+)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -256,9 +261,10 @@ async def validate_assignment(ctx: OperationContext) -> None:
             actions += authz.catalog.matching(grant, include_sensitive=system.include_sensitive)
     else:
         if await ctx.repository("authz_roles").get(a.role) is None:
-            raise InvalidPolicy(
+            raise ReferenceNotFound(
                 f"Unknown role {a.role!r}",
-                details={"problems": [{"path": "$.role", "message": "no such role"}]},
+                hint="Use a system role or a role in authz_roles.",
+                details={"field": "role", "resource": "authz_roles", "id": a.role},
             )
         actions = []
         for policy in await authz.store.policies():

@@ -1,0 +1,39 @@
+"""ApiChecks: a request that names a record that doesn't exist is well formed."""
+
+from __future__ import annotations
+
+import pytest
+
+pytest.importorskip("schemathesis")
+
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from resource_engine_fastapi.testing import ApiChecks
+
+PROBLEM = {"422": {"content": {"application/json": {"schema": {"type": "object"}}}}}
+
+
+class Body(BaseModel):
+    owner: str
+
+
+def build() -> FastAPI:
+    app = FastAPI()
+
+    @app.post("/missing", responses=PROBLEM)  # type: ignore[arg-type]
+    def missing(body: Body) -> JSONResponse:
+        # whatever the owner, it doesn't exist: the document can't say which do
+        return JSONResponse({"code": "RE-E108", "title": "no such owner"}, status_code=422)
+
+    @app.post("/refused", responses=PROBLEM)  # type: ignore[arg-type]
+    def refused(body: Body) -> JSONResponse:
+        return JSONResponse({"code": "RE-E101", "title": "invalid"}, status_code=422)
+
+    return app
+
+
+def test_a_missing_reference_is_not_a_rejected_request():
+    checks = ApiChecks(build, examples=5)
+    assert checks.check("POST /missing") == "ok"
+    assert checks.check("POST /refused").startswith("ST202 Schema-valid request rejected")

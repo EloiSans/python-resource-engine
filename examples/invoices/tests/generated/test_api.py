@@ -111,6 +111,7 @@ EXPECTED = {
     "GET /authz_role_assignments/{entity_id}": "ok",
     "DELETE /authz_role_assignments/{entity_id}": "ok",
     "GET /authz_api_keys": "ok",
+    "POST /authz_api_keys": "ok",
     "GET /authz_api_keys/export": "ok",
     "POST /authz_api_keys/exports": "ok",
     "GET /authz_api_keys/{entity_id}": "ok",
@@ -131,7 +132,6 @@ NOT_CHECKED = {
     "POST /invoices/{entity_id}/documents/{slot}": "ST202 Schema-valid request rejected | answered 415 | curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: multipart/form-data; boundary=4b766ee71e54af5c1213b798114d415a' -d $'--4b766ee71e54af5c1213b798114d415a\\r\\nContent-Disposition: form-data; name=\"file\"; filename=\"file.png\"\\r\\nContent-Type: application/octet-stream\\r\\n\\r\\n�PNG\\r\\n\\x1a\\n\\x00\\x00\\x00\\rIHDR\\x00\\x00\\x00\\x01\\x00\\x00\\x00\\x01\\x08\\x00\\x00\\x00\\x00:~�U\\x00\\x00\\x00\\nIDATx�c`\\x00\\x00\\x00\\x02\\x00\\x01H��q\\x00\\x00\\x00\\x00IEND�B`�\\r\\n--4b766ee71e54af5c1213b798114d415a--\\r\\n' http://testserver/invoices/3/documents/summary",
     "POST /invoices/{entity_id}/documents/{slot}/uploads": 'ST202 Schema-valid request rejected | answered 415 | curl -X POST -H \'Authorization: [Filtered]\' -H \'Content-Type: application/json\' -d \'{"content_type": "000", "filename": "\\u00b6\\u00b6;\\u00a1\\udaec\\ude92\\u00bd2"}\' http://testserver/invoices/68/documents/attachments/uploads',
     "POST /invoice_tags": "ST202 Schema-valid request rejected | answered 422 | curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{\"invoice_id\": 0, \"tag_id\": 0}' http://testserver/invoice_tags",
-    "POST /authz_api_keys": 'ST202 Schema-valid request rejected | answered 422 | curl -X POST -H \'Authorization: [Filtered]\' -H \'Content-Type: application/json\' -d \'{"name": "0", "roles": [""], "allowed_networks": [""]}\' http://testserver/authz_api_keys',
 }
 
 

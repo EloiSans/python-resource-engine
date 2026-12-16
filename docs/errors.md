@@ -28,7 +28,7 @@ and in English.
 | <a id="re-e105"></a>RE-E105 | `VersionConflict` | 409 | The record changed since the client read it; `details.expected` and `details.current`. Reload and retry. |
 | <a id="re-e106"></a>RE-E106 | `VersionRequired` | 428 | The resource has `Versioned(..., required=True)`; send `If-Match` (or `expected_version=`). |
 | <a id="re-e107"></a>RE-E107 | `IdempotencyKeyReused` | 422 | The caller already used the idempotency key for a different request; `details.first` names it. Use a new key per request. |
-| <a id="re-e108"></a>RE-E108 | `ReferenceNotFound` | 422 | A reference field points to a record that does not exist or that the caller may not read; `details` has `field`, `resource`, `id` ([relationships](relationships.md#integrity)). |
+| <a id="re-e108"></a>RE-E108 | `ReferenceNotFound` | 422 | A reference field points to a record that does not exist or that the caller may not read, or an API key or role assignment names a role that doesn't exist; `details` has `field`, `resource`, `id` ([relationships](relationships.md#integrity)). |
 | <a id="re-e109"></a>RE-E109 | `ReferenceInUse` | 409 | The record is still referenced (`on_delete="restrict"`); `details` names the referencing `resource` and `field`. Change or delete those records first. |
 | <a id="re-e110"></a>RE-E110 | `RequestTooLarge` | 413 | The request body is over `RequestLimits.max_body_bytes` (`max_upload_bytes` for uploads); `details.max_bytes`. Large files go through a [document slot](documents.md). |
 | <a id="re-e111"></a>RE-E111 | `URLTooLong` | 414 | The path and query string are over `RequestLimits.max_url_bytes`; `details.max_bytes`. |
