@@ -202,7 +202,7 @@ Every error has the same body:
 | 403 | `RE-E702` permission denied; `RE-E706` field not writable; `RE-E707` field not readable in a filter; `RE-E708`/`E709` tenant | Hide or disable the action; refresh `/authz/me` |
 | 404 | `RE-E102` not found, or not visible to this user | Show "not found"; don't reveal more |
 | 405 | `RE-E003` operation not enabled | A bug in the client |
-| 409 | `RE-E201` transition not allowed; `RE-E105` stale version; `RE-E109` still referenced; `RE-E605`/`E606` documents | Reload and explain the conflict |
+| 409 | `RE-E201` transition not allowed; `RE-E105` stale version; `RE-E109` still referenced; `RE-E112` duplicate values; `RE-E605`/`E606` documents | Reload and explain the conflict |
 | 413 / 415 | `RE-E603` too large; `RE-E602` content type not allowed | Validate before uploading |
 | 422 | `RE-E101` validation; `RE-E107` idempotency key reused; `RE-E108` reference not found; domain codes | Show the errors on the form |
 | 428 | `RE-E106` version required | Send `If-Match` |

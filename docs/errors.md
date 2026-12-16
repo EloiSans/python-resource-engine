@@ -32,6 +32,7 @@ and in English.
 | <a id="re-e109"></a>RE-E109 | `ReferenceInUse` | 409 | The record is still referenced (`on_delete="restrict"`); `details` names the referencing `resource` and `field`. Change or delete those records first. |
 | <a id="re-e110"></a>RE-E110 | `RequestTooLarge` | 413 | The request body is over `RequestLimits.max_body_bytes` (`max_upload_bytes` for uploads); `details.max_bytes`. Large files go through a [document slot](documents.md). |
 | <a id="re-e111"></a>RE-E111 | `URLTooLong` | 414 | The path and query string are over `RequestLimits.max_url_bytes`; `details.max_bytes`. |
+| <a id="re-e112"></a>RE-E112 | `DuplicateRecord` | 409 | Another record already has the values a unique constraint of the store covers (raised by the SQL adapter); `details.constraint` when the database names it. Change the values or use the existing record. |
 | <a id="re-e201"></a>RE-E201 | `TransitionNotAllowed` | 409 | Transition not possible from the current state (or a guard failed); `details.allowed` lists valid ones. |
 | <a id="re-e202"></a>RE-E202 | `UnknownTransition` | 404 | The resource has no such transition (or no state machine). |
 | <a id="re-e203"></a>RE-E203 | `TransitionLoop` | 409 | Transitions set each other off: the same transition on the same record twice in one chain, or a chain longer than `max_chain`. `details.chain` lists the steps; nothing is saved. See [follow-up transitions](state-machines.md#follow-up-transitions). |

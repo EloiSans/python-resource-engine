@@ -164,6 +164,27 @@ def _item_pattern(schema: Mapping[str, Any]) -> str | None:
     return _ITEM_PATTERNS.get(one.get("type", ""))
 
 
+#: The range of the widest integer the databases store (64 bits): an integer
+#: filter outside it is refused (422) and its bounds are in the document.
+INT64_MIN, INT64_MAX = -(2**63), 2**63 - 1
+
+
+def _filter_query(annotation: Any, **kwargs: Any) -> Any:
+    """The ``Query`` of a one-value filter on a field of type ``annotation``:
+    within 64 bits when it holds an integer, as the ``in`` lists are."""
+    from pydantic import TypeAdapter
+
+    try:
+        schema = TypeAdapter(annotation).json_schema()
+    except Exception:  # a type without a JSON Schema: no bounds
+        schema = {}
+    branches = [b for b in schema.get("anyOf", [schema]) if b.get("type") != "null"]
+    if len(branches) == 1 and branches[0].get("type") == "integer":
+        kwargs.setdefault("ge", INT64_MIN)
+        kwargs.setdefault("le", INT64_MAX)
+    return Query(None, **kwargs)
+
+
 def _list_pattern(annotation: Any) -> str | None:
     """``in`` / ``nin``: comma-separated values of the field's type, as a regex."""
     from pydantic import TypeAdapter
@@ -189,8 +210,8 @@ def _operator_params(fld: str, annotation: Any) -> list[inspect.Parameter]:
             _param(
                 f"op__{fld}__{op}",
                 (str if listed else annotation) | None,
-                Query(
-                    None,
+                _filter_query(
+                    str if listed else annotation,
                     alias=f"{fld}[{op}]",
                     description=f"{fld} {op}" + (" (comma-separated values)" if listed else ""),
                     json_schema_extra=(
@@ -460,7 +481,7 @@ def build_resource_router(
             annotation = read.model_fields[fld].annotation if read else str
             # internal name, public alias: a field may be called like a parameter (actor)
             filter_params.append(
-                _param(f"filter__{fld}", annotation | None, Query(None, alias=fld))  # type: ignore[operator]
+                _param(f"filter__{fld}", annotation | None, _filter_query(annotation, alias=fld))  # type: ignore[operator]
             )
             filter_params += _operator_params(fld, annotation)
         if definition.searchable:
@@ -486,8 +507,8 @@ def build_resource_router(
                     _param(
                         f"related__{ref.name}__{fld}",
                         annotation | None,  # type: ignore[operator]
-                        Query(
-                            None,
+                        _filter_query(
+                            annotation,
                             alias=f"{ref.name}.{fld}",
                             description=f"Filter by the related {ref.target} record's {fld}",
                         ),
@@ -977,7 +998,13 @@ def _related_endpoint(
         if fld == ref.field:
             continue
         annotation = owner_read.model_fields[fld].annotation if owner_read else str
-        params.append(_param(f"filter__{fld}", annotation | None, Query(None, alias=fld)))  # type: ignore[operator]
+        params.append(
+            _param(
+                f"filter__{fld}",
+                annotation | None,  # type: ignore[operator]
+                _filter_query(annotation, alias=fld),
+            )
+        )
     if owner.references:
         params.append(
             _param(

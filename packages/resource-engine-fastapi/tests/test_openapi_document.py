@@ -1,7 +1,7 @@
 """The OpenAPI document describes the answers and the values the API takes
-(the invoices example): error responses, and patterns for ``order_by``,
-``expand``, ``If-Match`` and ``in`` / ``nin`` lists. Each pattern matches
-only values the API accepts."""
+(the invoices example): error responses, 64-bit bounds for integer filters,
+and patterns for ``order_by``, ``expand``, ``If-Match`` and ``in`` / ``nin``
+lists. Each pattern matches only values the API accepts."""
 
 from __future__ import annotations
 
@@ -99,6 +99,29 @@ def test_in_lists_take_values_of_the_field_type(client, document):
     r = client.get("/invoice_payments", params={"invoice_id[in]": "1,22"})
     assert r.status_code == 200
     assert client.get("/invoice_payments", params={"invoice_id[in]": "x"}).status_code == 400
+
+
+def test_integer_filters_stay_within_64_bits(client, document):
+    for path, item in document["paths"].items():
+        for parameter in item.get("get", {}).get("parameters", []):
+            schema = parameter["schema"]
+            branches = [b for b in schema.get("anyOf", [schema]) if b.get("type") != "null"]
+            if parameter["in"] == "query" and branches[0].get("type") == "integer":
+                bounds = (branches[0].get("minimum"), branches[0].get("maximum"))
+                if parameter["name"] not in ("offset", "limit"):
+                    assert bounds == (-(2**63), 2**63 - 1), (path, parameter["name"])
+    past = str(2**63)  # no database column holds it: it used to answer 500
+    for name in ("invoice_id", "invoice.customer_id", "invoice_id[gte]"):
+        r = client.get("/invoice_payments", params={name: past})
+        assert r.status_code == 422 and r.json()["error"]["code"] == "RE-E101", name
+    assert client.get("/invoice_payments", params={"invoice_id": 2**63 - 1}).status_code == 200
+
+
+def test_a_duplicate_is_a_conflict(client):
+    customer = {"name": "0", "tax_id": "000"}
+    assert client.post("/customers", json=customer).status_code == 201
+    r = client.post("/customers", json=customer)  # the unique tax id: it used to answer 500
+    assert r.status_code == 409 and r.json()["error"]["code"] == "RE-E112"
 
 
 @pytest.mark.parametrize(

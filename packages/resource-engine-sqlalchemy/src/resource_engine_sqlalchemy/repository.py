@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from typing import Any, cast, override
 
 from resource_engine import ListQuery, Page
-from resource_engine.errors import ConditionNotSupported, VersionConflict
+from resource_engine.errors import ConditionNotSupported, DuplicateRecord, VersionConflict
 from resource_engine.ports.repository import Repository
 from sqlalchemy import (
     and_,
@@ -24,6 +25,7 @@ from sqlalchemy import (
 )
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.engine import CursorResult
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -108,15 +110,17 @@ class SqlAlchemyRepository[E](Repository[E]):
     @override
     async def add(self, entity: E) -> E:
         self.session.add(entity)
-        await self.session.flush()
+        async with unique_values():
+            await self.session.flush()
         return entity
 
     @override
     async def update(self, entity: E, *, expected_version: int | None = None) -> E:
         self.session.add(entity)
-        if expected_version is not None:
-            await self._claim(entity, expected_version)
-        await self.session.flush()
+        async with unique_values():
+            if expected_version is not None:
+                await self._claim(entity, expected_version)
+            await self.session.flush()
         return entity
 
     @override
@@ -181,6 +185,41 @@ class SqlAlchemyRepository[E](Repository[E]):
 
 
 type RelatedEntities = Callable[[str], Any]
+
+
+#: SQLSTATE of a unique violation (PostgreSQL, and the standard), and MySQL's
+#: error number for a duplicate entry.
+_UNIQUE_SQLSTATE, _MYSQL_DUPLICATE_ENTRY = "23505", 1062
+
+
+def is_unique_violation(error: IntegrityError) -> bool:
+    """Whether the database refused ``error``'s statement for a unique
+    constraint (not a foreign key, a ``NOT NULL`` or a ``CHECK``)."""
+    orig = error.orig
+    code = getattr(orig, "sqlstate", None) or getattr(orig, "pgcode", None)
+    if code:  # PostgreSQL drivers: psycopg, asyncpg (sqlstate), psycopg2 (pgcode)
+        return bool(code == _UNIQUE_SQLSTATE)
+    args = getattr(orig, "args", ())
+    if args and args[0] == _MYSQL_DUPLICATE_ENTRY:  # MySQL / MariaDB drivers
+        return True
+    return "UNIQUE constraint failed" in str(orig)  # SQLite
+
+
+@asynccontextmanager
+async def unique_values() -> AsyncIterator[None]:
+    """A write another record's unique values refuse raises ``DuplicateRecord``
+    (409), not the driver's error (a 500)."""
+    try:
+        yield
+    except IntegrityError as exc:
+        if not is_unique_violation(exc):
+            raise
+        constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+        raise DuplicateRecord(
+            "Another record already has these values",
+            hint="Change the values that must be unique, or use the existing record.",
+            details={"constraint": constraint} if constraint else None,
+        ) from exc
 
 
 def compile_condition(node: Any, entity_cls: Any, related: RelatedEntities | None = None) -> Any:

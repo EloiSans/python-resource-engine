@@ -36,6 +36,7 @@ and a `doc` link. Read the hint first.
 | RE-E109 | `ReferenceInUse` | 409 | Other records still reference it: change or delete them first |
 | RE-E110 | `RequestTooLarge` | 413 | Body over `RequestLimits.max_body_bytes` (uploads: `max_upload_bytes`) |
 | RE-E111 | `URLTooLong` | 414 | Path and query over `RequestLimits.max_url_bytes` |
+| RE-E112 | `DuplicateRecord` | 409 | A unique constraint of the store refused the values: change them or use the existing record |
 | RE-E201 | `TransitionNotAllowed` | 409 | Not possible from the current state (`details.allowed`) |
 | RE-E202 | `UnknownTransition` | 404 | No such transition |
 | RE-E203 | `TransitionLoop` | 409 | Follow-ups or hooks set each other off (`details.chain`); nothing is saved |

@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- A create or update that a unique constraint refuses raises `DuplicateRecord` (RE-E112) instead of the driver's `IntegrityError`, for SQLite, PostgreSQL and MySQL; other integrity errors are unchanged. Over HTTP it is a 409 (it was a 500). Found by the generated API contract tests
+
 ## 0.2.1 (2026-12-15)
 
 - `get` with an integer id outside the 64-bit range finds no record instead of failing in the database (`OverflowError` on SQLite): `/invoices/9223372036854775808` answers 404, not 500

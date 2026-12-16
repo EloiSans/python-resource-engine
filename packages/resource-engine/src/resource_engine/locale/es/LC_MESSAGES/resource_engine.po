@@ -105,6 +105,10 @@ msgctxt "RE-E111"
 msgid "The address is too long."
 msgstr "La dirección es demasiado larga."
 
+msgctxt "RE-E112"
+msgid "A record with these values already exists."
+msgstr "Ya existe un registro con estos valores."
+
 msgctxt "RE-E201"
 msgid "This step is not possible now."
 msgstr "Este paso no es posible ahora."

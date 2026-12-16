@@ -7,6 +7,8 @@ Notable changes to this package, newest first. Versions follow
 ## Unreleased
 
 - `ApiChecks` no longer lets Schemathesis draw literals found in the app's code (Schemathesis 4.36 does by default), so a generated API contract test depends only on the OpenAPI document and the fixed seed. It changed with unrelated code: `resource-engine qa generate --check` failed after `resource_engine.__version__` changed
+- Integer filters (`field`, `field[op]`, `relation.field` and the nested lists' filters) are bounded to 64 bits in the OpenAPI document, as the `in` / `nin` lists already were, and a value outside is refused as invalid input (422, RE-E101). It reached the database and answered 500. Found by the generated API contract tests
+- `DuplicateRecord` (RE-E112) answers 409
 
 ## 0.2.2 (2026-12-15)
 

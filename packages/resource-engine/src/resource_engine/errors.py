@@ -104,6 +104,7 @@ TITLES: dict[str, str] = {
     "RE-E109": "Other records still depend on this one.",
     "RE-E110": "The request is too large.",
     "RE-E111": "The address is too long.",
+    "RE-E112": "A record with these values already exists.",
     "RE-E201": "This step is not possible now.",
     "RE-E202": "This step does not exist.",
     "RE-E203": "These steps would repeat without end.",
@@ -319,6 +320,15 @@ class ReferenceInUse(ResourceEngineError):
     (``on_delete="restrict"``). ``details``: ``resource``, ``field``, ``id``."""
 
     code = "RE-E109"
+
+
+class DuplicateRecord(ResourceEngineError):
+    """The store refused the write: another record already has the values a
+    unique constraint covers (a tax id, a code). The adapter that owns the
+    constraint raises it (RE-E112, HTTP 409). ``details``: ``constraint``
+    when the store names it."""
+
+    code = "RE-E112"
 
 
 class TransitionNotAllowed(ResourceEngineError):
@@ -591,6 +601,7 @@ __all__ = [
     "DocumentSlotNotFound",
     "DocumentTooLarge",
     "DryRunNotSupported",
+    "DuplicateRecord",
     "EmailRejected",
     "EntityNotFound",
     "EventLoop",
