@@ -74,6 +74,7 @@ EXPECTED = {
     "POST /invoice_tags/exports": "ok",
     "GET /invoice_tags/{entity_id}": "ok",
     "DELETE /invoice_tags/{entity_id}": "ok",
+    "GET /invoice_payments": "ok",
     "GET /invoice_payments/export": "ok",
     "POST /invoice_payments/exports": "ok",
     "GET /invoice_payments/{entity_id}": "ok",
@@ -122,7 +123,7 @@ EXPECTED = {
 }
 
 NOT_CHECKED = {
-    "POST /customers": "ST101 Server error | answered 500 | curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{\"name\": \"0\", \"tax_id\": \"000\"}' 'http://testserver/customers?dry_run=false'",
+    "POST /customers": "ST202 Schema-valid request rejected | answered 422 | curl -X POST -H 'Idempotency-Key: [Filtered]' -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{\"name\": \"0\", \"tax_id\": \"000\"}' http://testserver/customers",
     "POST /invoices": "ST202 Schema-valid request rejected | answered 422 | curl -X POST -H 'Idempotency-Key: [Filtered]' -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{\"amount\": 0.0, \"customer\": \"0\"}' http://testserver/invoices",
     "PATCH /invoices/{entity_id}": "ST202 Schema-valid request rejected | answered 422 | curl -X PATCH -H 'Idempotency-Key: [Filtered]' -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{}' http://testserver/invoices/1",
     "POST /invoices/{entity_id}/transitions/reject": "ST202 Schema-valid request rejected | answered 422 | curl -X POST -H 'Idempotency-Key: [Filtered]' -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{\"reason\": \"000\"}' http://testserver/invoices/1/transitions/reject",
@@ -131,7 +132,6 @@ NOT_CHECKED = {
     "POST /invoices/{entity_id}/documents/{slot}/uploads": 'ST202 Schema-valid request rejected | answered 415 | curl -X POST -H \'Authorization: [Filtered]\' -H \'Content-Type: application/json\' -d \'{"content_type": "000", "filename": "\\u00b6\\u00b6;\\u00a1\\udaec\\ude92\\u00bd2"}\' http://testserver/invoices/68/documents/attachments/uploads',
     "PATCH /tags/{entity_id}": "ST202 Schema-valid request rejected | answered 422 | curl -X PATCH -H 'Idempotency-Key: [Filtered]' -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{\"name\": \"0\"}' http://testserver/tags/1",
     "POST /invoice_tags": "ST202 Schema-valid request rejected | answered 422 | curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{\"invoice_id\": 0, \"tag_id\": 0}' http://testserver/invoice_tags",
-    "GET /invoice_payments": "ST101 Server error | answered 500 | curl -X GET -H 'Authorization: [Filtered]' 'http://testserver/invoice_payments?invoice.customer_id=9223372036854775808'",
 }
 
 
