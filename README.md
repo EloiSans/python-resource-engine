@@ -126,7 +126,7 @@
 | packages/resource-engine-fastapi/src/resource\_engine\_fastapi/i18n.py                                   |       32 |        0 |       10 |        1 |     98% |   48-\>54 |
 | packages/resource-engine-fastapi/src/resource\_engine\_fastapi/router.py                                 |      378 |       11 |      132 |        8 |     96% |153, 156-159, 173-174, 253-254, 262-\>265, 445, 574-\>580, 952-\>948, 1054, 1196-\>1200 |
 | packages/resource-engine-fastapi/src/resource\_engine\_fastapi/security.py                               |      216 |        7 |       72 |        5 |     96% |167, 187, 204, 292-293, 323-324, 336-\>338 |
-| packages/resource-engine-fastapi/src/resource\_engine\_fastapi/testing.py                                |      209 |       15 |       48 |       13 |     89% |58-59, 113, 193, 223, 238, 239-\>235, 242, 266, 272, 280, 282, 328-329, 332, 365 |
+| packages/resource-engine-fastapi/src/resource\_engine\_fastapi/testing.py                                |      213 |       15 |       50 |       14 |     89% |59-60, 93-\>95, 121, 201, 231, 246, 247-\>243, 250, 274, 280, 288, 290, 336-337, 340, 373 |
 | packages/resource-engine-fastapi/src/resource\_engine\_fastapi/versioning.py                             |       28 |        2 |       10 |        1 |     92% |     33-34 |
 | packages/resource-engine-graphql/src/resource\_engine\_graphql/execution.py                              |      345 |       20 |      154 |       22 |     91% |60-64, 66-\>65, 125-\>118, 134, 183, 197, 209-\>211, 236, 283, 285, 299, 312, 318-\>320, 321-\>305, 324-325, 327-\>305, 386, 396-\>398, 465-\>467, 499, 577-578, 591-\>593, 595, 601-\>exit |
 | packages/resource-engine-graphql/src/resource\_engine\_graphql/http.py                                   |       74 |        8 |       22 |        6 |     85% |18, 87-\>90, 109, 112, 114, 119, 132-133, 135 |
@@ -235,7 +235,7 @@
 | packages/resource-engine/src/resource\_engine/tracing.py                                                 |       82 |        4 |       10 |        2 |     93% |87-90, 120-\>124 |
 | packages/resource-engine/src/resource\_engine/translatable.py                                            |       27 |        2 |       12 |        2 |     90% |    50, 55 |
 | packages/resource-engine/src/resource\_engine/versions.py                                                |       64 |        4 |       14 |        0 |     92% |118, 127-129 |
-| **TOTAL**                                                                                                | **32304** | **1798** | **10134** | **1248** | **92%** |           |
+| **TOTAL**                                                                                                | **32311** | **1798** | **10136** | **1249** | **92%** |           |
 
 95 files skipped due to complete coverage.
 
