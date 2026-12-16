@@ -712,18 +712,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -1534,18 +1528,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -1643,18 +1631,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -2266,7 +2248,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -2282,7 +2266,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -2300,7 +2286,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -2318,7 +2306,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -2336,7 +2326,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -2354,7 +2346,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -2571,18 +2565,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -2896,7 +2884,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -2912,7 +2902,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -2930,7 +2922,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -2948,7 +2942,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -2966,7 +2962,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -2984,7 +2982,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -3404,7 +3404,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -3420,7 +3422,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -3438,7 +3442,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -3456,7 +3462,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -3474,7 +3482,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -3492,7 +3502,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -3789,14 +3801,7 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "description": "ETag of the record as read; a stale one is refused (409)",
               "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
@@ -3808,18 +3813,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -3917,14 +3916,7 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "description": "ETag of the record as read; a stale one is refused (409)",
               "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
@@ -3936,18 +3928,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -4303,14 +4289,7 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "description": "ETag of the record as read; a stale one is refused (409)",
               "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
@@ -4322,18 +4301,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -4423,14 +4396,7 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "description": "ETag of the record as read; a stale one is refused (409)",
               "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
@@ -4442,18 +4408,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -4543,14 +4503,7 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "description": "ETag of the record as read; a stale one is refused (409)",
               "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
@@ -4562,18 +4515,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -4673,14 +4620,7 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "description": "ETag of the record as read; a stale one is refused (409)",
               "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
@@ -4692,18 +4632,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -4793,14 +4727,7 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "description": "ETag of the record as read; a stale one is refused (409)",
               "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
@@ -4812,18 +4739,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -4913,14 +4834,7 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "description": "ETag of the record as read; a stale one is refused (409)",
               "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
@@ -4932,18 +4846,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -5033,14 +4941,7 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "description": "ETag of the record as read; a stale one is refused (409)",
               "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
@@ -5052,18 +4953,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -5153,14 +5048,7 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "description": "ETag of the record as read; a stale one is refused (409)",
               "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
@@ -5172,18 +5060,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -5273,14 +5155,7 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "description": "ETag of the record as read; a stale one is refused (409)",
               "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
@@ -5292,18 +5167,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -5403,14 +5272,7 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "description": "ETag of the record as read; a stale one is refused (409)",
               "pattern": "^(\\*|(W/)?\"[0-9]+\")$",
               "title": "If-Match"
@@ -5422,18 +5284,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -6264,18 +6120,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -6798,18 +6648,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -6907,18 +6751,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -7063,7 +6901,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7200,7 +7040,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7216,7 +7058,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7234,7 +7078,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7252,7 +7098,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7270,7 +7118,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7288,7 +7138,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7344,7 +7196,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7360,7 +7214,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7378,7 +7234,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7396,7 +7254,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7414,7 +7274,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7432,7 +7294,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7542,7 +7406,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7685,18 +7551,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -7794,7 +7654,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7810,7 +7672,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7828,7 +7692,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7846,7 +7712,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7864,7 +7732,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7882,7 +7752,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7938,7 +7810,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7954,7 +7828,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7972,7 +7848,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -7990,7 +7868,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8008,7 +7888,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8026,7 +7908,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8136,7 +8020,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8266,7 +8152,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8282,7 +8170,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8300,7 +8190,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8318,7 +8210,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8336,7 +8230,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8354,7 +8250,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8410,7 +8308,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8426,7 +8326,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8444,7 +8346,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8462,7 +8366,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8480,7 +8386,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8498,7 +8406,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8608,7 +8518,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -8831,18 +8743,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -9002,7 +8908,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9018,7 +8926,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9036,7 +8946,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9054,7 +8966,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9072,7 +8986,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9090,7 +9006,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9200,7 +9118,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9406,7 +9326,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9422,7 +9344,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9440,7 +9364,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9458,7 +9384,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9476,7 +9404,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9494,7 +9424,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9604,7 +9536,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9788,7 +9722,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9804,7 +9740,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9822,7 +9760,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9840,7 +9780,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9858,7 +9800,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9876,7 +9820,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -9986,7 +9932,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10198,7 +10146,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10214,7 +10164,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10232,7 +10184,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10250,7 +10204,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10268,7 +10224,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10286,7 +10244,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10512,7 +10472,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10528,7 +10490,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10546,7 +10510,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10564,7 +10530,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10582,7 +10550,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10600,7 +10570,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10804,7 +10776,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10820,7 +10794,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10838,7 +10814,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10856,7 +10834,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10874,7 +10854,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -10892,7 +10874,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -12584,18 +12568,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -13239,18 +13217,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -13330,18 +13302,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -13481,18 +13447,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -13780,18 +13740,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -13871,18 +13825,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -14238,18 +14186,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -14969,18 +14911,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -15336,18 +15272,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -16067,18 +15997,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -16273,18 +16197,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "responses": {
@@ -16356,18 +16274,12 @@
             "in": "header",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)",
               "title": "Idempotency-Key"
             },
-            "description": "Retry-safe key: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
+            "description": "Retry-safe key of 1 to 255 printable ASCII characters, no spaces: the same request with the same key runs once and later calls return its result; another request with it is refused (422)"
           }
         ],
         "requestBody": {
@@ -16976,7 +16888,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -16992,7 +16906,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -17010,7 +16926,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -17028,7 +16946,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -17046,7 +16966,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -17064,7 +16986,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -17703,7 +17627,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -17719,7 +17645,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -17737,7 +17665,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -17755,7 +17685,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -17773,7 +17705,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -17791,7 +17725,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -18427,7 +18363,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -18443,7 +18381,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -18461,7 +18401,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -18479,7 +18421,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -18497,7 +18441,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
@@ -18515,7 +18461,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": -9223372036854775808
                 },
                 {
                   "type": "null"
