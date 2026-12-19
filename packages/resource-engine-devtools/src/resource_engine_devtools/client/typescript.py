@@ -116,6 +116,8 @@ class ResourceClient:
     #: exportFile, startExport; the documents' list, attach, requestUpload, detach
     files: dict[str, Endpoint] = field(default_factory=dict)
     printouts: dict[str, Endpoint] = field(default_factory=dict)
+    #: attach, requestUpload: the slots with an operation of their own
+    slots: dict[str, list[str]] = field(default_factory=dict)
 
 
 class _Paths:
@@ -236,12 +238,23 @@ def _resource(doc: ResourceDoc, paths: _Paths) -> ResourceClient | None:
                 client.endpoints[name] = found
         for name, method, suffix in (
             ("documents", "GET", "/documents"),
-            ("attach", "POST", "/documents/{slot}"),
-            ("requestUpload", "POST", "/documents/{slot}/uploads"),
             ("detach", "DELETE", "/documents/{document_id}"),
         ):
             if found := paths.at(method, item_path + suffix):
                 client.files[name] = found
+        # each slot has its own operations, at /documents/<slot>[/uploads]: one
+        # method takes the slot, with the path's template for the call
+        for name, suffix in (("attach", ""), ("requestUpload", "/uploads")):
+            per_slot = {
+                slot.name: endpoint
+                for slot in doc.documents
+                if (endpoint := paths.at("POST", f"{item_path}/documents/{slot.name}{suffix}"))
+            }
+            if per_slot:
+                first = next(iter(per_slot.values()))
+                template = f"{item_path}/documents/{{slot}}{suffix}"
+                client.files[name] = Endpoint("POST", template, first.operation)
+                client.slots[name] = list(per_slot)
         for printout in doc.printouts:
             if found := paths.at("GET", f"{item_path}/printouts/{printout.name}"):
                 client.printouts[printout.name] = found
@@ -360,12 +373,19 @@ def _resource_section(
 
 
 def _slot_type(client: ResourceClient, converter: Converter) -> str | None:
-    for name in ("attach", "requestUpload", "documents"):
-        endpoint = client.files.get(name)
-        param = endpoint.parameters.get("slot") if endpoint else None
-        if param:
-            return converter.type_of(_not_null(param.get("schema", {})))
-    return None
+    endpoint = client.files.get("documents")
+    param = endpoint.parameters.get("slot") if endpoint else None
+    if param:
+        return converter.type_of(_not_null(param.get("schema", {})))
+    names = list(dict.fromkeys(n for slots in client.slots.values() for n in slots))
+    return _union(names) if names else None
+
+
+def _slots_of(client: ResourceClient, name: str) -> str:
+    """The slot type of ``attach`` or ``requestUpload``: the slots it takes."""
+    every = [s.name for s in client.doc.documents]
+    slots = client.slots.get(name, every)
+    return f"{client.base}DocumentSlot" if slots == every else _union(slots)
 
 
 def _format_type(endpoint: Endpoint, converter: Converter) -> str:
@@ -396,6 +416,7 @@ def _file_interface(
     docs = [n for n in ("documents", "attach", "requestUpload", "detach") if n in f]
     if docs:
         slot = f"{client.base}DocumentSlot"
+        attach_slot, upload_slot = _slots_of(client, "attach"), _slots_of(client, "requestUpload")
         out.append(jsdoc(["The files attached to a record."], "  "))
         out.append("  documents: {\n")
         if "documents" in f:
@@ -408,7 +429,7 @@ def _file_interface(
             result = _response(f["attach"], converter)
             out.append(jsdoc(["Sends the file through the API (multipart)."], "    "))
             out.append(
-                f"    attach(id: {ids}, slot: {slot}, file: Blob, options?: UploadOptions): "
+                f"    attach(id: {ids}, slot: {attach_slot}, file: Blob, options?: UploadOptions): "
                 f"Promise<{result}>;\n"
             )
         if "requestUpload" in f:
@@ -416,7 +437,7 @@ def _file_interface(
             result = _response(f["requestUpload"], converter)
             out.append(jsdoc(["Asks where to send a file straight to the store."], "    "))
             out.append(
-                f"    requestUpload(id: {ids}, slot: {slot}, {body}, "
+                f"    requestUpload(id: {ids}, slot: {upload_slot}, {body}, "
                 f'options?: Omit<WriteOptions, "dryRun">): Promise<{result}>;\n'
             )
             if "documentConfirm" in shared:
@@ -431,7 +452,8 @@ def _file_interface(
                     )
                 )
                 out.append(
-                    f"    upload(id: {ids}, slot: {slot}, file: Blob, options?: UploadOptions): "
+                    f"    upload(id: {ids}, slot: {upload_slot}, file: Blob, "
+                    "options?: UploadOptions): "
                     f"Promise<{done}>;\n"
                 )
         if "detach" in f:
@@ -499,6 +521,7 @@ def _file_implementation(
     docs = [n for n in ("documents", "attach", "requestUpload", "detach") if n in f]
     if docs:
         slot = f"{client.base}DocumentSlot"
+        attach_slot, upload_slot = _slots_of(client, "attach"), _slots_of(client, "requestUpload")
         lines.append("    documents: {")
         if "documents" in f:
             result = _response(f["documents"], converter)
@@ -510,13 +533,14 @@ def _file_implementation(
         if "attach" in f:
             call = _call(f["attach"], params=_ID_SLOT, body="fileForm(file, options?.filename)")
             lines.append(
-                f"      attach: (id: {ids}, slot: {slot}, file: Blob, options?: UploadOptions) =>\n"
+                f"      attach: (id: {ids}, slot: {attach_slot}, file: Blob, "
+                "options?: UploadOptions) =>\n"
                 f"        t.write({call}),"
             )
         if "requestUpload" in f:
             call = _call(f["requestUpload"], params=_ID_SLOT, body="data")
             lines.append(
-                f"      requestUpload: (id: {ids}, slot: {slot}, data: any, "
+                f"      requestUpload: (id: {ids}, slot: {upload_slot}, data: any, "
                 f"options?: {_NO_DRY_RUN}) =>\n"
                 f"        t.write({call}),"
             )
@@ -534,7 +558,7 @@ def _file_implementation(
                     shared["documentConfirm"], params={"document_id": "ticket.document.id"}
                 )
                 lines.append(
-                    f"      upload: async (id: {ids}, slot: {slot}, file: Blob, "
+                    f"      upload: async (id: {ids}, slot: {upload_slot}, file: Blob, "
                     "options?: UploadOptions) => {\n"
                     f"        const ticket = await t.write({request});\n"
                     "        await t.upload(ticket.upload, file, options?.signal);\n"

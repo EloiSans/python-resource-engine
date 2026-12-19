@@ -155,7 +155,8 @@ def test_files_printouts_and_exports(source):
         "attach(id: number, slot: InvoiceDocumentSlot, file: Blob, options?: UploadOptions): "
         "Promise<DocumentRead>;" in invoices
     )
-    assert "upload(id: number, slot: InvoiceDocumentSlot, file: Blob," in invoices
+    # straight to the store: only the slots that take presigned uploads
+    assert 'upload(id: number, slot: "signed_pdf" | "attachments", file: Blob,' in invoices
     assert 'invoice(id: number, options?: CallOptions & { format?: "html" | "md"; ' in invoices
     assert "/** La factura per enviar o imprimir. */" in invoices  # the app's description
     assert (

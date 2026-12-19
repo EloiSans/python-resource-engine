@@ -445,7 +445,7 @@ export interface StateChange {
 }
 
 export interface ApplyDiscount {
-  percent: number | string;
+  percent: number;
 }
 
 /** Public representation of a document. */
@@ -727,9 +727,9 @@ export interface InvoicesApi {
     /** Sends the file through the API (multipart). */
     attach(id: number, slot: InvoiceDocumentSlot, file: Blob, options?: UploadOptions): Promise<DocumentRead>;
     /** Asks where to send a file straight to the store. */
-    requestUpload(id: number, slot: InvoiceDocumentSlot, data: UploadRequest, options?: Omit<WriteOptions, "dryRun">): Promise<UploadTicketOut>;
+    requestUpload(id: number, slot: "signed_pdf" | "attachments", data: UploadRequest, options?: Omit<WriteOptions, "dryRun">): Promise<UploadTicketOut>;
     /** Sends the file straight to the store: asks for the upload, sends it, then confirms it. */
-    upload(id: number, slot: InvoiceDocumentSlot, file: Blob, options?: UploadOptions): Promise<DocumentRead>;
+    upload(id: number, slot: "signed_pdf" | "attachments", file: Blob, options?: UploadOptions): Promise<DocumentRead>;
     detach(id: number, documentId: string, options?: Omit<WriteOptions, "dryRun">): Promise<void>;
   };
   /** Documents rendered from the record on request. */
@@ -790,9 +790,9 @@ function invoicesApi(t: Transport): InvoicesApi {
         t.read<DocumentRead[]>({ method: "GET", path: path("/invoices/{entity_id}/documents", { entity_id: id }), query: { slot: options?.slot }, options }),
       attach: (id: number, slot: InvoiceDocumentSlot, file: Blob, options?: UploadOptions) =>
         t.write({ method: "POST", path: path("/invoices/{entity_id}/documents/{slot}", { entity_id: id, slot: slot }), body: fileForm(file, options?.filename), options }),
-      requestUpload: (id: number, slot: InvoiceDocumentSlot, data: any, options?: Omit<WriteOptions, "dryRun">) =>
+      requestUpload: (id: number, slot: "signed_pdf" | "attachments", data: any, options?: Omit<WriteOptions, "dryRun">) =>
         t.write({ method: "POST", path: path("/invoices/{entity_id}/documents/{slot}/uploads", { entity_id: id, slot: slot }), body: data, options }),
-      upload: async (id: number, slot: InvoiceDocumentSlot, file: Blob, options?: UploadOptions) => {
+      upload: async (id: number, slot: "signed_pdf" | "attachments", file: Blob, options?: UploadOptions) => {
         const ticket = await t.write({ method: "POST", path: path("/invoices/{entity_id}/documents/{slot}/uploads", { entity_id: id, slot: slot }), body: { filename: options?.filename ?? fileName(file), content_type: options?.contentType || file.type || "application/octet-stream", size: file.size }, options });
         await t.upload(ticket.upload, file, options?.signal);
         return t.write({ method: "POST", path: path("/documents/{document_id}/confirm", { document_id: ticket.document.id }), options });

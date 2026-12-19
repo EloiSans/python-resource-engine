@@ -140,6 +140,16 @@ Pending documents expire after `upload_ttl` (15 minutes by default).
 | `GET /documents/{doc}/content` | Stream (or 307 to a presigned URL with `redirect_downloads=True`) |
 | `DELETE /{resource}/{id}/documents/{doc}` | Detach |
 
+Each slot has its own upload operations in the OpenAPI document, at the URLs
+above (`POST /invoices/{id}/documents/signed_pdf`): a slot that takes uploads
+through the API has the first, one that takes presigned uploads the second.
+Each documents what its slot takes, so clients and contract tests know it
+before sending: the multipart file's `contentType` (the slot's
+`content_types`) and file name ending (`extensions`, in its
+`Content-Disposition` example), or the upload ticket's `content_type` and
+`filename` patterns and its `size` limit. Another slot, or an upload the slot
+doesn't take, is refused with 404 (RE-E601) or 405 (RE-E003).
+
 Downloads send `Content-Disposition: attachment` with an RFC 6266 file name and
 `X-Content-Type-Options: nosniff`. Starlette spools multipart uploads to a temporary
 file above 1 MB before the engine reads them; prefer presigned uploads for large

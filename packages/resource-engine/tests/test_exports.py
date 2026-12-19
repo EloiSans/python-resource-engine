@@ -185,3 +185,24 @@ async def test_pdf_goes_through_the_converter():
     pdf = DocumentGenerator(StringTemplates({"documents/x.html": "<p>$a</p>"}), pdf=Printer())
     document = await pdf.generate("x", {"a": "hi"})
     assert document.content == b"%PDF-<p>hi</p>" and document.content_type == "application/pdf"
+
+
+async def test_a_failed_xlsx_export_leaves_nothing_behind(monkeypatch):
+    import gc
+    import sys
+
+    from openpyxl.worksheet._writer import ALL_TEMP_FILES
+    from resource_engine.exports import write_xlsx
+
+    async def rows():
+        yield {"a": 1}
+        raise InvalidQuery("the query failed while reading")
+
+    unraisable = []  # an unclosed sheet's generators fail when collected
+    monkeypatch.setattr(sys, "unraisablehook", unraisable.append)
+    before = list(ALL_TEMP_FILES)
+    with pytest.raises(InvalidQuery):
+        await write_xlsx(rows(), ["a"])
+    gc.collect()
+    assert unraisable == []
+    assert list(ALL_TEMP_FILES) == before  # the sheet's temporary file is gone

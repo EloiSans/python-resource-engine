@@ -61,10 +61,16 @@ EXPECTED = {
     "POST /invoices/{entity_id}/transitions/send": "ok",
     "POST /invoices/{entity_id}/transitions/bounce": "ok",
     "POST /invoices/{entity_id}/transitions/resend": "ok",
+    "POST /invoices/{entity_id}/actions/recalculate_totals": "ok",
     "POST /invoices/{entity_id}/actions/render_summary": "ok",
     "GET /invoices/{entity_id}/payments": "ok",
     "GET /invoices/{entity_id}/tags": "ok",
     "GET /invoices/{entity_id}/documents": "ok",
+    "POST /invoices/{entity_id}/documents/signed_pdf": "ok",
+    "POST /invoices/{entity_id}/documents/signed_pdf/uploads": "ok",
+    "POST /invoices/{entity_id}/documents/attachments": "ok",
+    "POST /invoices/{entity_id}/documents/attachments/uploads": "ok",
+    "POST /invoices/{entity_id}/documents/summary": "ok",
     "DELETE /invoices/{entity_id}/documents/{document_id}": "ok",
     "GET /tags": "ok",
     "POST /tags": "ok",
@@ -128,11 +134,7 @@ EXPECTED = {
     "GET /audit_log/{entity_id}": "ok",
 }
 
-NOT_CHECKED = {
-    "POST /invoices/{entity_id}/actions/recalculate_totals": "ST202 Schema-valid request rejected | answered 422 | curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{\"percent\": \".0\"}' http://testserver/invoices/173/actions/recalculate_totals",
-    "POST /invoices/{entity_id}/documents/{slot}": "ST202 Schema-valid request rejected | answered 415 | curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: multipart/form-data; boundary=4b766ee71e54af5c1213b798114d415a' -d $'--4b766ee71e54af5c1213b798114d415a\\r\\nContent-Disposition: form-data; name=\"file\"; filename=\"file.png\"\\r\\nContent-Type: application/octet-stream\\r\\n\\r\\n�PNG\\r\\n\\x1a\\n\\x00\\x00\\x00\\rIHDR\\x00\\x00\\x00\\x01\\x00\\x00\\x00\\x01\\x08\\x00\\x00\\x00\\x00:~�U\\x00\\x00\\x00\\nIDATx�c`\\x00\\x00\\x00\\x02\\x00\\x01H��q\\x00\\x00\\x00\\x00IEND�B`�\\r\\n--4b766ee71e54af5c1213b798114d415a--\\r\\n' http://testserver/invoices/3/documents/summary",
-    "POST /invoices/{entity_id}/documents/{slot}/uploads": 'ST202 Schema-valid request rejected | answered 415 | curl -X POST -H \'Authorization: [Filtered]\' -H \'Content-Type: application/json\' -d \'{"content_type": "000", "filename": "\\u00b6\\u00b6;\\u00a1\\udaec\\ude92\\u00bd2"}\' http://testserver/invoices/68/documents/attachments/uploads',
-}
+NOT_CHECKED = {}
 
 
 def test_the_operations():

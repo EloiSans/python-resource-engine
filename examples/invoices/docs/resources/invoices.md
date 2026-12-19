@@ -45,7 +45,7 @@ Els actors són les persones que intervenen en el procés. El que pot fer cadasc
 |---|---|---|---|---|---|---|
 | `id` | `int` | — | — | — | només lectura | — |
 | `customer` | `str` | obligatori | — | llargada ≥ 1 | — | Nom del client |
-| `amount` | `Decimal` | obligatori | — | — | — | Import total |
+| `amount` | `Decimal` | obligatori | — | ≥ 0 | — | Import total |
 | `issue_date` | `date \| None` | opcional | — | — | — | Data d'emissió |
 | `customer_id` | `int \| None` | opcional | — | — | — | Client registrat (customers); el nom de `customer` es manté per compatibilitat |
 | `notes` | `str \| None` | opcional | — | — | restringit | — |

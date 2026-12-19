@@ -7,7 +7,12 @@ from contextlib import asynccontextmanager
 from typing import Any, cast, override
 
 from resource_engine import ListQuery, Page
-from resource_engine.errors import ConditionNotSupported, DuplicateRecord, VersionConflict
+from resource_engine.errors import (
+    ConditionNotSupported,
+    DuplicateRecord,
+    ValidationFailed,
+    VersionConflict,
+)
 from resource_engine.ports.repository import Repository
 from sqlalchemy import (
     and_,
@@ -25,7 +30,7 @@ from sqlalchemy import (
 )
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.engine import CursorResult
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -84,6 +89,8 @@ class SqlAlchemyRepository[E](Repository[E]):
 
     @override
     async def list(self, query: ListQuery) -> Page[E]:
+        if any(_beyond_64_bits(value) for value in query.filters.values()):
+            return Page([], 0, query.offset, query.limit)  # no column stores it
         stmt = select(self.entity_cls)
         for field, value in query.filters.items():
             stmt = stmt.where(self._column(field, query) == value)
@@ -103,6 +110,8 @@ class SqlAlchemyRepository[E](Repository[E]):
         for column in sa_inspect(self.entity_cls).primary_key:
             if column.key not in sorted_by:
                 stmt = stmt.order_by(column.asc())
+        if _beyond_64_bits(query.offset):  # past any table, and past what SQL takes
+            return Page([], total or 0, query.offset, query.limit)
         stmt = stmt.offset(query.offset).limit(query.limit)
         items = list((await self.session.scalars(stmt)).all())
         return Page(items, total or 0, query.offset, query.limit)
@@ -110,14 +119,14 @@ class SqlAlchemyRepository[E](Repository[E]):
     @override
     async def add(self, entity: E) -> E:
         self.session.add(entity)
-        async with unique_values():
+        async with unique_values(), values_in_range():
             await self.session.flush()
         return entity
 
     @override
     async def update(self, entity: E, *, expected_version: int | None = None) -> E:
         self.session.add(entity)
-        async with unique_values():
+        async with unique_values(), values_in_range():
             if expected_version is not None:
                 await self._claim(entity, expected_version)
             await self.session.flush()
@@ -190,6 +199,7 @@ type RelatedEntities = Callable[[str], Any]
 #: SQLSTATE of a unique violation (PostgreSQL, and the standard), and MySQL's
 #: error number for a duplicate entry.
 _UNIQUE_SQLSTATE, _MYSQL_DUPLICATE_ENTRY = "23505", 1062
+_OUT_OF_RANGE_SQLSTATE, _MYSQL_OUT_OF_RANGE = "22003", 1264
 
 
 def is_unique_violation(error: IntegrityError) -> bool:
@@ -219,6 +229,44 @@ async def unique_values() -> AsyncIterator[None]:
             "Another record already has these values",
             hint="Change the values that must be unique, or use the existing record.",
             details={"constraint": constraint} if constraint else None,
+        ) from exc
+
+
+def _beyond_64_bits(value: Any) -> bool:
+    return (
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and not (INT64_MIN <= value <= INT64_MAX)
+    )
+
+
+def is_out_of_range(error: BaseException) -> bool:
+    """Whether the database (or its driver) refused a value too large for its
+    column: SQLite's ``OverflowError``, SQLSTATE 22003, MySQL's 1264."""
+    if isinstance(error, OverflowError):
+        return True
+    if not isinstance(error, DataError):
+        return False
+    orig = error.orig
+    code = getattr(orig, "sqlstate", None) or getattr(orig, "pgcode", None)
+    if code:
+        return bool(code == _OUT_OF_RANGE_SQLSTATE)
+    args = getattr(orig, "args", ())
+    return bool(args and args[0] == _MYSQL_OUT_OF_RANGE) or "out of range" in str(orig)
+
+
+@asynccontextmanager
+async def values_in_range() -> AsyncIterator[None]:
+    """A write with a value too large for its column raises ``ValidationFailed``
+    (422), not the driver's error (a 500)."""
+    try:
+        yield
+    except (OverflowError, DataError) as exc:
+        if not is_out_of_range(exc):
+            raise
+        raise ValidationFailed(
+            "A value is too large for the store",
+            hint="Integers take 64 bits (-9223372036854775808 to 9223372036854775807).",
         ) from exc
 
 

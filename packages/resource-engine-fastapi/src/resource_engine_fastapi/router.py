@@ -43,6 +43,7 @@ from resource_engine_fastapi.documents import (
 )
 from resource_engine_fastapi.errors import install_exception_handlers
 from resource_engine_fastapi.exports import ExportJobOut, build_export_router, printout_routes
+from resource_engine_fastapi.schemas import INT64_MAX, INT64_MIN
 
 type ActorDependency = Callable[..., Any]
 
@@ -171,7 +172,6 @@ def _item_pattern(schema: Mapping[str, Any]) -> str | None:
 
 #: The range of the widest integer the databases store (64 bits): an integer
 #: filter outside it is refused (422) and its bounds are in the document.
-INT64_MIN, INT64_MAX = -(2**63), 2**63 - 1
 
 
 def _filter_query(annotation: Any, **kwargs: Any) -> Any:
@@ -564,7 +564,7 @@ def build_resource_router(
             _endpoint(
                 list_endpoint,
                 [
-                    _param("offset", int, Query(0, ge=0)),
+                    _param("offset", int, Query(0, ge=0, le=INT64_MAX)),
                     _param("limit", int, _limit_query(manager, definition)),
                     _param("order_by", str | None, _order_query(definition)),
                     *filter_params,
@@ -998,7 +998,7 @@ def _related_endpoint(
     owner_read = owner.schemas.get("read")
     params = [
         id_param,
-        _param("offset", int, Query(0, ge=0)),
+        _param("offset", int, Query(0, ge=0, le=INT64_MAX)),
         _param("limit", int, _limit_query(manager, owner)),
         _param("order_by", str | None, _order_query(owner)),
     ]

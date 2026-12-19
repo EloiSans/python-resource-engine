@@ -174,7 +174,7 @@ def test_up_to_matches_exactly_one_to_the_limit(limit):
     assert not pattern.match("01")
 
 
-def test_decimal_strings_take_the_texts_that_validate(client, document):
+def test_validated_schemas_take_the_texts_that_validate(client, document):
     amount = document["components"]["schemas"]["InvoiceCreate"]["properties"]["amount"]
     text = next(b for b in amount["anyOf"] if b["type"] == "string")
     assert re.fullmatch(text["pattern"], "12.50") and not re.search(text["pattern"], "")
@@ -182,19 +182,13 @@ def test_decimal_strings_take_the_texts_that_validate(client, document):
     assert answer.status_code == 422  # what the document now rules out
 
 
-@pytest.mark.parametrize(
-    "constraints",
-    [{}, {"max_digits": 6, "decimal_places": 2}, {"decimal_places": 3}, {"ge": 0}, {"gt": 0}],
-)
-def test_the_decimal_pattern_matches_only_valid_decimals(constraints):
+def _decimal_schema(constraints):
     from decimal import Decimal
     from typing import Annotated
 
     import fastapi._compat.v2 as v2
-    from hypothesis import given, settings
-    from hypothesis import strategies as st
-    from pydantic import BaseModel, Field, TypeAdapter
-    from resource_engine_fastapi.schemas import decimal_strings
+    from pydantic import BaseModel, Field
+    from resource_engine_fastapi.schemas import validated_schemas
 
     field = Annotated[Decimal, Field(**constraints)]
 
@@ -202,20 +196,59 @@ def test_the_decimal_pattern_matches_only_valid_decimals(constraints):
         value: field  # type: ignore[valid-type]
 
     generator = v2.GenerateJsonSchema
-    with decimal_strings():
+    with validated_schemas():
         schema = v2.GenerateJsonSchema().generate(Body.__pydantic_core_schema__)
     assert v2.GenerateJsonSchema is generator  # FastAPI's own again afterwards
-    pattern = next(b for b in schema["properties"]["value"]["anyOf"] if b["type"] == "string")
+    return field, schema["properties"]["value"]
+
+
+@pytest.mark.parametrize(
+    "constraints", [{}, {"max_digits": 6, "decimal_places": 2}, {"decimal_places": 3}, {"ge": 0}]
+)
+def test_the_decimal_pattern_matches_only_valid_decimals(constraints):
+    from hypothesis import given, settings
+    from hypothesis import strategies as st
+    from pydantic import TypeAdapter
+
+    field, schema = _decimal_schema(constraints)
+    pattern = next(b for b in schema["anyOf"] if b["type"] == "string")["pattern"]
     validator = TypeAdapter(field)
 
     @settings(max_examples=300, derandomize=True, database=None)
-    @given(st.from_regex(pattern["pattern"], fullmatch=True))
+    @given(st.from_regex(pattern, fullmatch=True))
     def validates(text: str) -> None:
-        if constraints.get("gt") == 0 and Decimal(text) == 0:
-            return  # zero is below an exclusive bound, which no pattern says
         validator.validate_python(text)
 
     validates()
-    assert not re.fullmatch(pattern["pattern"], "1E5")  # exponents may overflow: left out
-    if "ge" in constraints or "gt" in constraints:
-        assert not re.fullmatch(pattern["pattern"], "-1")
+    assert not re.fullmatch(pattern, "1E5")  # exponents may overflow: left out
+    if "ge" in constraints:
+        assert not re.fullmatch(pattern, "-1")
+
+
+@pytest.mark.parametrize(
+    ("constraints", "bounds"),
+    [
+        ({"le": 100}, {"maximum": 100.0}),
+        ({"gt": 0, "le": 100}, {"exclusiveMinimum": 0.0, "maximum": 100.0}),
+        ({"ge": 5}, {"minimum": 5.0}),
+        ({"multiple_of": "0.5"}, {"multipleOf": 0.5}),
+    ],
+)
+def test_bounds_no_pattern_can_say_leave_the_number_alone(constraints, bounds):
+    _, schema = _decimal_schema(constraints)
+    assert schema == {"type": "number", **bounds, "title": "Value"}
+
+
+def test_integers_take_64_bits_unless_bounded(client, document):
+    from resource_engine_fastapi.schemas import INT64_MAX, INT64_MIN
+
+    schemas = document["components"]["schemas"]
+    tag = schemas["InvoiceTagCreate"]["properties"]["invoice_id"]
+    assert (tag["minimum"], tag["maximum"]) == (INT64_MIN, INT64_MAX)
+    listing = document["paths"]["/invoices"]["get"]["parameters"]
+    offset = next(p for p in listing if p["name"] == "offset")["schema"]
+    assert (offset["minimum"], offset["maximum"]) == (0, INT64_MAX)  # its own bound kept
+    answer = client.get("/invoices", params={"offset": INT64_MAX + 1})
+    assert answer.status_code == 422  # it was a 500
+    read = schemas["InvoiceRead"]["properties"]["id"]
+    assert "maximum" not in read  # answers aren't inputs

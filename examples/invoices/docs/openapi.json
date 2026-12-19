@@ -346,6 +346,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -1402,6 +1403,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -1490,6 +1493,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -1593,6 +1598,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -1681,6 +1688,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -1690,6 +1699,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -1859,6 +1869,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -1868,6 +1880,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -1989,6 +2002,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -3675,6 +3689,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -3763,6 +3779,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -3878,6 +3896,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -3978,6 +3998,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -4079,6 +4101,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -4154,6 +4178,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -4251,6 +4277,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -4358,6 +4386,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -4465,6 +4495,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -4582,6 +4614,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -4689,6 +4723,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -4796,6 +4832,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -4903,6 +4941,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -5010,6 +5050,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -5117,6 +5159,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -5234,6 +5278,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -5341,6 +5387,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -5350,6 +5398,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -5487,6 +5536,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -5496,6 +5547,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -5613,6 +5665,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -5676,13 +5730,14 @@
         }
       }
     },
-    "/invoices/{entity_id}/documents/{slot}": {
+    "/invoices/{entity_id}/documents/signed_pdf": {
       "post": {
         "tags": [
           "invoices"
         ],
-        "summary": "Upload a document to a invoices entity",
-        "operationId": "invoices_attach_document",
+        "summary": "Upload a document to signed_pdf of a invoices entity",
+        "description": "Factura signada pel client; cal per aprovar-la.",
+        "operationId": "invoices_attach_signed_pdf",
         "parameters": [
           {
             "name": "entity_id",
@@ -5690,21 +5745,9 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
-            }
-          },
-          {
-            "name": "slot",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "enum": [
-                "signed_pdf",
-                "attachments",
-                "summary"
-              ],
-              "type": "string",
-              "title": "Slot"
             }
           }
         ],
@@ -5713,7 +5756,21 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_invoices_attach_document"
+                "$ref": "#/components/schemas/Body_invoices_attach_signed_pdf"
+              },
+              "encoding": {
+                "file": {
+                  "contentType": "application/pdf",
+                  "headers": {
+                    "Content-Disposition": {
+                      "description": "The file name matches ^[A-Za-z0-9_-][A-Za-z0-9._-]{0,150}(\\.[pP][dD][fF])$",
+                      "schema": {
+                        "type": "string",
+                        "example": "form-data; name=\"file\"; filename=\"file.pdf\""
+                      }
+                    }
+                  }
+                }
               }
             }
           }
@@ -5752,14 +5809,14 @@
         }
       }
     },
-    "/invoices/{entity_id}/documents/{slot}/uploads": {
+    "/invoices/{entity_id}/documents/signed_pdf/uploads": {
       "post": {
         "tags": [
           "invoices"
         ],
-        "summary": "Request a direct (presigned) upload",
+        "summary": "Request a direct (presigned) upload to signed_pdf",
         "description": "PUT the file to `upload.url` with `upload.headers`, then POST `/documents/{id}/confirm`.",
-        "operationId": "invoices_request_upload",
+        "operationId": "invoices_request_upload_signed_pdf",
         "parameters": [
           {
             "name": "entity_id",
@@ -5767,21 +5824,9 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
-            }
-          },
-          {
-            "name": "slot",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "enum": [
-                "signed_pdf",
-                "attachments",
-                "summary"
-              ],
-              "type": "string",
-              "title": "Slot"
             }
           }
         ],
@@ -5790,7 +5835,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UploadRequest"
+                "$ref": "#/components/schemas/UploadRequest",
+                "properties": {
+                  "content_type": {
+                    "pattern": "^(application/pdf)(;.*)?$"
+                  },
+                  "size": {
+                    "maximum": 10485760
+                  },
+                  "filename": {
+                    "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,150}(\\.[pP][dD][fF])$"
+                  }
+                }
               }
             }
           }
@@ -5802,6 +5858,219 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UploadTicketOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{entity_id}/documents/attachments": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Upload a document to attachments of a invoices entity",
+        "description": "Justificants i altra documentació de suport.",
+        "operationId": "invoices_attach_attachments",
+        "parameters": [
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
+              "title": "Entity Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_invoices_attach_attachments"
+              },
+              "encoding": {
+                "file": {
+                  "contentType": "*/*"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{entity_id}/documents/attachments/uploads": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Request a direct (presigned) upload to attachments",
+        "description": "PUT the file to `upload.url` with `upload.headers`, then POST `/documents/{id}/confirm`.",
+        "operationId": "invoices_request_upload_attachments",
+        "parameters": [
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
+              "title": "Entity Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadRequest",
+                "properties": {
+                  "content_type": {
+                    "pattern": "^([^;]*/[^;]*)(;.*)?$"
+                  },
+                  "size": {
+                    "maximum": 26214400
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadTicketOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{entity_id}/documents/summary": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Upload a document to summary of a invoices entity",
+        "description": "Resum generat per l'acció render_summary.",
+        "operationId": "invoices_attach_summary",
+        "parameters": [
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
+              "title": "Entity Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_invoices_attach_summary"
+              },
+              "encoding": {
+                "file": {
+                  "contentType": "text/markdown"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentRead"
                 }
               }
             }
@@ -5843,6 +6112,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -5898,6 +6169,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -6522,6 +6794,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -6610,6 +6884,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -6713,6 +6989,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -6801,6 +7079,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -6810,6 +7090,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -6997,6 +7278,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -8617,6 +8899,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -8705,6 +8989,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -8793,6 +9079,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -10013,6 +10300,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -10103,6 +10392,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -11047,6 +11337,8 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807,
               "title": "Entity Id"
             }
           },
@@ -11137,6 +11429,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -12295,6 +12588,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -13352,6 +13646,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -13875,6 +14170,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -14961,6 +15257,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -16341,6 +16638,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 9223372036854775807,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -18940,17 +19238,9 @@
       "ApplyDiscount": {
         "properties": {
           "percent": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 100.0,
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "string",
-                "pattern": "^\\+?(?:(?:[0-9]+\\.?[0-9]*|\\.[0-9]+))$"
-              }
-            ],
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
             "title": "Percent"
           }
         },
@@ -19261,7 +19551,7 @@
         ],
         "title": "AuditEntryReadPage"
       },
-      "Body_invoices_attach_document": {
+      "Body_invoices_attach_attachments": {
         "properties": {
           "file": {
             "type": "string",
@@ -19274,7 +19564,37 @@
         "required": [
           "file"
         ],
-        "title": "Body_invoices_attach_document"
+        "title": "Body_invoices_attach_attachments"
+      },
+      "Body_invoices_attach_signed_pdf": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_invoices_attach_signed_pdf"
+      },
+      "Body_invoices_attach_summary": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_invoices_attach_summary"
       },
       "CustomerBalanceRead": {
         "properties": {
@@ -19948,7 +20268,9 @@
           "customer_id": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "maximum": 9223372036854775807,
+                "minimum": -9223372036854775808
               },
               {
                 "type": "null"
@@ -20127,11 +20449,15 @@
         "properties": {
           "invoice_id": {
             "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": -9223372036854775808,
             "title": "Invoice Id",
             "description": "Factura"
           },
           "tag_id": {
             "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": -9223372036854775808,
             "title": "Tag Id",
             "description": "Etiqueta"
           }
@@ -20258,7 +20584,9 @@
           "customer_id": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "maximum": 9223372036854775807,
+                "minimum": -9223372036854775808
               },
               {
                 "type": "null"
@@ -21077,6 +21405,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 9223372036854775807,
                 "minimum": 0.0
               },
               {

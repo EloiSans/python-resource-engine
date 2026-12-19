@@ -12,7 +12,7 @@ from resource_engine import DomainError, ResourceEngineError
 from resource_engine import errors as e
 from starlette.requests import ClientDisconnect
 
-from resource_engine_fastapi.schemas import decimal_strings
+from resource_engine_fastapi.schemas import exact_int64_bounds, validated_schemas
 
 STATUS_BY_ERROR: list[tuple[type[ResourceEngineError], int]] = [
     (e.AuthenticationFailed, 401),
@@ -180,8 +180,9 @@ def document_errors(app: FastAPI) -> None:
     def openapi() -> dict[str, Any]:
         if documented and app.openapi_schema is documented[0]:
             return documented[0]
-        with decimal_strings():
+        with validated_schemas():
             schema = original()
+        exact_int64_bounds(schema)
         add_error_responses(schema)
         drop_null_headers(schema)
         documented[:] = [schema]

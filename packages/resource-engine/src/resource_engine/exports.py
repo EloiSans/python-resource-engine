@@ -205,9 +205,25 @@ async def _workbook(rows: AsyncIterator[dict[str, Any]], columns: Sequence[str],
         cell.font = bold
         header.append(cell)
     page.append(header)
-    async for row in rows:
-        page.append([_cell(row.get(c), native=True) for c in columns])
+    try:
+        async for row in rows:
+            page.append([_cell(row.get(c), native=True) for c in columns])
+    except BaseException:
+        _discard(page)
+        raise
     return book
+
+
+def _discard(page: Any) -> None:
+    """A sheet whose rows failed: its XML stream ended and its temporary file
+    removed now, not left to the garbage collector (which warns) and the
+    process's exit."""
+    try:
+        page.close()
+    finally:
+        writer = getattr(page, "_writer", None)
+        if writer is not None:
+            writer.cleanup()
 
 
 async def write_xlsx(
