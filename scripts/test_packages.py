@@ -55,11 +55,11 @@ def test_dependencies_on_our_packages_have_ranges(name):
 
 
 def test_release_tags():
-    target = release_target.resolve("resource-engine-opa/v0.1.0.dev0")
+    target = release_target.resolve("resource-engine-opa/v0.1.0")
     assert target == {
         "name": "resource-engine-opa",
         "path": "adapters/resource-engine-opa",
-        "version": "0.1.0.dev0",
+        "version": "0.1.0",
     }
     with pytest.raises(SystemExit, match="Bump the version"):
         release_target.resolve("resource-engine/v9.0.0")

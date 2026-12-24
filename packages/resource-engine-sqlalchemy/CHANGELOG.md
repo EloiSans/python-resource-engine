@@ -6,8 +6,11 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.2.2 (2026-12-24)
+
 - A create or update that a unique constraint refuses raises `DuplicateRecord` (RE-E112) instead of the driver's `IntegrityError`, for SQLite, PostgreSQL and MySQL; other integrity errors are unchanged. Over HTTP it is a 409 (it was a 500). Found by the generated API contract tests
 - Integers beyond 64 bits never reach the database as a 500: a filter on one matches no rows (as `get` already found no record), an `offset` past it gives an empty page, and a write the database refuses as out of range (SQLite's `OverflowError`, SQLSTATE 22003, MySQL 1264) is invalid input (`ValidationFailed`, RE-E101). A hook listing with such an id answered 500
+- Needs `resource-engine` 0.1.10 or later
 
 ## 0.2.1 (2026-12-15)
 

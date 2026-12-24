@@ -6,7 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
-First release (0.1.0.dev0 is a development version, not on PyPI yet).
+## 0.1.0 (2026-12-24)
+
+First release.
 
 - Service Bus publisher and consumer source, Blob Storage documents, Event Grid publisher
 - Email through Microsoft Graph `sendMail` (`GraphEmailSender`, extra `graph`)

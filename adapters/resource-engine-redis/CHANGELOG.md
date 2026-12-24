@@ -6,7 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
-First release (0.1.0.dev0 is a development version, not on PyPI yet).
+## 0.1.0 (2026-12-24)
+
+First release.
 
 - Redis/Valkey: shared rate-limit counters (`RedisRateLimitStore`) and record cache (`RedisCache`)
 - `RedisConcurrencyLimiter`: concurrency slots shared by every instance (`SecurityConfig.concurrency`), leases scored by Redis's own clock, taken in one atomic script, passing `ConcurrencyLimiterContract`

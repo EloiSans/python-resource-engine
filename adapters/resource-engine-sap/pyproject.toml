@@ -1,6 +1,6 @@
 [project]
 name = "resource-engine-sap"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "SAP BTP adapters for Resource Engine: Event Mesh, advanced event mesh, OData repositories and BTP destinations."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -18,7 +18,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Typing :: Typed",
 ]
-dependencies = ["resource-engine>=0.1.0.dev0,<0.2", "resource-engine-http>=0.1.0.dev0,<0.2"]
+dependencies = ["resource-engine>=0.1.10,<0.2", "resource-engine-http>=0.1.0,<0.2"]
 
 [project.optional-dependencies]
 event-mesh = []

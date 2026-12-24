@@ -3578,7 +3578,7 @@ wheels = [
 
 [[package]]
 name = "resource-engine"
-version = "0.1.9"
+version = "0.1.10"
 source = { editable = "packages/resource-engine" }
 dependencies = [
     { name = "pydantic" },
@@ -3608,7 +3608,7 @@ provides-extras = ["testing", "xlsx"]
 
 [[package]]
 name = "resource-engine-aws"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-aws" }
 dependencies = [
     { name = "resource-engine" },
@@ -3652,7 +3652,7 @@ provides-extras = ["sqs", "sns", "ses", "eventbridge", "athena", "dynamodb", "al
 
 [[package]]
 name = "resource-engine-azure"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-azure" }
 dependencies = [
     { name = "resource-engine" },
@@ -3706,7 +3706,7 @@ provides-extras = ["servicebus", "blob", "eventgrid", "cosmos", "graph", "all"]
 
 [[package]]
 name = "resource-engine-cedar"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-cedar" }
 dependencies = [
     { name = "cedarpy" },
@@ -3721,7 +3721,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-content"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-content" }
 dependencies = [
     { name = "resource-engine" },
@@ -3751,7 +3751,7 @@ provides-extras = ["clamav", "tika", "gotenberg", "all"]
 
 [[package]]
 name = "resource-engine-devtools"
-version = "0.1.9"
+version = "0.1.10"
 source = { editable = "packages/resource-engine-devtools" }
 dependencies = [
     { name = "babel" },
@@ -3777,7 +3777,7 @@ provides-extras = ["mcp"]
 
 [[package]]
 name = "resource-engine-email"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-email" }
 dependencies = [
     { name = "resource-engine" },
@@ -3811,7 +3811,7 @@ provides-extras = ["smtp", "postmark", "sendgrid", "all"]
 
 [[package]]
 name = "resource-engine-fastapi"
-version = "0.2.2"
+version = "0.3.0"
 source = { editable = "packages/resource-engine-fastapi" }
 dependencies = [
     { name = "fastapi" },
@@ -3841,7 +3841,7 @@ provides-extras = ["testing", "pact"]
 
 [[package]]
 name = "resource-engine-gcp"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-gcp" }
 dependencies = [
     { name = "resource-engine" },
@@ -3900,7 +3900,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-http"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-http" }
 dependencies = [
     { name = "httpx" },
@@ -3930,7 +3930,7 @@ provides-extras = ["soap", "pact", "all"]
 
 [[package]]
 name = "resource-engine-jinja"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-jinja" }
 dependencies = [
     { name = "jinja2" },
@@ -3960,7 +3960,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-memcached"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-memcached" }
 dependencies = [
     { name = "emcache" },
@@ -3975,7 +3975,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-oidc"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-oidc" }
 dependencies = [
     { name = "httpx" },
@@ -3992,7 +3992,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-opa"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-opa" }
 dependencies = [
     { name = "httpx" },
@@ -4007,7 +4007,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-openfga"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-openfga" }
 dependencies = [
     { name = "openfga-sdk" },
@@ -4022,7 +4022,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-opentelemetry"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-opentelemetry" }
 dependencies = [
     { name = "opentelemetry-api" },
@@ -4037,7 +4037,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-rabbitmq"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-rabbitmq" }
 dependencies = [
     { name = "aio-pika" },
@@ -4052,7 +4052,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-redis"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-redis" }
 dependencies = [
     { name = "redis" },
@@ -4067,7 +4067,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-s3"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-s3" }
 dependencies = [
     { name = "aiobotocore" },
@@ -4082,7 +4082,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-sap"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-sap" }
 dependencies = [
     { name = "resource-engine" },
@@ -4098,7 +4098,7 @@ provides-extras = ["event-mesh", "advanced-event-mesh", "odata", "destinations",
 
 [[package]]
 name = "resource-engine-sentry"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-sentry" }
 dependencies = [
     { name = "resource-engine" },
@@ -4113,7 +4113,7 @@ requires-dist = [
 
 [[package]]
 name = "resource-engine-sqlalchemy"
-version = "0.2.1"
+version = "0.2.2"
 source = { editable = "packages/resource-engine-sqlalchemy" }
 dependencies = [
     { name = "resource-engine" },
@@ -4137,7 +4137,7 @@ provides-extras = ["alembic"]
 
 [[package]]
 name = "resource-engine-trino"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "adapters/resource-engine-trino" }
 dependencies = [
     { name = "httpx" },

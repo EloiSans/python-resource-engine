@@ -1,6 +1,6 @@
 [project]
 name = "resource-engine-sentry"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Sentry, GlitchTip and other Sentry-compatible error reporting for Resource Engine."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -17,7 +17,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
-dependencies = ["resource-engine>=0.1.0.dev0,<0.2", "sentry-sdk>=2.20,<4"]
+dependencies = ["resource-engine>=0.1.10,<0.2", "sentry-sdk>=2.20,<4"]
 
 [project.urls]
 Homepage = "https://github.com/EloiSans/python-resource-engine"

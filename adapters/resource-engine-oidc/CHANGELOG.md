@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
-First release (0.1.0.dev0 is a development version, not on PyPI yet).
+## 0.1.0 (2026-12-24)
+
+First release.
 
 - Bearer-token authentication: Keycloak, Cognito, Entra ID, Google; opaque tokens by introspection (Keycloak, Okta, RFC 7662); DPoP and mTLS-bound tokens

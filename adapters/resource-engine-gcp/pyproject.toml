@@ -1,6 +1,6 @@
 [project]
 name = "resource-engine-gcp"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Google Cloud adapters for Resource Engine: Pub/Sub, Cloud Storage, Firestore and BigQuery."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -18,7 +18,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Typing :: Typed",
 ]
-dependencies = ["resource-engine>=0.1.0.dev0,<0.2"]
+dependencies = ["resource-engine>=0.1.10,<0.2"]
 
 [project.optional-dependencies]
 pubsub = ["google-cloud-pubsub>=2.21"]

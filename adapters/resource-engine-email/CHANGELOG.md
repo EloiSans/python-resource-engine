@@ -6,7 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
-First release (0.1.0.dev0 is a development version, not on PyPI yet).
+## 0.1.0 (2026-12-24)
+
+First release.
 
 - Email over SMTP (`SmtpEmailSender`, extra `smtp`)
 - Email through Postmark and SendGrid, and their bounce and complaint webhooks (`PostmarkEmailSender`, `parse_postmark`, extra `postmark`; `SendGridEmailSender`, `parse_sendgrid`, extra `sendgrid`)

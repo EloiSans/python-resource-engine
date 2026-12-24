@@ -336,6 +336,43 @@ def test_the_request_validation_errors_rule(tmp_path):
     assert not any(f.manual for f in upgrade(other, versions, rules=[rule]))
 
 
+def test_the_per_slot_uploads_rule(tmp_path):
+    """Applications with document slots are told their upload operations changed."""
+    from dataclasses import dataclass
+
+    from pydantic import BaseModel, ConfigDict
+    from resource_engine import DocumentSlot, Resource, ResourceRegistry
+
+    @dataclass
+    class Scan:
+        title: str
+        id: int | None = None
+
+    class ScanIn(BaseModel):
+        title: str
+
+    class ScanOut(ScanIn):
+        model_config = ConfigDict(from_attributes=True)
+        id: int
+
+    class ScanResource(Resource):
+        """Scans."""
+
+        model = Scan
+        schemas = {"create": ScanIn, "read": ScanOut}
+        operations = ["get", "create"]
+        documents = [DocumentSlot("pdf", upload="api")]
+
+    rule = next(r for r in RULES if r.id == "per-slot-uploads")
+    versions = {"resource-engine-fastapi": ("0.2.2", "0.3.0")}
+    registry = ResourceRegistry()
+    registry.register(ScanResource)
+    [finding] = upgrade(Project.read([tmp_path], tmp_path, registry), versions, rules=[rule])
+    assert "scans: document slots pdf" in finding.manual[0].text
+    without = Project.read([tmp_path], tmp_path, ResourceRegistry())
+    assert not any(f.manual for f in upgrade(without, versions, rules=[rule]))
+
+
 # ------------------------------------------------------------------ the rules
 
 

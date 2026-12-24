@@ -6,7 +6,11 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.1.10 (2026-12-24)
+
 - The TypeScript client finds document uploads in each slot's own operations, as `resource-engine-fastapi` now documents them; `attach`, `requestUpload` and `upload` keep their `slot` argument, typed as the slots that take that kind of upload (`upload` to a slot that only takes uploads through the API no longer compiles)
+- `resource-engine upgrade` lists the resources with document slots when upgrading `resource-engine-fastapi` to 0.3.0, whose upload operations are per slot (`per-slot-uploads`)
+- Needs `resource-engine` 0.1.10 or later
 
 ## 0.1.9 (2026-12-15)
 

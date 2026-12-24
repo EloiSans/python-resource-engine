@@ -6,6 +6,9 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+## 0.3.0 (2026-12-24)
+
+- **Breaking:** document uploads have one operation per slot in the OpenAPI document, at the same URLs (`POST /invoices/{id}/documents/signed_pdf`, `.../signed_pdf/uploads`), only for the slots that take that kind of upload. Each documents what its slot takes: the multipart file's `contentType` and a file name with its ending, or the upload ticket's `content_type` and `filename` patterns and `size` limit. A `{slot}` parameter couldn't, and a valid-looking file was refused (415). Another slot is refused with 404 (RE-E601) instead of 422, and an upload kind the slot doesn't take with 405 (RE-E003). Operation ids are per slot (`invoices_attach_signed_pdf`). Clients generated from the OpenAPI document are regenerated; code that called the `{slot}` operation by its id uses the slot's (`resource-engine upgrade` lists the resources affected)
 - `ApiChecks` no longer lets Schemathesis draw literals found in the app's code (Schemathesis 4.36 does by default), so a generated API contract test depends only on the OpenAPI document and the fixed seed. It changed with unrelated code: `resource-engine qa generate --check` failed after `resource_engine.__version__` changed
 - Integer filters (`field`, `field[op]`, `relation.field` and the nested lists' filters) are bounded to 64 bits in the OpenAPI document, as the `in` / `nin` lists already were, and a value outside is refused as invalid input (422, RE-E101). It reached the database and answered 500. Found by the generated API contract tests
 - `DuplicateRecord` (RE-E112) answers 409
@@ -14,8 +17,8 @@ Notable changes to this package, newest first. Versions follow
 - `ApiChecks` counts a request refused because it names a record that doesn't exist (RE-E108, 422) as well formed, as Schemathesis counts a 404: the document says which requests are valid, not which records exist. Operations whose drawn ids or role names don't exist (`POST /invoice_tags`, `POST /authz_api_keys`) were reported as rejecting valid requests
 - `ApiChecks` counts a request whose idempotency key was used for another request (RE-E107, 422, the status the IETF draft gives it) as a conflict, as Schemathesis counts a 409. `POST /invoices` was reported as rejecting valid requests when Schemathesis drew the same key twice
 - Decimal fields' text form has a pattern in the OpenAPI document: the decimal texts pydantic validates (digits, `max_digits` and `decimal_places`, and no minus sign when the lower bound is zero or more), without exponents. It was any string, and `""` was refused (422, RE-E101) Decimals with bounds no pattern can express (an upper bound, an exclusive bound, a lower bound other than 0, `multiple_of`) are documented as numbers only, with their bounds: the text form still validates
-- Document uploads have one operation per slot in the OpenAPI document, at the same URLs (`POST /invoices/{id}/documents/signed_pdf`, `.../signed_pdf/uploads`), only for the slots that take that kind of upload. Each documents what its slot takes: the multipart file's `contentType` and a file name with its ending, or the upload ticket's `content_type` and `filename` patterns and `size` limit. A `{slot}` parameter couldn't, and a valid-looking file was refused (415). Another slot is refused with 404 (RE-E601) instead of 422, and an upload kind the slot doesn't take with 405 (RE-E003). Operation ids are per slot (`invoices_attach_signed_pdf`)
 - Integers in the OpenAPI document's inputs (bodies, parameters) have 64-bit bounds when they declare none, as exact integers: no store keeps a larger one. `offset` takes at most 2⁶³ − 1 and is refused above (422, RE-E101); it was a 500. Found by the API contract tests with more examples
+- Needs `resource-engine` 0.1.10 or later
 
 ## 0.2.2 (2026-12-15)
 

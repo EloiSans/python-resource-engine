@@ -1,6 +1,6 @@
 [project]
 name = "resource-engine-rabbitmq"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "RabbitMQ adapters for Resource Engine (publisher with confirms, quorum-queue consumer source)."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -18,7 +18,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Typing :: Typed",
 ]
-dependencies = ["resource-engine>=0.1.0.dev0,<0.2", "aio-pika>=9.4"]
+dependencies = ["resource-engine>=0.1.10,<0.2", "aio-pika>=9.4"]
 
 [project.urls]
 Homepage = "https://github.com/EloiSans/python-resource-engine"

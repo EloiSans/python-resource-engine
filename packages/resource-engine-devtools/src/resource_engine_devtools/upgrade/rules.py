@@ -117,6 +117,21 @@ def _api_keys(project: Project) -> Iterable[Location]:
         yield Location(None, None, "authz_api_keys is registered (registry.register_api_keys)")
 
 
+def _document_slots(project: Project) -> Iterable[Location]:
+    """Resources with document slots: their upload operations are per slot."""
+    from resource_engine_devtools.upgrade.project import Location
+
+    if project.registry is None:
+        return
+    from resource_engine_devtools.documentation import introspect
+
+    for resource in introspect(project.registry).resources:
+        if resource.module.startswith("resource_engine.") or not resource.documents:
+            continue
+        slots = ", ".join(slot.name for slot in resource.documents)
+        yield Location(None, None, f"{resource.name}: document slots {slots}")
+
+
 def _source_of(qualname: str) -> tuple[str, int] | None:
     module, _, name = qualname.rpartition(".")
     try:
@@ -170,5 +185,18 @@ RULES: list[Rule] = [
             "resource_engine_fastapi:mount_resources",
             "resource_engine_fastapi:install_exception_handlers",
         ),
+    ),
+    Review(
+        id="per-slot-uploads",
+        package="resource-engine-fastapi",
+        version="0.3.0",
+        summary=(
+            "Document uploads have one OpenAPI operation per slot, with operation ids such as "
+            "invoices_attach_signed_pdf instead of one {slot} operation; the URLs are the same. "
+            "Regenerate API clients. An unknown slot answers 404 (RE-E601) and an upload kind "
+            "the slot doesn't take 405 (RE-E003), where both were 422."
+        ),
+        doc="documents.html",
+        detect=_document_slots,
     ),
 ]
