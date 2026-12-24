@@ -109,7 +109,7 @@
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/upgrade/\_\_init\_\_.py                 |       63 |        4 |       24 |        3 |     92% |73, 89-90, 105, 112-\>109 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/upgrade/codemod.py                      |      142 |        3 |       96 |       11 |     94% |34-\>42, 72-\>61, 84-\>76, 103, 127-\>121, 148-\>147, 152-\>151, 172, 175-\>170, 178-\>170, 195 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/upgrade/project.py                      |       94 |        5 |       24 |        1 |     93% |141-143, 156-157 |
-| packages/resource-engine-devtools/src/resource\_engine\_devtools/upgrade/rules.py                        |       72 |        8 |       14 |        4 |     86% |45, 77, 95, 100, 103, 114, 127-128 |
+| packages/resource-engine-devtools/src/resource\_engine\_devtools/upgrade/rules.py                        |       82 |       10 |       20 |        6 |     84% |45, 77, 95, 100, 103, 114, 125, 130, 142-143 |
 | packages/resource-engine-devtools/src/resource\_engine\_devtools/worker.py                               |       55 |        8 |       18 |        2 |     84% | 28, 65-71 |
 | packages/resource-engine-fastapi/src/resource\_engine\_fastapi/access.py                                 |       46 |        0 |        6 |        1 |     98% | 75-\>exit |
 | packages/resource-engine-fastapi/src/resource\_engine\_fastapi/auth.py                                   |       72 |        7 |       26 |        1 |     90% |29-33, 84-\>88, 90-91 |
@@ -236,7 +236,7 @@
 | packages/resource-engine/src/resource\_engine/tracing.py                                                 |       82 |        5 |       10 |        2 |     92% |87-91, 120-\>124 |
 | packages/resource-engine/src/resource\_engine/translatable.py                                            |       27 |        2 |       12 |        2 |     90% |    50, 55 |
 | packages/resource-engine/src/resource\_engine/versions.py                                                |       64 |        4 |       14 |        0 |     92% |118, 127-129 |
-| **TOTAL**                                                                                                | **32538** | **1807** | **10218** | **1248** | **92%** |           |
+| **TOTAL**                                                                                                | **32548** | **1809** | **10224** | **1250** | **92%** |           |
 
 95 files skipped due to complete coverage.
 
