@@ -75,7 +75,7 @@ or fails.
 
 | Command | What it does | More |
 |---|---|---|
-| `inspect [resource]` | Each resource as the engine resolved it: operations, schemas, state machines and their transitions, actions, permissions, document slots, hooks. | |
+| `inspect [resource]` | Each resource as the engine resolved it: operations, schemas, state machines with their transitions and timers, actions, the events a process reacts to, permissions, document slots, hooks. | |
 | `graph` | How resources depend on each other, on events, consumers and templates. `--around invoices --depth 2` keeps the part near one resource; `--format mermaid` draws it. | [Dependency graph](dependencies.md) |
 
 ```text
@@ -89,6 +89,28 @@ invoices  (invoices.application.resource.InvoiceResource)
   document:   signed_pdf (application/pdf; .pdf, required for approve)
   hook before_create: invoices.application.hooks.validate_amount
 ```
+
+[Timers](timers.md) are listed under the state machine they move, and a
+[process](processes.md) shows the events it reacts to, with the handler, the
+correlation key and whether the event starts an instance:
+
+```text
+$ resource-engine inspect invoice_payments
+invoice_payments  (invoices.application.processes.InvoicePaymentProcess)
+  ...
+  state:      status: PaymentFlow on 'status' (initial awaiting)
+    awaiting --receive--> settled
+    awaiting --expire--> overdue
+    overdue --receive--> settled
+    timer: expire after 15d in awaiting (since status_changed_at)
+  process:    one instance per invoice_id
+    on TransitionExecuted [resource invoices, transition approve]: invoices.application.processes.start_payment (key entity_id, starts it)
+    on PaymentReceived: invoices.application.processes.record_payment (key invoice_id, payload PaymentReceived)
+  ...
+```
+
+With `--json`, each state machine has its `timers`, and each resource a
+`process`: its `correlation` and `reacts`, or `null` when it isn't a process.
 
 ### Check the code
 

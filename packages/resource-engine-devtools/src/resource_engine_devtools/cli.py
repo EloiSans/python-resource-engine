@@ -49,8 +49,40 @@ def _optional_registry(args: argparse.Namespace) -> ResourceRegistry | None:
         return None
 
 
+def _describe_process(cls: type) -> dict[str, Any] | None:
+    """What a process reacts to and how events find its instances; ``None`` for
+    other resources."""
+    from resource_engine.processes import Process
+
+    from resource_engine_devtools.documentation.introspector import _qualname, _reaction_doc
+
+    if not issubclass(cls, Process):
+        return None
+    reacts = []
+    for on in cls.reacts:
+        doc = _reaction_doc(on)
+        # only classes have a name of their own: ``A | B`` and ``list[A]`` don't
+        payload = on.payload.__name__ if isinstance(on.payload, type) else on.payload
+        reacts.append(
+            {
+                "event": doc.event,
+                "resource": on.resource,
+                "transition": on.transition,
+                "action": on.action,
+                "key": doc.key,
+                "start": doc.start,
+                "payload": None if payload is None else str(payload),
+                "handler": _qualname(on.handler),
+                "description": doc.description,
+            }
+        )
+    return {"correlation": getattr(cls, "correlation", None), "reacts": reacts}
+
+
 def _describe(registry: ResourceRegistry, name: str | None) -> list[dict[str, Any]]:
     from resource_engine.authz import Catalog
+
+    from resource_engine_devtools.documentation.introspector import _duration
 
     out = []
     for d in registry:
@@ -91,6 +123,19 @@ def _describe(registry: ResourceRegistry, name: str | None) -> list[dict[str, An
                             }
                             for t in m.info.transitions
                         ],
+                        "timers": [
+                            {
+                                "event": timer.event,
+                                "after": _duration(timer.after),
+                                "after_seconds": timer.after.total_seconds(),
+                                "since": timer.since,
+                                "states": list(timer.states),
+                                "data": timer.data,
+                                "description": timer.description,
+                            }
+                            for timer in d.timers
+                            if timer.field == m.state_field
+                        ],
                     }
                     for m in d.machines.values()
                 ],
@@ -103,6 +148,7 @@ def _describe(registry: ResourceRegistry, name: str | None) -> list[dict[str, An
                     }
                     for a in d.actions.values()
                 ],
+                "process": _describe_process(d.resource_cls),
                 "permissions": [
                     a.name
                     for a in Catalog.from_registry(registry).actions.values()
@@ -153,8 +199,24 @@ def cmd_inspect(args: argparse.Namespace) -> int:
             )
             for t in sm["transitions"]:
                 lines.append(f"    {t['source']} --{t['event']}--> {t['target']}")
+            for timer in sm["timers"]:
+                lines.append(
+                    f"    timer: {timer['event']} after {timer['after']} in "
+                    f"{', '.join(map(str, timer['states']))} (since {timer['since']})"
+                )
         for a in r["actions"]:
             lines.append(f"  action:     {a['name']} (input {a['input']})")
+        if process := r["process"]:
+            lines.append(f"  process:    one instance per {process['correlation']}")
+            for on in process["reacts"]:
+                only = [f"{k} {on[k]}" for k in ("resource", "transition", "action") if on[k]]
+                notes = [f"key {on['key']}"]
+                notes += [f"payload {on['payload']}"] if on["payload"] else []
+                notes += ["starts it"] if on["start"] else []
+                lines.append(
+                    f"    on {on['event']}{' [' + ', '.join(only) + ']' if only else ''}: "
+                    f"{on['handler']} ({', '.join(notes)})"
+                )
         lines.append(f"  permissions: {', '.join(r['permissions'])}")
         if r["tenant_field"]:
             lines.append(f"  tenant field: {r['tenant_field']}")

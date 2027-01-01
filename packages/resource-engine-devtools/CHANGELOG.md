@@ -6,6 +6,7 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `inspect` shows the timers of each state machine, and for a process its correlation field and the events it reacts to: handler, key, payload and whether the event starts an instance. In `--json` (and the MCP tool): `state_machines[].timers` and `process`, `null` for other resources
 - The AI skill shows typed actions (`Action[Invoice, ApplyDiscount]`) and process steps (`ProcessStep[PaymentRead, PaymentReceived]`), which need the `resource-engine` release that makes them generic
 
 ## 0.1.10 (2026-12-24)

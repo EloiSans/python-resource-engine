@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from invoices.bootstrap import registry
 from pydantic import BaseModel
 from resource_engine import Access, Resource, ResourceRegistry
+from resource_engine.processes import On, Process
 from resource_engine_devtools.check import check_domain_imports
-from resource_engine_devtools.cli import main
+from resource_engine_devtools.cli import _describe_process, main
 from resource_engine_devtools.documentation import introspect, validate
 from resource_engine_devtools.documentation.generators import render_markdown, render_state_machine
 
@@ -82,6 +83,87 @@ def test_cli_json_outputs(capsys, tmp_path):
 
     assert main(["docs", "validate", "--json", "--app", "invoices.bootstrap:registry"]) == 0
     assert json.loads(capsys.readouterr().out)["passed"] is True
+
+
+INSPECT = ["inspect", "--app", "invoices.bootstrap:registry"]
+
+
+def test_inspect_shows_timers_under_their_state_machine(capsys):
+    assert main([*INSPECT, "invoices", "--json"]) == 0
+    [invoices] = json.loads(capsys.readouterr().out)
+    timers = {sm["name"]: sm["timers"] for sm in invoices["state_machines"]}
+    assert timers == {
+        "approval": [
+            {
+                "event": "reject",
+                "after": "30d",
+                "after_seconds": 30 * 86400,
+                "since": "status_changed_at",
+                "states": ["pending"],
+                "data": {"reason": "Sense resposta en 30 dies"},
+                "description": "Les factures pendents d'aprovar més de 30 dies es rebutgen soles.",
+            }
+        ],
+        "delivery": [],
+    }
+    assert invoices["process"] is None
+
+
+def test_inspect_shows_what_a_process_reacts_to(capsys):
+    assert main([*INSPECT, "invoice_payments", "--json"]) == 0
+    [payments] = json.loads(capsys.readouterr().out)
+    assert payments["process"]["correlation"] == "invoice_id"
+    started, received = payments["process"]["reacts"]
+    assert started == {
+        "event": "TransitionExecuted",
+        "resource": "invoices",
+        "transition": "approve",
+        "action": None,
+        "key": "entity_id",
+        "start": True,
+        "payload": None,
+        "handler": "invoices.application.processes.start_payment",
+        "description": "Quan s'aprova una factura, comença a esperar-ne el cobrament.",
+    }
+    assert (received["event"], received["key"]) == ("PaymentReceived", "invoice_id")
+    assert (received["payload"], received["start"]) == ("PaymentReceived", False)
+
+
+def test_inspect_text_shows_timers_and_reactions(capsys):
+    assert main([*INSPECT, "invoice_payments"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert "    timer: expire after 15d in awaiting (since status_changed_at)" in lines
+    at = lines.index("  process:    one instance per invoice_id")
+    assert lines[at + 1 : at + 3] == [
+        "    on TransitionExecuted [resource invoices, transition approve]: "
+        "invoices.application.processes.start_payment (key entity_id, starts it)",
+        "    on PaymentReceived: invoices.application.processes.record_payment "
+        "(key invoice_id, payload PaymentReceived)",
+    ]
+
+    assert main([*INSPECT, "invoices"]) == 0
+    assert "  process:" not in capsys.readouterr().out
+
+
+def test_inspect_names_payloads_and_keys_that_are_not_plain():
+    def by_order(envelope):
+        return envelope.payload["order"]
+
+    async def handle(step):
+        pass
+
+    class Flow(Process):
+        correlation = "order_id"
+        reacts = [
+            On("Single", handle, key=by_order, payload=NoteIn),
+            On("Many", handle, payload=list[NoteIn]),
+            On("Either", handle, payload=NoteIn | NoteOut),
+        ]
+
+    single, many, either = _describe_process(Flow)["reacts"]
+    assert (single["key"], single["payload"]) == ("by_order", "NoteIn")
+    assert many["payload"] == f"list[{__name__}.NoteIn]"
+    assert either["payload"] == f"{__name__}.NoteIn | {__name__}.NoteOut"
 
 
 def test_ai_context_check_detects_drift(capsys, tmp_path):
