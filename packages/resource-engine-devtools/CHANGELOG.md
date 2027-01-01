@@ -6,6 +6,8 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- The AI skill shows typed actions (`Action[Invoice, ApplyDiscount]`) and process steps (`ProcessStep[PaymentRead, PaymentReceived]`), which need the `resource-engine` release that makes them generic
+
 ## 0.1.10 (2026-12-24)
 
 - The TypeScript client finds document uploads in each slot's own operations, as `resource-engine-fastapi` now documents them; `attach`, `requestUpload` and `upload` keep their `slot` argument, typed as the slots that take that kind of upload (`upload` to a slot that only takes uploads through the API no longer compiles)

@@ -180,12 +180,17 @@ class PaymentReceived(BaseModel):
 
 
 @router.on("PaymentReceived", payload=PaymentReceived)
-async def mark_paid(envelope, payment: PaymentReceived):
+async def mark_paid(envelope: EventEnvelope, payment: PaymentReceived) -> None:
     await manager.transition("invoices", payment.invoice_id, "pay")
 ```
 
 - **Handler arguments:** a handler registered with `payload=` gets
   `(envelope, payload)`. Untyped handlers still get only the envelope.
+- **Type checking:** type checkers report a handler whose second parameter
+  doesn't accept the payload type, or that takes the wrong number of
+  arguments. Payload types that aren't classes (`A | B`, `Annotated[...]`, a
+  `type` alias) are validated the same at runtime, but the handler's parameter
+  isn't checked against them.
 - **Invalid payloads:** they raise `MessageRejected` (RE-E406) with
   Pydantic's errors in `details`, so the message is dead-lettered without
   retries. Fix the producer or the model, then replay it.

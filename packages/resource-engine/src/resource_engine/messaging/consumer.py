@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import inspect
-from collections.abc import Callable
-from typing import Any
+from collections.abc import Awaitable, Callable
+from types import UnionType
+from typing import Any, Protocol, TypeAliasType, _SpecialForm, overload
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -12,6 +13,26 @@ from resource_engine.domain.events import DomainEvent
 from resource_engine.errors import ConfigurationError, MessageRejected, NoHandler
 from resource_engine.messaging.envelope import EventEnvelope
 from resource_engine.ports.messaging import MessageHandler
+
+#: Payload types that aren't classes (``A | B``, ``Annotated[...]``, a ``type``
+#: alias): type checkers can't tie the handler's parameter to them.
+type _TypeForm = UnionType | TypeAliasType | _SpecialForm
+
+
+class _OnEnvelope(Protocol):
+    """``@router.on(...)`` over a handler of the envelope alone."""
+
+    def __call__[R: Awaitable[None] | None](
+        self, handler: Callable[[EventEnvelope], R], /
+    ) -> Callable[[EventEnvelope], R]: ...
+
+
+class _OnPayload[P](Protocol):
+    """``@router.on(..., payload=P)`` over a handler of the envelope and a ``P``."""
+
+    def __call__[R: Awaitable[None] | None](
+        self, handler: Callable[[EventEnvelope, P], R], /
+    ) -> Callable[[EventEnvelope, P], R]: ...
 
 
 class EventRouter:
@@ -26,7 +47,9 @@ class EventRouter:
     ``handler(envelope, payload)``. A payload that does not validate raises
     ``MessageRejected`` (RE-E406), so the message is dead-lettered without
     retries. The payload types also describe the consumed events in the
-    AsyncAPI document.
+    AsyncAPI document. Type checkers verify that the handler takes that type,
+    when it is a class; for other types (``A | B``, ``Annotated[...]``) its second
+    parameter is ``Any``.
 
     Each type's description (AsyncAPI, the documentation site, the explorer)
     is ``register(..., description=...)``, else its handler's docstring, else
@@ -56,15 +79,45 @@ class EventRouter:
         self.name = name
         self.description = description
 
+    @overload
+    def register[P, R: Awaitable[None] | None](
+        self,
+        event_type: str | type[DomainEvent],
+        handler: Callable[[EventEnvelope, P], R],
+        *,
+        payload: type[P],
+        schema_version: int | str | None = None,
+        description: str | None = None,
+    ) -> Callable[[EventEnvelope, P], R]: ...
+    @overload
+    def register[R: Awaitable[None] | None](
+        self,
+        event_type: str | type[DomainEvent],
+        handler: Callable[[EventEnvelope], R],
+        *,
+        payload: None = None,
+        schema_version: int | str | None = None,
+        description: str | None = None,
+    ) -> Callable[[EventEnvelope], R]: ...
+    @overload
+    def register[R: Awaitable[None] | None](
+        self,
+        event_type: str | type[DomainEvent],
+        handler: Callable[[EventEnvelope, Any], R],
+        *,
+        payload: _TypeForm,
+        schema_version: int | str | None = None,
+        description: str | None = None,
+    ) -> Callable[[EventEnvelope, Any], R]: ...
     def register(
         self,
         event_type: str | type[DomainEvent],
-        handler: MessageHandler,
+        handler: Callable[..., Any],
         *,
         payload: Any = None,
         schema_version: int | str | None = None,
         description: str | None = None,
-    ) -> MessageHandler:
+    ) -> Callable[..., Any]:
         """``schema_version``: the payload version the handler is written for;
         other versions of the type (published side by side) are acknowledged
         without calling it. ``None``: every version.
@@ -120,6 +173,33 @@ class EventRouter:
                 )
         return self
 
+    @overload
+    def on[P](
+        self,
+        event_type: str | type[DomainEvent],
+        *,
+        payload: type[P],
+        schema_version: int | str | None = None,
+        description: str | None = None,
+    ) -> _OnPayload[P]: ...
+    @overload
+    def on(
+        self,
+        event_type: str | type[DomainEvent],
+        *,
+        payload: None = None,
+        schema_version: int | str | None = None,
+        description: str | None = None,
+    ) -> _OnEnvelope: ...
+    @overload
+    def on(
+        self,
+        event_type: str | type[DomainEvent],
+        *,
+        payload: _TypeForm | type[Any],  # ``A | B`` is seen as both
+        schema_version: int | str | None = None,
+        description: str | None = None,
+    ) -> _OnPayload[Any]: ...
     def on(
         self,
         event_type: str | type[DomainEvent],
@@ -127,7 +207,7 @@ class EventRouter:
         payload: Any = None,
         schema_version: int | str | None = None,
         description: str | None = None,
-    ) -> Callable[[MessageHandler], MessageHandler]:
+    ) -> Any:
         """Decorator form of ``register``."""
         return lambda handler: self.register(
             event_type,

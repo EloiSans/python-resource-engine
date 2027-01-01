@@ -25,13 +25,13 @@ from resource_engine import Reference, Timer
 from resource_engine.processes import On, Process, ProcessStep
 
 
-async def start_payment(step: ProcessStep) -> None:
+async def start_payment(step: ProcessStep[PaymentRead | None]) -> None:
     """When an invoice is approved, wait for its payment."""
     invoice = await step.manager.get("invoices", step.key, actor=step.actor)
     await step.start({"amount": invoice.amount}, tenant=invoice.organization)
 
 
-async def record_payment(step: ProcessStep) -> None:
+async def record_payment(step: ProcessStep[PaymentRead, PaymentReceived]) -> None:
     """A payment from the payments service settles the process and the invoice."""
     if not step.can("receive"):
         return  # already settled: a repeated notification
@@ -98,6 +98,18 @@ A handler receives a `ProcessStep`:
 | `await step.transition(event, data)` | Move the instance |
 | `step.can(event)` | Whether the instance's state allows the transition now |
 | `step.manager`, `step.actor` | Run any other operation as the process (`system:processes`) |
+
+`ProcessStep[PaymentRead, PaymentReceived]` tells type checkers and editors
+the types of `step.instance` (the process's `read` schema) and `step.payload`
+(the model given to `On(payload=...)`). Both are optional and default to `Any`.
+With `start=True` the instance may not exist yet: write
+`ProcessStep[PaymentRead | None]`.
+
+`On(payload=...)` is what validates the event. Type checkers report a handler
+whose step takes another payload type, or a typed payload when `On` has no
+`payload` (the step then gets the raw `dict`). Payload types that aren't
+classes (`A | B`, `Annotated[...]`, a `type` alias) aren't checked against the
+step, and neither is the instance's type against the process's `read` schema.
 
 Every event is handled in one transaction with the inbox: the instance's
 changes, the other resources' changes, their audit entries, their outbox events

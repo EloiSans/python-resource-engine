@@ -33,9 +33,10 @@ import logging
 import typing
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Generic, overload
 
 from pydantic import TypeAdapter
+from typing_extensions import TypeVar  # typing's has no default= before Python 3.13
 
 from resource_engine.application.query import ListQuery
 from resource_engine.application.resource import Resource, ResourceDefinition
@@ -48,17 +49,28 @@ from resource_engine.ports.messaging import ReceivedMessage
 
 if TYPE_CHECKING:
     from resource_engine.application.manager import ResourceManager
+    from resource_engine.messaging.consumer import _TypeForm
     from resource_engine.messaging.processing import MessageProcessor
 
 logger = logging.getLogger("resource_engine.processes")
 DOC = "docs/processes.md"
 
+#: The process's read model, and the event's payload. Both default to ``Any``:
+#: a bare ``ProcessStep`` is unchecked.
+InstanceT = TypeVar("InstanceT", default=Any)
+#: Covariant: a handler may take a wider payload than ``On.payload``.
+PayloadT = TypeVar("PayloadT", default=Any, covariant=True)
+
 type StepHandler = Callable[[ProcessStep], Awaitable[None] | None]
 
 
 @dataclass(frozen=True)
-class On:
+class On(Generic[PayloadT]):
     """A process reacts to an event.
+
+    Type checkers verify that the handler's ``ProcessStep`` takes the class
+    given as ``payload``, or the raw payload (a ``dict``) without one. Types
+    that aren't classes (``A | B``, ``Annotated[...]``) are accepted unchecked.
 
     Args:
         event: Event type (``"PaymentReceived"``) or a ``DomainEvent`` class.
@@ -84,6 +96,62 @@ class On:
     start: bool = False
     payload: Any = None
     description: str | None = None
+
+    if TYPE_CHECKING:  # the dataclass writes the real one
+
+        @overload
+        def __init__[P](
+            self: On[P],
+            event: str | type[DomainEvent],
+            handler: Callable[[ProcessStep[Any, P]], Awaitable[None] | None],
+            key: str | Callable[[EventEnvelope], Any] = "entity_id",
+            resource: str | None = None,
+            transition: str | None = None,
+            action: str | None = None,
+            start: bool = False,
+            *,
+            payload: type[P],
+            description: str | None = None,
+        ) -> None: ...
+        @overload
+        def __init__(
+            self: On[Any],
+            event: str | type[DomainEvent],
+            handler: Callable[[ProcessStep[Any, dict[str, Any]]], Awaitable[None] | None],
+            key: str | Callable[[EventEnvelope], Any] = "entity_id",
+            resource: str | None = None,
+            transition: str | None = None,
+            action: str | None = None,
+            start: bool = False,
+            payload: None = None,
+            description: str | None = None,
+        ) -> None: ...
+        @overload
+        def __init__(
+            self: On[Any],
+            event: str | type[DomainEvent],
+            handler: Callable[[ProcessStep[Any, Any]], Awaitable[None] | None],
+            key: str | Callable[[EventEnvelope], Any] = "entity_id",
+            resource: str | None = None,
+            transition: str | None = None,
+            action: str | None = None,
+            start: bool = False,
+            *,
+            payload: _TypeForm,
+            description: str | None = None,
+        ) -> None: ...
+        def __init__(
+            self,
+            event: str | type[DomainEvent],
+            handler: Callable[..., Any],
+            key: str | Callable[[EventEnvelope], Any] = "entity_id",
+            resource: str | None = None,
+            transition: str | None = None,
+            action: str | None = None,
+            start: bool = False,
+            payload: Any = None,
+            description: str | None = None,
+        ) -> None: ...
 
     @property
     def event_type(self) -> str:
@@ -133,8 +201,14 @@ class Process(Resource):
     )
 
 
-class ProcessStep:
+class ProcessStep(Generic[InstanceT, PayloadT]):
     """What a handler gets: the event, the instance and the means to act.
+
+    ``ProcessStep[PaymentRead, PaymentReceived]`` types ``instance`` (the
+    process's ``read`` schema) and ``payload`` (the model of ``On.payload``) for
+    type checkers and editors; nothing is checked at runtime. In a handler with
+    ``On(start=True)`` the instance may not exist yet:
+    ``ProcessStep[PaymentRead | None]``.
 
     Attributes:
         envelope / payload: The event (``payload`` parsed when ``On.payload`` is set).
@@ -149,9 +223,9 @@ class ProcessStep:
         runner: ProcessRunner,
         definition: ResourceDefinition,
         envelope: EventEnvelope,
-        payload: Any,
+        payload: PayloadT,
         key: Any,
-        instance: Any,
+        instance: InstanceT,
     ) -> None:
         self.runner = runner
         self.definition = definition

@@ -6,10 +6,11 @@ from resource_engine import Action, OperationContext
 from resource_engine.documents import NewDocument
 
 from invoices.application.schemas import ApplyDiscount
+from invoices.domain.entities import Invoice
 from invoices.domain.events import InvoiceTotalsRecalculated
 
 
-class RecalculateTotals(Action):
+class RecalculateTotals(Action[Invoice, ApplyDiscount]):
     """Aplica un descompte percentual a l'import d'una factura.
 
     Preconditions:
@@ -24,8 +25,9 @@ class RecalculateTotals(Action):
 
     input_schema = ApplyDiscount
 
-    async def execute(self, ctx: OperationContext) -> None:
+    async def execute(self, ctx: OperationContext[Invoice, ApplyDiscount]) -> None:
         invoice = ctx.entity
+        assert invoice.id is not None  # loaded from the store
         invoice.ensure_editable()
         previous = invoice.amount
         factor = (Decimal(100) - ctx.data.percent) / Decimal(100)
@@ -38,7 +40,7 @@ class RecalculateTotals(Action):
         )
 
 
-class RenderSummary(Action):
+class RenderSummary(Action[Invoice, None]):
     """Genera un resum en Markdown de la factura i l'adjunta a la ranura ``summary``.
 
     Postconditions:
@@ -48,7 +50,7 @@ class RenderSummary(Action):
         Desa el document al magatzem de fitxers i emet ``DocumentAttached``.
     """
 
-    async def execute(self, ctx: OperationContext) -> None:
+    async def execute(self, ctx: OperationContext[Invoice, None]) -> None:
         invoice = ctx.entity
         text = (
             f"# Factura {invoice.id}\n\n"

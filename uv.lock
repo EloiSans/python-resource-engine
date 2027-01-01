@@ -3583,6 +3583,7 @@ source = { editable = "packages/resource-engine" }
 dependencies = [
     { name = "pydantic" },
     { name = "python-statemachine" },
+    { name = "typing-extensions" },
 ]
 
 [package.optional-dependencies]
@@ -3603,6 +3604,7 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'testing'", specifier = ">=8" },
     { name = "pytest-asyncio", marker = "extra == 'testing'", specifier = ">=0.24" },
     { name = "python-statemachine", specifier = ">=3.0" },
+    { name = "typing-extensions", specifier = ">=4.12" },
 ]
 provides-extras = ["testing", "xlsx"]
 

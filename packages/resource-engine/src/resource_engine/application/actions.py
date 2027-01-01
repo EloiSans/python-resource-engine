@@ -3,25 +3,31 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Any, ClassVar, Literal
+from typing import Any, ClassVar, Generic, Literal
 
 from pydantic import BaseModel
 
-if TYPE_CHECKING:
-    from resource_engine.application.context import OperationContext
+from resource_engine.application.context import DataT, EntityT, OperationContext
 
 
 def _snake(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
 
 
-class Action:
+class Action(Generic[EntityT, DataT]):  # noqa: UP046 - PEP 695 has no defaults before 3.13
     """A business operation that is neither CRUD nor a plain state transition.
 
     Subclass it, document it with a docstring and implement ``execute``. The engine
     validates the input, opens the unit of work, loads the entity (for instance
     actions), runs ``before_action`` / ``after_action`` hooks, commits and publishes
     events. ``execute`` may be sync or async.
+
+    ``Action[Invoice, ApplyDiscount]`` names the record's class and the input's
+    model, so type checkers and editors know ``ctx.entity`` and ``ctx.data``
+    when ``execute`` takes an ``OperationContext[Invoice, ApplyDiscount]``.
+    Use ``None`` for the record of a collection action, or for no input. The
+    parameters are optional and only for typing: ``input_schema`` is what
+    validates the input.
 
     Attributes:
         name: Public name (defaults to the snake_case class name).
@@ -50,7 +56,7 @@ class Action:
         """The action's name: ``name``, or the class name in snake case."""
         return cls.name or _snake(cls.__name__)
 
-    def execute(self, ctx: OperationContext) -> Any:  # pragma: no cover - abstract
+    def execute(self, ctx: OperationContext[EntityT, DataT]) -> Any:  # pragma: no cover - abstract
         """Run the action. ``ctx.entity`` is the record (``None`` for collection actions); the
         return value is the response."""
         raise NotImplementedError

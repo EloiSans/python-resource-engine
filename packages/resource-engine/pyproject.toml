@@ -18,7 +18,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Typing :: Typed",
 ]
-dependencies = ["pydantic>=2.7", "python-statemachine>=3.0"]
+dependencies = ["pydantic>=2.7", "python-statemachine>=3.0", "typing-extensions>=4.12"]
 
 [project.optional-dependencies]
 testing = ["pytest>=8", "pytest-asyncio>=0.24", "hypothesis>=6.100"]
