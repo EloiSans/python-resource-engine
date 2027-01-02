@@ -114,7 +114,7 @@ Business operations that are neither CRUD nor a transition:
 from resource_engine import Action, OperationContext
 
 
-class RecalculateTotals(Action):
+class RecalculateTotals(Action[Invoice, ApplyDiscount]):  # the record's class, the input's model
     """Aplica un descompte percentual a l'import d'una factura.
 
     Preconditions:
@@ -132,13 +132,17 @@ class RecalculateTotals(Action):
     # instance = True                 # False: collection-level (/actions/x)
     # output_schema = None            # default: the resource's read schema
 
-    async def execute(self, ctx: OperationContext) -> None:
+    async def execute(self, ctx: OperationContext[Invoice, ApplyDiscount]) -> None:
         invoice = ctx.entity              # loaded and authorized by the engine
         invoice.ensure_editable()         # domain rule
         invoice.apply_discount(ctx.data.percent)
         await ctx.repository().update(invoice)   # actions write themselves
         ctx.record_event(InvoiceTotalsRecalculated(invoice_id=invoice.id, ...))
 ```
+
+The type parameters are optional (`Any`) and only for type checkers and
+editors; `input_schema` validates the input. Write `None` for no input, or for
+the record of a collection action: `Action[None, ImportInvoices]`.
 
 `execute` runs inside the transaction (no external effects there). HTTP:
 `POST /invoices/{id}/actions/recalculate_totals`. Permission action:
@@ -171,7 +175,7 @@ list the declared ones. They are published only if the transaction commits. The 
 change and sent by `OutboxRelay`; consumers use `EventRouter` and
 `MessageProcessor(manager=...)` for exactly-once effects. Give consumed events a
 payload model (`router.on("PaymentReceived", payload=PaymentReceived)`): the
-handler gets `(envelope, payment)`, invalid payloads are dead-lettered, and the
+handler gets `(envelope, payment)` (type checkers verify its annotation), invalid payloads are dead-lettered, and the
 AsyncAPI document shows the schema. Describe each consumed type with
 `description=` (or a handler docstring): a shared envelope model can't tell
 types apart. The docs site lists them on its consumed events page, and

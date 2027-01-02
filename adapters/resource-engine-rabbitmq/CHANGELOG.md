@@ -6,8 +6,6 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
-## 0.1.0 (2026-12-24)
-
 First release.
 
 - RabbitMQ publisher (confirms) and quorum-queue consumer source

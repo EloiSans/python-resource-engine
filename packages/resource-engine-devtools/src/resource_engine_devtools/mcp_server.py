@@ -470,7 +470,8 @@ TOOLS = [
         "inspect",
         "Inspect resources",
         "The resolved definitions of the registered resources (schemas, hooks in "
-        "lifecycle order, state machine, actions, permissions), as JSON.",
+        "lifecycle order, state machines and their timers, actions, the events a process "
+        "reacts to, permissions), as JSON.",
         _schema({"resource": {"type": "string", "description": "Only this resource"}}),
         _inspect,
     ),

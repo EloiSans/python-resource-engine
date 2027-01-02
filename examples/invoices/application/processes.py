@@ -11,13 +11,13 @@ from invoices.domain.events import PaymentOverdue
 from invoices.domain.state_machine import PaymentFlow
 
 
-async def start_payment(step: ProcessStep) -> None:
+async def start_payment(step: ProcessStep[PaymentRead | None]) -> None:
     """Quan s'aprova una factura, comença a esperar-ne el cobrament."""
     invoice = await step.manager.get("invoices", step.key, actor=step.actor)
     await step.start({"amount": invoice.amount}, tenant=getattr(invoice, "organization", None))
 
 
-async def record_payment(step: ProcessStep) -> None:
+async def record_payment(step: ProcessStep[PaymentRead, PaymentReceived]) -> None:
     """Un cobrament del servei de pagaments tanca el procés i marca la factura com a cobrada."""
     if not step.can("receive"):
         return  # already settled: a repeated notification

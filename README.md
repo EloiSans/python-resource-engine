@@ -28,11 +28,114 @@ resource over HTTP from a single file, with nothing else to install. The
 [documentation site](https://eloisans.github.io/python-resource-engine/) has
 every guide and the API reference.
 
-> Status: the core tier is released: `resource-engine` and `-sqlalchemy`
-> `0.1.5`, `-fastapi` and `-devtools` `0.1.4`. The other packages are not released
-> yet. Before 1.0 the public API can change in a minor release; see
-> [stability](docs/stability.md) for the rules and what each part was tested
-> against.
+> **Status:** the core tier and the `resource-engine` command are
+> [on PyPI](#packages); the other packages aren't released yet. Before 1.0 the
+> public API can change in a minor release: see [stability](docs/stability.md)
+> for the rules and what each part was tested against.
+
+## Quick look
+
+```bash
+pip install resource-engine resource-engine-fastapi uvicorn
+```
+
+Save this as `app.py`. It is complete: records live in memory, so it needs no
+database or Docker.
+
+```python
+from dataclasses import dataclass
+
+from fastapi import FastAPI
+from pydantic import BaseModel, ConfigDict
+from resource_engine import CRUD, Listing, Resource, ResourceManager, ResourceRegistry
+from resource_engine.testing import InMemoryStore
+from resource_engine_fastapi import mount_resources
+from statemachine import State, StateMachine
+
+
+@dataclass
+class Task:  # the record: a plain class
+    title: str
+    status: str = "todo"
+    id: int | None = None
+
+
+class TaskFlow(StateMachine):
+    todo = State(initial=True)
+    done = State(final=True)
+    finish = todo.to(done)
+
+
+class TaskIn(BaseModel):  # what a caller may send
+    title: str
+
+
+class TaskOut(TaskIn):  # what they get back
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    status: str
+
+
+class TaskResource(Resource):
+    """Things to do."""
+
+    model = Task
+    schemas = {"create": TaskIn, "update": TaskIn, "read": TaskOut}
+    operations = CRUD
+    state_machine = TaskFlow
+    listing = Listing(filterable=["status"], sortable=["id", "title"])
+
+
+registry = ResourceRegistry()
+registry.register(TaskResource)  # checked here: a mistake fails at start-up
+manager = ResourceManager(registry, InMemoryStore.from_registry(registry).unit_of_work)
+
+app = FastAPI(title="Tasks")
+mount_resources(app, registry, manager)
+```
+
+Run `uvicorn app:app` and open <http://localhost:8000/docs>. From that one
+declaration you get:
+
+- **Routes** to list, read, create, update and delete tasks, with paging,
+  sorting and `?status=todo`.
+- **A workflow:** `POST /tasks/1/transitions/finish` is the only way to change
+  the state. Finishing a task twice answers with a stable error code
+  (`RE-E201`).
+- **One lifecycle:** every write is validated, checked and committed the same
+  way, whether it comes from HTTP or from code.
+
+The [quickstart](docs/quickstart.md) walks through it with requests and
+responses.
+
+### A larger resource
+
+Actions, hooks, references, timers, documents and permissions are declared the
+same way. `resource-engine inspect` (in `resource-engine-devtools`) shows what
+the engine made of a declaration. This is the payment process of the
+[invoices example](examples/invoices), which starts when an invoice is
+approved and marks it paid when the payment arrives:
+
+```text
+$ resource-engine inspect invoice_payments
+invoice_payments  (invoices.application.processes.InvoicePaymentProcess)
+  operations: list, get, create
+  schemas:    {'create': 'PaymentStart', 'read': 'PaymentRead'}
+  state:      status: PaymentFlow on 'status' (initial awaiting)
+    awaiting --receive--> settled
+    awaiting --expire--> overdue
+    overdue --receive--> settled
+    timer: expire after 15d in awaiting (since status_changed_at)
+  process:    one instance per invoice_id
+    on TransitionExecuted [resource invoices, transition approve]: invoices.application.processes.start_payment (key entity_id, starts it)
+    on PaymentReceived: invoices.application.processes.record_payment (key invoice_id, payload PaymentReceived)
+  permissions: invoice_payments:list, invoice_payments:get, invoice_payments:create, invoice_payments:transition:receive, invoice_payments:transition:expire
+  hook after_transition:expire: invoices.application.processes.announce_overdue
+```
+
+The example is part of the test suite. It adds sign-in, tenancy, documents,
+emails, events and a worker; [run it](docs/example-app.md), or read the
+[documentation generated from it](https://eloisans.github.io/python-resource-engine/example/).
 
 ## When to use it, and when not
 
@@ -54,17 +157,6 @@ It is not the right tool for:
 - **Unusual persistence needs** the repository port doesn't fit: graph
   traversals, time series, full-text search engines as the primary store.
 
-## Requirements
-
-Python 3.12 or later; CI runs 3.12, 3.13 and 3.14.
-
-Why not 3.11: the code uses Python 3.12's type syntax throughout (`type`
-aliases and generic classes and functions, PEP 695, in about fifty modules).
-Python 3.11 can't parse it. Supporting 3.11 would mean rewriting those
-modules with `TypeVar` and `TypeAlias`, for a version whose security support
-ends in October 2027. New Python versions are added when they are released,
-and dropped when they reach their end of life.
-
 ## Three tiers
 
 Not every part is equally important, or equally mature. Work goes to the
@@ -83,92 +175,51 @@ being in the repository doesn't make it as proven as the core: the
 
 ## Packages
 
-This repository is a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/).
-Each package is published and versioned on its own, so any of them can later be
-moved to its own repository without code changes.
+Each package is published and versioned on its own. Adapters depend on the
+core, never the other way round.
 
-The core tier is on PyPI (the linked names below); the other packages aren't
-released yet:
+### On PyPI
 
 ```bash
 pip install resource-engine-fastapi resource-engine-sqlalchemy
 pip install resource-engine-devtools  # the resource-engine command, a development tool
 ```
 
-| Package | Import | Depends on | Purpose |
-|---|---|---|---|
-| [`resource-engine`](https://pypi.org/project/resource-engine/) | `resource_engine` | pydantic, python-statemachine | Core: `Resource`, registry, hooks, `ResourceManager`, documents, messaging, ports, in-memory adapters |
-| [`resource-engine-fastapi`](https://pypi.org/project/resource-engine-fastapi/) | `resource_engine_fastapi` | core, FastAPI | HTTP adapter: generated routes, document routes, bearer auth, error mapping, event push endpoint |
-| `resource-engine-graphql` | `resource_engine_graphql` | core, graphql-core | GraphQL adapter: schema generated from the resources, batched relations, subscriptions, cost limits, persisted queries, `mount_graphql` |
-| `resource-engine-mcp` | `resource_engine_mcp` | core, mcp | MCP server: every operation as a tool for AI agents, over stdio or Streamable HTTP with bearer tokens |
-| [`resource-engine-sqlalchemy`](https://pypi.org/project/resource-engine-sqlalchemy/) | `resource_engine_sqlalchemy` | core, SQLAlchemy 2 (async) | Persistence adapter: repository, unit of work, outbox, inbox, documents, permission and audit tables, job leases, Alembic setup (`[alembic]`) |
-| [`resource-engine-devtools`](https://pypi.org/project/resource-engine-devtools/) | `resource_engine_devtools` | core, docstring-parser | `resource-engine` CLI: inspect, check (architecture and hook/effect lints), docs and AsyncAPI, AI skill and context (`ai install`, `ai sync`), scaffold (modules and every part of one, consumers), worker, development MCP server (`[mcp]`) |
-| `resource-engine-aws` | `resource_engine_aws` | core, `[sqs,sns,ses,eventbridge,athena,dynamodb]` → aiobotocore | SQS/SNS/EventBridge publishers, SQS consumer source, SES email sender, Athena data-lake views, DynamoDB repository |
-| `resource-engine-azure` | `resource_engine_azure` | core, `[servicebus]`, `[blob]`, `[eventgrid]`, `[cosmos]`, `[graph]` | Service Bus publisher and consumer source, Blob Storage documents, Event Grid publisher, Cosmos DB repository, Microsoft Graph email |
-| `resource-engine-gcp` | `resource_engine_gcp` | core, `[pubsub]`, `[storage]`, `[firestore]`, `[bigquery]` | Pub/Sub publisher, pull source, push decoder, Cloud Storage documents, Firestore repository, BigQuery data-lake views |
-| `resource-engine-http` | `resource_engine_http` | core, httpx, `[soap]` → zeep | Generic HTTP integration: REST and SOAP repositories, webhook publisher, audit exporter, OAuth2 client credentials |
-| `resource-engine-trino` | `resource_engine_trino` | core, httpx | Data-lake views through Trino, Presto or Starburst (`TrinoEngine`) |
-| `resource-engine-s3` | `resource_engine_s3` | core, aiobotocore | Document storage on S3-compatible stores (AWS S3, Garage, MinIO, R2) |
-| `resource-engine-rabbitmq` | `resource_engine_rabbitmq` | core, aio-pika | RabbitMQ publisher (confirms) and quorum-queue consumer source |
-| `resource-engine-redis` | `resource_engine_redis` | core, redis | Redis/Valkey: shared rate-limit counters (`RedisRateLimitStore`) and record cache (`RedisCache`) |
-| `resource-engine-memcached` | `resource_engine_memcached` | core, emcache | Memcached: shared rate-limit counters (`MemcachedRateLimitStore`) and record cache (`MemcachedCache`) |
-| `resource-engine-oidc` | `resource_engine_oidc` | core, PyJWT, httpx | Bearer-token authentication: Keycloak, Cognito, Entra ID, Google; opaque tokens by introspection (Keycloak, Okta, RFC 7662); DPoP and mTLS-bound tokens |
-| `resource-engine-opa` | `resource_engine_opa` | core, httpx | Open Policy Agent decisions and row filters (`OpaEngine`) |
-| `resource-engine-cedar` | `resource_engine_cedar` | core, cedarpy | Cedar policies in process (`CedarEngine`) |
-| `resource-engine-openfga` | `resource_engine_openfga` | core, openfga-sdk | OpenFGA relationships (`OpenFgaEngine`, `TupleSync`) |
-| `resource-engine-opentelemetry` | `resource_engine_opentelemetry` | core, opentelemetry-api | Tracing (`OtelTracer`), operation, consumer and job metrics |
-| `resource-engine-jinja` | `resource_engine_jinja` | core, Jinja2 | Templates for emails and documents (`JinjaTemplates`): locales, sandbox, autoescaping |
-| `resource-engine-email` | `resource_engine_email` | core, `[smtp]` → aiosmtplib, `[postmark]`, `[sendgrid]` | Email over SMTP (`SmtpEmailSender`), Postmark and SendGrid, and their bounce webhooks (`parse_postmark`, `parse_sendgrid`) |
-| `resource-engine-content` | `resource_engine_content` | core, `[clamav]`, `[tika]`, `[gotenberg]` | Antivirus scanning with ClamAV (`ClamAvScanner`), text through Apache Tika (`TikaTextExtractor`), HTML to PDF through Gotenberg (`GotenbergPdfConverter`) |
-| `resource-engine-sentry` | `resource_engine_sentry` | core, sentry-sdk | Error reporting to Sentry, GlitchTip, Bugsink (`SentryReporter`) |
-| `resource-engine-sap` | `resource_engine_sap` | core, resource-engine-http | SAP Event Mesh (publisher, queue consumer), advanced event mesh publisher, OData v2/v4 repositories, BTP destinations |
+| Package | Purpose |
+|---|---|
+| [`resource-engine`](https://pypi.org/project/resource-engine/) | Core: `Resource`, registry, hooks, `ResourceManager`, documents, messaging, ports, in-memory adapters |
+| [`resource-engine-fastapi`](https://pypi.org/project/resource-engine-fastapi/) | HTTP: generated routes, document routes, bearer auth, error mapping, event push endpoint |
+| [`resource-engine-sqlalchemy`](https://pypi.org/project/resource-engine-sqlalchemy/) | Persistence on SQLAlchemy 2 (async): repository, unit of work, outbox, inbox, documents, permission and audit tables, job leases, Alembic setup |
+| [`resource-engine-devtools`](https://pypi.org/project/resource-engine-devtools/) | The `resource-engine` command: inspect, check, docs and AsyncAPI, scaffolds, the AI skill, worker, development MCP server |
 
-Core packages are in `packages/`, cloud, SAP, storage, identity, policy-engine, observability and HTTP adapters in `adapters/` (see the
-[adapter catalogue](docs/adapters.md)).
+### Not released yet
 
-Adapters depend on the core, never the other way round.
+These are in the repository, built and tested, but not on PyPI. The
+[adapter catalogue](docs/adapters.md) has their classes, their extras and what
+each was tested against.
 
-## Quick look
+| Area | Packages (`resource-engine-…`) |
+|---|---|
+| Interfaces | [`graphql`](packages/resource-engine-graphql), [`mcp`](packages/resource-engine-mcp) (every operation as a tool for AI agents) |
+| Cloud | [`aws`](adapters/resource-engine-aws), [`azure`](adapters/resource-engine-azure), [`gcp`](adapters/resource-engine-gcp): messaging, NoSQL stores, email, data-lake views |
+| Messaging | [`rabbitmq`](adapters/resource-engine-rabbitmq) |
+| Storage and documents | [`s3`](adapters/resource-engine-s3) (any S3-compatible store), [`content`](adapters/resource-engine-content) (antivirus, text extraction, PDF) |
+| Remote systems | [`http`](adapters/resource-engine-http) (REST, SOAP, webhooks), [`sap`](adapters/resource-engine-sap), [`trino`](adapters/resource-engine-trino) |
+| Identity and policies | [`oidc`](adapters/resource-engine-oidc), [`opa`](adapters/resource-engine-opa), [`cedar`](adapters/resource-engine-cedar), [`openfga`](adapters/resource-engine-openfga) |
+| Cache and rate limits | [`redis`](adapters/resource-engine-redis), [`memcached`](adapters/resource-engine-memcached) |
+| Email and templates | [`email`](adapters/resource-engine-email) (SMTP, Postmark, SendGrid), [`jinja`](adapters/resource-engine-jinja) |
+| Observability | [`opentelemetry`](adapters/resource-engine-opentelemetry), [`sentry`](adapters/resource-engine-sentry) |
 
-New here? The [quickstart](docs/quickstart.md) runs one resource over HTTP in
-five minutes, from a single file, with nothing else to install. This is what a
-fuller declaration looks like:
+## Requirements
 
-```python
-class InvoiceResource(Resource):
-    """Gestió de factures de l'organització."""
+Python 3.12 or later; CI runs 3.12, 3.13 and 3.14.
 
-    model = Invoice  # plain domain class
-    schemas = {"create": InvoiceCreate, "update": InvoiceUpdate, "read": InvoiceRead}
-    operations = CRUD
-    state_machine = InvoiceStateMachine  # python-statemachine
-    transition_schemas = {"reject": RejectInvoice}
-    actions = [RecalculateTotals]
-    hooks = [hooks]  # functions marked @hook.before("update"), @hook.after_commit...
-    references = {"customer_id": Reference("customers", name="customer_record")}
-    listing = Listing(filterable=["status", "customer_id"])
-
-
-registry = ResourceRegistry()
-registry.register(InvoiceResource)
-
-manager = ResourceManager(registry, unit_of_work_factory(session_factory, registry))
-mount_resources(app, registry, manager)  # FastAPI
-```
-
-This exposes `GET/POST /invoices`, `GET/PATCH/DELETE /invoices/{id}`,
-`GET /invoices/{id}/transitions`, `POST /invoices/{id}/transitions/{event}`,
-`GET /invoices/{id}/history` (with an audit trail), `?expand=customer_record`
-and `?customer_record.country=ES` on reads, and
-`POST /invoices/{id}/actions/recalculate_totals`; `mount_asyncapi` adds
-`GET /asyncapi.json` for the events.
-
-Front ends consume every resource the same way (paging, filters, `expand`,
-`Idempotency-Key`, `ETag`, one error format); see the
-[front-end guide](docs/frontend.md).
-
-The complete reference module is in [`examples/invoices`](examples/invoices) and is
-part of the test suite.
+Why not 3.11: the code uses Python 3.12's type syntax throughout (`type`
+aliases and generic classes and functions, PEP 695, in about fifty modules).
+Python 3.11 can't parse it. Supporting 3.11 would mean rewriting those
+modules with `TypeVar` and `TypeAlias`, for a version whose security support
+ends in October 2027. New Python versions are added when they are released,
+and dropped when they reach their end of life.
 
 ## AI setup
 
@@ -186,7 +237,10 @@ uv add --dev 'resource-engine-devtools[mcp]'
 uv run resource-engine ai install --mcp --target claude,agents   # add cursor, copilot as needed
 ```
 
-Or give your agent this prompt and let it do the setup:
+Or let your agent do the setup:
+
+<details>
+<summary>Prompt to give it</summary>
 
 ```text
 Set up this repository for Resource Engine development with AI agents.
@@ -216,11 +270,16 @@ Set up this repository for Resource Engine development with AI agents.
 7. Summarise what you changed, and commit only when I ask.
 ```
 
+</details>
+
 See [AI assistance](docs/ai.md) for what the skill contains and how to keep it
 current, and the [MCP server](docs/mcp.md) to let agents use the application
 itself.
 
 ## Development
+
+This repository is a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/):
+the main packages are in `packages/`, the integrations in `adapters/`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup, the emulators and the checks a
 pull request must pass. Security problems: [SECURITY.md](SECURITY.md).
@@ -240,63 +299,19 @@ uv run uvicorn invoices.app:app --app-dir examples --reload   # then open /docs 
 
 ## Documentation
 
-The guides below and the API reference are published together at
-<https://eloisans.github.io/python-resource-engine/>, with the invoices
-example's generated site under
-[`/example/`](https://eloisans.github.io/python-resource-engine/example/).
+The guides and the API reference are published at
+<https://eloisans.github.io/python-resource-engine/>.
 
-- [Proposal (v3)](docs/proposal-v3.md) — goals and design principles (Catalan).
-- [Architecture](docs/architecture.md) — layers, packages and repository strategy.
-- [Structuring a larger application](docs/larger-applications.md) — business areas, one MetaData, the composition root.
-- [Security review](docs/security-review.md) — what was checked in identity, permissions, tenancy and the explorer, and what was fixed.
-- [Stability and maturity](docs/stability.md) — compatibility rules, maturity levels, and what each adapter was tested against.
-- [Quickstart](docs/quickstart.md) — one file, in memory, no Docker: a resource with CRUD, filters and a workflow over HTTP.
-- [Declaring a resource](docs/resources.md) — operations, schemas, grouped settings, `@hook` hooks, and where each kind of logic belongs.
-- [Lifecycle contract](docs/lifecycle.md) — exact order of hooks, validation and commit.
-- [Error catalogue](docs/errors.md) — stable `RE-*` codes.
-- [Messaging](docs/messaging.md) — what happens once and what at least once, envelopes, outbox, relay, consumers, metrics and retention.
-- [Adapter catalogue](docs/adapters.md) — cloud adapters, contract tests, emulators.
-- [Documents](docs/documents.md) — slots, uploads, processing, clean-up.
-- [Identity](docs/identity.md) — bearer tokens, providers, `Principal`.
-- [SAML sign-in](docs/saml.md) — SAML identity providers through a broker; the example's partner realm.
-- [Permissions](docs/permissions.md) — system roles, ABAC policies managed from a front end.
-- [External policy engines](docs/authorizers.md) — OPA, Cedar and OpenFGA behind the same port.
-- [GraphQL](docs/graphql.md) — a generated schema with relations, mutations and the same permissions.
-- [Front-end guide](docs/frontend.md) — the HTTP conventions a front end builds on: lists, `expand`, writes, errors, permissions.
-- [Relationships](docs/relationships.md) — references between resources: integrity, deletes, `expand`, related filters.
-- [Contracts](docs/contracts.md) — consumers scaffolded from a provider's AsyncAPI, contract tests on both sides.
-- [AsyncAPI](docs/asyncapi.md) — the events the app publishes and consumes, generated and served next to OpenAPI.
-- [MCP server](docs/mcp.md) — operations as tools for AI agents, permissions per caller.
-- [Explorer](docs/explorer.md) — try the running app from the browser, like FastAPI's `/docs`: every operation, and committed events live, with the visitor's own permissions.
-- [Documentation site](docs/docs-site.md) — the functional documentation as a static website: diagrams, permission matrix, events, emails, search, several languages, with the API's `openapi.json` and `asyncapi.json` next to it. The example's is published at <https://eloisans.github.io/python-resource-engine/>.
-- [Translations](docs/i18n.md) — gettext catalogues for error titles, templates, your messages and the documentation site; locale per request.
-- [Data-lake views](docs/query-engines.md) — Athena, BigQuery and Trino tables as read-only resources with filters, permissions and tenancy.
-- [Versioning](docs/versioning.md) — API and event versions side by side, deprecation notices, and contract checks between versions.
-- [SAP](docs/sap.md) — S/4HANA OData APIs as resources, with BTP destinations for the URL and credentials.
-- [NoSQL stores](docs/nosql.md) — DynamoDB, Firestore and Cosmos DB repositories, with capability flags for what each store can query.
-- [Composite stores](docs/composite.md) — SQL, remote and data-lake resources in one operation, with compensations for remote writes.
-- [Table export](docs/exports.md) — any list as CSV or XLSX, with the caller's filters and permissions; large ones in the background.
-- [Email and templates](docs/email.md) — emails requested in the transaction and sent after the commit, Jinja templates per locale, SMTP and SES.
-- [Scaffolding](docs/scaffold.md) — generate a module or any part of one.
-- [AI assistance](docs/ai.md) — the skill for coding agents, `ai install`, `ai sync`; [evaluation](evals/README.md).
-- [Observability](docs/observability.md) — traces from request to consumer, metrics hooks, JSON logs, error reporting (Sentry, GlitchTip), access and outgoing-call logs.
-- [Process managers](docs/processes.md) — long-running processes across resources, as resources with event handlers.
-- [Caching](docs/caching.md) — records cached by id (memory or Redis) with invalidation on writes; ETag and 304 for every GET.
-- [Rate limits](docs/rate-limits.md) — per caller, per address, per action and against brute force; counters in memory or Redis.
-- [API keys](docs/api-keys.md) — keys for machine clients, hashed, shown once, at most the creator's permissions.
-- [View resources](docs/views.md) — read-only resources computed by a query (totals per customer, projections).
-- [Polymorphic resources](docs/polymorphism.md) — a base resource (requests) with subtypes that add fields (vacation, expenses).
-- [State machines](docs/state-machines.md) — transitions, guards and several machines per resource.
-- [Timed transitions](docs/timers.md) — deadlines on state machines, run by the worker.
-- [Background jobs](docs/jobs.md) — worker process, periodic jobs, services, one worker at a time.
-- [Audit trail](docs/audit.md) — committed changes and refused attempts, tamper-evident seals, retention.
-- [Example app](docs/example-app.md) — run `invoices` with Keycloak sign-in, organizations as tenants, demo users.
-- [Tenancy](docs/tenancy.md) — tenant-scoped resources, cross-tenant roles.
-- [Idempotency keys](docs/idempotency.md) — safe retries of writes (`Idempotency-Key`).
-- [Concurrency](docs/concurrency.md) — version field, `ETag` / `If-Match`, stale writes refused.
-- [Migrations](docs/migrations.md) — Alembic autogenerate for your tables and the engine's.
-- [Releasing](docs/releasing.md) — CI, per-package versions, publishing to PyPI.
-- [Roadmap](docs/roadmap.md) — what is done and what comes next.
+| Topic | Guides |
+|---|---|
+| Getting started | [quickstart](docs/quickstart.md), [example app](docs/example-app.md), [architecture](docs/architecture.md), [structuring a larger application](docs/larger-applications.md), [stability](docs/stability.md), [upgrading](docs/upgrading.md) |
+| Resources | [declaring a resource](docs/resources.md), [lifecycle](docs/lifecycle.md), [state machines](docs/state-machines.md), [timed transitions](docs/timers.md), [relationships](docs/relationships.md), [polymorphic resources](docs/polymorphism.md), [views](docs/views.md), [data-lake views](docs/query-engines.md), [composite stores](docs/composite.md), [search](docs/search.md), [versioning](docs/versioning.md), [concurrency](docs/concurrency.md), [idempotency keys](docs/idempotency.md), [dry runs](docs/dry-runs.md), [error catalogue](docs/errors.md) |
+| Business features | [documents](docs/documents.md), [table export](docs/exports.md), [email and templates](docs/email.md), [process managers](docs/processes.md), [background jobs](docs/jobs.md), [translations](docs/i18n.md) |
+| Security | [overview](docs/security.md), [identity](docs/identity.md), [API keys](docs/api-keys.md), [SAML sign-in](docs/saml.md), [permissions](docs/permissions.md), [tenancy](docs/tenancy.md), [external policy engines](docs/authorizers.md), [rate limits](docs/rate-limits.md), [audit trail](docs/audit.md), [security review](docs/security-review.md) |
+| Interfaces and events | [front-end guide](docs/frontend.md), [TypeScript client](docs/typescript-client.md), [GraphQL](docs/graphql.md), [MCP server](docs/mcp.md), [explorer](docs/explorer.md), [messaging](docs/messaging.md), [AsyncAPI](docs/asyncapi.md), [contracts](docs/contracts.md), [caching](docs/caching.md) |
+| Storage and adapters | [adapter catalogue](docs/adapters.md), [NoSQL stores](docs/nosql.md), [migrations](docs/migrations.md), [SAP](docs/sap.md), [observability](docs/observability.md) |
+| Tooling | [the `resource-engine` command](docs/devtools.md), [scaffolding](docs/scaffold.md), [generated tests](docs/qa.md), [AI assistance](docs/ai.md) and its [evaluation](evals/README.md), [documentation site](docs/docs-site.md), [dependency graph](docs/dependencies.md) |
+| Project | [releasing](docs/releasing.md), [roadmap](docs/roadmap.md), [proposal v3 (Catalan)](docs/proposal-v3.md) |
 
 ## Licence
 

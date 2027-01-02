@@ -6,8 +6,6 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
-## 0.1.0 (2026-12-24)
-
 First release.
 
 - S3-compatible blob store for Resource Engine documents (AWS S3, Garage, MinIO, Ceph, R2).

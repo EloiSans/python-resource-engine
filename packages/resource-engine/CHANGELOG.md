@@ -6,6 +6,10 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
+- `Action` and `OperationContext` are generic in the record's class and the input's model: with `Action[Invoice, ApplyDiscount]` and `ctx: OperationContext[Invoice, ApplyDiscount]`, type checkers and editors know `ctx.entity` and `ctx.data`. Both default to `Any`, so existing code needs no change, and nothing changes at runtime ([actions](https://eloisans.github.io/python-resource-engine/resources.html#actions)). `typing-extensions` is now a direct dependency (pydantic already required it)
+- `EventRouter.on` and `register` are typed: type checkers verify that a handler takes the class given as `payload=`, or only the envelope without it, and `on` keeps the handler's own type. A handler with `payload=` was always reported before. Payload types that aren't classes (`A | B`, `Annotated[...]`) are accepted unchecked ([typed payloads](https://eloisans.github.io/python-resource-engine/messaging.html#typed-payloads))
+- `ProcessStep` is generic in the process's read model and the event's payload: `ProcessStep[PaymentRead, PaymentReceived]` types `step.instance` and `step.payload`. Both default to `Any`. `On` is generic in the payload: type checkers verify that the handler's step takes the class given as `payload=`, or a `dict` without it ([handlers](https://eloisans.github.io/python-resource-engine/processes.html#handlers))
+
 ## 0.1.10 (2026-12-24)
 
 - `resource_engine.__version__` is read from the installed package, so it always matches the release. It had stayed at 0.1.5 since that release, so the documentation model, the generated AI context and CEF audit exports showed 0.1.5

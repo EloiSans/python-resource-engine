@@ -136,6 +136,37 @@ are skipped.
 `@hook.after("transition:approve")`, `@hook.after_commit`), or the modules
 that hold them. See [declaring hooks](lifecycle.md#declaring-hooks).
 
+## Actions
+
+An `Action` is one business operation that is neither CRUD nor a transition.
+Name the record's class and the input's model, and type checkers and editors
+know `ctx.entity` and `ctx.data`:
+
+```python
+from resource_engine import Action, OperationContext
+
+
+class RecalculateTotals(Action[Invoice, ApplyDiscount]):
+    """Applies a percentage discount to the invoice."""
+
+    input_schema = ApplyDiscount
+
+    async def execute(self, ctx: OperationContext[Invoice, ApplyDiscount]) -> None:
+        ctx.entity.apply_discount(ctx.data.percent)  # ctx.data.percnt is a type error
+        await ctx.repository().update(ctx.entity)
+```
+
+- The parameters are optional and default to `Any`: `Action` and
+  `OperationContext` alone work as before, unchecked.
+- They are only for typing. `input_schema` is what validates the input, so
+  keep both the same: nothing checks that they match.
+- Write `None` for what isn't there: `Action[Invoice, None]` takes no input,
+  and a collection action (`instance = False`) has no record,
+  `Action[None, ImportInvoices]`.
+- Hooks can take a typed context too: `ctx: OperationContext[Invoice]`.
+  `ctx.entity` is still `None` in the hooks that run before the record is
+  loaded or built ([lifecycle](lifecycle.md)).
+
 ## Where logic belongs
 
 | Kind of logic | Where it goes |

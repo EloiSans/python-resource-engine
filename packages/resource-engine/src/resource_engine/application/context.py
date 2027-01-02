@@ -7,7 +7,9 @@ import contextvars
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Generic
+
+from typing_extensions import TypeVar  # typing's has no default= before Python 3.13
 
 from resource_engine.domain.events import DomainEvent
 
@@ -16,6 +18,15 @@ if TYPE_CHECKING:
     from resource_engine.ports.repository import Repository
     from resource_engine.ports.unit_of_work import UnitOfWork
 
+
+#: The resource's domain class, and the validated input's model. Both default to
+#: ``Any``: a bare ``OperationContext`` or ``Action`` is unchecked.
+EntityT = TypeVar("EntityT", default=Any)
+DataT = TypeVar("DataT", default=Any)
+
+#: ``None`` for the typed fields: they are set along the lifecycle, before the
+#: code that relies on their type runs.
+_UNSET: Any = None
 
 type Callback = Callable[[], Awaitable[Any] | Any]  # results are ignored
 
@@ -47,8 +58,12 @@ def _inherited_depth() -> int:
 
 
 @dataclass(kw_only=True)
-class OperationContext:
+class OperationContext(Generic[EntityT, DataT]):
     """Everything a hook, state-machine bridge or action can see about an operation.
+
+    ``OperationContext[Invoice, ApplyDiscount]`` types ``entity`` and ``data`` for
+    type checkers and editors; nothing is checked at runtime. A part that is
+    ``None`` is written so: ``OperationContext[Invoice, None]`` has no input.
 
     Attributes:
         resource: Definition of the resource being operated on.
@@ -91,9 +106,9 @@ class OperationContext:
     slot: str | None = None
     actor: Any = None
     raw_input: Any = None
-    data: Any = None
+    data: DataT = _UNSET
     entity_id: Any = None
-    entity: Any = None
+    entity: EntityT = _UNSET
     previous_state: Any = None
     new_state: Any = None
     uow: UnitOfWork | None = None
