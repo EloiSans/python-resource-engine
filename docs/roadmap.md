@@ -5,7 +5,7 @@
 The core tier (`resource-engine`, `-sqlalchemy`, `-fastapi`, `-devtools`)
 was released as 0.1.0 on 5 December 2026. The latest releases are
 `resource-engine` and `-devtools` 0.1.10, `-sqlalchemy` 0.2.2 and `-fastapi`
-0.3.0, and the adapters' first releases, 0.1.0 (24 December 2026).
+0.3.0 (24 December 2026). The adapters, at 0.1.0, aren't released yet, and
 `resource-engine-graphql` and `-mcp` are still `0.1.0.dev0`.
 
 - Declarative `Resource`, validated at registration; `ResourceRegistry`.

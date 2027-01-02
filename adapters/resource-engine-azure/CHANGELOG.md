@@ -6,8 +6,6 @@ Notable changes to this package, newest first. Versions follow
 
 ## Unreleased
 
-## 0.1.0 (2026-12-24)
-
 First release.
 
 - Service Bus publisher and consumer source, Blob Storage documents, Event Grid publisher
